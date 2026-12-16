@@ -14,10 +14,10 @@ index 0000000000000000000000000000000000000000..7acb668bc9cefb5d5aa6a8c5da55c7a8
 +*.old
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..de390a47b6b20eb787d923d4c88c73151b34351c
+index 0000000000000000000000000000000000000000..83bf6cbb8483adf00121ff2e33d75b97fa429911
 --- /dev/null
 +++ b/CMakeLists.txt
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,247 @@
 +cmake_minimum_required(VERSION 3.26)
 +project(Avaris LANGUAGES C CXX)
 +
@@ -114,7 +114,9 @@ index 0000000000000000000000000000000000000000..de390a47b6b20eb787d923d4c88c7315
 +  src/Core/Src/UnName.cpp
 +  src/Core/Src/UnObj.cpp
 +  src/Core/Src/UnProp.cpp
-+  src/Core/Src/UnUnix.cpp)
++  src/Core/Src/UnUnix.cpp
++  src/Core/Src/UnThreadingUnix.cpp
++  src/Core/Src/wordwrap.cpp)
 +target_include_directories(Core PUBLIC src/Core/Inc)
 +target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
 +target_link_libraries(Core PRIVATE avaris_build_flags avaris_vorbis avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
@@ -193,6 +195,7 @@ index 0000000000000000000000000000000000000000..de390a47b6b20eb787d923d4c88c7315
 +  src/Engine/Src/UnRoute.cpp
 +  src/Engine/Src/UnSceneManager.cpp
 +  src/Engine/Src/UnScript.cpp
++  src/Engine/Src/UnScriptPatcher.cpp
 +  src/Engine/Src/UnScriptedTexture.cpp
 +  src/Engine/Src/UnShadowProjector.cpp
 +  src/Engine/Src/UnSkeletalMesh.cpp
@@ -229,6 +232,39 @@ index 0000000000000000000000000000000000000000..de390a47b6b20eb787d923d4c88c7315
 +target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 +target_link_libraries(Engine PRIVATE avaris_build_flags PUBLIC Core)
 +set_target_properties(Engine PROPERTIES PREFIX "")
++
++add_library(IpDrv SHARED
++  src/IpDrv/Src/HTTPDownload.cpp
++  src/IpDrv/Src/IpDrv.cpp
++  src/IpDrv/Src/InternetLink.cpp
++  src/IpDrv/Src/TcpLink.cpp
++  src/IpDrv/Src/UdpLink.cpp
++  src/IpDrv/Src/UnSocket.cpp
++  src/IpDrv/Src/TcpNetDriver.cpp
++  src/IpDrv/Src/MasterServerClient.cpp
++  src/IpDrv/Src/MasterServerUplink.cpp
++  src/IpDrv/Src/UCompressCommandlet.cpp)
++target_include_directories(IpDrv PUBLIC src/IpDrv/Inc PRIVATE src/IpDrv/Src)
++target_compile_definitions(IpDrv PRIVATE GPackage=GPackageIpDrv ThisPackage=IpDrv)
++target_link_libraries(IpDrv PRIVATE avaris_build_flags PUBLIC Engine)
++set_target_properties(IpDrv PROPERTIES PREFIX "")
++
++add_executable(Avaris src/SDLLaunch/Src/SDLLaunch.cpp)
++target_include_directories(Avaris PRIVATE src/SDLLaunch/Src)
++target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_zlib Engine)
++set_target_properties(Avaris PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
++
++include(CTest)
++if(BUILD_TESTING)
++  add_executable(WordWrapTests tests/WordWrapTests.cpp)
++  target_link_libraries(WordWrapTests PRIVATE avaris_build_flags Core)
++  add_test(NAME WordWrapTests COMMAND WordWrapTests)
++
++  add_executable(ThreadingTests tests/ThreadingTests.cpp)
++  target_include_directories(ThreadingTests PRIVATE src/Core/Src)
++  target_link_libraries(ThreadingTests PRIVATE avaris_build_flags Core)
++  add_test(NAME ThreadingTests COMMAND ThreadingTests)
++endif()
 diff --git a/README.md b/README.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..f783ba6354e8341e52f01583cd650260eae45463
@@ -457,9 +493,26 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Core.ucproject
 rename to src/Core/Core.ucproject
 diff --git a/Avaris-UC2004/Core/Inc/Core.h b/src/Core/Inc/Core.h
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Core/Inc/Core.h
 rename to src/Core/Inc/Core.h
+index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..f030d98331fc7fd4c2e9ae27c7282f4d941baa6b 100644
+--- a/Avaris-UC2004/Core/Inc/Core.h
++++ b/src/Core/Inc/Core.h
+@@ -90,6 +90,13 @@ public:
+ #endif
+ 
+ // Compiler specific include.
++class FMoviePlayer
++{
++public:
++	FMoviePlayer() {}
++	virtual ~FMoviePlayer() {}
++};
++
+ #if __GCN__
+ 	#ifdef EMU
+ 		typedef char TCHAR;
 diff --git a/Avaris-UC2004/Core/Inc/FCodec.h b/src/Core/Inc/FCodec.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/FCodec.h
@@ -501,9 +554,28 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/FFileManagerGCN.h
 rename to src/Core/Inc/FFileManagerGCN.h
 diff --git a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h b/src/Core/Inc/FFileManagerGeneric.h
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
 rename to src/Core/Inc/FFileManagerGeneric.h
+index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..8fe340175bbc7b94d1d1eaa9c270c950ecb0bf5e 100644
+--- a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
++++ b/src/Core/Inc/FFileManagerGeneric.h
+@@ -277,12 +277,12 @@ public:
+ 	{
+ 		guard(FFileManagerGeneric::CompareFileTimes);
+ 
+-		struct _stat StatA, StatB;
++		struct stat StatA, StatB;
+ 
+-		if( _stat( appToAnsi( FileA ), &StatA ) != 0 )
++		if( stat( appToAnsi( FileA ), &StatA ) != 0 )
+ 			return 0;
+ 
+-		if( _stat( appToAnsi( FileB ), &StatB ) != 0 )
++		if( stat( appToAnsi( FileB ), &StatB ) != 0 )
+ 			return 0;
+ 
+ 		return( INT(StatB.st_mtime - StatA.st_mtime) );
 diff --git a/Avaris-UC2004/Core/Inc/FFileManagerLinear.h b/src/Core/Inc/FFileManagerLinear.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/FFileManagerLinear.h
@@ -679,21 +751,22 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnGCNEmu.h
 rename to src/Core/Inc/UnGCNEmu.h
 diff --git a/Avaris-UC2004/Core/Inc/UnGnuG.h b/src/Core/Inc/UnGnuG.h
-similarity index 94%
+similarity index 93%
 rename from Avaris-UC2004/Core/Inc/UnGnuG.h
 rename to src/Core/Inc/UnGnuG.h
-index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..a37064615541826be530f1c6ea80ffdc2477ed50 100644
+index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..b68f98f4d04ccccc9e3e80a7b5a614519c5a8a4a 100644
 --- a/Avaris-UC2004/Core/Inc/UnGnuG.h
 +++ b/src/Core/Inc/UnGnuG.h
-@@ -143,6 +143,7 @@ enum {CACHE_LINE_SIZE   = 32}; // Cache line size.
+@@ -143,6 +143,8 @@ enum {CACHE_LINE_SIZE   = 32}; // Cache line size.
  #define CDECL
  #define STDCALL
  #define FORCEINLINE inline
 +#define __noop(...) ((void)0)
++#define __FUNC_NAME__ __func__
  #define ZEROARRAY 0 /* Zero-length arrays in structs */
  #define __cdecl
  
-@@ -323,6 +324,9 @@ CORE_API FLOAT _wtof( const UNICHAR* Str );
+@@ -323,6 +325,9 @@ CORE_API FLOAT _wtof( const UNICHAR* Str );
  // System identification.
  extern "C"
  {
@@ -703,7 +776,7 @@ index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..a37064615541826be530f1c6ea80ffdc
  	extern HINSTANCE      hInstance;
  }
  
-@@ -334,6 +338,9 @@ char *strlwr(char *str);
+@@ -334,6 +339,9 @@ char *strlwr(char *str);
  
  
  CORE_API DOUBLE appSecondsSlow();
@@ -815,9 +888,21 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnNames.h
 rename to src/Core/Inc/UnNames.h
 diff --git a/Avaris-UC2004/Core/Inc/UnObjBas.h b/src/Core/Inc/UnObjBas.h
-similarity index 100%
+similarity index 97%
 rename from Avaris-UC2004/Core/Inc/UnObjBas.h
 rename to src/Core/Inc/UnObjBas.h
+index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..0edf42dcadb02ce59723b492d3ff14387f5256bd 100644
+--- a/Avaris-UC2004/Core/Inc/UnObjBas.h
++++ b/src/Core/Inc/UnObjBas.h
+@@ -1435,7 +1435,7 @@ template< class T > T* GetDefault()
+ {
+ 	// scion sz - DELTA_DEFAULTS
+ 	// use common accessor
+-	return T::StaticClass()->GetDefaultObject<T>();
++	return T::StaticClass()->template GetDefaultObject<T>();
+ }
+ 
+ /*----------------------------------------------------------------------------
 diff --git a/Avaris-UC2004/Core/Inc/UnObjVer.h b/src/Core/Inc/UnObjVer.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnObjVer.h
@@ -1088,9 +1173,27 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnUnix.h
 rename to src/Core/Inc/UnUnix.h
 diff --git a/Avaris-UC2004/Core/Inc/UnVcWin32.h b/src/Core/Inc/UnVcWin32.h
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Core/Inc/UnVcWin32.h
 rename to src/Core/Inc/UnVcWin32.h
+index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..87086793a1c33525cc00ec6be0b2533b3964601a 100644
+--- a/Avaris-UC2004/Core/Inc/UnVcWin32.h
++++ b/src/Core/Inc/UnVcWin32.h
+@@ -797,14 +797,6 @@ public:
+ 	virtual void Exit(void) = 0;
+ };
+ 
+-//scion jg -- Base class for the CXMVPlayer so we can delete it correctly
+-class FMoviePlayer
+-{
+-public:
+-	FMoviePlayer() {}
+-	virtual ~FMoviePlayer() {}
+-};
+-
+ #ifdef _DEBUG
+ #define XBE_NAME "D:\\defaultd.xbe"
+ #else
 diff --git a/Avaris-UC2004/Core/Inc/UnVcWn32SSE.h b/src/Core/Inc/UnVcWn32SSE.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnVcWn32SSE.h
@@ -1099,10 +1202,75 @@ diff --git a/Avaris-UC2004/Core/Inc/afxres.h b/src/Core/Inc/afxres.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/afxres.h
 rename to src/Core/Inc/afxres.h
-diff --git a/Avaris-UC2004/Core/Inc/wordwrap.h b/src/Core/Inc/wordwrap.h
-similarity index 100%
-rename from Avaris-UC2004/Core/Inc/wordwrap.h
-rename to src/Core/Inc/wordwrap.h
+diff --git a/src/Core/Inc/wordwrap.h b/src/Core/Inc/wordwrap.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..b04fc3347abf9c20e191f8b7628dfed5e16fc2e0
+--- /dev/null
++++ b/src/Core/Inc/wordwrap.h
+@@ -0,0 +1,63 @@
++#pragma once
++
++#include "Core.h"
++
++#if defined(_WIN32) && !defined(_XBOX)
++#undef TEXT
++#undef HINSTANCE
++#undef HANDLE
++#undef INFINITE
++#include <windows.h>
++#elif defined(_XBOX)
++#include <xtl.h>
++#else
++typedef UNICHAR WCHAR;
++typedef const WCHAR* LPCWSTR;
++typedef WCHAR* LPWSTR;
++typedef UBOOL BOOL;
++typedef DWORD UINT;
++typedef ANSICHAR CHAR;
++#define VOID void
++CORE_API LPCWSTR WordWrap_CharNextW(LPCWSTR Text);
++#endif
++
++typedef FLOAT (*CB_GetWidthW)( WCHAR, BOOL );
++typedef DWORD (*CB_Reserved)( VOID );
++
++CORE_API void WordWrap_SetOption( UINT uCP, UINT uOption );
++CORE_API void WordWrap_SetCallback( CB_GetWidthW pGetWidthW, CB_Reserved pReserved );
++
++CORE_API LPCWSTR WordWrap_FindNextLineW( LPCWSTR pszSource, UINT uWidth, LPCWSTR* ppszEOL, WCHAR EOLChar = '\n' );
++CORE_API int WordWrap_TokenizeW( LPCWSTR pszSource, LPWSTR* ppszDest);
++CORE_API void WordWrap_ClearTokensW( LPWSTR* ppszTokens );
++CORE_API void WordWrap_InitTokensW( LPWSTR* &ppszTokens, int iSize );
++
++#if defined(_WIN32) || defined(_XBOX)
++#define WordWrap_CharNext(cp,p) CharNext(p)
++#define LineBreak_CharNext(cp,p) CharNext(p)
++#else
++#define WordWrap_CharNext(cp,p) WordWrap_CharNextW(p)
++#define LineBreak_CharNext(cp,p) WordWrap_CharNextW(p)
++#endif
++
++#define WordWrap_FindNextLine WordWrap_FindNextLineW
++#define WordWrap_Tokenize WordWrap_TokenizeW
++#define WordWrap_ClearTokens WordWrap_ClearTokensW
++#define WordWrap_InitTokens WordWrap_InitTokensW
++
++#define WW_PROHIBITION 0x00000001
++#define WW_NOMBCSSP 0x00000002
++
++#define LB_KINSOKU WW_PROHIBITION
++#define LB_NOMBCSSP WW_NOMBCSSP
++
++#define LineBreak_SetOption WordWrap_SetOption
++#define LineBreak_SetCallback WordWrap_SetCallback
++#define LineBreak_FindNextLineW WordWrap_FindNextLineW
++#define LineBreak_TokenizeW WordWrap_TokenizeW
++#define LineBreak_ClearTokensW WordWrap_ClearTokensW
++#define LineBreak_InitTokensW WordWrap_InitTokensW
++#define LineBreak_FindNextLine WordWrap_FindNextLineW
++#define LineBreak_Tokenize WordWrap_TokenizeW
++#define LineBreak_ClearTokens WordWrap_ClearTokensW
++#define LineBreak_InitTokens WordWrap_InitTokensW
 diff --git a/Avaris-UC2004/Core/Src/Core.cpp b/src/Core/Src/Core.cpp
 similarity index 97%
 rename from Avaris-UC2004/Core/Src/Core.cpp
@@ -1251,7 +1419,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
 similarity index 96%
 rename from Avaris-UC2004/Core/Src/UnObj.cpp
 rename to src/Core/Src/UnObj.cpp
-index 83fdd53d90ba796da438ad876a88f0709482c1aa..f0606f149c095a3200a72e9f0297660584059e9d 100644
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..d61e705923d68c463b27ea17d9a466266b144330 100644
 --- a/Avaris-UC2004/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
 @@ -3262,7 +3262,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
@@ -1286,7 +1454,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..f0606f149c095a3200a72e9f02976605
  FObjectPool UObject::GObjPool;
  // Singleton list node pool
 -FObjList::TPoolInstance<UObject*> FObjList::PoolInstance;
-+template<> FObjList::TPoolInstance<UObject*> FObjList::PoolInstance;
++template<> TPooledList<UObject*>::TPoolInstance<UObject*> TPooledList<UObject*>::PoolInstance = {};
  
  /* scion ======================================================================
   * UObject::operator delete
@@ -1298,15 +1466,382 @@ diff --git a/Avaris-UC2004/Core/Src/UnProp.cpp b/src/Core/Src/UnProp.cpp
 similarity index 100%
 rename from Avaris-UC2004/Core/Src/UnProp.cpp
 rename to src/Core/Src/UnProp.cpp
+diff --git a/src/Core/Src/UnThreadingUnix.cpp b/src/Core/Src/UnThreadingUnix.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..359069a3b1d87df28e13fd09728ed3315f0b035d
+--- /dev/null
++++ b/src/Core/Src/UnThreadingUnix.cpp
+@@ -0,0 +1,361 @@
++#include "CorePrivate.h"
++
++#include <errno.h>
++#include <pthread.h>
++#include <sched.h>
++#include <semaphore.h>
++#include <stdint.h>
++#include <time.h>
++
++class FEventUnix : public FEvent
++{
++	pthread_mutex_t Mutex;
++	pthread_cond_t Condition;
++	UBOOL bManualReset;
++	UBOOL bSignaled;
++public:
++	FEventUnix() : bManualReset(0), bSignaled(0)
++	{
++		pthread_mutex_init(&Mutex, NULL);
++		pthread_cond_init(&Condition, NULL);
++	}
++	~FEventUnix()
++	{
++		pthread_cond_destroy(&Condition);
++		pthread_mutex_destroy(&Mutex);
++	}
++	UBOOL Create(UBOOL InManualReset, const UTCHAR* InName)
++	{
++		bManualReset = InManualReset;
++		bSignaled = 0;
++		return 1;
++	}
++	void Lock()
++	{
++		Wait(INFINITE);
++	}
++	void Unlock()
++	{
++		Pulse();
++	}
++	void Trigger()
++	{
++		pthread_mutex_lock(&Mutex);
++		bSignaled = 1;
++		pthread_cond_broadcast(&Condition);
++		pthread_mutex_unlock(&Mutex);
++	}
++	void Reset()
++	{
++		pthread_mutex_lock(&Mutex);
++		bSignaled = 0;
++		pthread_mutex_unlock(&Mutex);
++	}
++	void Pulse()
++	{
++		pthread_mutex_lock(&Mutex);
++		bSignaled = 1;
++		if (bManualReset)
++			pthread_cond_broadcast(&Condition);
++		else
++			pthread_cond_signal(&Condition);
++		pthread_mutex_unlock(&Mutex);
++	}
++	UBOOL Wait(DWORD WaitTime)
++	{
++		pthread_mutex_lock(&Mutex);
++		if (WaitTime == INFINITE)
++		{
++			while (!bSignaled)
++				pthread_cond_wait(&Condition, &Mutex);
++		}
++		else
++		{
++			timespec Deadline;
++			clock_gettime(CLOCK_REALTIME, &Deadline);
++			Deadline.tv_sec += WaitTime / 1000;
++			Deadline.tv_nsec += (WaitTime % 1000) * 1000000;
++			if (Deadline.tv_nsec >= 1000000000)
++			{
++				Deadline.tv_sec++;
++				Deadline.tv_nsec -= 1000000000;
++			}
++			while (!bSignaled)
++			{
++				if (pthread_cond_timedwait(&Condition, &Mutex, &Deadline) == ETIMEDOUT)
++					break;
++			}
++		}
++		UBOOL Result = bSignaled;
++		if (Result && !bManualReset)
++			bSignaled = 0;
++		pthread_mutex_unlock(&Mutex);
++		return Result;
++	}
++};
++
++class FMutexUnix : public FMutex
++{
++	pthread_mutex_t Mutex;
++	UBOOL bCreated;
++public:
++	FMutexUnix() : bCreated(0) {}
++	~FMutexUnix()
++	{
++		if (bCreated)
++			pthread_mutex_destroy(&Mutex);
++	}
++	UBOOL Create(const UTCHAR* InName)
++	{
++		pthread_mutexattr_t Attributes;
++		pthread_mutexattr_init(&Attributes);
++		pthread_mutexattr_settype(&Attributes, PTHREAD_MUTEX_RECURSIVE);
++		bCreated = pthread_mutex_init(&Mutex, &Attributes) == 0;
++		pthread_mutexattr_destroy(&Attributes);
++		return bCreated;
++	}
++	void Lock()
++	{
++		pthread_mutex_lock(&Mutex);
++	}
++	void Unlock()
++	{
++		pthread_mutex_unlock(&Mutex);
++	}
++};
++
++class FSemaphoreUnix : public FSemaphore
++{
++	sem_t Semaphore;
++	UBOOL bCreated;
++public:
++	FSemaphoreUnix() : bCreated(0) {}
++	~FSemaphoreUnix()
++	{
++		if (bCreated)
++			sem_destroy(&Semaphore);
++	}
++	UBOOL Create(DWORD InNumLocks, const UTCHAR* InName)
++	{
++		bCreated = sem_init(&Semaphore, 0, 0) == 0;
++		return bCreated;
++	}
++	void Lock()
++	{
++		while (sem_wait(&Semaphore) != 0 && errno == EINTR) {}
++	}
++	void Unlock()
++	{
++		sem_post(&Semaphore);
++	}
++};
++
++class FSynchronizeFactoryUnix : public FSynchronizeFactory
++{
++public:
++	void Init() {}
++	FCriticalSection* CreateCriticalSection()
++	{
++		return new FCriticalSection;
++	}
++	FEvent* CreateSynchEvent(UBOOL bIsManualReset, const UTCHAR* InName)
++	{
++		FEventUnix* Event = new FEventUnix;
++		if (!Event->Create(bIsManualReset, InName))
++		{
++			delete Event;
++			return NULL;
++		}
++		return Event;
++	}
++	FSemaphore* CreateSemaphore(DWORD InNumLocks, const UTCHAR* InName)
++	{
++		FSemaphoreUnix* Semaphore = new FSemaphoreUnix;
++		if (!Semaphore->Create(InNumLocks, InName))
++		{
++			delete Semaphore;
++			return NULL;
++		}
++		return Semaphore;
++	}
++	FMutex* CreateMutex(const UTCHAR* InName)
++	{
++		FMutexUnix* Mutex = new FMutexUnix;
++		if (!Mutex->Create(InName))
++		{
++			delete Mutex;
++			return NULL;
++		}
++		return Mutex;
++	}
++	void Destroy(FSynchronize* InSynchObj)
++	{
++		delete InSynchObj;
++	}
++};
++
++class FRunnableThreadUnix : public FRunnableThread
++{
++	pthread_t Thread;
++	pthread_mutex_t StateMutex;
++	pthread_cond_t FinishedCondition;
++	FRunnable* Runnable;
++	EThreadPriority ThreadPriority;
++	UBOOL bAutoDeleteSelf;
++	UBOOL bAutoDeleteRunnable;
++	UBOOL bCreated;
++	UBOOL bFinished;
++	UBOOL bJoined;
++public:
++	FRunnableThreadUnix()
++		: Runnable(NULL), ThreadPriority(TPri_Normal), bAutoDeleteSelf(0),
++		  bAutoDeleteRunnable(0), bCreated(0), bFinished(0), bJoined(0)
++	{
++		pthread_mutex_init(&StateMutex, NULL);
++		pthread_cond_init(&FinishedCondition, NULL);
++	}
++	~FRunnableThreadUnix()
++	{
++		if (bCreated && !bJoined)
++			Kill(TRUE, INFINITE);
++		pthread_cond_destroy(&FinishedCondition);
++		pthread_mutex_destroy(&StateMutex);
++	}
++	UBOOL Create(FRunnable* InRunnable, UBOOL InAutoDeleteSelf,
++		UBOOL InAutoDeleteRunnable, DWORD InStackSize, EThreadPriority InPriority)
++	{
++		Runnable = InRunnable;
++		bAutoDeleteSelf = InAutoDeleteSelf;
++		bAutoDeleteRunnable = InAutoDeleteRunnable;
++		ThreadPriority = InPriority;
++		pthread_attr_t Attributes;
++		pthread_attr_init(&Attributes);
++		if (InStackSize)
++			pthread_attr_setstacksize(&Attributes, InStackSize);
++		bCreated = pthread_create(&Thread, &Attributes, ThreadEntry, this) == 0;
++		pthread_attr_destroy(&Attributes);
++		return bCreated;
++	}
++	void SetThreadPriority(EThreadPriority NewPriority)
++	{
++		ThreadPriority = NewPriority;
++	}
++	void SetProcessorAffinity(DWORD ProcessorNum)
++	{
++#ifdef __linux__
++		cpu_set_t CPUs;
++		CPU_ZERO(&CPUs);
++		CPU_SET(ProcessorNum, &CPUs);
++		pthread_setaffinity_np(Thread, sizeof(CPUs), &CPUs);
++#endif
++	}
++	void Suspend(UBOOL bShouldPause)
++	{
++		debugf(NAME_Warning, TEXT("Runnable-thread suspension is not supported by the POSIX backend"));
++	}
++	UBOOL Kill(UBOOL bShouldWait, DWORD MaxWaitTime)
++	{
++		if (!bCreated)
++			return 1;
++		if (Runnable)
++			Runnable->Stop();
++		return bShouldWait ? Wait(MaxWaitTime) : bFinished;
++	}
++	void WaitForCompletion()
++	{
++		Wait(INFINITE);
++	}
++private:
++	static void* ThreadEntry(void* Context)
++	{
++		DWORD Result = ((FRunnableThreadUnix*)Context)->Run();
++		return (void*)(uintptr_t)Result;
++	}
++	DWORD Run()
++	{
++		DWORD ExitCode = 1;
++		if (Runnable->Init())
++		{
++			ExitCode = Runnable->Run();
++			Runnable->Exit();
++		}
++		if (bAutoDeleteRunnable)
++		{
++			delete Runnable;
++			Runnable = NULL;
++		}
++		pthread_mutex_lock(&StateMutex);
++		bFinished = 1;
++		pthread_cond_broadcast(&FinishedCondition);
++		pthread_mutex_unlock(&StateMutex);
++		if (bAutoDeleteSelf)
++		{
++			bCreated = 0;
++			pthread_detach(pthread_self());
++			delete this;
++		}
++		return ExitCode;
++	}
++	UBOOL Wait(DWORD WaitTime)
++	{
++		if (!bCreated)
++			return 1;
++		pthread_mutex_lock(&StateMutex);
++		if (WaitTime == INFINITE)
++		{
++			while (!bFinished)
++				pthread_cond_wait(&FinishedCondition, &StateMutex);
++		}
++		else
++		{
++			timespec Deadline;
++			clock_gettime(CLOCK_REALTIME, &Deadline);
++			Deadline.tv_sec += WaitTime / 1000;
++			Deadline.tv_nsec += (WaitTime % 1000) * 1000000;
++			if (Deadline.tv_nsec >= 1000000000)
++			{
++				Deadline.tv_sec++;
++				Deadline.tv_nsec -= 1000000000;
++			}
++			while (!bFinished)
++			{
++				if (pthread_cond_timedwait(&FinishedCondition, &StateMutex, &Deadline) == ETIMEDOUT)
++					break;
++			}
++		}
++		UBOOL Result = bFinished;
++		pthread_mutex_unlock(&StateMutex);
++		if (Result && !bJoined)
++		{
++			pthread_join(Thread, NULL);
++			bJoined = 1;
++		}
++		return Result;
++	}
++};
++
++class FThreadFactoryUnix : public FThreadFactory
++{
++public:
++	void Init() {}
++	FRunnableThread* CreateThread(FRunnable* InRunnable, UBOOL bAutoDeleteSelf,
++		UBOOL bAutoDeleteRunnable, DWORD InStackSize, EThreadPriority InThreadPri)
++	{
++		FRunnableThreadUnix* Thread = new FRunnableThreadUnix;
++		if (!Thread->Create(InRunnable, bAutoDeleteSelf, bAutoDeleteRunnable, InStackSize, InThreadPri))
++		{
++			delete Thread;
++			return NULL;
++		}
++		return Thread;
++	}
++	void Destroy(FRunnableThread* InThread)
++	{
++		delete InThread;
++	}
++};
++
++static FSynchronizeFactoryUnix UnixSynchronizeFactory;
++static FThreadFactoryUnix UnixThreadFactory;
++CORE_API FSynchronizeFactory* GSynchronizeFactory = &UnixSynchronizeFactory;
++CORE_API FThreadFactory* GThreadFactory = &UnixThreadFactory;
 diff --git a/Avaris-UC2004/Core/Src/UnThreadingWindows.cpp b/src/Core/Src/UnThreadingWindows.cpp
 similarity index 100%
 rename from Avaris-UC2004/Core/Src/UnThreadingWindows.cpp
 rename to src/Core/Src/UnThreadingWindows.cpp
 diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
-similarity index 95%
+similarity index 93%
 rename from Avaris-UC2004/Core/Src/UnUnix.cpp
 rename to src/Core/Src/UnUnix.cpp
-index 412397353b7d77203205cc5424572b458378e091..b21a95b830e28c280f2e27d4ae5c00584a811865 100644
+index 412397353b7d77203205cc5424572b458378e091..f2c2fd8da0b4fc659c6a0f1008800d6d8d7fdf3e 100644
 --- a/Avaris-UC2004/Core/Src/UnUnix.cpp
 +++ b/src/Core/Src/UnUnix.cpp
 @@ -1832,7 +1832,7 @@ void appPlatformPreInit()
@@ -1318,7 +1853,20 @@ index 412397353b7d77203205cc5424572b458378e091..b21a95b830e28c280f2e27d4ae5c0058
  FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection ) {}
  FScopeCriticalSection::~FScopeCriticalSection() {}
  
-@@ -1868,16 +1868,6 @@ void FCriticalSection::Unlock()
+@@ -1842,7 +1842,11 @@ FCriticalSection::FCriticalSection()
+ {
+ 	guard(FCriticalSection::FCriticalSection);
+ 	Handle = new pthread_mutex_t;
+-	int rc = pthread_mutex_init((pthread_mutex_t *) Handle, NULL);
++	pthread_mutexattr_t Attributes;
++	pthread_mutexattr_init(&Attributes);
++	pthread_mutexattr_settype(&Attributes, PTHREAD_MUTEX_RECURSIVE);
++	int rc = pthread_mutex_init((pthread_mutex_t *) Handle, &Attributes);
++	pthread_mutexattr_destroy(&Attributes);
+ 	check(rc == 0);
+ 	unguard;
+ }
+@@ -1868,16 +1872,6 @@ void FCriticalSection::Unlock()
  	check(rc == 0);
  }
  
@@ -1335,14 +1883,207 @@ index 412397353b7d77203205cc5424572b458378e091..b21a95b830e28c280f2e27d4ae5c0058
  
  
  static pthread_t FileStreamingThreadId = 0;
+@@ -2518,6 +2512,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
+ 	Stuff.
+ -----------------------------------------------------------------------------*/
+ 
++CORE_API FLOAT appSqrt(FLOAT fl)
++{
++	return (FLOAT)appSqrt((DOUBLE)fl);
++}
++
++void appSystemCmd( const TCHAR* Cmd, const TCHAR* Parms, FString* Error )
++{
++	debugf(NAME_Log, TEXT("appSystemCmd %s %s"), Cmd, Parms ? Parms : TEXT(""));
++	TCHAR CommandLine[1024];
++	appSprintf(CommandLine, TEXT("%s %s"), Cmd, Parms ? Parms : TEXT(""));
++	INT Code = system(TCHAR_TO_ANSI(CommandLine));
++	if (Error)
++		*Error = Code == 0 ? TEXT("") : LocalizeError(TEXT("CmdFailed"), TEXT("Core"));
++}
++
++#ifdef DEBUG_LOGGING
++void __cdecl FTraceLog::operator()(const TCHAR* pszFmt, ...) const
++{
++	if (pDev != NULL && !FName::SafeSuppressed(NAME_Log))
++	{
++		TCHAR TempStr[4096];
++		va_list Args;
++		va_start(Args, pszFmt);
++		VSNPRINTF(TempStr, ARRAY_COUNT(TempStr), pszFmt, Args);
++		va_end(Args);
++		pDev->Serialize(TempStr, NAME_Log);
++	}
++}
++
++void __cdecl FTraceLog::operator()(enum EName Type, const TCHAR* pszFmt, ...) const
++{
++	if (pDev != NULL && !FName::SafeSuppressed(Type))
++	{
++		TCHAR TempStr[4096];
++		va_list Args;
++		va_start(Args, pszFmt);
++		VSNPRINTF(TempStr, ARRAY_COUNT(TempStr), pszFmt, Args);
++		va_end(Args);
++		pDev->Serialize(TempStr, Type);
++	}
++}
++#endif
++
+ CORE_API const void EdLoadErrorf( INT Type, const TCHAR* Fmt, ... )
+ { }
+ 
 diff --git a/Avaris-UC2004/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
 similarity index 100%
 rename from Avaris-UC2004/Core/Src/UnVcWin32.cpp
 rename to src/Core/Src/UnVcWin32.cpp
 diff --git a/Avaris-UC2004/Core/Src/wordwrap.cpp b/src/Core/Src/wordwrap.cpp
-similarity index 100%
+similarity index 91%
 rename from Avaris-UC2004/Core/Src/wordwrap.cpp
 rename to src/Core/Src/wordwrap.cpp
+index 9a75719ed72d86e69bfaeef3583dd768e64d0c2e..836651e6dbe1841ab509a53b528f8bfe5438e61e 100644
+--- a/Avaris-UC2004/Core/Src/wordwrap.cpp
++++ b/src/Core/Src/wordwrap.cpp
+@@ -6,9 +6,11 @@
+ //
+ //
+ 
++#include "CorePrivate.h"
++
+ #ifdef _XBOX
+ #include <xtl.h>
+-#else
++#elif defined(_WIN32)
+ #include <windows.h>
+ #endif
+ #include <malloc.h>
+@@ -31,9 +33,28 @@ CB_Reserved		Reserved	= NULL;
+ UINT	g_uCP				= 1252;
+ UINT	g_uOption			= 0;
+ BOOL	g_bIsNT				= FALSE;
+-WCHAR	g_szUniErrChar[2]	= L"";
++WCHAR	g_szUniErrChar[2]	= {0};
+ CHAR	g_szMBErrChar[3] 	= "";
+ 
++static int WordWrap_Length( LPCWSTR Text )
++{
++	int Length = 0;
++	while ( Text[Length] )
++		Length++;
++	return Length;
++}
++
++#if !defined(_WIN32) && !defined(_XBOX)
++LPCWSTR WordWrap_CharNextW( LPCWSTR Text )
++{
++	if ( Text == NULL || *Text == 0 )
++		return Text;
++	if ( Text[0] >= 0xd800 && Text[0] <= 0xdbff && Text[1] >= 0xdc00 && Text[1] <= 0xdfff )
++		return Text + 2;
++	return Text + 1;
++}
++#endif
++
+ //-----------------------------------------------------------------------------
+ //	program
+ //-----------------------------------------------------------------------------
+@@ -53,32 +74,25 @@ void WordWrap_SetOption( UINT uCP, UINT uOption )
+ 	g_uCP = uCP;
+ 	g_uOption = uOption;
+ 	
+-#ifndef _XBOX
+-	// Check NT
++#if defined(_WIN32) && !defined(_XBOX)
+ 	OSVERSIONINFO verinfo;
+ 	verinfo.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
+ 	GetVersionEx( &verinfo );
+ 	g_bIsNT = ((verinfo.dwPlatformId == VER_PLATFORM_WIN32_NT ) ? TRUE : FALSE);
+-#else
+-	g_bIsNT = 0;
+-#endif
+-//	OutputDebugString( TEXT("'g_bIsNT' initialized\r\n") ); // DEBUG
+-	
+-	// Check Unicode Error Char
+-#ifndef _XBOX
++
+ 	CPINFOEX cpinfo;
+-	if ( GetCPInfoEx( g_uCP, 0, &cpinfo ) == 0 ){ // FAIL ?
++	if ( GetCPInfoEx( g_uCP, 0, &cpinfo ) == 0 ){
+ 		cpinfo.UnicodeDefaultChar = 0;
+ 	}
+ 	BOOL bError;
+ 	g_szUniErrChar[0] = cpinfo.UnicodeDefaultChar;
++	g_szMBErrChar[0] = g_szMBErrChar[1] = g_szMBErrChar[2] = 0;
++	WideCharToMultiByte( g_uCP, 0, g_szUniErrChar, -1, g_szMBErrChar, sizeof(g_szMBErrChar), NULL, &bError );
+ #else
+-	BOOL bError;
++	g_bIsNT = FALSE;
+ 	g_szUniErrChar[0] = 0;
+ #endif
+ 	g_szUniErrChar[1] = 0;
+-	g_szMBErrChar[0] = g_szMBErrChar[1] = g_szMBErrChar[2] = 0;
+-	WideCharToMultiByte( g_uCP, 0, g_szUniErrChar, -1, g_szMBErrChar, sizeof(g_szMBErrChar), NULL, &bError );
+ //	TCHAR buf[128]; // DEBUG
+ //	wsprintf( buf, TEXT("g_szUniErrChar=%04X\r\n"), cpinfo.UnicodeDefaultChar ); // DEBUG
+ //	OutputDebugString( buf ); // DEBUG
+@@ -247,9 +261,9 @@ static bool CanBreakLineAtForKeystone( LPCWSTR psz, LPCWSTR pszStart )
+ 		//
+ 		( IsEastAsianChar( *psz ) || 
+ 		  IsEastAsianChar( psz[-1] ) || 
+-		  IsWhiteSpace(psz[-1]) || ( L'@' == psz[-1] ) ) &&
++		  IsWhiteSpace(psz[-1]) || ( L'ã€€' == psz[-1] ) ) &&
+ 		  !IsNonBeginningChar( *psz ) && !IsNonEndingChar( psz[-1] ) && 
+-		  !IsWhiteSpace(*psz) && ( L'@' != *psz );
++		  !IsWhiteSpace(*psz) && ( L'ã€€' != *psz );
+ }
+ #endif // KEYSTONE
+ 
+@@ -405,7 +419,7 @@ LPCWSTR WordWrap_FindNextLineW( LPCWSTR pszSource, UINT uWidth, LPCWSTR* ppszEOL
+ }
+ 
+ #pragma warning( disable : 4244 )
+-#ifndef _XBOX
++#if defined(_WIN32) && !defined(_XBOX)
+ LPCSTR WordWrap_FindNextLineA( LPCSTR pszSource, UINT uWidth, LPCSTR* ppszEOL )
+ {
+ 	if ( GetWidthW == NULL || pszSource == NULL || !pszSource[0] )
+@@ -476,7 +490,7 @@ LPCSTR WordWrap_FindNextLineA( LPCSTR pszSource, UINT uWidth, LPCSTR* ppszEOL )
+ 					if ( g_uCP == 1252 ){
+ 						szTemp[i] = 0x003F; // L'W'; // replace with the wider char for USA
+ 					} else {
+-						szTemp[i] = 0x4E9E; // L'˜±'; // replace with the wider char for EA
++						szTemp[i] = 0x4E9E; // L'äºž'; // replace with the wider char for EA
+ 						// Unicode		U+4E9E
+ 						// JPN(SJIS)	0x98B1
+ 						// CHT(BIG5)	0xE4AC
+@@ -570,7 +584,7 @@ int WordWrap_TokenizeW( LPCWSTR pszSource, LPWSTR* ppszDest)
+ 	LPCWSTR pToken = pszSource + 1; 
+ 	LPCWSTR pBegin = pszSource;
+ 	int iTokens = 0;
+-	int nLength = wcslen(pszSource);
++	int nLength = WordWrap_Length(pszSource);
+ 	for(int i = 0; i < nLength; i++) {
+ #ifdef KEYSTONE
+ 		if( CanBreakLineAtForKeystone( pToken,NULL ) || !*pToken ) {
+@@ -579,7 +593,8 @@ int WordWrap_TokenizeW( LPCWSTR pszSource, LPWSTR* ppszDest)
+ #endif // KEYSTONE
+ 			if( ppszDest ) {
+ 				*ppszDest = new WCHAR[pToken-pBegin+1];
+-				wcsncpy(*ppszDest,pBegin,pToken-pBegin);
++				for( int CharIndex = 0; CharIndex < pToken-pBegin; CharIndex++ )
++					(*ppszDest)[CharIndex] = pBegin[CharIndex];
+ 				(*ppszDest)[pToken-pBegin] = 0;
+ 				++ppszDest;
+ 			}
+@@ -594,7 +609,7 @@ int WordWrap_TokenizeW( LPCWSTR pszSource, LPWSTR* ppszDest)
+ 	return iTokens;
+ }
+ 
+-#ifndef _XBOX
++#if defined(_WIN32) && !defined(_XBOX)
+ // ANSI version of the above function
+ //
+ int WordWrap_TokenizeA( LPCSTR pszSource, LPSTR* ppszDest)
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DDrv.cpp b/src/D3DDrv/Src/D3DDrv.cpp
 similarity index 100%
 rename from Avaris-UC2004/D3DDrv/Src/D3DDrv.cpp
@@ -3626,9 +4367,21 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnCanvas.h
 rename to src/Engine/Inc/UnCanvas.h
 diff --git a/Avaris-UC2004/Engine/Inc/UnChan.h b/src/Engine/Inc/UnChan.h
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Inc/UnChan.h
 rename to src/Engine/Inc/UnChan.h
+index 64bb685bafc2b3c2a4cf16f6268edabe09df1c02..7297baf736776aacd3ef5991b620e3f913634bde 100644
+--- a/Avaris-UC2004/Engine/Inc/UnChan.h
++++ b/src/Engine/Inc/UnChan.h
+@@ -266,7 +266,7 @@ class ENGINE_API UActorChannel : public UChannel
+ 	// UActorChannel RecentMap helper functions
+ 	// Retrieve the address of the value stored in RecentMap with the key Offset
+ 	// Returns NULL if can't find it and, if bMayFail is false, logs a warning
+-	FORCEINLINE BYTE* UActorChannel::GetMapValueAddr(INT Offset, UBOOL bMayFail = 0)
++	FORCEINLINE BYTE* GetMapValueAddr(INT Offset, UBOOL bMayFail = 0)
+ 	{
+ 		// Get the pointer to the pointer to the array
+ 		TArray<BYTE>** ppArray = RecentMap.Find( Offset );
 diff --git a/Avaris-UC2004/Engine/Inc/UnCollision.h b/src/Engine/Inc/UnCollision.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnCollision.h
@@ -3770,9 +4523,20 @@ index 4402a16f03c7a062ea39268ecaddccd6a4a6a10f..49544c2d8d6751d9f84eb2d979264196
  	INT GetIntStatByCombo(const FName& ComboName, INT StatIndex) const;
  	void SetIntStatByCombo(const FName& ComboName, INT StatIndex, FLOAT IntValue, UBOOL bAdditive);
 diff --git a/Avaris-UC2004/Engine/Inc/UnPrim.h b/src/Engine/Inc/UnPrim.h
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/UnPrim.h
 rename to src/Engine/Inc/UnPrim.h
+index ad60f63d978a1b81498e2633e72ae6c04bd4f41e..a114d388ca8379f48a1749caee4f438edc5858df 100644
+--- a/Avaris-UC2004/Engine/Inc/UnPrim.h
++++ b/src/Engine/Inc/UnPrim.h
+@@ -63,6 +63,7 @@ struct FCheckResult : public FIteratorActorList
+ 	friend QSORT_RETURN CDECL CompareHits( const FCheckResult* A, const FCheckResult* B )
+ 		{ return A->Time<B->Time ? -1 : A->Time>B->Time ? 1 : 0; }
+ };
++QSORT_RETURN CDECL CompareHits( const FCheckResult* A, const FCheckResult* B );
+ 
+ /*-----------------------------------------------------------------------------
+ 	UPrimitive.
 diff --git a/Avaris-UC2004/Engine/Inc/UnProjector.h b/src/Engine/Inc/UnProjector.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnProjector.h
@@ -3866,9 +4630,24 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnkDOP.h
 rename to src/Engine/Inc/UnkDOP.h
 diff --git a/Avaris-UC2004/Engine/Inc/xbstrip.h b/src/Engine/Inc/xbstrip.h
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/xbstrip.h
 rename to src/Engine/Inc/xbstrip.h
+index e908fc2d1328b9c99dc3a77c5c7d1cd777891e03..72c8d555eade5b7becde3445f283dc98cbb1b829 100644
+--- a/Avaris-UC2004/Engine/Inc/xbstrip.h
++++ b/src/Engine/Inc/xbstrip.h
+@@ -10,6 +10,11 @@
+ //-----------------------------------------------------------------------------
+ 
+ //jg -- Added to make unreal happy
++#if !defined(_WIN32) && !defined(_XBOX)
++#include "Core.h"
++typedef UBOOL BOOL;
++#define VOID void
++#endif
+ typedef unsigned short WORD;
+ 
+ 
 diff --git a/Avaris-UC2004/Engine/Src/AFileLog.cpp b/src/Engine/Src/AFileLog.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/AFileLog.cpp
@@ -3894,9 +4673,39 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/EnginePrivate.h
 rename to src/Engine/Src/EnginePrivate.h
 diff --git a/Avaris-UC2004/Engine/Src/FContentManager.cpp b/src/Engine/Src/FContentManager.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/FContentManager.cpp
 rename to src/Engine/Src/FContentManager.cpp
+index 6689e4c201a8db4e8658edb4cb4f69ef272ecb18..ec0a9fa8868f9581018517cc9cea11b1a74d5f36 100644
+--- a/Avaris-UC2004/Engine/Src/FContentManager.cpp
++++ b/src/Engine/Src/FContentManager.cpp
+@@ -33,19 +33,19 @@
+ FContentManager::FHandlerEntry FContentManager::HandlerTable[] =
+ {
+ 	// Activation files.
+-	{TEXT("act"),	&HandleActivationFile},
++	{TEXT("act"),	&FContentManager::HandleActivationFile},
+ 	// International/English localization files.
+-	{TEXT("int"),	&HandleLocalizationFile},
++	{TEXT("int"),	&FContentManager::HandleLocalizationFile},
+ 	// German localization files.
+-	{TEXT("deu"),	&HandleLocalizationFile},
++	{TEXT("deu"),	&FContentManager::HandleLocalizationFile},
+ 	// French localization files.
+-	{TEXT("fra"),	&HandleLocalizationFile},
++	{TEXT("fra"),	&FContentManager::HandleLocalizationFile},
+ 	// Italian localization files.
+-	{TEXT("ita"),	&HandleLocalizationFile},
++	{TEXT("ita"),	&FContentManager::HandleLocalizationFile},
+ 	// Spanish localization files.
+-	{TEXT("spa"),	&HandleLocalizationFile},
++	{TEXT("spa"),	&FContentManager::HandleLocalizationFile},
+ 	// Map files.
+-	{TEXT("unr"),	&HandleMapFile},
++	{TEXT("unr"),	&FContentManager::HandleMapFile},
+ };
+ 
+ /* epic ====================================================================================================
 diff --git a/Avaris-UC2004/Engine/Src/LIPSincSupport.cpp b/src/Engine/Src/LIPSincSupport.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/LIPSincSupport.cpp
@@ -3938,9 +4747,21 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnBunch.cpp
 rename to src/Engine/Src/UnBunch.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp b/src/Engine/Src/UnCamMgr.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnCamMgr.cpp
 rename to src/Engine/Src/UnCamMgr.cpp
+index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..7b289e69b8d3116ed95cf9249989e7133c763310 100644
+--- a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp
++++ b/src/Engine/Src/UnCamMgr.cpp
+@@ -480,7 +480,7 @@ UBOOL UClient::BeginSplitScreen( UClient* Client, INT GamepadID )
+ * ============================================================================
+ */
+ 
+-FORCEINLINE INT Compare( const UViewport*& A, UViewport*& B)
++FORCEINLINE INT Compare( UViewport* const& A, UViewport* const& B)
+ {
+ 	// B>A returns >0
+ 	// B==A returns 0
 diff --git a/Avaris-UC2004/Engine/Src/UnCamera.cpp b/src/Engine/Src/UnCamera.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
@@ -4058,9 +4879,23 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp
 rename to src/Engine/Src/UnMeshEmitter.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnModel.cpp b/src/Engine/Src/UnModel.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnModel.cpp
 rename to src/Engine/Src/UnModel.cpp
+index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..c9066519df5f8eafed0a032f399a7c72e711bfe5 100644
+--- a/Avaris-UC2004/Engine/Src/UnModel.cpp
++++ b/src/Engine/Src/UnModel.cpp
+@@ -604,8 +604,8 @@ void BoxLeavesRecurse(UModel* Model,INT iNode,FVector Origin,FVector Extent,TArr
+ 		    iNode = iNodes[Index--];
+ 
+ 		    FBspNode& Node			= Model->Nodes(iNode);
+-		    register FLOAT PushOut	= FBoxPushOut(Node.Plane,Extent);
+-		    register FLOAT Distance	= Node.Plane.PlaneDot(Origin);
++		    FLOAT PushOut	= FBoxPushOut(Node.Plane,Extent);
++		    FLOAT Distance	= Node.Plane.PlaneDot(Origin);
+ 
+ 		    if(Distance < PushOut)
+ 		    {
 diff --git a/Avaris-UC2004/Engine/Src/UnModelLight.cpp b/src/Engine/Src/UnModelLight.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnModelLight.cpp
@@ -4090,9 +4925,30 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnParams.cpp
 rename to src/Engine/Src/UnParams.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp b/src/Engine/Src/UnParticleEmitter.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 rename to src/Engine/Src/UnParticleEmitter.cpp
+index 72642242415c9680050748cb661a5d2adb71afac..0c3978e0b096f9aecbed3c18e1462110bf914ecf 100644
+--- a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
++++ b/src/Engine/Src/UnParticleEmitter.cpp
+@@ -16,7 +16,7 @@
+ IMPLEMENT_CLASS(UParticleEmitter);
+ 
+ //jg -- The singleton pool of particles
+-TPooledList<FParticle>::TPoolInstance<FParticle> TPooledList<FParticle>::PoolInstance;
++template<> TPooledList<FParticle>::TPoolInstance<FParticle> TPooledList<FParticle>::PoolInstance = {};
+ 
+ //
+ // UnrealScript interface.
+@@ -259,7 +259,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
+ 		return;
+ 
+ 	// skip if almost equal
+-	static const MIN_ATTEN_DIFF = 0.2f;
++	static const FLOAT MIN_ATTEN_DIFF = 0.2f;
+ 	if( Abs(AttenFactor - DynAttenMaxActive) >= MIN_ATTEN_DIFF )
+         return;
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnParticleSystem.cpp b/src/Engine/Src/UnParticleSystem.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnParticleSystem.cpp
@@ -4146,9 +5002,33 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRebuildTools.cpp
 rename to src/Engine/Src/UnRebuildTools.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnRender.cpp
 rename to src/Engine/Src/UnRender.cpp
+index c886fbe05499bb713735fc66dc37d78c55068c90..340508cf82d4558a07a7bc4d79fa5f3469172b88 100644
+--- a/Avaris-UC2004/Engine/Src/UnRender.cpp
++++ b/src/Engine/Src/UnRender.cpp
+@@ -2442,7 +2442,7 @@ public:
+ 		appMemzero( DrawLists, sizeof(DrawLists) );
+ 	}
+ 
+-	FORCEINLINE AddToList( FDynamicActor* DynamicActor, EDeferredType Type )
++	FORCEINLINE void AddToList( FDynamicActor* DynamicActor, EDeferredType Type )
+ 	{
+ 		DrawLists[Type] = new(GSceneMem) TList<FDynamicActor*>( DynamicActor, DrawLists[Type] );
+ 	}
+@@ -2973,9 +2973,9 @@ FSceneMemStack	GSceneMem;
+ //FSceneMemStack GSceneActorLightingMem;
+ // scion sz -
+ // the singleton pool of light lists
+-TPooledList<FLightList>::TPoolInstance<FLightList> TPooledList<FLightList>::PoolInstance;
++template<> TPooledList<FLightList>::TPoolInstance<FLightList> TPooledList<FLightList>::PoolInstance = {};
+ // the singleton pool of projector lists
+-TPooledList<FProjectorList>::TPoolInstance<FProjectorList> TPooledList<FProjectorList>::PoolInstance;
++template<> TPooledList<FProjectorList>::TPoolInstance<FProjectorList> TPooledList<FProjectorList>::PoolInstance = {};
+ 
+ 
+ //
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderActorLighting.cpp b/src/Engine/Src/UnRenderActorLighting.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRenderActorLighting.cpp
@@ -4158,9 +5038,43 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
 rename to src/Engine/Src/UnRenderBSP.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp b/src/Engine/Src/UnRenderBatch.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
 rename to src/Engine/Src/UnRenderBatch.cpp
+index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..6acd8c10a4628f97326bf70fbb69176210c9fd89 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
++++ b/src/Engine/Src/UnRenderBatch.cpp
+@@ -1192,28 +1192,10 @@ INT FStaticMeshBatch::AddElement(AActor* Actor,INT SectionIndex)
+ // FSortedStaticMeshBatchIndexBuffer
+ //
+ 
+-#if ASMLINUX
+-inline void FloatToInt(int *int_pointer, float f)
++FORCEINLINE void FloatToInt(int *int_pointer, float f)
+ {
+-    __asm__ __volatile__
+-    (
+-        "  flds    (%%eax)  \n\t"
+-        "  frndint          \n\t"
+-        "  fistp   (%%edx)  \n\t"
+-            : /* output to *int_pointer is done by fistp */
+-            : "d" (int_pointer), "a" (&f)
+-            : "cc", "memory"
+-    );
++	*int_pointer = (int)lrintf(f);
+ }
+-#else
+-__forceinline void FloatToInt(int *int_pointer, float f)
+-{
+-    __asm  fld  f
+-    __asm  mov  edx,int_pointer
+-    __asm  FRNDINT
+-    __asm  fistp dword ptr [edx];
+-}
+-#endif
+ 
+ struct FTriangleSortInfo
+ {
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp b/src/Engine/Src/UnRenderEditorActor.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp
@@ -4182,17 +5096,102 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRenderResource.cpp
 rename to src/Engine/Src/UnRenderResource.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp b/src/Engine/Src/UnRenderStaticMesh.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
 rename to src/Engine/Src/UnRenderStaticMesh.cpp
+index c9f0cf38b6c99678f52023ac1a6e8e2a19cc7832..31b0f94ddc2b3935ecb5ec48dd328393bfeaf8a7 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
++++ b/src/Engine/Src/UnRenderStaticMesh.cpp
+@@ -13,28 +13,10 @@
+ // FSortedIndexBuffer
+ //
+ 
+-#if ASMLINUX
+-inline void FloatToInt(int *int_pointer, float f)
++FORCEINLINE void FloatToInt(int *int_pointer, float f)
+ {
+-    __asm__ __volatile
+-    (
+-        "  flds    (%%eax)  \n\t"
+-        "  frndint          \n\t"
+-        "  fistp   (%%edx)  \n\t"
+-            : /* output to *int_pointer is done by fistp */
+-            : "d" (int_pointer), "a" (&f)
+-            : "cc", "memory"
+-    );
++	*int_pointer = (int)lrintf(f);
+ }
+-#else
+-__forceinline void FloatToInt(int *int_pointer, float f)
+-{
+-    __asm  fld  f
+-    __asm  mov  edx,int_pointer
+-    __asm  FRNDINT
+-    __asm  fistp dword ptr [edx];
+-}
+-#endif
+ 
+ 
+ class FSortedIndexBuffer : public FIndexBuffer
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
 rename to src/Engine/Src/UnRenderUtil.cpp
+index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..fef891c11c5a50ff60ce5abcf7e4ee0dc2a12c65 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
++++ b/src/Engine/Src/UnRenderUtil.cpp
+@@ -38,6 +38,7 @@ FConvexVolume::FConvexVolume()
+ 
+ //scion jg -- Pass by ref not value
+ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
++#if __HAS_SSE__
+ {
+ 	BYTE ClippingFlags	= CF_Inside;
+ 
+@@ -139,8 +140,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+ 
+ 	return ClippingFlags;
+ }
+-//WD: Don't compile original code...  I left this code here for Andrew's (or another developer's) convenience.
+-#if 0
++#else
+ {
+ 	BYTE ClippingFlags	= CF_Inside;
+ 
+@@ -174,6 +174,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+ 
+ //scion jg -- Pass by ref not value
+ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
++#if __HAS_SSE__
+ {
+ 	// scion sz - box check stats
+ 	FUNC_CLOCK(BoxTestCycles,GStats.DWORDStats( GEngineStats.STATS_Visibility_BoxTestCycles ));
+@@ -302,8 +303,7 @@ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
+ 
+ 	return ClippingFlags;
+ }
+-//WD: Don't compile original code...  I left this code here for Andrew's (or another developer's) convenience.
+-#if 0
++#else
+ {
+ 	BYTE ClippingFlags	= CF_Inside;
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
-similarity index 100%
+similarity index 97%
 rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 rename to src/Engine/Src/UnRenderVisibility.cpp
+index e758265879382885d06beb8b102021ffe4c86bfc..dac6f8b5f06312e970da834db5dc144aad3a4531 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
++++ b/src/Engine/Src/UnRenderVisibility.cpp
+@@ -908,7 +908,7 @@ public:
+ // The global occlusion query manager
+ FOcclusionQueryManager HWOcclusionManager;
+ // The singleton pooled list manager
+-TPooledList<FHWOcclusionQuery>::TPoolInstance<FHWOcclusionQuery> TPooledList<FHWOcclusionQuery>::PoolInstance;
++template<> TPooledList<FHWOcclusionQuery>::TPoolInstance<FHWOcclusionQuery> TPooledList<FHWOcclusionQuery>::PoolInstance = {};
+ 
+ // scion sz - needed for splitscreen and flushing queries in unloadmap
+ // Simple function accessible everywhere
 diff --git a/Avaris-UC2004/Engine/Src/UnRoute.cpp b/src/Engine/Src/UnRoute.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRoute.cpp
@@ -4262,9 +5261,48 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnStaticMeshCollision.cpp
 rename to src/Engine/Src/UnStaticMeshCollision.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnStats.cpp b/src/Engine/Src/UnStats.cpp
-similarity index 100%
+similarity index 97%
 rename from Avaris-UC2004/Engine/Src/UnStats.cpp
 rename to src/Engine/Src/UnStats.cpp
+index 559fdcfa414347201f733fb00297bf8af94496f9..d9cd8ab361c72f0ec871475d122ca6541b6a860e 100644
+--- a/Avaris-UC2004/Engine/Src/UnStats.cpp
++++ b/src/Engine/Src/UnStats.cpp
+@@ -41,16 +41,16 @@
+ #endif
+ #define DRAW_STRING(Arg)		MAYBE_WRAP Canvas->CurX = CurX; Canvas->WrappedPrintf(Canvas->TinyFont,0,*Arg);
+ 
+-#define TIME_ARGUMENTS(Arg)		(FLOAT) (DWORDOldStats(GEngineStats.##Arg) * GSecondsPerCycle * 1000.0f), *DWORDStatsDescriptions(GEngineStats.##Arg) )
+-#define DWORD_ARGUMENTS(Arg)	DWORDOldStats(GEngineStats.##Arg), *DWORDStatsDescriptions(GEngineStats.##Arg) )
++#define TIME_ARGUMENTS(Arg)		(FLOAT) (DWORDOldStats(GEngineStats.Arg) * GSecondsPerCycle * 1000.0f), *DWORDStatsDescriptions(GEngineStats.Arg) )
++#define DWORD_ARGUMENTS(Arg)	DWORDOldStats(GEngineStats.Arg), *DWORDStatsDescriptions(GEngineStats.Arg) )
+ 
+-#define TIME_ARGUMENTS_EX(Arg)		(FLOAT) (##Arg) * GSecondsPerCycle * 1000.0f, #Arg )
+-#define DWORD_ARGUMENTS_EX(Arg)	(##Arg), #Arg )
++#define TIME_ARGUMENTS_EX(Arg)		(FLOAT) (Arg) * GSecondsPerCycle * 1000.0f, #Arg )
++#define DWORD_ARGUMENTS_EX(Arg)	(Arg), #Arg )
+ 
+-#define DRAW_HEADLINE(Arg)		Canvas->Color = FColor(255,0,0); Canvas->CurY += 4; Dummy = ##Arg; DRAW_STRING( Dummy ); Canvas->Color = FColor(255,255,255);
++#define DRAW_HEADLINE(Arg)		Canvas->Color = FColor(255,0,0); Canvas->CurY += 4; Dummy = Arg; DRAW_STRING( Dummy ); Canvas->Color = FColor(255,255,255);
+ 
+-#define TIME_ARGUMENTS_OWN_DESC(Arg1,Arg2)		(FLOAT) (DWORDOldStats(GEngineStats.##Arg1) * GSecondsPerCycle * 1000.0f), Arg2 )
+-#define DWORD_ARGUMENTS_OWN_DESC(Arg1,Arg2)		DWORDOldStats(GEngineStats.##Arg1), Arg2 )
++#define TIME_ARGUMENTS_OWN_DESC(Arg1,Arg2)		(FLOAT) (DWORDOldStats(GEngineStats.Arg1) * GSecondsPerCycle * 1000.0f), Arg2 )
++#define DWORD_ARGUMENTS_OWN_DESC(Arg1,Arg2)		DWORDOldStats(GEngineStats.Arg1), Arg2 )
+ 
+ #define DWORD_PRINTF			FString::Printf(TEXT("%u %s")
+ #define TIME_PRINTF				FString::Printf(TEXT("%2.2f %s ms")
+@@ -343,9 +343,9 @@ void FStats::CalcMovingAverage( INT StatIndex, DWORD CycleSize )
+ }
+ 
+ #define DRAW_ALL(Arg)			\
+-for( INT i=0; i<GStats.Stats[##Arg].Num(); i++ )	\
++for( INT i=0; i<GStats.Stats[Arg].Num(); i++ )	\
+ {	\
+-	FSingleStatsInfo* StatsInfo = &GStats.Stats[##Arg](i);	\
++	FSingleStatsInfo* StatsInfo = &GStats.Stats[Arg](i);	\
+ 	switch( StatsInfo->StatsUnit )	\
+ 	{	\
+ 		case STATSUNIT_Default:	\
 diff --git a/Avaris-UC2004/Engine/Src/UnTerrain.cpp b/src/Engine/Src/UnTerrain.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnTerrain.cpp
@@ -4274,9 +5312,30 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnTerrainTools.cpp
 rename to src/Engine/Src/UnTerrainTools.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnTex.cpp b/src/Engine/Src/UnTex.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnTex.cpp
 rename to src/Engine/Src/UnTex.cpp
+index 5e699d162d2467b84d433b69e915148d88d0c7d4..df50451961cb5dfbc80bb7055b81d0fb120275e7 100644
+--- a/Avaris-UC2004/Engine/Src/UnTex.cpp
++++ b/src/Engine/Src/UnTex.cpp
+@@ -854,7 +854,7 @@ void UTexture::GenerateBumpmap( INT FormatToUse )
+ 		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
+ 		break;
+ 	default:
+-		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to bumpmap."), GetFormatDesc() );
++		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to bumpmap."), *GetFormatDesc() );
+ 		return;
+ 	}
+ 
+@@ -985,7 +985,7 @@ void UTexture::GenerateDistortionMap( INT FormatToUse )
+ 		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
+ 		break;
+ 	default:
+-		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to distortion map."), GetFormatDesc() );
++		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to distortion map."), *GetFormatDesc() );
+ 		return;
+ 	}
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnTrace.cpp b/src/Engine/Src/UnTrace.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnTrace.cpp
@@ -4314,9 +5373,79 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/palette.cpp
 rename to src/Engine/Src/palette.cpp
 diff --git a/Avaris-UC2004/Engine/Src/xbstrip.cpp b/src/Engine/Src/xbstrip.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/xbstrip.cpp
 rename to src/Engine/Src/xbstrip.cpp
+index cc42eb79594c29c2d09a039e0faec4c5c3e37d75..7924f5ae131178a272fbdd8bd166861dffe30f09 100644
+--- a/Avaris-UC2004/Engine/Src/xbstrip.cpp
++++ b/src/Engine/Src/xbstrip.cpp
+@@ -20,10 +20,12 @@
+ #include <xtl.h>
+ #else
+ #include <limits.h>
+-#include <D3D8.h>
++#if defined(_WIN32)
++#include <d3d8.h>
++#endif
+ #endif
+ 
+-#include "XBStrip.h"
++#include "xbstrip.h"
+ 
+ 
+ //jg -- Ignore this warning
+@@ -1028,7 +1030,7 @@ void CStripper::BuildStrips( CStripList* pStripList, int maxlen, BOOL bLookAhead
+     int pStripTris[cNumTmpVerts + 1];
+ 
+     // clear all the used flags for the tris
+-    ZeroMemory( m_pUsed, m_dwNumTris * sizeof(m_pUsed[0]) );
++    appMemzero( m_pUsed, m_dwNumTris * sizeof(m_pUsed[0]) );
+ 
+     BOOL bStartCW = TRUE;
+ 
+@@ -1090,7 +1092,7 @@ void CStripper::BuildStrips( CStripList* pStripList, int maxlen, BOOL bLookAhead
+                                     bNonSequential, bStartCW, pStripTris );
+ 
+         // Mark the tris on the best strip as used
+-        for( tri = 0; tri < num_tris; tri++ )
++        for( int tri = 0; tri < num_tris; tri++ )
+             m_pUsed[pStripTris[tri]] = 1;
+ 
+         // Make the indices from the triangle verts.
+@@ -1180,10 +1182,10 @@ CStripper::CStripper( int dwNumTris, TRIANGLELIST pTriangles )
+     }
+ 
+     // Clear the used flag
+-    ZeroMemory( m_pUsed, m_dwNumTris * sizeof(m_pUsed[0]) );
++    appMemzero( m_pUsed, m_dwNumTris * sizeof(m_pUsed[0]) );
+ 
+     // Go through all the triangles and find edges, neighbor counts
+-    for( itri = 0; itri < dwNumTris; itri++ )
++    for( int itri = 0; itri < dwNumTris; itri++ )
+     {
+         for( int ivert = 0; ivert < 3; ivert++ )
+         {
+@@ -1193,7 +1195,7 @@ CStripper::CStripper( int dwNumTris, TRIANGLELIST pTriangles )
+     }
+ 
+     // Clear the used flags from InitTriangleInfo
+-    ZeroMemory( m_pUsed, m_dwNumTris * sizeof(m_pUsed[0]) );
++    appMemzero( m_pUsed, m_dwNumTris * sizeof(m_pUsed[0]) );
+ }
+ 
+ 
+@@ -1463,9 +1465,10 @@ VOID ComputeVertexPermutation( DWORD dwNumStripIndices, WORD* pStripIndices,
+ {
+     // Sort verts to maximize locality.
+     SortEntry* pSortTable = new SortEntry[dwNumVertices];
++    DWORD i;
+ 
+     // Fill in original index.
+-    for( DWORD i = 0; i < dwNumVertices; i++ )
++    for( i = 0; i < dwNumVertices; i++ )
+     {
+         pSortTable[i].iOrigIndex = i;
+         pSortTable[i].iFirstUsed = -1;
 diff --git a/Avaris-UC2004/Fonts/GUIFonts.exec.txt b/src/Fonts/GUIFonts.exec.txt
 similarity index 100%
 rename from Avaris-UC2004/Fonts/GUIFonts.exec.txt
@@ -5438,9 +6567,21 @@ similarity index 100%
 rename from Avaris-UC2004/IpDrv/Src/MasterServerClient.cpp
 rename to src/IpDrv/Src/MasterServerClient.cpp
 diff --git a/Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp b/src/IpDrv/Src/MasterServerUplink.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp
 rename to src/IpDrv/Src/MasterServerUplink.cpp
+index 5c642c2e5b2070af930364b7b6a1fa90aeba6d2e..38d1d5125ec29ccf45a5fbf5319ee1df862ca557 100644
+--- a/Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp
++++ b/src/IpDrv/Src/MasterServerUplink.cpp
+@@ -524,7 +524,7 @@ public:
+ 		unguard;
+ 	}
+ 
+-	UBOOL FMasterServerUplinkLink::SendStatLine( const TCHAR* StatLine )
++	UBOOL SendStatLine( const TCHAR* StatLine )
+ 	{
+ 		guard(SendStatLine);
+ 		if( UplinkState == MSUS_ChannelOpen )
 diff --git a/Avaris-UC2004/IpDrv/Src/TcpLink.cpp b/src/IpDrv/Src/TcpLink.cpp
 similarity index 100%
 rename from Avaris-UC2004/IpDrv/Src/TcpLink.cpp
@@ -5698,9 +6839,22 @@ similarity index 100%
 rename from Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 rename to src/SDLDrv/Src/SDLViewport.cpp
 diff --git a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp b/src/SDLLaunch/Src/SDLLaunch.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
 rename to src/SDLLaunch/Src/SDLLaunch.cpp
+index 8300eaca9062bfb569967937ddbe5131eb6197fe..3e4700ce9fce1bb658e52d6679c71685c772bb4c 100644
+--- a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
++++ b/src/SDLLaunch/Src/SDLLaunch.cpp
+@@ -52,7 +52,9 @@ FFileManagerLinux FileManager;
+ // note that this is really Unix specific, and not really SDL specific,
+ //  except the splash screen.  --ryan.
+ // (Actually, most of this code isn't Unix specific, either.)
++#ifdef AVARIS_USE_SDL_SPLASH
+ #define USE_SDL_SPLASH
++#endif
+ 
+ #if (!defined USE_SDL_SPLASH)
+ 
 diff --git a/Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h b/src/SDLLaunch/Src/SDLLaunchPrivate.h
 similarity index 100%
 rename from Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h
@@ -15689,3 +16843,167 @@ diff --git a/Avaris-UC2004/zlib/zutil.h b/src/zlib/zutil.h
 similarity index 100%
 rename from Avaris-UC2004/zlib/zutil.h
 rename to src/zlib/zutil.h
+diff --git a/tests/ThreadingTests.cpp b/tests/ThreadingTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..415b3e7d18193e2f1d3db51b1d8d5684759d3806
+--- /dev/null
++++ b/tests/ThreadingTests.cpp
+@@ -0,0 +1,93 @@
++#include "CorePrivate.h"
++#include "FMallocAnsi.h"
++
++#include <stdio.h>
++
++static FMallocAnsi Malloc;
++
++class FTestRunnable : public FRunnable
++{
++public:
++	INT Initialized;
++	INT Executed;
++	INT CleanedUp;
++	FTestRunnable() : Initialized(0), Executed(0), CleanedUp(0) {}
++	UBOOL Init()
++	{
++		Initialized = 1;
++		return 1;
++	}
++	DWORD Run()
++	{
++		Executed = 1;
++		return 42;
++	}
++	void Stop() {}
++	void Exit()
++	{
++		CleanedUp = 1;
++	}
++};
++
++static INT Failures = 0;
++
++static void Expect( UBOOL Condition, const ANSICHAR* Message )
++{
++	if (!Condition)
++	{
++		fprintf(stderr, "FAIL: %s\n", Message);
++		Failures++;
++	}
++}
++
++int main()
++{
++	GMalloc = &Malloc;
++	GMalloc->Init();
++
++	Expect(GSynchronizeFactory != NULL, "synchronization factory exists");
++	Expect(GThreadFactory != NULL, "thread factory exists");
++	if (Failures)
++		return 1;
++
++	FCriticalSection* Critical = GSynchronizeFactory->CreateCriticalSection();
++	Expect(Critical != NULL, "critical section created");
++	Critical->Lock();
++	Critical->Lock();
++	Critical->Unlock();
++	Critical->Unlock();
++	GSynchronizeFactory->Destroy(Critical);
++
++	FEvent* Event = GSynchronizeFactory->CreateSynchEvent(TRUE, NULL);
++	Expect(Event != NULL, "event created");
++	Expect(!Event->Wait(1), "unsignaled event times out");
++	Event->Trigger();
++	Expect(Event->Wait(0) != 0, "triggered event wakes a waiter");
++	Expect(Event->Wait(0) != 0, "manual-reset event stays signaled");
++	Event->Reset();
++	Expect(!Event->Wait(1), "reset event blocks again");
++	GSynchronizeFactory->Destroy(Event);
++
++	FSemaphore* Semaphore = GSynchronizeFactory->CreateSemaphore(1, NULL);
++	Expect(Semaphore != NULL, "semaphore created");
++	Semaphore->Unlock();
++	Semaphore->Lock();
++	GSynchronizeFactory->Destroy(Semaphore);
++
++	FTestRunnable Runnable;
++	FRunnableThread* Thread = GThreadFactory->CreateThread(&Runnable, FALSE, FALSE, 0, TPri_Normal);
++	Expect(Thread != NULL, "runnable thread created");
++	if (Thread)
++	{
++		Thread->WaitForCompletion();
++		Expect(Runnable.Initialized != 0, "runnable initialized on its thread");
++		Expect(Runnable.Executed != 0, "runnable executed");
++		Expect(Runnable.CleanedUp != 0, "runnable cleaned up");
++		GThreadFactory->Destroy(Thread);
++	}
++
++	if (Failures)
++		return 1;
++	printf("ThreadingTests: all checks passed\n");
++	return 0;
++}
+diff --git a/tests/WordWrapTests.cpp b/tests/WordWrapTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d40b92990c3b68b21b36242d0228d70b963e57b5
+--- /dev/null
++++ b/tests/WordWrapTests.cpp
+@@ -0,0 +1,59 @@
++#include "Core.h"
++#include "wordwrap.h"
++
++#include <stdio.h>
++
++static INT Failures = 0;
++
++static void Expect( UBOOL Condition, const ANSICHAR* Message )
++{
++	if( !Condition )
++	{
++		fprintf( stderr, "FAIL: %s\n", Message );
++		Failures++;
++	}
++}
++
++static FLOAT CharacterWidth( WCHAR Character, UBOOL IncludeKerning )
++{
++	return Character == 0 ? 0.f : 10.f;
++}
++
++int main()
++{
++	static_assert( sizeof(INT) == 4, "INT must remain 32-bit" );
++	static_assert( sizeof(DWORD) == 4, "DWORD must remain 32-bit" );
++	static_assert( sizeof(QWORD) == 8, "QWORD must remain 64-bit" );
++	static_assert( sizeof(WCHAR) == 2, "Word-wrap input must be UTF-16 code units" );
++
++	WordWrap_SetOption( 0, WW_PROHIBITION );
++	WordWrap_SetCallback( CharacterWidth, NULL );
++
++	WCHAR Text[] = { 'o','n','e',' ','t','w','o',' ','t','h','r','e','e',0 };
++	LPCWSTR End = NULL;
++	LPCWSTR Next = WordWrap_FindNextLineW( Text, 70, &End, '\n' );
++	Expect( End == Text + 6, "wrapping includes the last complete word" );
++	Expect( Next == Text + 8, "wrapping skips whitespace before the next line" );
++
++	End = NULL;
++	Next = WordWrap_FindNextLineW( Text, 200, &End, '\n' );
++	Expect( End == Text + 12, "an unwrapped line includes its final character" );
++	Expect( Next == NULL, "an unwrapped line has no next-line pointer" );
++
++	WCHAR Narrow[] = { 'a','b',0 };
++	End = NULL;
++	Next = WordWrap_FindNextLineW( Narrow, 1, &End, '\n' );
++	Expect( End == Narrow, "a line narrower than one character still makes progress" );
++	Expect( Next == Narrow + 1, "a narrow line resumes at the second character" );
++
++	WCHAR Separator[] = { 'o','n','e','|','t','w','o',0 };
++	End = NULL;
++	Next = WordWrap_FindNextLineW( Separator, 200, &End, '|' );
++	Expect( End == Separator + 2, "custom line separators end the current line" );
++	Expect( Next == Separator + 4, "wrapping resumes after a custom separator" );
++
++	if( Failures )
++		return 1;
++	printf( "WordWrapTests: all checks passed\n" );
++	return 0;
++}
