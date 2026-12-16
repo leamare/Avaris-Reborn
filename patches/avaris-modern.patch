@@ -14,10 +14,10 @@ index 0000000000000000000000000000000000000000..7acb668bc9cefb5d5aa6a8c5da55c7a8
 +*.old
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..83bf6cbb8483adf00121ff2e33d75b97fa429911
+index 0000000000000000000000000000000000000000..301ec26144cb6acb1b95531abff4f502e555e2d6
 --- /dev/null
 +++ b/CMakeLists.txt
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,290 @@
 +cmake_minimum_required(VERSION 3.26)
 +project(Avaris LANGUAGES C CXX)
 +
@@ -249,6 +249,44 @@ index 0000000000000000000000000000000000000000..83bf6cbb8483adf00121ff2e33d75b97
 +target_link_libraries(IpDrv PRIVATE avaris_build_flags PUBLIC Engine)
 +set_target_properties(IpDrv PROPERTIES PREFIX "")
 +
++add_library(UnrealGame SHARED src/UnrealGame/Src/UnrealGame.cpp)
++target_include_directories(UnrealGame PUBLIC src/UnrealGame/Inc PRIVATE src/UnrealGame/Src)
++target_compile_definitions(UnrealGame PRIVATE GPackage=GPackageUnrealGame ThisPackage=UnrealGame)
++target_link_libraries(UnrealGame PRIVATE avaris_build_flags PUBLIC Engine)
++set_target_properties(UnrealGame PROPERTIES PREFIX "")
++
++add_library(UCGameplay SHARED
++  src/UCGameplay/Src/UCCameraEffects.cpp
++  src/UCGameplay/Src/UCGameplay.cpp
++  src/UCGameplay/Src/UCHUD.cpp
++  src/UCGameplay/Src/UnContactEffectsModifier.cpp
++  src/UCGameplay/Src/UnLadderRung.cpp
++  src/UCGameplay/Src/USubActionDepthOfField.cpp)
++target_include_directories(UCGameplay PUBLIC src/UCGameplay/Inc
++  PRIVATE src/UCGameplay/Src src/UnrealGame/Inc)
++target_compile_definitions(UCGameplay PRIVATE GPackage=GPackageUCGameplay ThisPackage=UCGameplay)
++target_link_libraries(UCGameplay PRIVATE avaris_build_flags PUBLIC UnrealGame)
++set_target_properties(UCGameplay PROPERTIES PREFIX "")
++
++add_library(UCElements SHARED src/UCElements/Src/UCElements.cpp)
++target_include_directories(UCElements PUBLIC src/UCElements/Inc PRIVATE src/UCElements/Src)
++target_compile_definitions(UCElements PRIVATE GPackage=GPackageUCElements ThisPackage=UCElements)
++target_link_libraries(UCElements PRIVATE avaris_build_flags PUBLIC Engine)
++set_target_properties(UCElements PROPERTIES PREFIX "")
++
++add_library(GUI SHARED
++  src/GUI/Src/GUI.cpp
++  src/GUI/Src/UnGUI.cpp
++  src/GUI/Src/UnGUICore.cpp
++  src/GUI/Src/UnGUILists.cpp
++  src/GUI/Src/UnUIXInteraction.cpp
++  src/GUI/Src/UnXBoxLive.cpp)
++target_include_directories(GUI PUBLIC src/GUI/Inc
++  PRIVATE src/GUI/Src src/UCGameplay/Inc src/XboxLive/Inc src/IpDrv/Inc)
++target_compile_definitions(GUI PRIVATE GPackage=GPackageGUI ThisPackage=GUI)
++target_link_libraries(GUI PRIVATE avaris_build_flags PUBLIC IpDrv UCGameplay)
++set_target_properties(GUI PROPERTIES PREFIX "")
++
 +add_executable(Avaris src/SDLLaunch/Src/SDLLaunch.cpp)
 +target_include_directories(Avaris PRIVATE src/SDLLaunch/Src)
 +target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_zlib Engine)
@@ -264,6 +302,11 @@ index 0000000000000000000000000000000000000000..83bf6cbb8483adf00121ff2e33d75b97
 +  target_include_directories(ThreadingTests PRIVATE src/Core/Src)
 +  target_link_libraries(ThreadingTests PRIVATE avaris_build_flags Core)
 +  add_test(NAME ThreadingTests COMMAND ThreadingTests)
++
++  add_executable(LayoutTests tests/LayoutTests.cpp)
++  target_include_directories(LayoutTests PRIVATE src/Engine/Src)
++  target_link_libraries(LayoutTests PRIVATE avaris_build_flags Engine)
++  add_test(NAME LayoutTests COMMAND LayoutTests)
 +endif()
 diff --git a/README.md b/README.md
 new file mode 100644
@@ -2878,9 +2921,91 @@ similarity index 100%
 rename from Avaris-UC2004/Editor/Src/UnEdCsg.cpp
 rename to src/Editor/Src/UnEdCsg.cpp
 diff --git a/Avaris-UC2004/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Editor/Src/UnEdExp.cpp
 rename to src/Editor/Src/UnEdExp.cpp
+index dc0f864bf13608d99bf2b0dae27dc08dcf805050..1afdbdb29af15e1732e12a450ff5eae37f97871f 100644
+--- a/Avaris-UC2004/Editor/Src/UnEdExp.cpp
++++ b/src/Editor/Src/UnEdExp.cpp
+@@ -287,13 +287,15 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 				if( It2.GetStruct()==ItS && It2->ElementSize )
+ 				{
+ 					Ar.Logf( appSpc(TextIndent+4) );
++					if( LastIt && LastIt->IsA(UBoolProperty::StaticClass()) &&
++						!It2->IsA(UBoolProperty::StaticClass()) &&
++						!(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++						Ar.Logf( TEXT("    BYTE _RetailPadding%i[3];\r\n"), LastIt->Offset );
+ 					It2->ExportCpp( Ar, 0, 0, 0,
+ 						((ItS->StructFlags&STRUCT_Export) || (ItS->StructFlags&STRUCT_Transient)) ? 1 : 0 );
+ 					if (It2->IsA(UBoolProperty::StaticClass()))
+ 					{
+-						if( !LastIt || !LastIt->IsA(UBoolProperty::StaticClass()) ||
+-							// do not allow transient/non-transient bools to be packed together
+-							((LastIt->PropertyFlags & CPF_Transient) != (It2->PropertyFlags & CPF_Transient)))
++						if( !LastIt || !LastIt->IsA(UBoolProperty::StaticClass()) )
+ 							Ar.Logf( TEXT(" GCC_PACK(%i)"), PROPERTY_ALIGNMENT );
+ 					}
+ 					else
+@@ -313,6 +315,20 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 				}
+ 			}
+ 
++			if( LastIt )
++			{
++				INT Padding = 0;
++				if( LastIt->IsA(UBoolProperty::StaticClass()) )
++				{
++					if( !(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++						Padding = 3;
++				}
++				else
++					Padding = ItS->GetPropertiesSize() - LastIt->Offset - LastIt->ElementSize * LastIt->ArrayDim;
++				if( Padding > 0 && Padding < PROPERTY_ALIGNMENT )
++					Ar.Logf( TEXT("    BYTE _RetailPadding%i[%i];\r\n"), LastIt->Offset, Padding );
++			}
++
+ 			// Export serializer
+ 			if( ItS->StructFlags&STRUCT_Export )
+ 			{
+@@ -387,12 +403,14 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 			if( It.GetStruct()==Class && It->ElementSize )
+ 			{
+ 				Ar.Logf( appSpc(TextIndent+4) );
++				if( LastIt && LastIt->IsA(UBoolProperty::StaticClass()) &&
++					!It->IsA(UBoolProperty::StaticClass()) &&
++					!(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++					Ar.Logf( TEXT("    BYTE _RetailPadding%i[3];\r\n"), LastIt->Offset );
+ 				It->ExportCpp( Ar, 0, 0, 0, 0 );
+ 				if (It->IsA(UBoolProperty::StaticClass()))
+ 				{
+-					if (LastIt == NULL || !LastIt->IsA(UBoolProperty::StaticClass()) ||
+-						// do not allow transient/non-transient bools to be packed together
+-						((It->PropertyFlags & CPF_Transient) != (LastIt->PropertyFlags & CPF_Transient)))
++					if (LastIt == NULL || !LastIt->IsA(UBoolProperty::StaticClass()))
+ 						Ar.Logf( TEXT(" GCC_PACK(%i)"), PROPERTY_ALIGNMENT );
+ 				}
+ 				else
+@@ -412,6 +430,20 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 			LastIt = It;
+ 		}
+ 
++		if( LastIt )
++		{
++			INT Padding = 0;
++			if( LastIt->IsA(UBoolProperty::StaticClass()) )
++			{
++				if( !(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++					Padding = 3;
++			}
++			else
++				Padding = Class->GetPropertiesSize() - LastIt->Offset - LastIt->ElementSize * LastIt->ArrayDim;
++			if( Padding > 0 && Padding < PROPERTY_ALIGNMENT )
++				Ar.Logf( TEXT("    BYTE _RetailPadding%i[%i];\r\n"), LastIt->Offset, Padding );
++		}
++
+ 		// C++ -> UnrealScript stubs.
+ 		for( TFieldIterator<UFunction,CLASS_IsAUFunction> Function = TFieldIterator<UFunction,CLASS_IsAUFunction>(Class); Function && Function.GetStruct()==Class; ++Function )
+ 			if( Function->FunctionFlags & FUNC_Native )
 diff --git a/Avaris-UC2004/Editor/Src/UnEdFact.cpp b/src/Editor/Src/UnEdFact.cpp
 similarity index 100%
 rename from Avaris-UC2004/Editor/Src/UnEdFact.cpp
@@ -4204,9 +4329,117 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/Engine.h
 rename to src/Engine/Inc/Engine.h
 diff --git a/Avaris-UC2004/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/EngineClasses.h
 rename to src/Engine/Inc/EngineClasses.h
+index f682392203879a5fc413b84eac8d1c235c358d15..2706c868ef29ce0f1e411238a1c8bf25f1f7dfd8 100644
+--- a/Avaris-UC2004/Engine/Inc/EngineClasses.h
++++ b/src/Engine/Inc/EngineClasses.h
+@@ -743,7 +743,7 @@ public:
+     BITFIELD bDebug:1;
+     BITFIELD bDebugAnim:1;
+     BITFIELD bNetDebug:1;
+-    BITFIELD bTicked:1 GCC_PACK(4);
++    BITFIELD bTicked:1;
+     BITFIELD bShouldStopKarma:1;
+     BITFIELD bNetDirty:1;
+     BITFIELD bEdSnap:1;
+@@ -2139,10 +2139,10 @@ public:
+     BITFIELD bThirdPerson:1;
+     BITFIELD bTransThirdToFirst:1;
+     BITFIELD bVisionModeActive:1;
+-    BITFIELD bWasInvited:1 GCC_PACK(4);
++    BITFIELD bWasInvited:1;
+     BITFIELD bCheckedDisconnect:1;
+     BITFIELD bAdmin:1;
+-    BITFIELD PendingTravelbItems:1 GCC_PACK(4);
++    BITFIELD PendingTravelbItems:1;
+     FStringNoInit PendingTravelURL GCC_PACK(4);
+     BYTE PendingTravelType;
+     BYTE AnnouncerLevel;
+@@ -2963,7 +2963,7 @@ public:
+     BITFIELD bNoAdrenForBots:1;
+     BITFIELD bRegisterGameOnline:1;
+     BITFIELD bScoreSuicides:1;
+-    BITFIELD bStatsLocked:1 GCC_PACK(4);
++    BITFIELD bStatsLocked:1;
+     FLOAT GameDifficulty GCC_PACK(4);
+     INT GoreLevel;
+     FLOAT AutoAim;
+@@ -3323,7 +3323,7 @@ public:
+     BITFIELD bDoneLoading:1;
+     BITFIELD bRespawnWhenDelayExpires:1;
+     BITFIELD bTeamChat:1;
+-    BITFIELD bRegisteredUIX:1 GCC_PACK(4);
++    BITFIELD bRegisteredUIX:1;
+     class UPlayerStatCache* StatCache GCC_PACK(4);
+     class AExtraPlayerReplicationInfo* ExtraPRI;
+     class UClass* PawnClass;
+@@ -4232,12 +4232,13 @@ public:
+     BITFIELD bSpecialForced:1;
+     BITFIELD bMustBeReachable:1;
+     BITFIELD bAcceptRaidenTeleport:1;
+-    BITFIELD bEndPoint:1 GCC_PACK(4);
++    BITFIELD bEndPoint:1;
+     BITFIELD bTransientEndPoint:1;
+     class APickup* InventoryCache GCC_PACK(4);
+     TArrayNoInit<FLOAT> ObjectiveDist;
+     BYTE Visibility;
+     BYTE ManagerFlags;
++    BYTE _RetailPadding[2];
+     DECLARE_FUNCTION(execIsForcedPathTo);
+     DECLARE_FUNCTION(execSetObjectiveDistance);
+     BITFIELD eventSuggestMovePreparation(class APawn* Other)
+@@ -5420,6 +5421,7 @@ public:
+     BITFIELD Reset:1;
+     BYTE Enabled GCC_PACK(4);
+     BITFIELD FullscreenOnly:1 GCC_PACK(4);
++    BYTE _RetailPadding[3];
+     DECLARE_CLASS(UCameraEffect,UObject,0,Engine)
+ 
+ 	virtual void PreRender(UViewport* Viewport,FRenderInterface* RI) {}
+@@ -6460,6 +6462,7 @@ public:
+     FLOAT PctEnding;
+     FLOAT PctDuration;
+     BYTE Status;
++    BYTE _RetailPadding[3];
+     void eventEndAction(class ASceneManager* SM)
+     {
+         UMatAction_eventEndAction_Parms Parms;
+@@ -6815,6 +6818,7 @@ public:
+     BYTE TexCoordSource;
+     BYTE TexCoordCount;
+     BITFIELD TexCoordProjected:1 GCC_PACK(4);
++    BYTE _RetailPadding[3];
+     DECLARE_CLASS(UTexModifier,UModifier,0,Engine)
+ 	
+ 	virtual FMatrix* GetMatrix(FLOAT TimeSeconds) { return NULL; }
+@@ -8460,6 +8464,7 @@ public:
+     BITFIELD RealDisableFogging:1;
+     BITFIELD AllParticlesDead:1;
+     BITFIELD WarmedUp:1;
++    BYTE _RetailPadding[3];
+     DECLARE_FUNCTION(execDie);
+     DECLARE_FUNCTION(execReset);
+     DECLARE_FUNCTION(execTrigger);
+@@ -8876,7 +8881,7 @@ public:
+     BITFIELD bAppearOffline:1;
+     BITFIELD bVoiceOverSpeakers:1;
+     BITFIELD bAlternateAnnouncer:1;
+-    BITFIELD bDisableBotRosters:1 GCC_PACK(4);
++    BITFIELD bDisableBotRosters:1;
+     BITFIELD bUseVariantCharacter:1;
+     BYTE VoiceMaskingType GCC_PACK(4);
+     BYTE GoreLevel;
+@@ -9011,7 +9016,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+ public:
+     BITFIELD bQueryStarted:1 GCC_PACK(4);
+     BITFIELD bQueryComplete:1;
+-    BITFIELD bNetOwner:1 GCC_PACK(4);
++    BITFIELD bNetOwner:1;
+     BITFIELD bRefreshCache:1;
+     FScriptDelegate __OnQueryComplete__Delegate GCC_PACK(4);
+     DECLARE_FUNCTION(execGetQueriedStats);
 diff --git a/Avaris-UC2004/Engine/Inc/FContentManager.h b/src/Engine/Inc/FContentManager.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/FContentManager.h
@@ -4368,9 +4601,21 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnCamera.h
 rename to src/Engine/Inc/UnCamera.h
 diff --git a/Avaris-UC2004/Engine/Inc/UnCameraEffects.h b/src/Engine/Inc/UnCameraEffects.h
-similarity index 100%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/UnCameraEffects.h
 rename to src/Engine/Inc/UnCameraEffects.h
+index 2a669abd835141fbde84dee1f9b4dd1996fb4df6..4fcd6449d67aacb82e87e121d2bb68bafc3d05d2 100644
+--- a/Avaris-UC2004/Engine/Inc/UnCameraEffects.h
++++ b/src/Engine/Inc/UnCameraEffects.h
+@@ -44,7 +44,7 @@ public:
+ 	FLOAT			StartAlpha,
+ 					EndAlpha;
+ 	BITFIELD		DisableAfterDuration : 1 GCC_PACK(4);
+-	BITFIELD		AllowDuplicate : 1 GCC_PACK(4);
++	BITFIELD		AllowDuplicate : 1;
+ 
+ 	// UMatSubAction interface.
+ 
 diff --git a/Avaris-UC2004/Engine/Inc/UnCanvas.h b/src/Engine/Inc/UnCanvas.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnCanvas.h
@@ -4607,9 +4852,20 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnStats.h
 rename to src/Engine/Inc/UnStats.h
 diff --git a/Avaris-UC2004/Engine/Inc/UnTerrain.h b/src/Engine/Inc/UnTerrain.h
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/UnTerrain.h
 rename to src/Engine/Inc/UnTerrain.h
+index ef08c84960707a3cb4bab190db326f92bb29a02e..111455cf56283b283570d1482c7c49060dc18ce7 100644
+--- a/Avaris-UC2004/Engine/Inc/UnTerrain.h
++++ b/src/Engine/Inc/UnTerrain.h
+@@ -470,6 +470,7 @@ class ENGINE_API ATerrainInfo : public AInfo
+ 	FLOAT						DecoLayerOffset;
+     BITFIELD					Inverted:1		GCC_PACK(4);
+     BITFIELD					bKCollisionHalfRes:1;
++    BYTE						_RetailPadding[3];
+ 	BYTE						DecoDetailLevel;
+ 
+ 	// Variables.
 diff --git a/Avaris-UC2004/Engine/Inc/UnTerrainTools.h b/src/Engine/Inc/UnTerrainTools.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnTerrainTools.h
@@ -5872,9 +6128,25 @@ similarity index 100%
 rename from Avaris-UC2004/GUI/Inc/GUINative.h
 rename to src/GUI/Inc/GUINative.h
 diff --git a/Avaris-UC2004/GUI/Inc/UnUIXInteraction.h b/src/GUI/Inc/UnUIXInteraction.h
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/GUI/Inc/UnUIXInteraction.h
 rename to src/GUI/Inc/UnUIXInteraction.h
+index b91da559c08416f2bd2b672c3601c3b8503bcc0e..285138100d2aad82c1e45cd77d948698cc6871b7 100644
+--- a/Avaris-UC2004/GUI/Inc/UnUIXInteraction.h
++++ b/src/GUI/Inc/UnUIXInteraction.h
+@@ -22,6 +22,12 @@ struct _XONLINE_USER;
+ struct XONLINE_FRIEND;
+ struct LiveFriendsList;
+ class CXBFont;
++typedef QWORD ULONGLONG;
++typedef UBOOL BOOL;
++typedef INT HRESULT;
++#ifndef S_OK
++#define S_OK 0
++#endif
+ //bcl epic -- Have a TArray of these things...need a definition for the type on PC
+ typedef struct
+ {
 diff --git a/Avaris-UC2004/GUI/Src/GUI.cpp b/src/GUI/Src/GUI.cpp
 similarity index 100%
 rename from Avaris-UC2004/GUI/Src/GUI.cpp
@@ -6596,9 +6868,43 @@ similarity index 100%
 rename from Avaris-UC2004/IpDrv/Src/TcpLink.cpp
 rename to src/IpDrv/Src/TcpLink.cpp
 diff --git a/Avaris-UC2004/IpDrv/Src/TcpNetDriver.cpp b/src/IpDrv/Src/TcpNetDriver.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/IpDrv/Src/TcpNetDriver.cpp
 rename to src/IpDrv/Src/TcpNetDriver.cpp
+index c721ee51078801e6b3f28aa6571084e753ee5d28..811e779d56141c194e1d521f115f266fb139f70b 100644
+--- a/Avaris-UC2004/IpDrv/Src/TcpNetDriver.cpp
++++ b/src/IpDrv/Src/TcpNetDriver.cpp
+@@ -346,13 +346,13 @@ UBOOL UTcpNetDriver::InitBase( UBOOL Connect, FNetworkNotify* InNotify, FURL& UR
+ 	if( Socket == INVALID_SOCKET )
+ 	{
+ 		Socket = 0;
+-		Error = FString::Printf( TEXT("WinSock: socket failed (%i)"), SocketError() );
++		Error = FString::Printf( TEXT("WinSock: socket failed (%s)"), SocketError() );
+ 		return 0;
+ 	}
+ 	UBOOL TrueBuffer=1;
+ 	if( setsockopt( Socket, SOL_SOCKET, SO_BROADCAST, (char*)&TrueBuffer, sizeof(TrueBuffer) ) )
+ 	{
+-		Error = FString::Printf( TEXT("%s: setsockopt SO_BROADCAST failed (%i)"), SOCKET_API, SocketError() );
++		Error = FString::Printf( TEXT("%s: setsockopt SO_BROADCAST failed (%s)"), SOCKET_API, SocketError() );
+ 		return 0;
+ 	}
+ 	if( SetSocketReuseAddr( Socket ) )
+@@ -386,12 +386,12 @@ UBOOL UTcpNetDriver::InitBase( UBOOL Connect, FNetworkNotify* InNotify, FURL& UR
+ 	INT boundport   = bindnextport( Socket, &LocalAddr, HardcodedPort ? 1 : 20, 1 );
+ 	if( boundport==0 )
+ 	{
+-		Error = FString::Printf( TEXT("%s: binding to port %i failed (%i)"), SOCKET_API, AttemptPort, SocketError() );
++		Error = FString::Printf( TEXT("%s: binding to port %i failed (%s)"), SOCKET_API, AttemptPort, SocketError() );
+ 		return 0;
+ 	}
+ 	if( !SetNonBlocking( Socket ) )
+ 	{
+-		Error = FString::Printf( TEXT("%s: SetNonBlocking failed (%i)"), SOCKET_API, SocketError() );
++		Error = FString::Printf( TEXT("%s: SetNonBlocking failed (%s)"), SOCKET_API, SocketError() );
+ 		return 0;
+ 	}
+ 
 diff --git a/Avaris-UC2004/IpDrv/Src/TcpNetDriverXbox.cpp b/src/IpDrv/Src/TcpNetDriverXbox.cpp
 similarity index 100%
 rename from Avaris-UC2004/IpDrv/Src/TcpNetDriverXbox.cpp
@@ -6851,7 +7157,7 @@ diff --git a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp b/src/SDLLaunch/Src/SDLLa
 similarity index 96%
 rename from Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
 rename to src/SDLLaunch/Src/SDLLaunch.cpp
-index 8300eaca9062bfb569967937ddbe5131eb6197fe..e11ef6f7a8443a1fff5cfd10fa000a1510666298 100644
+index 8300eaca9062bfb569967937ddbe5131eb6197fe..2ac6fe545d460a31605c116d4b19ef105714d9bd 100644
 --- a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
 +++ b/src/SDLLaunch/Src/SDLLaunch.cpp
 @@ -52,7 +52,9 @@ FFileManagerLinux FileManager;
@@ -6864,6 +7170,15 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..e11ef6f7a8443a1fff5cfd10fa000a15
  
  #if (!defined USE_SDL_SPLASH)
  
+@@ -253,7 +255,7 @@ inline void	CMainLoop::RunLoop(void)
+ 	}
+ 	unguard;
+ 
+-	if( IncludeMessaging ) 
++	if( IncludeMessaging && Engine->Client && Engine->Client->Viewports.Num() )
+ 	{
+ 		// Handle all incoming messages.
+ 		guard(MessagePump);
 @@ -612,6 +614,8 @@ int main(int argc, char **argv)
      	}
      }
@@ -7662,9 +7977,21 @@ similarity index 100%
 rename from Avaris-UC2004/System/DefUserXbox.ini
 rename to src/System/DefUserXbox.ini
 diff --git a/Avaris-UC2004/System/Default.ini b/src/System/Default.ini
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/System/Default.ini
 rename to src/System/Default.ini
+index 2efd38d2f647d1384e074002f85f28e564668d50..9f8eda3e85d517e44fcbf7ece9bcfb03e9cb83e6 100644
+--- a/Avaris-UC2004/System/Default.ini
++++ b/src/System/Default.ini
+@@ -9,7 +9,7 @@ Portal=
+ MapExt=unr
+ EXEName=avaris.exe
+ SaveExt=usa
+-Port=1000
++Port=7777
+ Class=UCCharacters.UCPawn_Nakhti_Selket
+ 
+ [FirstRun]
 diff --git a/Avaris-UC2004/System/DefaultXbox.ini b/src/System/DefaultXbox.ini
 similarity index 100%
 rename from Avaris-UC2004/System/DefaultXbox.ini
@@ -16881,6 +17208,51 @@ diff --git a/Avaris-UC2004/zlib/zutil.h b/src/zlib/zutil.h
 similarity index 100%
 rename from Avaris-UC2004/zlib/zutil.h
 rename to src/zlib/zutil.h
+diff --git a/tests/LayoutTests.cpp b/tests/LayoutTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5237dfcbe5f345c817389da1f84367984ba4a383
+--- /dev/null
++++ b/tests/LayoutTests.cpp
+@@ -0,0 +1,39 @@
++#include "EnginePrivate.h"
++
++#include <stdio.h>
++
++static_assert( sizeof(AActor) == 576, "Actor must match the retail native layout" );
++static_assert( __builtin_offsetof(AActor, LightHue) == 60, "Actor bitfields must use four storage units" );
++static_assert( __builtin_offsetof(AActor, PhysicsVolume) == 320, "Actor PhysicsVolume offset must match retail" );
++static_assert( __builtin_offsetof(AActor, Brush) == 448, "Actor Brush offset must match retail" );
++static_assert( __builtin_offsetof(AActor, DrawScale) == 452, "Actor DrawScale offset must match retail" );
++static_assert( sizeof(ALevelInfo) == 1212, "LevelInfo must match the retail native layout" );
++static_assert( sizeof(ANavigationPoint) == 688, "NavigationPoint must match the retail native layout" );
++static_assert( sizeof(APlayerStart) == 700, "PlayerStart must match the retail native layout" );
++static_assert( __builtin_offsetof(APlayerStart, TeamNumber) == 688, "PlayerStart must not reuse navigation tail padding" );
++static_assert( sizeof(APlayerController) == 2020, "PlayerController must match the retail native layout" );
++static_assert( sizeof(AGameInfo) == 1048, "GameInfo must match the retail native layout" );
++static_assert( sizeof(APlayerReplicationInfo) == 812, "PlayerReplicationInfo must match the retail native layout" );
++static_assert( sizeof(UPlayerProfile) == 428, "PlayerProfile must match the retail native layout" );
++static_assert( sizeof(UPlayerStatCache) == 156, "PlayerStatCache must match the retail native layout" );
++static_assert( sizeof(UCameraEffect) == 60, "CameraEffect must match the retail native layout" );
++static_assert( sizeof(UMotionBlur) == 76, "MotionBlur must match the retail native layout" );
++static_assert( __builtin_offsetof(UMotionBlur, BlurAlpha) == 60, "MotionBlur must not reuse camera tail padding" );
++static_assert( sizeof(USubActionCameraEffect) == 100, "Camera subaction flags must share one storage unit" );
++static_assert( sizeof(UTexModifier) == 72, "TexModifier must match the retail native layout" );
++static_assert( sizeof(UTexEnvMap) == 76, "TexEnvMap must match the retail native layout" );
++static_assert( __builtin_offsetof(UTexEnvMap, EnvMapType) == 72, "EnvMapType must not reuse modifier tail padding" );
++static_assert( sizeof(UParticleEmitter) == 1160, "ParticleEmitter must match the retail native layout" );
++static_assert( sizeof(USpriteEmitter) == 1188, "SpriteEmitter must match the retail native layout" );
++static_assert( __builtin_offsetof(USpriteEmitter, ProjectionNormal) == 1164, "SpriteEmitter must not reuse particle tail padding" );
++static_assert( sizeof(UUCTrailEmitter) == 1228, "TrailEmitter must match the retail native layout" );
++static_assert( sizeof(UActionMoveCamera) == 152, "MoveCamera must include its base tail padding" );
++static_assert( __builtin_offsetof(UActionMoveCamera, PathStyle) == 148, "PathStyle must not reuse MatAction tail padding" );
++static_assert( sizeof(ATerrainInfo) == 4748, "TerrainInfo must match the retail native layout" );
++static_assert( __builtin_offsetof(ATerrainInfo, DecoDetailLevel) == 4456, "Terrain detail must not reuse bitfield storage" );
++
++int main()
++{
++	printf("LayoutTests: retail Actor and LevelInfo layouts match\n");
++	return 0;
++}
 diff --git a/tests/ThreadingTests.cpp b/tests/ThreadingTests.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..415b3e7d18193e2f1d3db51b1d8d5684759d3806
