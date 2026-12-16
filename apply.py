@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -48,6 +49,21 @@ def main():
         if not re.fullmatch(r"[0-9a-f]{40}", value):
             raise RuntimeError(f"invalid {name}")
 
+    deleted_paths = json.loads((root / "DELETED_FILES.json").read_text(encoding="utf-8"))
+    if not isinstance(deleted_paths, list):
+        raise RuntimeError("DELETED_FILES.json must contain a list")
+    for deleted_path in deleted_paths:
+        if not isinstance(deleted_path, str):
+            raise RuntimeError("DELETED_FILES.json paths must be strings")
+        path = Path(deleted_path)
+        if (
+            not deleted_path
+            or path.is_absolute()
+            or ".." in path.parts
+            or ".git" in path.parts
+        ):
+            raise RuntimeError("unsafe path in DELETED_FILES.json")
+
     source = arguments.source.resolve(strict=True)
     if git(source, "rev-parse", "HEAD") != baseline:
         raise RuntimeError(f"source HEAD must be the pristine baseline {baseline}")
@@ -66,6 +82,8 @@ def main():
 
     run(["git", "-C", str(target), "apply", "--check", "--index", str(patches[0])])
     run(["git", "-C", str(target), "apply", "--index", str(patches[0])])
+    if deleted_paths:
+        run(["git", "-C", str(target), "rm", "--quiet", "--", *deleted_paths])
     actual_tree = git(target, "write-tree")
     if actual_tree != expected_tree:
         raise RuntimeError(f"patched tree {actual_tree} does not match Avaris-Modern {expected_tree}")
