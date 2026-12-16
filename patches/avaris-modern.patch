@@ -14,14 +14,14 @@ index 0000000000000000000000000000000000000000..7acb668bc9cefb5d5aa6a8c5da55c7a8
 +*.old
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..301ec26144cb6acb1b95531abff4f502e555e2d6
+index 0000000000000000000000000000000000000000..2a74c6ff9a043d70dd47d8bc3c0a231197f00580
 --- /dev/null
 +++ b/CMakeLists.txt
-@@ -0,0 +1,290 @@
+@@ -0,0 +1,293 @@
 +cmake_minimum_required(VERSION 3.26)
 +project(Avaris LANGUAGES C CXX)
 +
-+option(AVARIS_32BIT "Build the original 32-bit x86 engine while 64-bit portability is restored" ON)
++option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
 +
 +set(AVARIS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 +set(AVARIS_SYSTEM_DIR ${CMAKE_BINARY_DIR}/System)
@@ -32,15 +32,18 @@ index 0000000000000000000000000000000000000000..301ec26144cb6acb1b95531abff4f502
 +add_library(avaris_build_flags INTERFACE)
 +target_compile_features(avaris_build_flags INTERFACE cxx_std_17)
 +target_compile_definitions(avaris_build_flags INTERFACE
-+  __LINUX_X86__=1 __LINUX__=1 __UNIX__=1 __FILE_NOCASE=1
++  __LINUX__=1 __UNIX__=1 __FILE_NOCASE=1
 +  _FILE_OFFSET_BITS=64 NO_UNICODE_OS_SUPPORT=1)
 +target_compile_options(avaris_build_flags INTERFACE
 +  -fshort-wchar -fsigned-char -fno-strict-aliasing -fno-delete-null-pointer-checks
 +  -fpermissive -w
 +  $<$<CXX_COMPILER_ID:Clang>:-fdelayed-template-parsing>)
 +if(AVARIS_32BIT)
++  target_compile_definitions(avaris_build_flags INTERFACE __LINUX_X86__=1)
 +  target_compile_options(avaris_build_flags INTERFACE -m32 -msse2 -mfpmath=sse)
 +  target_link_options(avaris_build_flags INTERFACE -m32)
++else()
++  target_compile_definitions(avaris_build_flags INTERFACE __LINUX_X86_64__=1)
 +endif()
 +
 +find_package(Threads REQUIRED)
@@ -373,7 +376,7 @@ index 0000000000000000000000000000000000000000..f783ba6354e8341e52f01583cd650260
 +Settings live in `System/Default.ini` of the runtime directory, for example `AntiAliasing=` (0 off, 1 FXAA, 2 SSAA 2x) in `[VulkanDrv.VulkanRenderDevice]`.
 diff --git a/build.sh b/build.sh
 new file mode 100755
-index 0000000000000000000000000000000000000000..cb17f18848efdb32c881d64bec353d4fad3dc351
+index 0000000000000000000000000000000000000000..74c9079eea255d635799cbe19de00c3a9f4a93d3
 --- /dev/null
 +++ b/build.sh
 @@ -0,0 +1,10 @@
@@ -385,7 +388,7 @@ index 0000000000000000000000000000000000000000..cb17f18848efdb32c881d64bec353d4f
 +
 +cmake -S "$root" -B "$build_dir" -G Ninja \
 +  -DCMAKE_BUILD_TYPE="${AVARIS_BUILD_TYPE:-Debug}" \
-+  -DAVARIS_32BIT="${AVARIS_32BIT:-ON}"
++  -DAVARIS_32BIT="${AVARIS_32BIT:-OFF}"
 +cmake --build "$build_dir" --parallel "${AVARIS_JOBS:-$(nproc)}"
 diff --git a/Avaris-UC2004/Benchmark/Stuff/botmatchexec.txt b/src/Benchmark/Stuff/botmatchexec.txt
 similarity index 100%
@@ -539,7 +542,7 @@ diff --git a/Avaris-UC2004/Core/Inc/Core.h b/src/Core/Inc/Core.h
 similarity index 96%
 rename from Avaris-UC2004/Core/Inc/Core.h
 rename to src/Core/Inc/Core.h
-index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..f030d98331fc7fd4c2e9ae27c7282f4d941baa6b 100644
+index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..cadff16c6bae638acb2aeba971e166486c2c40e1 100644
 --- a/Avaris-UC2004/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
 @@ -90,6 +90,13 @@ public:
@@ -556,6 +559,25 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..f030d98331fc7fd4c2e9ae27c7282f4d
  #if __GCN__
  	#ifdef EMU
  		typedef char TCHAR;
+@@ -708,6 +715,9 @@ public:
+ #endif
+ 
+ // Normal includes.
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (push,4)
++#endif
+ #include "UnFile.h"			// Low level utility code.
+ #include "UnObjVer.h"		// Object version info.
+ #include "UnArc.h"			// Archive class.
+@@ -937,5 +947,8 @@ CORE_API extern FFileStream*			GFileStream;
+ /*-----------------------------------------------------------------------------
+ 	The End.
+ -----------------------------------------------------------------------------*/
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (pop)
++#endif
+ #endif
+ 
 diff --git a/Avaris-UC2004/Core/Inc/FCodec.h b/src/Core/Inc/FCodec.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/FCodec.h
@@ -751,9 +773,18 @@ diff --git a/Avaris-UC2004/Core/Inc/UnFile.h b/src/Core/Inc/UnFile.h
 similarity index 95%
 rename from Avaris-UC2004/Core/Inc/UnFile.h
 rename to src/Core/Inc/UnFile.h
-index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..137231105bfdead6f845745b19f65433965a14aa 100644
+index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..0258e29e29df61b64c03e02ff9778bc929338be4 100644
 --- a/Avaris-UC2004/Core/Inc/UnFile.h
 +++ b/src/Core/Inc/UnFile.h
+@@ -309,7 +309,7 @@ CORE_API DWORD appCycles();
+ #endif
+ 
+ #if !DEFINED_appCycles64
+-CORE_API DWORD appCycles64();
++CORE_API SQWORD appCycles64();
+ #endif
+ 
+ #if !DEFINED_appSeconds
 @@ -713,13 +713,20 @@ inline void* operator new( size_t Size )
  	unguardSlow;
  }
@@ -794,13 +825,53 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnGCNEmu.h
 rename to src/Core/Inc/UnGCNEmu.h
 diff --git a/Avaris-UC2004/Core/Inc/UnGnuG.h b/src/Core/Inc/UnGnuG.h
-similarity index 93%
+similarity index 89%
 rename from Avaris-UC2004/Core/Inc/UnGnuG.h
 rename to src/Core/Inc/UnGnuG.h
-index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..b68f98f4d04ccccc9e3e80a7b5a614519c5a8a4a 100644
+index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..353a55727a73cc6d4c1f7b6d5adf85d8de0d0719 100644
 --- a/Avaris-UC2004/Core/Inc/UnGnuG.h
 +++ b/src/Core/Inc/UnGnuG.h
-@@ -143,6 +143,8 @@ enum {CACHE_LINE_SIZE   = 32}; // Cache line size.
+@@ -9,7 +9,7 @@
+ #ifndef _INCL_UNGNUG_H_
+ #define _INCL_UNGNUG_H_
+ 
+-#if ((defined __LINUX_X86__) || (defined __FreeBSD__))
++#if ((defined __LINUX_X86__) || (defined __LINUX_X86_64__) || (defined __FreeBSD__))
+ 	#define __UNIX__  1
+ 	#define __LINUX__ 1
+ 	#define __INTEL__ 1
+@@ -18,13 +18,21 @@
+ 		#undef ASM
+ 		#undef ASM3DNOW
+ 		#undef ASMKNI
++	#if defined(__LINUX_X86__)
+ 		#define ASMLINUX 1
++	#else
++		#define ASMLINUX 0
++	#endif
+ 		#define COMPILER "Compiled with Intel C++"
+ 	#else
+ 		#undef ASM
+ 		#undef ASM3DNOW
+ 		#undef ASMKNI
++	#if defined(__LINUX_X86__)
+ 		#define ASMLINUX 1
++	#else
++		#define ASMLINUX 0
++	#endif
+ 		#define COMPILER "Compiled with GNU g++ ("__VERSION__")"
+ 	#endif
+ #elif (defined MACOSX)
+@@ -82,6 +90,8 @@
+ 
+ // alloca
+ #include <stdlib.h>
++#include <stddef.h>
++#include <stdint.h>
+ 
+ // va_list
+ #include <stdarg.h>
+@@ -143,6 +153,8 @@ enum {CACHE_LINE_SIZE   = 32}; // Cache line size.
  #define CDECL
  #define STDCALL
  #define FORCEINLINE inline
@@ -809,7 +880,26 @@ index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..b68f98f4d04ccccc9e3e80a7b5a61451
  #define ZEROARRAY 0 /* Zero-length arrays in structs */
  #define __cdecl
  
-@@ -323,6 +325,9 @@ CORE_API FLOAT _wtof( const UNICHAR* Str );
+@@ -206,7 +218,7 @@ typedef float				DOUBLE;		// 32-bit IEEE floating point.
+ #else
+ typedef double				DOUBLE;		// 64-bit IEEE double.
+ #endif
+-typedef unsigned int        SIZE_T;     // Corresponds to C SIZE_T.
++typedef size_t SIZE_T;     // Corresponds to C SIZE_T.
+ 
+ // Bitfield type.
+ #if FORCE_EXTREME_PACKING
+@@ -216,7 +228,8 @@ typedef unsigned int		BITFIELD;	// For bitfields.
+ #endif
+ 
+ #ifndef MACOSX
+-typedef unsigned int size_t;
++typedef intptr_t PTRINT;
++typedef uintptr_t UPTRINT;
+ #endif
+ 
+ // Make sure characters are signed.
+@@ -323,17 +336,24 @@ CORE_API FLOAT _wtof( const UNICHAR* Str );
  // System identification.
  extern "C"
  {
@@ -819,7 +909,12 @@ index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..b68f98f4d04ccccc9e3e80a7b5a61451
  	extern HINSTANCE      hInstance;
  }
  
-@@ -334,6 +339,9 @@ char *strlwr(char *str);
+ // Module name
+ extern ANSICHAR GModule[32];
+ extern CORE_API DOUBLE GSecondsPerCycle;
++CORE_API DWORD appCycles();
+ 
+ char *strlwr(char *str);
  
  
  CORE_API DOUBLE appSecondsSlow();
@@ -829,6 +924,30 @@ index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..b68f98f4d04ccccc9e3e80a7b5a61451
  
  //!!vogel: sync with UnVcWin32.h.
  //
+@@ -447,6 +467,11 @@ inline DWORD _rotr(DWORD val, INT shift)
+     asm("rorl %%cl, %%eax" : "=a" (retval) : "a" (val), "c" (shift));
+ 	return retval;
+ }
++#else
++inline DWORD _rotr(DWORD val, INT shift)
++{
++	return (val >> (shift & 31)) | (val << ((32 - shift) & 31));
++}
+ #endif
+ 
+ 
+@@ -457,6 +482,11 @@ inline DWORD _rotl(DWORD val, INT shift)
+     asm("roll %%cl, %%eax" : "=a" (retval) : "a" (val), "c" (shift));
+ 	return retval;
+ }
++#else
++inline DWORD _rotl(DWORD val, INT shift)
++{
++	return (val << (shift & 31)) | (val >> ((32 - shift) & 31));
++}
+ #endif
+ 
+ #endif  // include-once blocker.
 diff --git a/Avaris-UC2004/Core/Inc/UnLinker.h b/src/Core/Inc/UnLinker.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnLinker.h
@@ -854,12 +973,30 @@ index f0ae0ea0c7157500f501de2d7d9f994f39b059c0..15a1cc947f2f2772f302799540489780
  		FLOAT SquareSum = X*X + Y*Y + Z*Z;
  		if( SquareSum < SMALL_NUMBER )
 diff --git a/Avaris-UC2004/Core/Inc/UnMem.h b/src/Core/Inc/UnMem.h
-similarity index 89%
+similarity index 88%
 rename from Avaris-UC2004/Core/Inc/UnMem.h
 rename to src/Core/Inc/UnMem.h
-index f4e093c3bff13523737eaf919462433a5c6dc9ce..826fac4f2781f6fbc2ada68fcb48e20e3ec5ea18 100644
+index f4e093c3bff13523737eaf919462433a5c6dc9ce..dcbe0b2dbce931772d72726b880a4752146ef3bf 100644
 --- a/Avaris-UC2004/Core/Inc/UnMem.h
 +++ b/src/Core/Inc/UnMem.h
+@@ -36,7 +36,7 @@ public:
+ 		checkSlow(Top<=End);
+ 
+ 		// Try to get memory from the current chunk.
+-		BYTE* Result = (BYTE *)(((INT)Top+(Align-1))&~(Align-1));
++		BYTE* Result = (BYTE *)(((UPTRINT)Top+(Align-1))&~(Align-1));
+ 		Top = Result + AllocSize;
+ 
+ 		// Make sure we didn't overflow.
+@@ -44,7 +44,7 @@ public:
+ 		{
+ 			// We'd pass the end of the current chunk, so allocate a new one.
+ 			AllocateNewChunk( AllocSize + Align );
+-			Result = (BYTE *)(((INT)Top+(Align-1))&~(Align-1));
++			Result = (BYTE *)(((UPTRINT)Top+(Align-1))&~(Align-1));
+ 			Top    = Result + AllocSize;
+ 		}
+ 		return Result;
 @@ -59,10 +59,6 @@ public:
  
  	// Friends.
@@ -931,13 +1068,68 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnNames.h
 rename to src/Core/Inc/UnNames.h
 diff --git a/Avaris-UC2004/Core/Inc/UnObjBas.h b/src/Core/Inc/UnObjBas.h
-similarity index 97%
+similarity index 95%
 rename from Avaris-UC2004/Core/Inc/UnObjBas.h
 rename to src/Core/Inc/UnObjBas.h
-index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..3f8146052f2e5022ef506b9b9f531842e637293b 100644
+index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..f4067cb3f688c30d58d281889fa4eebe0834df80 100644
 --- a/Avaris-UC2004/Core/Inc/UnObjBas.h
 +++ b/src/Core/Inc/UnObjBas.h
-@@ -450,7 +450,7 @@ public: \
+@@ -13,6 +13,7 @@
+ 
+ #if SERIAL_POINTER_INDEX
+ #define MAX_SERIALIZED_POINTERS (1024 * 64)
++#define FREE_SERIALIZED_POINTER ((void*)GSerializedPointers)
+ extern "C" {
+     extern void *GSerializedPointers[MAX_SERIALIZED_POINTERS];
+     extern INT GTotalSerializedPointers;
+@@ -20,6 +21,46 @@ extern "C" {
+ }
+ #endif
+ 
++#if SERIAL_POINTER_INDEX
++FORCEINLINE INT appPointerIndex( void* Pointer )
++{
++	return Pointer ? SerialPointerIndex( Pointer ) + 1 : 0;
++}
++FORCEINLINE void* appPointerFromIndex( INT Index )
++{
++	if( Index <= 0 || Index > GTotalSerializedPointers )
++		return NULL;
++	void* Pointer = GSerializedPointers[Index - 1];
++	return Pointer == FREE_SERIALIZED_POINTER ? NULL : Pointer;
++}
++FORCEINLINE void appPointerClear( INT Index )
++{
++	if( Index > 0 && Index <= GTotalSerializedPointers )
++		GSerializedPointers[Index - 1] = FREE_SERIALIZED_POINTER;
++}
++#else
++FORCEINLINE INT appPointerIndex( void* Pointer )
++{
++	return (INT)(UPTRINT)Pointer;
++}
++FORCEINLINE void* appPointerFromIndex( INT Index )
++{
++	return (void*)(UPTRINT)Index;
++}
++FORCEINLINE void appPointerClear( INT Index ) {}
++#endif
++
++template<class T> struct TPointerHandle
++{
++	INT Value;
++	TPointerHandle() : Value(0) {}
++	TPointerHandle(T* Pointer) : Value(appPointerIndex(Pointer)) {}
++	T* Get() const { return (T*)appPointerFromIndex(Value); }
++	operator T*() const { return Get(); }
++	T* operator->() const { return Get(); }
++	TPointerHandle& operator=(T* Pointer) { Value = appPointerIndex(Pointer); return *this; }
++};
++
+ //epic superville: Skip FindFunctionChecked if on XBox FINAL_RELEASE
+ // since it will never need it's checks
+ #if defined(_XBOX) && defined(FINAL_RELEASE)
+@@ -450,7 +491,7 @@ public: \
  	virtual ~TClass() \
  		{ ConditionalDestroy(); } \
  	static void InternalConstructor( void* X ) \
@@ -946,7 +1138,22 @@ index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..3f8146052f2e5022ef506b9b9f531842
  
  // Declare an abstract class.
  #define DECLARE_ABSTRACT_CLASS( TClass, TSuperClass, TStaticFlags, TPackage ) \
-@@ -1435,7 +1435,7 @@ template< class T > T* GetDefault()
+@@ -684,12 +725,12 @@ protected:
+ 
+ private:
+ 	// Internal per-object variables.
+-	INT						Index;				// Index of object into table.
++	PTRINT					Index;				// Index of object into table.
+ 	UObject*				HashNext;			// Next object in this hash bin.
+ 	UObject*				HashOuterNext;		// Next object in the hash bin that includes outers
+ 	FStateFrame*			StateFrame;			// Main script execution stack.
+ 	ULinkerLoad*			_Linker;			// Linker it came from, or NULL if none.
+-	INT						_LinkerIndex;		// Index of this object in the linker's export map.
++	PTRINT					_LinkerIndex;		// Index of this object in the linker's export map.
+ 	UObject*				Outer;				// Object this object resides in.
+ 	DWORD					ObjectFlags;		// Private EObjectFlags used by object manager.
+ 	FName					Name;				// Name of the object.
+@@ -1435,7 +1476,7 @@ template< class T > T* GetDefault()
  {
  	// scion sz - DELTA_DEFAULTS
  	// use common accessor
@@ -975,9 +1182,27 @@ diff --git a/Avaris-UC2004/Core/Inc/UnTemplate.h b/src/Core/Inc/UnTemplate.h
 similarity index 93%
 rename from Avaris-UC2004/Core/Inc/UnTemplate.h
 rename to src/Core/Inc/UnTemplate.h
-index f8d0c70e9a7425205aa3e974fff3b49c52c7b3e7..345d19350302d99431354450f8ce6eac2c5c008e 100644
+index f8d0c70e9a7425205aa3e974fff3b49c52c7b3e7..dd432847dc0ccd6d97d5f4f477a7ee26d8c3766b 100644
 --- a/Avaris-UC2004/Core/Inc/UnTemplate.h
 +++ b/src/Core/Inc/UnTemplate.h
+@@ -134,7 +134,7 @@ template< class T > inline T Clamp( const T X, const T Min, const T Max )
+ }
+ template< class T > inline T Align( const T Ptr, INT Alignment )
+ {
+-	return (T)(((DWORD)Ptr + Alignment - 1) & ~(Alignment-1));
++	return (T)(((UPTRINT)Ptr + Alignment - 1) & ~(Alignment-1));
+ }
+ template< class T > inline void Exchange( T& A, T& B )
+ {
+@@ -194,7 +194,7 @@ inline DWORD GetTypeHash( const TCHAR* S )
+ 
+ // Offset of a struct member.
+ #define STRUCT_OFFSET( struc, member ) \
+-	( (INT)&((struc*)NULL)->member )
++	( (INT)__builtin_offsetof(struc, member) )
+ 
+ /*-----------------------------------------------------------------------------
+ 	Allocators.
 @@ -354,7 +354,7 @@ public:
  		appMemswap((BYTE*)Data+(ElementSize*A),(BYTE*)Data+(ElementSize*B),ElementSize);
  	}
@@ -1424,9 +1649,69 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Src/UnCache.cpp
 rename to src/Core/Src/UnCache.cpp
 diff --git a/Avaris-UC2004/Core/Src/UnClass.cpp b/src/Core/Src/UnClass.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnClass.cpp
 rename to src/Core/Src/UnClass.cpp
+index 164dbccca429dfb99bc87cc88c30e7aa280f088c..59fd6af17266717c08ebb3ca399bc3e19b74970c 100644
+--- a/Avaris-UC2004/Core/Src/UnClass.cpp
++++ b/src/Core/Src/UnClass.cpp
+@@ -1269,7 +1269,13 @@ void UClass::Register()
+ 	Super::Register();
+ 
+ 	// Get stashed registration info.
++#if SERIAL_POINTER_INDEX
++	INT ConfigIndex = *(INT*)&ClassConfigName;
++	check(ConfigIndex >= 0 && ConfigIndex < GTotalSerializedPointers);
++	const TCHAR* InClassConfigName = (const TCHAR*)GSerializedPointers[ConfigIndex];
++#else
+ 	const TCHAR* InClassConfigName = *(TCHAR**)&ClassConfigName;
++#endif
+ 	ClassConfigName = InClassConfigName;
+ 
+ 	// Init default object.
+@@ -1770,7 +1776,11 @@ UClass::UClass
+ ,	ClassStaticConstructor	( InClassStaticConstructor )
+ ,	bPrecached				(0)								//scion rwd - mark this class as not precached
+ {
++#if SERIAL_POINTER_INDEX
++	*(INT*)&ClassConfigName = SerialPointerIndex((void*)InConfigName);
++#else
+ 	*(const TCHAR**)&ClassConfigName = InConfigName;
++#endif
+ }
+ 
+ // Called when statically linked.
+@@ -1801,7 +1811,11 @@ UClass::UClass
+ ,	ClassStaticConstructor	( InClassStaticConstructor )
+ ,	bPrecached				(0)								//scion rwd - mark this class as not precached
+ {
++#if SERIAL_POINTER_INDEX
++	*(INT*)&ClassConfigName = SerialPointerIndex((void*)InConfigName);
++#else
+ 	*(const TCHAR**)&ClassConfigName = InConfigName;
++#endif
+ }
+ 
+ UBOOL CORE_API ShouldPrecacheClass(UClass *testClass)
+@@ -2089,10 +2103,18 @@ INT GTotalSerializedPointers = 0;
+ // !!! FIXME: This has GOT to be a mad performance hit.  --ryan.
+ INT SerialPointerIndex(void *ptr)
+ {
++    INT Free = INDEX_NONE;
+     for (INT i = 0; i < GTotalSerializedPointers; i++)
+     {
+         if (GSerializedPointers[i] == (void *) ptr)
+             return(i);
++        if (Free == INDEX_NONE && GSerializedPointers[i] == FREE_SERIALIZED_POINTER)
++            Free = i;
++    }
++    if (Free != INDEX_NONE)
++    {
++        GSerializedPointers[Free] = ptr;
++        return(Free);
+     }
+ 
+     check(GTotalSerializedPointers < MAX_SERIALIZED_POINTERS);
 diff --git a/Avaris-UC2004/Core/Src/UnCorSc.cpp b/src/Core/Src/UnCorSc.cpp
 similarity index 100%
 rename from Avaris-UC2004/Core/Src/UnCorSc.cpp
@@ -1468,13 +1753,99 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Src/UnName.cpp
 rename to src/Core/Src/UnName.cpp
 diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnObj.cpp
 rename to src/Core/Src/UnObj.cpp
-index 83fdd53d90ba796da438ad876a88f0709482c1aa..d61e705923d68c463b27ea17d9a466266b144330 100644
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..3ebd1ed08bddb464b11d24fbc0a3589d16c5d1a5 100644
 --- a/Avaris-UC2004/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
-@@ -3262,7 +3262,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -114,7 +114,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
+ 
+ 	// Setup registration info, for processing now (if inited) or later (if starting up).
+ 	check(sizeof(Outer       )>=sizeof(InPackageName));
++#if SERIAL_POINTER_INDEX
++	check(sizeof(_LinkerIndex)>=sizeof(INT));
++#else
+ 	check(sizeof(_LinkerIndex)>=sizeof(GAutoRegister));
++#endif
+ 
+ #if SERIAL_POINTER_INDEX
+ 	check(sizeof(Name        )>=sizeof(INT          ));
+@@ -125,7 +129,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
+ #endif
+ 
+ 	*(const TCHAR  **)&Outer        = InPackageName;
++#if SERIAL_POINTER_INDEX
++	_LinkerIndex = SerialPointerIndex(GAutoRegister);
++#else
+ 	*(UObject      **)&_LinkerIndex = GAutoRegister;
++#endif
+ 	GAutoRegister                   = this;
+ 
+ 	// Call native registration from terminal constructor.
+@@ -148,7 +156,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
+ 
+ 	// Setup registration info, for processing now (if inited) or later (if starting up).
+ 	check(sizeof(Outer       )>=sizeof(InPackageName));
++#if SERIAL_POINTER_INDEX
++	check(sizeof(_LinkerIndex)>=sizeof(INT));
++#else
+ 	check(sizeof(_LinkerIndex)>=sizeof(GAutoRegister));
++#endif
+ 
+ #if SERIAL_POINTER_INDEX
+ 	check(sizeof(Name        )>=sizeof(INT          ));
+@@ -164,7 +176,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
+ 	// If we are not initialized yet, auto register.
+ 	if (!GObjInitialized)
+ 	{
++#if SERIAL_POINTER_INDEX
++		_LinkerIndex = SerialPointerIndex(GAutoRegister);
++#else
+ 		*(UObject      **)&_LinkerIndex = GAutoRegister;
++#endif
+ 		GAutoRegister                   = this;
+ 	}
+ 	unguard;
+@@ -1611,7 +1627,7 @@ UObject* UObject::StaticFindObjectFast( UClass* InClass, UObject* InOuter, FName
+ 	if (InOuter != NULL)
+ 	{
+ 		// Find in the specified package.
+-		INT iHash = GetObjectOuterHash(InName,(DWORD)InOuter);
++		INT iHash = GetObjectOuterHash(InName,(UPTRINT)InOuter);
+ 		for( UObject* Hash = GObjHashOuter[iHash]; Hash != NULL; Hash = Hash->HashOuterNext )
+ 		{
+ 			/*
+@@ -1967,7 +1983,7 @@ void UObject::Register()
+ 
+ #if SERIAL_POINTER_INDEX
+ 	INT idx = *(INT*)&Name;
+-	check(idx < GTotalSerializedPointers);
++	check(idx >= 0 && idx < GTotalSerializedPointers);
+ 	const TCHAR* InName  = (const TCHAR*) GSerializedPointers[idx];
+ #else
+ 	const TCHAR* InName  = *(const TCHAR**)&Name;
+@@ -2085,8 +2101,17 @@ void UObject::ProcessRegistrants()
+ 	if( ++GObjRegisterCount==1 )
+ 	{
+ 		// Make list of all objects to be registered.
+-		for( ; GAutoRegister; GAutoRegister=*(UObject **)&GAutoRegister->_LinkerIndex )
+-			GObjRegistrants.AddItem( GAutoRegister );
++		for( ; GAutoRegister; )
++		{
++			UObject* Object = GAutoRegister;
++#if SERIAL_POINTER_INDEX
++			check(Object->_LinkerIndex >= 0 && Object->_LinkerIndex < GTotalSerializedPointers);
++			GAutoRegister = (UObject*)GSerializedPointers[Object->_LinkerIndex];
++#else
++			GAutoRegister = *(UObject **)&Object->_LinkerIndex;
++#endif
++			GObjRegistrants.AddItem( Object );
++		}
+ 		for( INT i=0; i<GObjRegistrants.Num(); i++ )
+ 			GObjRegistrants(i)->ConditionalRegister();
+ 		GObjRegistrants.Empty();
+@@ -3262,7 +3287,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		if (Parse(Str,TEXT("EVENT="),EventName))
  		{
  			FName(*EventName).SetFlags(RF_Suppress);
@@ -1483,7 +1854,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..d61e705923d68c463b27ea17d9a46626
  		}
  		else
  		{
-@@ -3276,7 +3276,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -3276,7 +3301,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		if (Parse(Str,TEXT("EVENT="),EventName))
  		{
  			FName(*EventName).ClearFlags(RF_Suppress);
@@ -1492,7 +1863,43 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..d61e705923d68c463b27ea17d9a46626
  		}
  		else
  		{
-@@ -5344,7 +5344,7 @@ void UObject::ParseParms( const TCHAR* Parms )
+@@ -4555,7 +4580,7 @@ void UObject::HashObject()
+ 	GObjHash[iHash] = this;
+ 
+ 	//jg -- Add to hash with the outer
+-	iHash			= GetObjectOuterHash(Name,(DWORD)Outer);
++	iHash			= GetObjectOuterHash(Name,(UPTRINT)Outer);
+ 	HashOuterNext	= GObjHashOuter[iHash];
+ 	GObjHashOuter[iHash] = this;
+ 
+@@ -4586,7 +4611,7 @@ void UObject::UnhashObject( INT OuterIndex )
+ 	check(Removed!=0);
+ 	check(Removed==1);
+ 	//jg -- Remove from the outer hash
+-	iHash   = GetObjectOuterHash(Name,(DWORD)Outer);
++	iHash   = GetObjectOuterHash(Name,(UPTRINT)Outer);
+ 	Hash    = &GObjHashOuter[iHash];
+ 	Removed = 0;
+ 	while( *Hash != NULL )
+@@ -4983,7 +5008,7 @@ private:
+ 		// Object could be a misaligned pointer.
+ 		// Copy the contents of the pointer into a temporary and work on that.
+ 		UObject* Obj;
+-		appMemcpy(&Obj, &Object, sizeof(INT));
++		appMemcpy(&Obj, &Object, sizeof(Obj));
+ 		
+ #if DO_GUARD_SLOW
+ 		guard(CheckValid);
+@@ -5034,7 +5059,7 @@ private:
+ 
+ 		// Contents of pointer might have been modified.
+ 		// Copy the results back into the misaligned pointer.
+-		appMemcpy(&Object, &Obj, sizeof(INT));
++		appMemcpy(&Object, &Obj, sizeof(Obj));
+ 		return *this;
+ 		unguardSlow;
+ 	}
+@@ -5344,7 +5369,7 @@ void UObject::ParseParms( const TCHAR* Parms )
  void UObject::CacheDrivers( UBOOL ForceRefresh )
  {
  	guard(UObject::CacheDrivers);
@@ -1501,7 +1908,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..d61e705923d68c463b27ea17d9a46626
  	//jg -- This is a bit weak, but it keeps the stack small
  	TCHAR* Buffer = NEW TCHAR[BUFF_SIZE];
  	// Auto delete the pointer on scope change
-@@ -6069,7 +6069,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+@@ -6069,7 +6094,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
  // Singleton object pool
  FObjectPool UObject::GObjPool;
  // Singleton list node pool
@@ -1515,9 +1922,36 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Src/UnPSX2.cpp
 rename to src/Core/Src/UnPSX2.cpp
 diff --git a/Avaris-UC2004/Core/Src/UnProp.cpp b/src/Core/Src/UnProp.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnProp.cpp
 rename to src/Core/Src/UnProp.cpp
+index a39f0b39580b92bc6591fd4ca0a307d4d10f69f2..659963bfa3bdb0791ab82f82eede6a652b73a024 100644
+--- a/Avaris-UC2004/Core/Src/UnProp.cpp
++++ b/src/Core/Src/UnProp.cpp
+@@ -426,7 +426,14 @@ void UIntProperty::Link( FArchive& Ar, UProperty* Prev )
+ {
+ 	guard(UIntProperty::Link);
+ 	Super::Link( Ar, Prev );
++#if SERIAL_POINTER_INDEX
++	ElementSize = (GetOuterUField() == UObject::StaticClass() && appStricmp(GetName(),TEXT("ObjectInternal")) == 0)
++		|| ((PropertyFlags & CPF_Native) && (appStricmp(GetName(),TEXT("ExecVtbl")) == 0
++			|| appStricmp(GetName(),TEXT("vfOut")) == 0 || appStricmp(GetName(),TEXT("vfExec")) == 0))
++		? sizeof(PTRINT) : sizeof(INT);
++#else
+ 	ElementSize = sizeof(INT);
++#endif
+ 	Offset      = Align( GetOuterUField()->GetPropertiesSize(), sizeof(INT) );
+ 	unguardobj;
+ }
+@@ -1126,7 +1133,7 @@ void UObjectProperty::Link( FArchive& Ar, UProperty* Prev )
+ 	guard(UObjectProperty::Link);
+ 	Super::Link( Ar, Prev );
+ 	ElementSize = sizeof(UObject*);
+-	Offset      = Align( GetOuterUField()->GetPropertiesSize(), sizeof(UObject*) );
++	Offset      = Align( GetOuterUField()->GetPropertiesSize(), PROPERTY_ALIGNMENT );
+ 	if( ((PropertyFlags & CPF_EditInline) && (PropertyFlags & CPF_ExportObject)) || (PropertyFlags & CPF_Automated) )
+ 		PropertyFlags |= CPF_NeedCtorLink;
+ 	unguardobj;
 diff --git a/src/Core/Src/UnThreadingUnix.cpp b/src/Core/Src/UnThreadingUnix.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..359069a3b1d87df28e13fd09728ed3315f0b035d
@@ -1893,10 +2327,69 @@ diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
 similarity index 93%
 rename from Avaris-UC2004/Core/Src/UnUnix.cpp
 rename to src/Core/Src/UnUnix.cpp
-index 412397353b7d77203205cc5424572b458378e091..f2c2fd8da0b4fc659c6a0f1008800d6d8d7fdf3e 100644
+index 412397353b7d77203205cc5424572b458378e091..a524c55235bd14a092d191c9eb2c731ddab568d4 100644
 --- a/Avaris-UC2004/Core/Src/UnUnix.cpp
 +++ b/src/Core/Src/UnUnix.cpp
-@@ -1832,7 +1832,7 @@ void appPlatformPreInit()
+@@ -12,6 +12,10 @@
+ =============================================================================*/
+ #if __GNUG__ || (__INTEL_COMPILER && linux)
+ 
++#if defined(__i386__) || defined(__x86_64__)
++#include <cpuid.h>
++#endif
++
+ // Standard includes.
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -1202,18 +1206,18 @@ void* appCreateProc( const TCHAR* URL, const TCHAR* Parms )
+ 	if (pid == 0)
+ 		_exit( system( appToAnsi(LocalParms) ) );
+ 
+-	return (void*)pid;
++	return (void*)(UPTRINT)pid;
+ 	unguard;
+ }
+ 
+ UBOOL appGetProcReturnCode( void* ProcHandle, INT* ReturnCode )
+ {
+ 	guard(appGetProcReturnCode);
+-	int* p = ExitCodeMap->Find( (pid_t)ProcHandle );
++	int* p = ExitCodeMap->Find( (pid_t)(UPTRINT)ProcHandle );
+ 	if(p)
+ 	{
+ 		*ReturnCode = *p;
+-		ExitCodeMap->Remove( (pid_t)ProcHandle );
++		ExitCodeMap->Remove( (pid_t)(UPTRINT)ProcHandle );
+ 		return 1;
+ 	}
+ 	return 0;
+@@ -1436,14 +1440,14 @@ CORE_API DOUBLE appSecondsSlow()
+ #if !DEFINED_appCycles
+ CORE_API DWORD appCycles()
+ {
+-	return (DWORD)appSeconds();
++	return (DWORD)(appSeconds() * 1000000000.0);
+ }
+ #endif
+ 
+ #if !DEFINED_appCycles64
+ CORE_API SQWORD appCycles64()
+ {
+-	return (SQWORD)appSeconds();
++	return (SQWORD)(appSeconds() * 1000000000.0);
+ }
+ #endif
+ 
+@@ -1814,6 +1818,8 @@ void appPlatformPreInit()
+ 
+ #if __LINUX_X86__
+     GRunningOS = OS_LINUX_X86;
++#elif defined(__LINUX_X86_64__)
++    GRunningOS = OS_LINUX_X86_64;
+ #elif (defined __FreeBSD__)
+     #error determine if x86 or Alpha or whatnot...
+     GRunningOS = OS_FREEBSD_X86;
+@@ -1832,7 +1838,7 @@ void appPlatformPreInit()
  FCriticalSection::FCriticalSection() {}
  FCriticalSection::~FCriticalSection() {}
  void FCriticalSection::Lock() {}
@@ -1905,7 +2398,7 @@ index 412397353b7d77203205cc5424572b458378e091..f2c2fd8da0b4fc659c6a0f1008800d6d
  FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection ) {}
  FScopeCriticalSection::~FScopeCriticalSection() {}
  
-@@ -1842,7 +1842,11 @@ FCriticalSection::FCriticalSection()
+@@ -1842,7 +1848,11 @@ FCriticalSection::FCriticalSection()
  {
  	guard(FCriticalSection::FCriticalSection);
  	Handle = new pthread_mutex_t;
@@ -1918,7 +2411,7 @@ index 412397353b7d77203205cc5424572b458378e091..f2c2fd8da0b4fc659c6a0f1008800d6d
  	check(rc == 0);
  	unguard;
  }
-@@ -1868,16 +1872,6 @@ void FCriticalSection::Unlock()
+@@ -1868,16 +1878,6 @@ void FCriticalSection::Unlock()
  	check(rc == 0);
  }
  
@@ -1935,7 +2428,58 @@ index 412397353b7d77203205cc5424572b458378e091..f2c2fd8da0b4fc659c6a0f1008800d6d
  
  
  static pthread_t FileStreamingThreadId = 0;
-@@ -2518,6 +2512,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
+@@ -1914,35 +1914,8 @@ static void *FileStreamingThread( void* Arg )
+ 
+ static void DoCPUID( int i, DWORD *A, DWORD *B, DWORD *C, DWORD *D )
+ {
+-// EBX is used by the caller,
+-//  who won't save it, and won't acknoledge we're clobbering it.
+-//  Do a pushall/popall, just in case.
+-#if __LINUX_X86__
+-    DWORD buf[4];
+-
+- 	__asm__ __volatile__ (
+-        "pushl %%eax           \n\n"
+-        "pushl %%ebx           \n\n"
+-        "pushl %%ecx           \n\n"
+-        "pushl %%edx           \n\n"
+-        "cpuid                  \n\t"
+-        "movl  %%eax,  0(%%edi) \n\t"
+-        "movl  %%ebx,  4(%%edi) \n\t"
+-        "movl  %%ecx,  8(%%edi) \n\t"
+-        "movl  %%edx, 12(%%edi) \n\t"
+-        "popl  %%edx           \n\n"
+-        "popl  %%ecx           \n\n"
+-        "popl  %%ebx           \n\n"
+-        "popl  %%eax           \n\n"
+-            : /* output to memory directly. */
+-            : "a" (i), "D" (buf)
+-            : "memory"
+-    );
+-
+-    *A = buf[0];
+-    *B = buf[1];
+-    *C = buf[2];
+-    *D = buf[3];
++#if defined(__i386__) || defined(__x86_64__)
++	__cpuid(i, *A, *B, *C, *D);
+ #else
+ 	*A=*B=*C=*D=0;
+ #endif
+@@ -2082,11 +2055,7 @@ void appPlatformInit()
+         appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), (int) mhz) );
+ 
+ #else
+-	if( !Parse(appCmdLine(),TEXT("CPUSPEED="),CpuSpeed) )
+-	{
+-		#warning need CPU speed detection code.
+-		appErrorf( TEXT("Please specify CPUSPEED=x on cmdline.") );
+-	}
++	GSecondsPerCycle = 0.000000001;
+ #endif
+ 
+ 	if( Parse(appCmdLine(),TEXT("CPUSPEED="),CpuSpeed) )
+@@ -2518,6 +2487,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
  	Stuff.
  -----------------------------------------------------------------------------*/
  
@@ -4273,9 +4817,20 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/AProjectile.h
 rename to src/Engine/Inc/AProjectile.h
 diff --git a/Avaris-UC2004/Engine/Inc/AProjector.h b/src/Engine/Inc/AProjector.h
-similarity index 100%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/AProjector.h
 rename to src/Engine/Inc/AProjector.h
+index 553ef91c003252356a1fefef405efecf1ebf10d2..e089413093969a402b797acdc8e463a1e830cdd5 100644
+--- a/Avaris-UC2004/Engine/Inc/AProjector.h
++++ b/src/Engine/Inc/AProjector.h
+@@ -53,6 +53,7 @@
+ 	void RebuildStaticPrimsBatch();
+ 	void AddStaticPrimToBatch( FStaticProjectorInfo* pStaticInfo );
+ 	void RenderStaticPrimsBatch( FSceneNode* SceneNode, FRenderInterface* RI );
++	FProjectorRenderInfo* GetRenderInfo() { return RenderInfo; }
+ 
+ /*-----------------------------------------------------------------------------
+ 	The End.
 diff --git a/Avaris-UC2004/Engine/Inc/ASceneManager.h b/src/Engine/Inc/ASceneManager.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/ASceneManager.h
@@ -4325,9 +4880,83 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/Bezier.h
 rename to src/Engine/Inc/Bezier.h
 diff --git a/Avaris-UC2004/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/Engine.h
 rename to src/Engine/Inc/Engine.h
+index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..8cca36076b5c2b90f47a47b9478d107f776ac6d1 100644
+--- a/Avaris-UC2004/Engine/Inc/Engine.h
++++ b/src/Engine/Inc/Engine.h
+@@ -268,11 +268,14 @@ enum ECamOrientation
+ 
+ // Struct for storing Matinee camera orientations (this is mirrored in MatObject.uc and SceneManager.uc - keep all definitions in sync!)
+ class UMatSubAction;
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (push,4)
++#endif
+ struct ENGINE_API FOrientation
+ {
+ 	// Exposed in editor
+ 
+-	INT	CamOrientation;
++	BYTE CamOrientation;
+ 	AActor* LookAt;
+ 	FLOAT EaseInTime;
+ 	INT bReversePitch;
+@@ -285,7 +288,7 @@ struct ENGINE_API FOrientation
+ 	FName	LookAtTag;
+ 
+ 	// Work varibles
+-	UMatSubAction* MA;		// Used entirely for comparison purposes (this is the subaction this orientation belongs to)
++	INT MA;		// Used entirely for comparison purposes (this is the subaction this orientation belongs to)
+ 	FLOAT PctInStart, PctInEnd, PctInDuration;
+ 	FRotator StartingRotation;		// The original rotation we were at when the change started
+ 
+@@ -323,6 +326,9 @@ struct ENGINE_API FOrientation
+ 		return (MA != Other.MA);
+ 	}
+ };
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (pop)
++#endif
+ 
+ // Ease In and Ease Out Interpolation is done by calculating the
+ // acceleration which will cover exactly half the distance in half
+@@ -455,10 +461,11 @@ public:
+ 	}
+ };
+ 
+-typedef class FDynamicActor* FActorRenderDataPtr;
+-typedef class FDynamicLight* FLightRenderDataPtr;
++typedef INT FActorRenderDataPtr;
++typedef INT FLightRenderDataPtr;
+ 
+-typedef struct FProjectorRenderInfo* FProjectorRenderInfoPtr;
++struct FProjectorRenderInfo;
++typedef TPointerHandle<FProjectorRenderInfo> FProjectorRenderInfoPtr;
+ typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
+ 
+ struct FParticleProjectorInfo
+@@ -490,6 +497,9 @@ struct ENGINE_API FPlayerNameInfo
+ /*-----------------------------------------------------------------------------
+ 	Engine public includes.
+ -----------------------------------------------------------------------------*/
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (push,4)
++#endif
+ 
+ #include "UnRebuildTools.h"		// Tools used by UnrealEd for rebuilding the level.
+ #include "Bezier.h"				// Class for computing bezier curves
+@@ -539,6 +549,10 @@ struct ENGINE_API FPlayerNameInfo
+ #include "UnFluidSurface.h"		// Fluid Surface
+ #include "UnStatGraph.h"		// Stat drawing utility.
+ 
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (pop)
++#endif
++
+ /*-----------------------------------------------------------------------------
+ 	Hit proxies.
+ -----------------------------------------------------------------------------*/
 diff --git a/Avaris-UC2004/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
 similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/EngineClasses.h
@@ -4513,9 +5142,32 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UModifier.h
 rename to src/Engine/Inc/UModifier.h
 diff --git a/Avaris-UC2004/Engine/Inc/UParticleEmitter.h b/src/Engine/Inc/UParticleEmitter.h
-similarity index 100%
+similarity index 85%
 rename from Avaris-UC2004/Engine/Inc/UParticleEmitter.h
 rename to src/Engine/Inc/UParticleEmitter.h
+index 5252873e87c6e485f7b0b074b47f01fc8031b5c5..210d65c8d8e27088b41e1aca610be99999dd1511 100644
+--- a/Avaris-UC2004/Engine/Inc/UParticleEmitter.h
++++ b/src/Engine/Inc/UParticleEmitter.h
+@@ -42,12 +42,17 @@
+ 		return &pPooled->Element;
+ 		unguard;
+ 	}
++	FORCEINLINE FParticle* GetParticle(INT Index)
++	{
++		return (FParticle*)appPointerFromIndex(Particles(Index));
++	}
+ 	// Returns a particle to the pool
+-	FORCEINLINE void DestroyParticle(FParticle* Particle)
++	FORCEINLINE void DestroyParticle(INT ParticleIndex)
+ 	{
+ 		guard(DestroyParticle);
+ 		// Return the instance to the pool
+-		FPooledParticle::ReturnInstance((FPooledParticle*)Particle);
++		FPooledParticle::ReturnInstance((FPooledParticle*)appPointerFromIndex(ParticleIndex));
++		appPointerClear(ParticleIndex);
+ 		unguard;
+ 	}
+ //jg -- End list of particle creation changes
 diff --git a/Avaris-UC2004/Engine/Inc/UPausedCameraControl.h b/src/Engine/Inc/UPausedCameraControl.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UPausedCameraControl.h
@@ -4581,9 +5233,51 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UWaveformManager.h
 rename to src/Engine/Inc/UWaveformManager.h
 diff --git a/Avaris-UC2004/Engine/Inc/UnActor.h b/src/Engine/Inc/UnActor.h
-similarity index 100%
+similarity index 84%
 rename from Avaris-UC2004/Engine/Inc/UnActor.h
 rename to src/Engine/Inc/UnActor.h
+index eda55feb25cf211515a565369dbe01bba1790879..52a5f5fe8be17ef1f2930dc3da43e7427c5ac335 100644
+--- a/Avaris-UC2004/Engine/Inc/UnActor.h
++++ b/src/Engine/Inc/UnActor.h
+@@ -113,12 +113,13 @@ FORCEINLINE FDynamicActor* AActor::GetActorRenderData()
+ 	check(!bDeleteMe || GIsEditor);
+ 
+ 	if(!ActorRenderData)
+-		ActorRenderData = NEW FDynamicActor(this);
++		ActorRenderData = appPointerIndex(NEW FDynamicActor(this));
+ 
+-	if(ActorRenderData->Revision != RenderRevision)
++	FDynamicActor* RenderData = (FDynamicActor*)appPointerFromIndex(ActorRenderData);
++	if(RenderData->Revision != RenderRevision)
+ 		UpdateRenderData();
+ 
+-	return ActorRenderData;
++	return RenderData;
+ 	unguardf(( TEXT("%s"), GetName() ));
+ }
+ 
+@@ -131,15 +132,16 @@ FORCEINLINE FDynamicLight* AActor::GetLightRenderData()
+ 	if(!LightRenderData)
+ 	{
+ 		if( bDynamicLight )
+-			LightRenderData = NEW FVolatileDynamicLight(this);
++			LightRenderData = appPointerIndex(NEW FVolatileDynamicLight(this));
+ 		else
+-			LightRenderData = NEW FDynamicLight(this);
++			LightRenderData = appPointerIndex(NEW FDynamicLight(this));
+ 	}
+ 
+-	if(LightRenderData->Revision != RenderRevision)
+-		LightRenderData->Update();
++	FDynamicLight* RenderData = (FDynamicLight*)appPointerFromIndex(LightRenderData);
++	if(RenderData->Revision != RenderRevision)
++		RenderData->Update();
+ 
+-	return LightRenderData;
++	return RenderData;
+ 	unguardf(( TEXT("%s"), GetName() ));
+ }
+ 
 diff --git a/Avaris-UC2004/Engine/Inc/UnAnim.h b/src/Engine/Inc/UnAnim.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnAnim.h
@@ -4601,13 +5295,24 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnCamera.h
 rename to src/Engine/Inc/UnCamera.h
 diff --git a/Avaris-UC2004/Engine/Inc/UnCameraEffects.h b/src/Engine/Inc/UnCameraEffects.h
-similarity index 92%
+similarity index 83%
 rename from Avaris-UC2004/Engine/Inc/UnCameraEffects.h
 rename to src/Engine/Inc/UnCameraEffects.h
-index 2a669abd835141fbde84dee1f9b4dd1996fb4df6..4fcd6449d67aacb82e87e121d2bb68bafc3d05d2 100644
+index 2a669abd835141fbde84dee1f9b4dd1996fb4df6..719ffbb7f03b14b5b39c2aa7f7c1ba7eb46b2ed6 100644
 --- a/Avaris-UC2004/Engine/Inc/UnCameraEffects.h
 +++ b/src/Engine/Inc/UnCameraEffects.h
-@@ -44,7 +44,7 @@ public:
+@@ -17,8 +17,9 @@ class ENGINE_API UMotionBlur : public UCameraEffect
+ public:
+ 
+     BYTE				BlurAlpha;
+-	FAuxRenderTarget*	RenderTargets[2];
++	INT				RenderTargets[2];
+ 	FLOAT				LastFrameTime;
++	FAuxRenderTarget* GetMotionBlurTarget(INT Index) { return (FAuxRenderTarget*)appPointerFromIndex(RenderTargets[Index]); }
+ 
+ 	// UObject interface.
+ 
+@@ -44,7 +45,7 @@ public:
  	FLOAT			StartAlpha,
  					EndAlpha;
  	BITFIELD		DisableAfterDuration : 1 GCC_PACK(4);
@@ -4617,9 +5322,23 @@ index 2a669abd835141fbde84dee1f9b4dd1996fb4df6..4fcd6449d67aacb82e87e121d2bb68ba
  	// UMatSubAction interface.
  
 diff --git a/Avaris-UC2004/Engine/Inc/UnCanvas.h b/src/Engine/Inc/UnCanvas.h
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/UnCanvas.h
 rename to src/Engine/Inc/UnCanvas.h
+index ee4792fc6358e80bfcefbc35eb0e211ec83a2830..d88f0734ee4f3ef8e30a9dbe484751b4457955bf 100644
+--- a/Avaris-UC2004/Engine/Inc/UnCanvas.h
++++ b/src/Engine/Inc/UnCanvas.h
+@@ -36,7 +36,9 @@ public:
+ 	FStringNoInit	XBoxButtonFontName;
+ 	UFont*			XBoxButtonFont;
+ 	UViewport*		Viewport;
+-    FCanvasUtil*    pCanvasUtil; // shared canvas util for batching successive canvas rendering funcs
++    INT pCanvasUtil; // shared canvas util for batching successive canvas rendering funcs
++	FCanvasUtil* GetCanvasUtil() { return (FCanvasUtil*)appPointerFromIndex(pCanvasUtil); }
++	void Destroy();
+ 
+ 	// UCanvas interface.
+ 	virtual void Init( UViewport* InViewport );
 diff --git a/Avaris-UC2004/Engine/Inc/UnChan.h b/src/Engine/Inc/UnChan.h
 similarity index 95%
 rename from Avaris-UC2004/Engine/Inc/UnChan.h
@@ -4681,9 +5400,21 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnEngineWin.h
 rename to src/Engine/Inc/UnEngineWin.h
 diff --git a/Avaris-UC2004/Engine/Inc/UnFluidSurface.h b/src/Engine/Inc/UnFluidSurface.h
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Inc/UnFluidSurface.h
 rename to src/Engine/Inc/UnFluidSurface.h
+index 64d2d83f568806ddb505fb2d70c6dfefec298466..cb394394002d0ed7ff068689774c2f9c6657a675 100644
+--- a/Avaris-UC2004/Engine/Inc/UnFluidSurface.h
++++ b/src/Engine/Inc/UnFluidSurface.h
+@@ -110,7 +110,7 @@ public:
+ 	//scion jg -- In script this is an int, but it is really a pointer
+ 	// On the PC it is a pointer to a FRawIndexBuffer. On the xbox it
+ 	// is a pointer to a push buffer with the indices compiled into it.
+-	void* Indices;
++	INT Indices;
+ 
+ 	DECLARE_FUNCTION(execPling);
+ 	DECLARE_FUNCTION(execCheckTouch);
 diff --git a/Avaris-UC2004/Engine/Inc/UnForceFeedbackWaveform.h b/src/Engine/Inc/UnForceFeedbackWaveform.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnForceFeedbackWaveform.h
@@ -4792,9 +5523,23 @@ index ad60f63d978a1b81498e2633e72ae6c04bd4f41e..a114d388ca8379f48a1749caee4f438e
  /*-----------------------------------------------------------------------------
  	UPrimitive.
 diff --git a/Avaris-UC2004/Engine/Inc/UnProjector.h b/src/Engine/Inc/UnProjector.h
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Inc/UnProjector.h
 rename to src/Engine/Inc/UnProjector.h
+index 55ea310cae1d2c0a0aca1e4ffc48795f355aea3a..b33eb5233831d84c0da8dd912575d5066fe8da33 100644
+--- a/Avaris-UC2004/Engine/Inc/UnProjector.h
++++ b/src/Engine/Inc/UnProjector.h
+@@ -58,7 +58,10 @@ struct ENGINE_API FProjectorRenderInfo
+ 	FORCEINLINE void RemoveReference()
+ 	{
+ 		if( --ReferenceCount == 0 )
++		{
++			appPointerClear(appPointerIndex(this));
+ 			delete this;
++		}
+ 	}
+ 	FORCEINLINE UBOOL Render( DOUBLE Now )
+ 	{
 diff --git a/Avaris-UC2004/Engine/Inc/UnReach.h b/src/Engine/Inc/UnReach.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnReach.h
@@ -4871,9 +5616,52 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnTerrainTools.h
 rename to src/Engine/Inc/UnTerrainTools.h
 diff --git a/Avaris-UC2004/Engine/Inc/UnTex.h b/src/Engine/Inc/UnTex.h
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/UnTex.h
 rename to src/Engine/Inc/UnTex.h
+index d02d7eee6e1bf5e377b821ab969692b49a350839..4cadfb163668fa439b9059cb96c87818da916043 100644
+--- a/Avaris-UC2004/Engine/Inc/UnTex.h
++++ b/src/Engine/Inc/UnTex.h
+@@ -271,7 +271,12 @@ class ENGINE_API UTexture : public UBitmapMaterial
+ 	BYTE		PS2NumMips;					// using part of the pad space
+ 
+ 	// SL: Made this a pointer because the QWORD in the RenderInterface was screwing up alignment on the PS2 somethin' fierce
+-	FStaticTexture*	RenderInterface;		// The interface used to render this texture.
++	INT	RenderInterface;		// The interface used to render this texture.
++#if __PSX2_EE__ || __GCN__
++	INT	__LastUpdateTime[2];
++#else
++	DOUBLE	__LastUpdateTime GCC_PACK(4);
++#endif
+ 	//scion jg -- For tracking memory consumption
+ 	INT MemUsage;
+ 
+@@ -392,7 +397,7 @@ class ENGINE_API UTexture : public UBitmapMaterial
+ 	UBOOL ConvertFormat( INT FormatToUse = TEXF_RGBA8 );
+ 
+ 	// UBitmapMaterial interface.
+-	virtual FBaseTexture* GetRenderInterface() { return RenderInterface; }
++	virtual FBaseTexture* GetRenderInterface() { return (FBaseTexture*)appPointerFromIndex(RenderInterface); }
+ 	virtual UBitmapMaterial* Get( FTime Time, UViewport* Viewport )
+ 	{
+ 		Update( Time );
+@@ -416,7 +421,6 @@ class ENGINE_API UTexture : public UBitmapMaterial
+ 	FTime GetLastUpdateTime() {FTime T; appMemcpy(&T,&__LastUpdateTime,sizeof(FTime)); return T;}
+ 	void SetLastUpdateTime(FTime T) {appMemcpy(&__LastUpdateTime,&T,sizeof(FTime));}
+ #else
+-	DOUBLE		__LastUpdateTime GCC_PACK(4);		// Last time texture was locked for rendering.
+ 	DOUBLE GetLastUpdateTime() { return __LastUpdateTime; }
+ 	void SetLastUpdateTime(DOUBLE T) { __LastUpdateTime = T; }
+ #endif
+@@ -462,7 +466,7 @@ class ENGINE_API UCubemap : public UTexture
+ 	}
+ 
+ 	// The interface used to render this texture.
+-	FStaticCubemap* CubemapRenderInterface;
++	INT CubemapRenderInterface;
+ 
+ 	virtual FBaseTexture* GetRenderInterface();
+ };
 diff --git a/Avaris-UC2004/Engine/Inc/UnURL.h b/src/Engine/Inc/UnURL.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/UnURL.h
@@ -4914,9 +5702,64 @@ index e908fc2d1328b9c99dc3a77c5c7d1cd777891e03..72c8d555eade5b7becde3445f283dc98
  
  
 diff --git a/Avaris-UC2004/Engine/Src/AFileLog.cpp b/src/Engine/Src/AFileLog.cpp
-similarity index 100%
+similarity index 81%
 rename from Avaris-UC2004/Engine/Src/AFileLog.cpp
 rename to src/Engine/Src/AFileLog.cpp
+index bfc84a7e87b33eaaad819d0ff5b91b0fa284e428..75f376901611475ad4f5a43a5c972c17320a1d0b 100644
+--- a/Avaris-UC2004/Engine/Src/AFileLog.cpp
++++ b/src/Engine/Src/AFileLog.cpp
+@@ -14,6 +14,11 @@
+ 
+ IMPLEMENT_CLASS(AFileLog);
+ 
++static FArchive* GetLogArchive( INT Handle )
++{
++	return (FArchive*)appPointerFromIndex(Handle);
++}
++
+ void AFileLog::execOpenLog( FFrame& Stack, RESULT_DECL )
+ {
+ 	guard(AFileLog::execOpenLog);
+@@ -54,7 +59,8 @@ void AFileLog::execOpenLog( FFrame& Stack, RESULT_DECL )
+ 	{
+ 		Flags |= FILEWRITE_Append;
+ 	}
+-	LogAr = (INT) GFileManager->CreateFileWriter( *LogFileName, Flags );
++	FArchive* Archive = GFileManager->CreateFileWriter( *LogFileName, Flags );
++	LogAr = appPointerIndex( Archive );
+ 
+ 	if ( LogAr == NULL )
+ 		debugf(NAME_Warning, TEXT("%s could not create log file '%s'!"), GetName(), *LogFileName);
+@@ -68,7 +74,7 @@ void AFileLog::execFlushLog( FFrame& Stack, RESULT_DECL )
+ 	P_FINISH;
+ 
+ 	if( LogAr )
+-		((FArchive*)LogAr)->Flush();
++		(GetLogArchive(LogAr))->Flush();
+ 	unguardexec;
+ }
+ 
+@@ -78,7 +84,10 @@ void AFileLog::execCloseLog( FFrame& Stack, RESULT_DECL )
+ 	P_FINISH;
+ 
+ 	if( LogAr )
+-		delete (FArchive*)LogAr;
++	{
++		delete GetLogArchive(LogAr);
++		appPointerClear(LogAr);
++	}
+ 	LogAr = 0;
+ 	unguardexec;
+ }
+@@ -102,7 +111,7 @@ void AFileLog::execLogf( FFrame& Stack, RESULT_DECL )
+ 		AnsiStr[i] = ToAnsi((*LogString)[i] );
+ 
+ 	AnsiStr[i] = 0;
+-	((FArchive*)LogAr)->Serialize( AnsiStr, i );
++	(GetLogArchive(LogAr))->Serialize( AnsiStr, i );
+ 
+ 	unguardexec;
+ }
 diff --git a/Avaris-UC2004/Engine/Src/AUCComboSceneManager.cpp b/src/Engine/Src/AUCComboSceneManager.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/AUCComboSceneManager.cpp
@@ -4996,17 +5839,266 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnActCol.cpp
 rename to src/Engine/Src/UnActCol.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnActor.cpp b/src/Engine/Src/UnActor.cpp
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnActor.cpp
 rename to src/Engine/Src/UnActor.cpp
+index f7d5c73988cabe44c4907ef952bf8e2f6e039699..29d95ae51177f388f6d5525cd78f8a2ede7aec35 100644
+--- a/Avaris-UC2004/Engine/Src/UnActor.cpp
++++ b/src/Engine/Src/UnActor.cpp
+@@ -1823,13 +1823,15 @@ void AActor::Destroy()
+ 
+ 	if(LightRenderData)
+ 	{
+-		delete LightRenderData;
++		delete (FDynamicLight*)appPointerFromIndex(LightRenderData);
++		appPointerClear(LightRenderData);
+ 		LightRenderData = NULL;
+ 	}
+ 
+ 	if(ActorRenderData)
+ 	{
+-		delete ActorRenderData;
++		delete (FDynamicActor*)appPointerFromIndex(ActorRenderData);
++		appPointerClear(ActorRenderData);
+ 		ActorRenderData = NULL;
+ 	}
+ 
+@@ -2512,20 +2514,21 @@ void AActor::UpdateRenderData()
+         return;
+ 
+ 	checkSlow(ActorRenderData);
+-	ActorRenderData->Update();
++	FDynamicActor* RenderData = (FDynamicActor*)appPointerFromIndex(ActorRenderData);
++	RenderData->Update();
+ 
+ 	// scion sz - moved here instead of in FDynamicActor::Update
+-	ActorRenderData->Revision = RenderRevision;
++	RenderData->Revision = RenderRevision;
+ 
+ 	static FColor ColorBk = FColor(0,0,0,0);
+ 	static FColor ColorWt = FColor(255,255,255,0);
+-	ActorRenderData->AmbientColor = ColorBk;
+-    if( !GIsEditor && ContainsBox( ActorRenderData->PredictedBox, ActorRenderData->BoundingBox ) )
++	RenderData->AmbientColor = ColorBk;
++    if( !GIsEditor && ContainsBox( RenderData->PredictedBox, RenderData->BoundingBox ) )
+     {
+         if( bUnlit )
+ 		{
+ 			// scion sz - don't use ambient glow for unlit actors
+-			ActorRenderData->AmbientColor = ColorWt;
++			RenderData->AmbientColor = ColorWt;
+ 		}		
+ 		else
+ 		{
+@@ -2535,8 +2538,8 @@ void AActor::UpdateRenderData()
+ 			if( AmbientLitActor != this )
+ 			{
+ 				FDynamicActor* BaseDynActor = AmbientLitActor->GetActorRenderData();
+-				ActorRenderData->AmbientColor = BaseDynActor->AmbientColor;
+-				ActorRenderData->AmbientVector = BaseDynActor->AmbientVector;			
++				RenderData->AmbientColor = BaseDynActor->AmbientColor;
++				RenderData->AmbientVector = BaseDynActor->AmbientVector;
+ 			}
+ 			else
+ 			{
+@@ -2546,7 +2549,7 @@ void AActor::UpdateRenderData()
+ 				else
+ 					AmbientGlow = AmbientLitActor->AmbientGlow / 255.0;
+ 
+-				ActorRenderData->AmbientColor = FColor(ActorRenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
++				RenderData->AmbientColor = FColor(RenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
+ 			}
+ 		}		
+ // scion sz - not used
+@@ -2569,26 +2572,26 @@ void AActor::UpdateRenderData()
+     if ( Physics == PHYS_Rotating )
+     {
+         FVector center, extents;
+-        ActorRenderData->BoundingBox.GetCenterAndExtents(center, extents);
+-        ActorRenderData->PredictedBox.Min = ActorRenderData->PredictedBox.Max = center;
+-        ActorRenderData->PredictedBox = ActorRenderData->PredictedBox.ExpandBy(extents.Size()*1.2f);
++        RenderData->BoundingBox.GetCenterAndExtents(center, extents);
++        RenderData->PredictedBox.Min = RenderData->PredictedBox.Max = center;
++        RenderData->PredictedBox = RenderData->PredictedBox.ExpandBy(extents.Size()*1.2f);
+     }
+     else if ( Physics == PHYS_None )
+     {
+-        ActorRenderData->PredictedBox = ActorRenderData->BoundingBox;
++        RenderData->PredictedBox = RenderData->BoundingBox;
+     }
+     else
+     {
+-        ActorRenderData->PredictedBox = ActorRenderData->BoundingBox;
+-        //ActorRenderData->PredictedBox += (ActorRenderData->BoundingBox.Min + Velocity * 1.5f);
+-        //ActorRenderData->PredictedBox += (ActorRenderData->BoundingBox.Max + Velocity * 1.5f);
+-        ActorRenderData->PredictedBox = ActorRenderData->PredictedBox.ExpandBy(PredictedBoxTweak);
++        RenderData->PredictedBox = RenderData->BoundingBox;
++        //RenderData->PredictedBox += (RenderData->BoundingBox.Min + Velocity * 1.5f);
++        //RenderData->PredictedBox += (RenderData->BoundingBox.Max + Velocity * 1.5f);
++        RenderData->PredictedBox = RenderData->PredictedBox.ExpandBy(PredictedBoxTweak);
+     }
+ 
+ 	// scion sz - typically faster than reallocating
+     Leaves.Reset();
+ 	// scion sz - pass array to avoid copy
+-	XLevel->Model->BoxLeaves(Leaves,ActorRenderData->PredictedBox);
++	XLevel->Model->BoxLeaves(Leaves,RenderData->PredictedBox);
+ 	if(ForcedVisibilityZoneTag != NAME_None)
+ 	{
+ 		for(INT LeafIndex = 0;LeafIndex < Leaves.Num();LeafIndex++)
+@@ -2605,8 +2608,8 @@ void AActor::UpdateRenderData()
+ 	if( bUnlit )
+ 	{
+ 		// scion sz - don't use zone ambient for unlit actors
+-		ActorRenderData->AmbientColor = ColorWt;
+-		ActorRenderData->AmbientVector = FVector(0.f,0.f,0.f);
++		RenderData->AmbientColor = ColorWt;
++		RenderData->AmbientVector = FVector(0.f,0.f,0.f);
+ 	}
+ 	else
+ 	{
+@@ -2616,8 +2619,8 @@ void AActor::UpdateRenderData()
+ 		if( AmbientLitActor != this )
+ 		{
+ 			FDynamicActor* BaseDynActor = AmbientLitActor->GetActorRenderData();
+-			ActorRenderData->AmbientColor = BaseDynActor->AmbientColor;
+-            ActorRenderData->AmbientVector = BaseDynActor->AmbientVector;			
++			RenderData->AmbientColor = BaseDynActor->AmbientColor;
++            RenderData->AmbientVector = BaseDynActor->AmbientVector;
+ 		}
+ 		else
+ 		{
+@@ -2632,7 +2635,7 @@ void AActor::UpdateRenderData()
+ 				AmbientVector.Y = Max(AmbientVector.Y,ZoneAmbientVector.Y);
+ 				AmbientVector.Z = Max(AmbientVector.Z,ZoneAmbientVector.Z);
+ 			}
+-			ActorRenderData->AmbientVector = AmbientVector;
++			RenderData->AmbientVector = AmbientVector;
+ 
+ 			FLOAT	AmbientGlow;
+ 			if( AmbientLitActor->AmbientGlow == 255 )
+@@ -2640,7 +2643,7 @@ void AActor::UpdateRenderData()
+ 			else
+ 				AmbientGlow = AmbientLitActor->AmbientGlow / 255.0;
+ 
+-			ActorRenderData->AmbientColor = FColor(ActorRenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
++			RenderData->AmbientColor = FColor(RenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
+ 		}		
+ 	}	
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnAudio.cpp b/src/Engine/Src/UnAudio.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnAudio.cpp
 rename to src/Engine/Src/UnAudio.cpp
+index 262d1ef4a7bbe4364a393244f625701e252ae47c..9233a57f3a7af4e71869e8e5fd48fd16209874c6 100644
+--- a/Avaris-UC2004/Engine/Src/UnAudio.cpp
++++ b/src/Engine/Src/UnAudio.cpp
+@@ -404,7 +404,7 @@ UBOOL FWaveModInfo::ReadWaveInfo( TArray<BYTE>& WavData )
+ 
+ 	// Chunk found ? smpl chunk is optional.
+ 	// Find the first sample-loop structure, and the total number of them.
+-	if( (INT)RiffChunkPtr+4<(INT)WaveDataEnd && RiffChunk.ChunkID == mmioFOURCC('s','m','p','l') )
++	if( (UPTRINT)RiffChunkPtr+4<(UPTRINT)WaveDataEnd && RiffChunk.ChunkID == mmioFOURCC('s','m','p','l') )
+ 	{
+ 		FSampleChunk pSampleChunk;
+ 		appMemcpy(&pSampleChunk, (BYTE*)RiffChunkPtr + 8, sizeof(FSampleChunk));
+@@ -475,7 +475,7 @@ UBOOL FWaveModInfo::ReadWaveInfo( TArray<BYTE>& WavData )
+ 	// Chunk found ? smpl chunk is optional.
+ 	// Find the first sample-loop structure, and the total number of them.
+ 	// warnf( TEXT("find sample-loop 0x%x"), RiffChunk );
+-	if( (INT)RiffChunk+4<(INT)WaveDataEnd && RiffChunk->ChunkID == mmioFOURCC('s','m','p','l') )
++	if( (UPTRINT)RiffChunk+4<(UPTRINT)WaveDataEnd && RiffChunk->ChunkID == mmioFOURCC('s','m','p','l') )
+ 	{
+ 		//warnf( TEXT("loop") );
+ 		FSampleChunk pSampleChunk;
 diff --git a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp b/src/Engine/Src/UnBeamEmitter.cpp
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
 rename to src/Engine/Src/UnBeamEmitter.cpp
+index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..d87b9dadb03dcba86e23ec63b62f8c2563a8937b 100644
+--- a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
++++ b/src/Engine/Src/UnBeamEmitter.cpp
+@@ -136,7 +136,7 @@ void UBeamEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT Spa
+ 	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );
+ 
+ 	check(Particles(Index) != NULL && "Failed to spawn particle");
+-	FParticle& Particle = *(FParticle*)Particles(Index);
++	FParticle& Particle = *GetParticle(Index);
+ 
+ 	FVector	Direction = FVector(0,0,0);
+ 	FVector	EndPoint  = FVector(0,0,0);
+@@ -388,7 +388,7 @@ void UBeamEmitter::SetHighLowFrequencyPoints( INT Index, FLOAT SpawnTime, FParti
+ 						// Let particles die at the same time.
+ 						if ( LinkupLifetime )
+ 						{
+-							FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(OtherEmitter->ParticleIndex);
++							FParticle* OtherParticle = OtherEmitter->GetParticle(OtherEmitter->ParticleIndex);
+ 							OtherParticle->Time = Particle.Time;
+ 							OtherParticle->MaxLifetime = Particle.MaxLifetime;
+ 						}
+@@ -442,7 +442,7 @@ INT UBeamEmitter::UpdateParticles( FLOAT DeltaTime )
+ 			if( (i < HitActors.Num()) && HitActors(i) )
+ 			{
+ 				INT Index = i%Particles.Num();
+-				FParticle* Particle = (FParticle*)Particles(Index);
++				FParticle* Particle = GetParticle(Index);
+ 				check(Particle && "Attempt to update NULL particle");
+ 				Particle->Location = StartLocationOffset + Owner->Location;
+ 				Particle->RevolutionCenter += Owner->Location;
+@@ -475,7 +475,7 @@ INT UBeamEmitter::UpdateParticles( FLOAT DeltaTime )
+ 	//!! TODO simply add start/ end and expand by noise
+ 	for (INT Index=0; Index<ActiveParticles; Index++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 		if ( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 			continue;
+ 			
+@@ -600,7 +600,7 @@ public:
+ 		INT RenderedParticles = 0;
+ 		for(INT ParticleIndex = 0;ParticleIndex < NumParticles;ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Emitter->Particles(ParticleIndex);
++			FParticle*	Particle = Emitter->GetParticle(ParticleIndex);
+ 
+ 			if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+@@ -632,7 +632,7 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT SheetInde
+ 	guard(UBeamEmitter::FillVertexBuffer);	
+ 
+ 	FBeamVertex* Vertex = (FBeamVertex*) *pVertices;
+-	FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++	FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 	check(Particle && (Particle->Flags & PTF_Active));
+ 
+@@ -773,7 +773,7 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT NumPartic
+ 	INT RenderedParticles = 0;
+ 	for (INT Index=0; Index<NumParticles; Index++)
+ 	{	
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 		if (Particle == NULL || !(Particle->Flags & PTF_Active))
+ 			continue;
+ 
+@@ -868,7 +868,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+ 		// Calculate the number of active particles.
+ 		for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle*	Particle = GetParticle(ParticleIndex);
+ 
+ 			if(Particle != NULL && Particle->Flags & PTF_Active)
+ 				RenderedParticles++;
+@@ -928,7 +928,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+ 		DWORD dwParticleSize, dwSizeNeeded, *pdwPushBuffer;
+ 		for(INT ParticleIndex = 0;ParticleIndex < RenderedParticles;ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle*	Particle = GetParticle(ParticleIndex);
+ 			if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnBunch.cpp b/src/Engine/Src/UnBunch.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnBunch.cpp
@@ -5032,13 +6124,260 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
 rename to src/Engine/Src/UnCamera.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnCameraEffects.cpp b/src/Engine/Src/UnCameraEffects.cpp
-similarity index 100%
+similarity index 85%
 rename from Avaris-UC2004/Engine/Src/UnCameraEffects.cpp
 rename to src/Engine/Src/UnCameraEffects.cpp
+index e2606da2e49824a81398e7cea8ae821161631c53..a7e4a056415f074aef2b71197f06c2bcd67b5c65 100644
+--- a/Avaris-UC2004/Engine/Src/UnCameraEffects.cpp
++++ b/src/Engine/Src/UnCameraEffects.cpp
+@@ -72,7 +72,8 @@ void UMotionBlur::Destroy()
+ 	for(INT TargetIndex = 0;TargetIndex < ARRAY_COUNT(RenderTargets);TargetIndex++)
+ 		if(RenderTargets[TargetIndex])
+ 		{
+-			delete RenderTargets[TargetIndex];
++			delete GetMotionBlurTarget(TargetIndex);
++			appPointerClear(RenderTargets[TargetIndex]);
+ 			RenderTargets[TargetIndex] = NULL;
+ 		}
+ 
+@@ -95,14 +96,14 @@ void UMotionBlur::PreRender(UViewport* Viewport,FRenderInterface* RI)
+ 
+ 		if(!RenderTargets[TargetIndex])
+ 		{
+-			RenderTargets[TargetIndex] = NEW FAuxRenderTarget(Viewport->SizeX,Viewport->SizeY,TEXF_RGBA8);
++			RenderTargets[TargetIndex] = appPointerIndex(NEW FAuxRenderTarget(Viewport->SizeX,Viewport->SizeY,TEXF_RGBA8));
+ 			Clear = 1;
+ 		}
+-		else if(RenderTargets[TargetIndex]->Width != Viewport->SizeX || RenderTargets[TargetIndex]->Height != Viewport->SizeY)
++		else if(GetMotionBlurTarget(TargetIndex)->Width != Viewport->SizeX || GetMotionBlurTarget(TargetIndex)->Height != Viewport->SizeY)
+ 		{
+-			RenderTargets[TargetIndex]->Width = Viewport->SizeX;
+-			RenderTargets[TargetIndex]->Height = Viewport->SizeY;
+-			RenderTargets[TargetIndex]->Revision++;
++			GetMotionBlurTarget(TargetIndex)->Width = Viewport->SizeX;
++			GetMotionBlurTarget(TargetIndex)->Height = Viewport->SizeY;
++			GetMotionBlurTarget(TargetIndex)->Revision++;
+ 			Clear = 1;
+ 		}
+ 
+@@ -110,7 +111,7 @@ void UMotionBlur::PreRender(UViewport* Viewport,FRenderInterface* RI)
+ 		{
+ 			RI->PushState();
+ 
+-			RI->SetRenderTarget(RenderTargets[TargetIndex]);
++			RI->SetRenderTarget(GetMotionBlurTarget(TargetIndex));
+ 			RI->Clear();
+ 			//scion jg -- Pop the render target change
+ 			RI->ResetRenderTarget();
+@@ -122,7 +123,7 @@ void UMotionBlur::PreRender(UViewport* Viewport,FRenderInterface* RI)
+ 
+ 	RI->PushState();
+ 
+-	RI->SetRenderTarget(RenderTargets[0]);
++	RI->SetRenderTarget(GetMotionBlurTarget(0));
+ 	RI->SetViewport(0,0,Viewport->SizeX,Viewport->SizeY);
+ 	RI->Clear(1,FColor(0,0,0),1,1.0f,1,~DEPTH_COMPLEXITY_MASK(Viewport));
+ 
+@@ -146,7 +147,7 @@ void UMotionBlur::PostRender(UViewport* Viewport,FRenderInterface* RI)
+ 		UProxyBitmapMaterial,
+ 		RenderTargetTexture,
+ 		{
+-			RenderTargetTexture->SetTextureInterface(RenderTargets[0]);
++			RenderTargetTexture->SetTextureInterface(GetMotionBlurTarget(0));
+ 		}
+ 		);
+ 
+@@ -166,7 +167,7 @@ void UMotionBlur::PostRender(UViewport* Viewport,FRenderInterface* RI)
+ 		}
+ 		);
+ 
+-	RI->SetRenderTarget(RenderTargets[1]);
++	RI->SetRenderTarget(GetMotionBlurTarget(1));
+ 	RI->SetViewport(0,0,Viewport->SizeX,Viewport->SizeY);
+ 
+ 	FLOAT	FrameAlpha = Clamp(Alpha * (1.0f - (Viewport->Actor->Level->TimeSeconds - LastFrameTime) / 0.1f),0.0f,1.0f);
+@@ -175,7 +176,7 @@ void UMotionBlur::PostRender(UViewport* Viewport,FRenderInterface* RI)
+ 		0,0,
+ 		Viewport->SizeX,Viewport->SizeY,
+ 		0,0,
+-		Viewport->SizeX*RenderTargets[0]->GetWidth(), Viewport->SizeY*RenderTargets[0]->GetHeight(),
++		Viewport->SizeX*GetMotionBlurTarget(0)->GetWidth(), Viewport->SizeY*GetMotionBlurTarget(0)->GetHeight(),
+ 		0.0f,
+ 		BlurShader,
+ 		FColor(255,255,255,BlurAlpha * FrameAlpha + 255 * (1.0f - FrameAlpha))
+@@ -192,7 +193,7 @@ void UMotionBlur::PostRender(UViewport* Viewport,FRenderInterface* RI)
+ 		UProxyBitmapMaterial,
+ 		BltTexture,
+ 		{
+-			BltTexture->SetTextureInterface(RenderTargets[1]);
++			BltTexture->SetTextureInterface(GetMotionBlurTarget(1));
+ 		}
+ 		);
+ 
+@@ -200,7 +201,7 @@ void UMotionBlur::PostRender(UViewport* Viewport,FRenderInterface* RI)
+ 		0,0,
+ 		Viewport->SizeX,Viewport->SizeY,
+ 		0,0,
+-		Viewport->SizeX*RenderTargets[1]->GetWidth(), Viewport->SizeY*RenderTargets[1]->GetHeight(),
++		Viewport->SizeX*GetMotionBlurTarget(1)->GetWidth(), Viewport->SizeY*GetMotionBlurTarget(1)->GetHeight(),
+ 		1.0f,
+ 		BltTexture,
+ 		FColor(255,255,255,255)
 diff --git a/Avaris-UC2004/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnCanvas.cpp
 rename to src/Engine/Src/UnCanvas.cpp
+index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..2ba4ec8382cde40b71a7401e72642280bceac2d8 100644
+--- a/Avaris-UC2004/Engine/Src/UnCanvas.cpp
++++ b/src/Engine/Src/UnCanvas.cpp
+@@ -54,7 +54,7 @@ void UCanvas::DrawTile
+ 
+ 		// scion sz - note that Z doesn't actually get used (it was always 0 anyway)
+ 		// set the canvas CurZ value instead
+-		pCanvasUtil->DrawTile(X,Y,
++		GetCanvasUtil()->DrawTile(X,Y,
+ 			X + XL,Y + YL,
+ 			U,V,
+ 			U + UL,V + VL,
+@@ -669,6 +669,16 @@ void UCanvas::Init( UViewport* InViewport )
+ 	}
+ 	unguard;
+ }
++void UCanvas::Destroy()
++{
++	guard(UCanvas::Destroy);
++	delete GetCanvasUtil();
++	appPointerClear(pCanvasUtil);
++	pCanvasUtil = NULL;
++	Super::Destroy();
++	unguard;
++}
++
+ void UCanvas::Update()
+ {
+ 	guard(UCanvas::Update);
+@@ -677,7 +687,7 @@ void UCanvas::Update()
+ 	eventReset();
+ 
+ 	if ( !pCanvasUtil )
+-		pCanvasUtil = NEW FCanvasUtil(&Viewport->RenderTarget,Viewport->RI);
++		pCanvasUtil = appPointerIndex(NEW FCanvasUtil(&Viewport->RenderTarget,Viewport->RI));
+ 
+ 	// Copy size parameters from viewport.
+ 	ClipX = Viewport->SizeX;
+@@ -692,10 +702,10 @@ void UCanvas::Update()
+ 	// translate to center then scale
+     FTranslationMatrix	OffsetMat( OffsetVec );
+ 	FScaleMatrix		ScaleMat( ScaleVec );
+-	pCanvasUtil->CanvasToScreen = OffsetMat * ScaleMat;
++	GetCanvasUtil()->CanvasToScreen = OffsetMat * ScaleMat;
+ 
+-	pCanvasUtil->ScreenToCanvas = pCanvasUtil->CanvasToScreen.Inverse();
+-    pCanvasUtil->RI = Viewport->RI;
++	GetCanvasUtil()->ScreenToCanvas = GetCanvasUtil()->CanvasToScreen.Inverse();
++    GetCanvasUtil()->RI = Viewport->RI;
+ 
+ 	unguard;
+ }
+@@ -886,7 +896,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
+ 		return;
+ 
+ 	// draw any pending canvas primitives
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// save viewport state
+ 	FVector		SavedLocation = Viewport->Actor->Location;
+@@ -950,7 +960,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
+     guard(UCanvas::DrawActor)
+ 
+     if ( pCanvasUtil )
+-        pCanvasUtil->Flush();
++        GetCanvasUtil()->Flush();
+ 
+     if (!Actor || Actor->bDeleteMe)
+ 	{
+@@ -1766,11 +1776,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
+ 	// just rebuild the util matrices
+ 	if (pCanvasUtil != NULL)
+ 	{
+-		pCanvasUtil->Flush();
+-		pCanvasUtil->CanvasToScreen = (FRotationMatrix(newRotation) *
++		GetCanvasUtil()->Flush();
++		GetCanvasUtil()->CanvasToScreen = (FRotationMatrix(newRotation) *
+ 									   FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) *
+ 									   FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
+-		pCanvasUtil->ScreenToCanvas = pCanvasUtil->CanvasToScreen.Inverse();
++		GetCanvasUtil()->ScreenToCanvas = GetCanvasUtil()->CanvasToScreen.Inverse();
+ 	}
+ 	else
+ 	{
+@@ -1785,7 +1795,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
+ 	P_FINISH;
+ 	if (pCanvasUtil != NULL)
+ 	{
+-		pCanvasUtil->Flush();
++		GetCanvasUtil()->Flush();
+ 	}
+ }
+ IMPLEMENT_FUNCTION(UCanvas,-1,execForceFlush);
+@@ -1795,7 +1805,7 @@ void UCanvas::Flush()
+ {
+ 	if (pCanvasUtil != NULL)
+ 	{
+-		pCanvasUtil->Flush();
++		GetCanvasUtil()->Flush();
+ 	}
+ }
+ 
+@@ -1840,7 +1850,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+ 		return;
+ 
+ 	// draw any pending canvas primitives
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// z buffer clear of entire viewport to the closest z value possible (z=0)
+ 	const FLOAT CLOSEST_Z = 0.f;
+@@ -1856,7 +1866,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+ 
+ 	// draw tile to clear z values
+ 	// z writes are enabled for STY_AlphaZ and color writes are disabled
+-	pCanvasUtil->DrawTile(
++	GetCanvasUtil()->DrawTile(
+ 		X1, Y1,
+ 		X2, Y2,
+ 		0,0,1,1,
+@@ -1865,14 +1875,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+ 		ConstantColor->Color,
+ 		STY_AlphaZ
+ 	);
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// re-enable color writes
+ 	Viewport->RI->SetColorWriteMask( CWM_COLORWRITEENABLE_COLORONLY );
+ 	
+ 	// enable ztest on the canvas so pixels can be rejected
+ 	// if they fall outside the masked region
+-	pCanvasUtil->bZTest = 1;
++	GetCanvasUtil()->bZTest = 1;
+ 
+ 	unguard;
+ }
+@@ -1910,10 +1920,10 @@ void UCanvas::ClearCanvasMask()
+ 		return;
+ 
+ 	// draw any pending canvas primitives in masked region
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// disable further z tests (reset to default)
+-	pCanvasUtil->bZTest = 0;
++	GetCanvasUtil()->bZTest = 0;
+ 
+ 	// clear depth values again
+ 	Viewport->RI->Clear(0,FColor(0,0,0),1,1.f,0);
 diff --git a/Avaris-UC2004/Engine/Src/UnChan.cpp b/src/Engine/Src/UnChan.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnChan.cpp
@@ -5080,9 +6419,23 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnFPoly.cpp
 rename to src/Engine/Src/UnFPoly.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnFluidSurface.cpp b/src/Engine/Src/UnFluidSurface.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnFluidSurface.cpp
 rename to src/Engine/Src/UnFluidSurface.cpp
+index 1973963a495d07e49b851f7881613977d176e8f6..b3bda5b6b8af8f3619e2bcb832b9232700c3efdc 100644
+--- a/Avaris-UC2004/Engine/Src/UnFluidSurface.cpp
++++ b/src/Engine/Src/UnFluidSurface.cpp
+@@ -901,7 +901,9 @@ void AFluidSurfaceInfo::Destroy()
+ 	{
+ 		// Deprecated now that I build directly into the
+ 		// push buffer
+-		delete Indices;
++		delete (FRawIndexBuffer*)appPointerFromIndex(Indices);
++		appPointerClear(Indices);
++		Indices = NULL;
+ 	}
+ 	unguard;
+ }
 diff --git a/Avaris-UC2004/Engine/Src/UnFont.cpp b/src/Engine/Src/UnFont.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnFont.cpp
@@ -5092,17 +6445,54 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnForceFeedbackWaveform.cpp
 rename to src/Engine/Src/UnForceFeedbackWaveform.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnGame.cpp
 rename to src/Engine/Src/UnGame.cpp
+index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..c4f3d80ffb2fd045169ae971d2febb6c9a4ed7f7 100644
+--- a/Avaris-UC2004/Engine/Src/UnGame.cpp
++++ b/src/Engine/Src/UnGame.cpp
+@@ -72,8 +72,8 @@ void UGameEngine::PaintProgress()
+ 
+ 	Draw( Viewport, 0.f );
+ 
+-    //if ( Viewport->Canvas->pCanvasUtil )
+-    //    Viewport->Canvas->pCanvasUtil->Flush();
++    //if ( Viewport->Canvas->GetCanvasUtil() )
++    //    Viewport->Canvas->GetCanvasUtil()->Flush();
+ 	
+ 	if( Viewport->PendingFrame )
+ 		Viewport->Present();
+@@ -3226,8 +3226,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+ 			MenuSceneNode.Render( Viewport->RI );
+ 		}
+ 		
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 		
+ 		Viewport->Precaching = 1;
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnGameUtilities.cpp b/src/Engine/Src/UnGameUtilities.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnGameUtilities.cpp
 rename to src/Engine/Src/UnGameUtilities.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..847b88b08f9a5620741c0e4077ac745ebb545745 100644
+--- a/Avaris-UC2004/Engine/Src/UnIn.cpp
++++ b/src/Engine/Src/UnIn.cpp
+@@ -76,7 +76,7 @@ void UInput::StaticInitInput()
+ 		if( InputKeys->Names(i)!=NAME_None )
+ 		{
+ 			const TCHAR* Str = *InputKeys->Names(i);
+-			new(StaticClass(),Str+3,RF_Public)UStrProperty( EC_CppProperty, (INT)&((UInput*)NULL)->Bindings[i], TEXT("RawKeys"), CPF_Config );
++			new(StaticClass(),Str+3,RF_Public)UStrProperty( EC_CppProperty, (INT)(UPTRINT)&((UInput*)NULL)->Bindings[i], TEXT("RawKeys"), CPF_Config );
+ 		}
+ 	}
+ 	StaticClass()->Link( ArDummy, 0 );
 diff --git a/Avaris-UC2004/Engine/Src/UnInteraction.cpp b/src/Engine/Src/UnInteraction.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnInteraction.cpp
@@ -5128,9 +6518,156 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnLodMesh.cpp
 rename to src/Engine/Src/UnLodMesh.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnMaterial.cpp b/src/Engine/Src/UnMaterial.cpp
-similarity index 100%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Src/UnMaterial.cpp
 rename to src/Engine/Src/UnMaterial.cpp
+index 7026df1399e57b11f51d3cdf57164dd4181b35a8..dd2432f7ed2b8693cef06abfa55b9c8ae31b5d91 100644
+--- a/Avaris-UC2004/Engine/Src/UnMaterial.cpp
++++ b/src/Engine/Src/UnMaterial.cpp
+@@ -1134,9 +1134,9 @@ FBaseTexture* UMovieMaterial::GetRenderInterface(void)
+ 	if (RenderInterface == NULL)
+ 	{
+ 		RenderInterface =
+-			(INT)NEW FMovieTexture(this);
++			appPointerIndex(NEW FMovieTexture(this));
+ 	}
+-	return (FBaseTexture*)RenderInterface;
++	return (FBaseTexture*)appPointerFromIndex(RenderInterface);
+ }
+ 
+ /* scion ======================================================================
+@@ -1170,8 +1170,8 @@ void UMovieMaterial::Dispose(void)
+ 		{
+ 			check(ThreadSynch != NULL);
+ 			// Synchronize thread access
+-			FScopeLock sl((FSynchronize*)ThreadSynch);
+-			pThread = (FRunnableThread*)Thread;
++			FScopeLock sl((FSynchronize*)appPointerFromIndex(ThreadSynch));
++			pThread = (FRunnableThread*)appPointerFromIndex(Thread);
+ 		}
+ 		if (pThread != NULL)
+ 		{
+@@ -1184,24 +1184,29 @@ void UMovieMaterial::Dispose(void)
+ 	// Destroy the render interface if it exists
+ 	if (RenderInterface != NULL)
+ 	{
+-		delete ((FBaseTexture*)RenderInterface);
++		delete ((FBaseTexture*)appPointerFromIndex(RenderInterface));
++		appPointerClear(RenderInterface);
+ 		RenderInterface = NULL;
+ 	}
+ 	// Now destroy the decoder if it exists
+ 	if (MovieDecoder != NULL)
+ 	{
+-		delete (FMoviePlayer*)MovieDecoder;
++		delete (FMoviePlayer*)appPointerFromIndex(MovieDecoder);
++		appPointerClear(MovieDecoder);
+ 		MovieDecoder = NULL;
+ 	}
+ 	if (ThreadSynch != NULL)
+ 	{
+ 		// Delete the synchronization object
+-		GSynchronizeFactory->Destroy((FSynchronize*)ThreadSynch);
++		GSynchronizeFactory->Destroy((FSynchronize*)appPointerFromIndex(ThreadSynch));
++		appPointerClear(ThreadSynch);
+ 		ThreadSynch = NULL;
+ 	}
+ 	if (InMemoryDecodingBlock != NULL)
+ 	{
+-		delete ((BYTE*)InMemoryDecodingBlock);
++		delete[] (BYTE*)appPointerFromIndex(InMemoryDecodingBlock);
++		appPointerClear(InMemoryDecodingBlock);
++		InMemoryDecodingBlock = NULL;
+ 	}
+ 	unguard;
+ }
+@@ -1262,7 +1267,7 @@ void UMovieMaterial::LoadInMemoryMovie(void)
+ 	if (ThreadSynch == NULL)
+ 	{
+ 		// Create a synch object so the two threads can safely look at vars
+-		ThreadSynch = (INT)GSynchronizeFactory->CreateCriticalSection();
++		ThreadSynch = appPointerIndex(GSynchronizeFactory->CreateCriticalSection());
+ 		check(ThreadSynch);
+ 		bDoneBackgroundLoading = FALSE;
+ 		// Create our runnable
+@@ -1273,7 +1278,7 @@ void UMovieMaterial::LoadInMemoryMovie(void)
+ 			FALSE,FALSE);
+ //			TRUE,TRUE);
+ 		check(pThread);
+-		Thread = (INT)pThread;
++		Thread = appPointerIndex(pThread);
+ 	}
+ 	unguard;
+ }
+@@ -1287,8 +1292,8 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
+ 	FRunnableThread* pThread = NULL;
+ 	{
+ 		// Lock the thread var for the duration of access
+-		FScopeLock sl((FSynchronize*)ThreadSynch);
+-		pThread = (FRunnableThread*)Thread;
++		FScopeLock sl((FSynchronize*)appPointerFromIndex(ThreadSynch));
++		pThread = (FRunnableThread*)appPointerFromIndex(Thread);
+ 	}
+ 	if (pThread != NULL)
+ 	{
+@@ -1306,7 +1311,7 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
+ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
+ {
+ 	check(Movie && Movie->ThreadSynch);
+-	FScopeLock sl((FSynchronize*)Movie->ThreadSynch);
++	FScopeLock sl((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
+ 	// Make sure we don't need to abort before we start
+ 	if (Movie->bDoneBackgroundLoading == FALSE)
+ 	{
+@@ -1316,7 +1321,7 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
+ 		{
+ 			AmountLeft = (DWORD)File->TotalSize();
+ 			// Allocate the buffer for holding the full movie size
+-			Movie->InMemoryDecodingBlock = (INT) NEW BYTE[AmountLeft];
++			Movie->InMemoryDecodingBlock = appPointerIndex( NEW BYTE[AmountLeft] );
+ 			check(Movie->InMemoryDecodingBlock);
+ 			// Store the size for the movie player
+ 			Movie->InMemoryBlockSize = AmountLeft;
+@@ -1341,7 +1346,7 @@ DWORD UMovieMaterial::FBackgroundMovieLoading::Run(void)
+ 		UBOOL bShouldBail = FALSE;
+ 		{
+ 			// Lock thread access
+-			FScopeLock sl((FSynchronize*)Movie->ThreadSynch);
++			FScopeLock sl((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
+ 			bShouldBail = bRequestingExit;			
+ 		}
+ 		// If we have more to stream in
+@@ -1350,7 +1355,7 @@ DWORD UMovieMaterial::FBackgroundMovieLoading::Run(void)
+ 			// Determine how much to read this time
+ 			INT ReadAmount = AmountLeft < 4096 ? AmountLeft : 4096;
+ 			// There is no thread synch on this as it should not be touched
+-			BYTE* Buffer = (BYTE*)Movie->InMemoryDecodingBlock;
++			BYTE* Buffer = (BYTE*)appPointerFromIndex(Movie->InMemoryDecodingBlock);
+ 			// Read the block in
+ 			File->Serialize((void*)&Buffer[AmountRead],ReadAmount);
+ 			// Update our positions so we can track when we are done
+@@ -1376,7 +1381,7 @@ void UMovieMaterial::FBackgroundMovieLoading::Stop(void)
+ 	guard(UMovieMaterial::FBackgroundMovieLoading::Stop);
+ 	check(Movie->ThreadSynch);
+ 	// Lock thread access
+-	FScopeLock sl((FSynchronize*)Movie->ThreadSynch);
++	FScopeLock sl((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
+ 	bRequestingExit = TRUE;
+ 	unguard;
+ }
+@@ -1390,10 +1395,11 @@ void UMovieMaterial::FBackgroundMovieLoading::Exit(void)
+ 	guard(UMovieMaterial::FBackgroundMovieLoading::Exit);
+ 	check(Movie->ThreadSynch);
+ 	// Lock thread access
+-	FScopeLock sl((FSynchronize*)Movie->ThreadSynch);
++	FScopeLock sl((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
+ 	// Mark all of our stuff complete
+ 	Movie->bDoneBackgroundLoading = TRUE;
+ 	// Zero out the thread so it doesn't get deleted twice
++	appPointerClear(Movie->Thread);
+ 	Movie->Thread = NULL;
+ 	// Delete the FArchive since we don't need it anymore
+ 	delete File;
 diff --git a/Avaris-UC2004/Engine/Src/UnMatineeTools.cpp b/src/Engine/Src/UnMatineeTools.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnMatineeTools.cpp
@@ -5140,9 +6677,30 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnMesh.cpp
 rename to src/Engine/Src/UnMesh.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp b/src/Engine/Src/UnMeshEmitter.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp
 rename to src/Engine/Src/UnMeshEmitter.cpp
+index 19d6704bea1618704076bc3ccd475184785046e2..c0bc896d6476a65b5b3f44d743fac1d9f16b760e 100644
+--- a/Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp
++++ b/src/Engine/Src/UnMeshEmitter.cpp
+@@ -205,7 +205,7 @@ INT UMeshEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+ 		INT Index = 0;
+ 		for (INT n = 0; n < ActiveParticles && Index < Particles.Num(); n++, Index++)
+ 		{
+-			FParticle* Particle = (FParticle*)Particles(Index);
++			FParticle* Particle = GetParticle(Index);
+ 			if (Particle == NULL || !(Particle->Flags & PTF_Active))
+ 			{
+ 				continue;
+@@ -289,7 +289,7 @@ INT UMeshEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+ 			STAT_INC_BY(GStats.DWORDStats(GEngineStats.STATS_StaticMesh_Triangles),
+ 				Section.NumTriangles * NumPasses);
+ 
+-			Particle = (FParticle*)Particles(Index++);
++			Particle = GetParticle(Index++);
+ 		}
+ 	}
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnModel.cpp b/src/Engine/Src/UnModel.cpp
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnModel.cpp
@@ -5178,9 +6736,39 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnNetDrv.cpp
 rename to src/Engine/Src/UnNetDrv.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnOctree.cpp b/src/Engine/Src/UnOctree.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnOctree.cpp
 rename to src/Engine/Src/UnOctree.cpp
+index 31cf0d0030af399fa884f7b26518c5fff7600120..827ce8f5ba56dbf450aa32110ca3ebb563d7a834 100644
+--- a/Avaris-UC2004/Engine/Src/UnOctree.cpp
++++ b/src/Engine/Src/UnOctree.cpp
+@@ -704,7 +704,7 @@ void FOctreeNode::StoreActor(AActor *Actor, FCollisionOctree* o, const FPlane* n
+ 		for(INT i=0; i<PendingActors.Num(); i++)
+ 		{
+ 			// Remove this actors reference to this node.
+-			PendingActors(i)->OctreeNodes.RemoveItem((INT)(this));
++			PendingActors(i)->OctreeNodes.RemoveItem(appPointerIndex(this));
+ 
+ 			// Then re-check it against this node, which will then check against children.
+ 			if(PendingActors(i)->bWasSNFiltered)
+@@ -720,7 +720,7 @@ void FOctreeNode::StoreActor(AActor *Actor, FCollisionOctree* o, const FPlane* n
+ 		Actors.AddItem(Actor);
+ 
+ 		// and add this node to the actors list of nodes.
+-		Actor->OctreeNodes.AddItem((INT)(this));
++		Actor->OctreeNodes.AddItem(appPointerIndex(this));
+ 	}
+ 
+ 	unguard;
+@@ -1646,7 +1646,7 @@ void FCollisionOctree::RemoveActor(AActor* Actor)
+ 	// Work through this actors list of nodes, removing itself from each one.
+ 	for(INT i=0; i<Actor->OctreeNodes.Num(); i++)
+ 	{
+-		FOctreeNode* node = (FOctreeNode*)(Actor->OctreeNodes(i));
++		FOctreeNode* node = (FOctreeNode*)appPointerFromIndex(Actor->OctreeNodes(i));
+ 		checkSlow(node);
+ 		node->Actors.RemoveItem(Actor);
+ 	}
 diff --git a/Avaris-UC2004/Engine/Src/UnOctreePrivate.h b/src/Engine/Src/UnOctreePrivate.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnOctreePrivate.h
@@ -5190,10 +6778,10 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnParams.cpp
 rename to src/Engine/Src/UnParams.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp b/src/Engine/Src/UnParticleEmitter.cpp
-similarity index 96%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 rename to src/Engine/Src/UnParticleEmitter.cpp
-index 72642242415c9680050748cb661a5d2adb71afac..0c3978e0b096f9aecbed3c18e1462110bf914ecf 100644
+index 72642242415c9680050748cb661a5d2adb71afac..0cf81c8cb5677a875d5241ca1f44118d8390a7eb 100644
 --- a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 +++ b/src/Engine/Src/UnParticleEmitter.cpp
 @@ -16,7 +16,7 @@
@@ -5214,10 +6802,121 @@ index 72642242415c9680050748cb661a5d2adb71afac..0c3978e0b096f9aecbed3c18e1462110
  	if( Abs(AttenFactor - DynAttenMaxActive) >= MIN_ATTEN_DIFF )
          return;
  
+@@ -276,7 +276,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
+ 		if( Particles(i) )
+ 		{
+ 			// return instance to pool
+-			DestroyParticle((FParticle*)Particles(i));
++			DestroyParticle(Particles(i));
+ 			// null entry
+ 			Particles(i) = NULL;
+ 		}
+@@ -317,7 +317,7 @@ void UParticleEmitter::CleanUp()
+ 	{
+ 		if (Particles(Index) != NULL)
+ 		{
+-			DestroyParticle((FParticle*)Particles(Index));
++			DestroyParticle(Particles(Index));
+ 		}
+ 	}
+ 	Particles.Empty();
+@@ -352,9 +352,9 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 	//jg -- Check for a particle being there. If not allocate one.
+ 	if (Particles(Index) == NULL)
+ 	{
+-		Particles(Index) = (INT)CreateParticle();
++		Particles(Index) = appPointerIndex(CreateParticle());
+ 	}
+-	FParticle& Particle = *(FParticle*)Particles(Index);
++	FParticle& Particle = *GetParticle(Index);
+ 
+ 	Particle.Location	= StartLocationOffset;
+ 	Particle.Velocity	= StartVelocityRange.GetRand();
+@@ -470,7 +470,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 			INT nIndex = OtherIndex % OtherEmitter->ActiveParticles;
+ 			if (OtherEmitter->Particles(nIndex) != NULL)
+ 			{
+-				FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(nIndex);
++				FParticle* OtherParticle = OtherEmitter->GetParticle(nIndex);
+ 				// If they are both relative just use the other's location
+ 				if ((CoordinateSystem == PTCS_Relative &&
+ 					OtherEmitter->CoordinateSystem == PTCS_Relative) ||
+@@ -585,7 +585,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 		UParticleEmitter* OtherEmitter = Owner->Emitters(AddVelocityFromOtherEmitter);
+ 		if (OtherEmitter->ActiveParticles > 0)
+ 		{
+-			FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(OtherIndex % OtherEmitter->ActiveParticles);
++			FParticle* OtherParticle = OtherEmitter->GetParticle(OtherIndex % OtherEmitter->ActiveParticles);
+ 			if (OtherParticle != NULL)
+ 			{
+ 				Particle.Velocity += AddVelocityMultiplierRange.GetRand() * OtherParticle->Velocity;
+@@ -706,7 +706,7 @@ FLOAT UParticleEmitter::SpawnParticles( FLOAT OldLeftover, FLOAT Rate, FLOAT Del
+ 		if ( CoordinateSystem == PTCS_Independent )
+ 		{
+ 			Percent = 1.f - FLOAT(i+1) / FLOAT(Number);
+-			((FParticle*)Particles(ParticleIndex))->Location += Percent * OwnerLocationDelta;	
++			(GetParticle(ParticleIndex))->Location += Percent * OwnerLocationDelta;
+ 		}
+ 
+ 		ActiveParticles = Max(ActiveParticles, ParticleIndex+1);
+@@ -831,7 +831,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+ 	FLOAT Percent			= 0.f;
+ 	for (INT Index=0; Index<Min(MaxActiveParticles, ActiveParticles); Index++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 		
+ 		if (Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 			continue;
+@@ -858,12 +858,12 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+ 			continue;
+ 		}
+ 
+-		FParticle& Particle = *(FParticle*)Particles(Index);
++		FParticle& Particle = *GetParticle(Index);
+ 		
+ 		if ( !(Particle.Flags & PTF_Active) )
+ 		{
+ 			// Clean up the dead particle
+-			DestroyParticle((FParticle*)Particles(Index));
++			DestroyParticle(Particles(Index));
+ 			Particles(Index) = NULL;
+ 			DeadParticles++;
+ 			continue;
+@@ -1052,7 +1052,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+ #if 0
+ 						if ( UseSpawnedVelocityScale )
+ 						{
+-							FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(OtherEmitter->ParticleIndex);
++							FParticle* OtherParticle = OtherEmitter->GetParticle(OtherEmitter->ParticleIndex);
+ 							OtherParticle->Velocity += HitNormal * SpawnedVelocityScaleRange.GetRand();
+ 						}
+ #endif
+@@ -1454,7 +1454,7 @@ void UParticleEmitter::Serialize( FArchive& Ar )
+ 		{
+ 			if (Particles(Index) != 0)
+ 			{
+-				Ar << *(FParticle*)Particles(Index);
++				Ar << *GetParticle(Index);
+ 			}
+ 		}
+ 	}
 diff --git a/Avaris-UC2004/Engine/Src/UnParticleSystem.cpp b/src/Engine/Src/UnParticleSystem.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnParticleSystem.cpp
 rename to src/Engine/Src/UnParticleSystem.cpp
+index 2f994f8d31c3c06534236a9d1f215c0b90623277..88507c9c638a977fd12a3e8551a95fa784b6b21c 100644
+--- a/Avaris-UC2004/Engine/Src/UnParticleSystem.cpp
++++ b/src/Engine/Src/UnParticleSystem.cpp
+@@ -119,7 +119,7 @@ void AEmitter::Kill()
+ 				{
+ 					if (Emitters(i)->Particles(j) != NULL)
+ 					{
+-						FParticle* Particle = (FParticle*)Emitters(i)->Particles(j);
++						FParticle* Particle = Emitters(i)->GetParticle(j);
+ 						Particle->Time = Emitters(i)->FadeOutStartTime;
+ 					}
+ 				}
 diff --git a/Avaris-UC2004/Engine/Src/UnPath.cpp b/src/Engine/Src/UnPath.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnPath.cpp
@@ -5255,9 +6954,98 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnPrim.cpp
 rename to src/Engine/Src/UnPrim.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnProjector.cpp b/src/Engine/Src/UnProjector.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnProjector.cpp
 rename to src/Engine/Src/UnProjector.cpp
+index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..43897f06de2da962a71f0998a93781f46f05126f 100644
+--- a/Avaris-UC2004/Engine/Src/UnProjector.cpp
++++ b/src/Engine/Src/UnProjector.cpp
+@@ -508,7 +508,7 @@ void AProjector::execAbandonProjector( FFrame& Stack, RESULT_DECL )
+ 	P_FINISH;
+ 	if( RenderInfo && Lifetime != 0.f )
+     {
+-		RenderInfo->Expires = Level->TimeSeconds + Lifetime;
++		GetRenderInfo()->Expires = Level->TimeSeconds + Lifetime;
+     }
+ 
+ //	Abandon();
+@@ -535,7 +535,10 @@ void AProjector::execAttachActor( FFrame& Stack, RESULT_DECL )
+ 		// Add the new projector.
+ 
+ 		if( Actor->Projectors.FindItemIndex(RenderInfo) == INDEX_NONE )
+-			Actor->Projectors.AddItem(RenderInfo->AddReference());
++		{
++			Actor->Projectors.AddItem(RenderInfo);
++			GetRenderInfo()->AddReference();
++		}
+ 	}
+ 	unguard;
+ }
+@@ -554,7 +557,7 @@ void AProjector::execDetachActor( FFrame& Stack, RESULT_DECL )
+ 		INT i = Actor->Projectors.FindItemIndex(RenderInfo);
+ 		if( i != INDEX_NONE )
+ 		{
+-			RenderInfo->RemoveReference();
++			GetRenderInfo()->RemoveReference();
+ 			Actor->Projectors.Remove(i);
+ 		}
+ 	}
+@@ -716,8 +719,8 @@ void AProjector::CalcMatrix()
+ 
+ 	if( RenderInfo )
+ 	{
+-		RenderInfo->Matrix = Matrix;
+-		RenderInfo->InverseMatrix = Matrix.Inverse();
++		GetRenderInfo()->Matrix = Matrix;
++		GetRenderInfo()->InverseMatrix = Matrix.Inverse();
+ 	}
+ 
+ 	unguard;
+@@ -1194,7 +1197,7 @@ void AProjector::Attach()
+ 	{
+ 		RenderInfo = NEW FProjectorRenderInfo(this);
+ 	}
+-	RenderInfo->AddReference();	
++	GetRenderInfo()->AddReference();
+ 
+ 	//jg -- If this is set it came from serialization so don't reclip
+ 	if (StaticPrims.Num() > 0)
+@@ -1204,7 +1207,7 @@ void AProjector::Attach()
+ 
+ 	if(bDynamicAttach)
+ 	{
+-		XLevel->DynamicProjectors.AddItem(RenderInfo->AddReference());
++		XLevel->DynamicProjectors.AddItem(GetRenderInfo()->AddReference());
+ 	}
+ 	else
+ 	{
+@@ -1342,11 +1345,11 @@ void AProjector::Detach( UBOOL Force )
+ 	guard(AProjector::Detach);
+ 	if( RenderInfo )
+ 	{
+-		RenderInfo->Projector = NULL;
+-		RenderInfo->Expires = Level->TimeSeconds ? Level->TimeSeconds : -1;
++		GetRenderInfo()->Projector = NULL;
++		GetRenderInfo()->Expires = Level->TimeSeconds ? Level->TimeSeconds : -1;
+ 		if( Force )
+-			RenderInfo->LastRenderTime = 0;
+-		RenderInfo->RemoveReference();
++			GetRenderInfo()->LastRenderTime = 0;
++		GetRenderInfo()->RemoveReference();
+ 		RenderInfo = NULL;
+ 	}
+ 	// scion sz - remove the batched static geometry
+@@ -1359,8 +1362,8 @@ void AProjector::Abandon()
+ 	guard(AProjector::Abandon);
+ 	if( RenderInfo )
+ 	{
+-        RenderInfo->Projector = NULL; 
+-		RenderInfo->RemoveReference();
++        GetRenderInfo()->Projector = NULL;
++		GetRenderInfo()->RemoveReference();
+ 		RenderInfo = NULL;
+ 	}
+ 	unguard;
 diff --git a/Avaris-UC2004/Engine/Src/UnReach.cpp b/src/Engine/Src/UnReach.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnReach.cpp
@@ -5267,12 +7055,111 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRebuildTools.cpp
 rename to src/Engine/Src/UnRebuildTools.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRender.cpp
 rename to src/Engine/Src/UnRender.cpp
-index c886fbe05499bb713735fc66dc37d78c55068c90..340508cf82d4558a07a7bc4d79fa5f3469172b88 100644
+index c886fbe05499bb713735fc66dc37d78c55068c90..1c6451c296ce036fb8a47c4df8861e05829de79d 100644
 --- a/Avaris-UC2004/Engine/Src/UnRender.cpp
 +++ b/src/Engine/Src/UnRender.cpp
+@@ -1989,8 +1989,8 @@ void FCameraSceneNode::Render(FRenderInterface* RI)
+ 
+ 	UpdateVertexPools(Viewport);
+ 
+-	if ( Viewport->Canvas->pCanvasUtil )
+-        Viewport->Canvas->pCanvasUtil->Flush();
++	if ( Viewport->Canvas->GetCanvasUtil() )
++        Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 	//scion jg -- Restore stencil state
+ 	if(Viewport->Actor->RendMap == REN_DepthComplexity)
+@@ -2037,8 +2037,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 		// Update the console.
+ 		Viewport->Canvas->Update();
+ 
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 		// Send all the Interaction PreRenders
+ 
+@@ -2049,8 +2049,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 
+ 		UNCLOCK();
+ 
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ #ifndef FINAL_RELEASE
+ 		if( !GIsEditor && (Viewport->Actor->ShowFlags & SHOW_Actors) )
+@@ -2062,8 +2062,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 			if ( Viewport->Actor->myHUD )
+ 				Viewport->Actor->myHUD->eventPostRender(Viewport->Canvas);
+ 
+-			if ( Viewport->Canvas->pCanvasUtil )
+-				Viewport->Canvas->pCanvasUtil->Flush();
++			if ( Viewport->Canvas->GetCanvasUtil() )
++				Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 			GUglyHackFlags &= ~1;
+ 		}
+@@ -2093,8 +2093,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 		}
+ #endif
+ 
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 		RI->PopState();
+ 	}
+@@ -2112,8 +2112,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 		// Update the console.
+ 		Viewport->Canvas->Update();
+ 
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 		// Send all the Interaction PreRenders
+ 
+@@ -2170,8 +2170,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 			FLevelSceneNode::Render(RI);
+ 		}
+ 
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 		// scion sz
+ 		// draw 3d hud items here so that they are affected by camera effects
+@@ -2236,8 +2236,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 			if ( Viewport->Actor->myHUD )
+ 				Viewport->Actor->myHUD->eventPostRender(Viewport->Canvas);
+ 
+-			if ( Viewport->Canvas->pCanvasUtil )
+-				Viewport->Canvas->pCanvasUtil->Flush();
++			if ( Viewport->Canvas->GetCanvasUtil() )
++				Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 			GUglyHackFlags &= ~1;
+ 		}
+@@ -2377,8 +2377,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 		}
+ #endif
+ 
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 
+ 	#ifndef FINAL_RELEASE
+ 		//scion jg -- Reset stencil state
 @@ -2442,7 +2442,7 @@ public:
  		appMemzero( DrawLists, sizeof(DrawLists) );
  	}
@@ -5442,10 +7329,10 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..fef891c11c5a50ff60ce5abcf7e4ee0d
  	BYTE ClippingFlags	= CF_Inside;
  
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
-similarity index 97%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 rename to src/Engine/Src/UnRenderVisibility.cpp
-index e758265879382885d06beb8b102021ffe4c86bfc..dac6f8b5f06312e970da834db5dc144aad3a4531 100644
+index e758265879382885d06beb8b102021ffe4c86bfc..c1f12c6cb8a914b78927e2e0609919143e59d224 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
 @@ -908,7 +908,7 @@ public:
@@ -5457,6 +7344,15 @@ index e758265879382885d06beb8b102021ffe4c86bfc..dac6f8b5f06312e970da834db5dc144a
  
  // scion sz - needed for splitscreen and flushing queries in unloadmap
  // Simple function accessible everywhere
+@@ -2180,7 +2180,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 			AActor*	Actor = Level->Actors(ActorIndex);
+ 
+ 			if(Actor && Actor->ActorRenderData)
+-				Actor->ActorRenderData->VisibilityTag = 0;
++				((FDynamicActor*)appPointerFromIndex(Actor->ActorRenderData))->VisibilityTag = 0;
+ 		}
+ 	}
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnRoute.cpp b/src/Engine/Src/UnRoute.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnRoute.cpp
@@ -5466,13 +7362,105 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnSVehicle.cpp
 rename to src/Engine/Src/UnSVehicle.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnSceneManager.cpp b/src/Engine/Src/UnSceneManager.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnSceneManager.cpp
 rename to src/Engine/Src/UnSceneManager.cpp
+index 65cc1f963eea3d38efb6a0b62db5536235908df2..0e3a6bea1b091685d17918b63f673bf630e75b3d 100644
+--- a/Avaris-UC2004/Engine/Src/UnSceneManager.cpp
++++ b/src/Engine/Src/UnSceneManager.cpp
+@@ -738,7 +738,7 @@ void ASceneManager::SetSceneStartTime()
+ 			USubActionOrientation* SAO = Cast<USubActionOrientation>( MSA );
+ 			if( SAO )
+ 			{
+-				SAO->CamOrientation.MA = MSA;
++				SAO->CamOrientation.MA = appPointerIndex(MSA);
+ 
+ 				SAO->CamOrientation.PctInStart = MSA->PctStarting;
+ 				SAO->CamOrientation.PctInEnd = SAO->CamOrientation.PctInStart + ( SAO->CamOrientation.EaseInTime / TotalSceneTime );
 diff --git a/Avaris-UC2004/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnScript.cpp
 rename to src/Engine/Src/UnScript.cpp
+index 0b1c1d63a36847506eebea4f16025fd88e30d946..755175be3ddb2d4cc10bb7520e65b0096473cd8a 100644
+--- a/Avaris-UC2004/Engine/Src/UnScript.cpp
++++ b/src/Engine/Src/UnScript.cpp
+@@ -4385,17 +4385,23 @@ void AActor::AttachProjector( AProjector* Projector )
+ 	// Remove old projectors.
+ 
+ 	for(INT ProjectorIndex = 0;ProjectorIndex < Projectors.Num();ProjectorIndex++)
+-		if(!Projectors(ProjectorIndex)->Render( Level->TimeSeconds ))
++	{
++		FProjectorRenderInfo* Handle = Projectors(ProjectorIndex);
++		if(!Handle->Render( Level->TimeSeconds ))
++		{
+ 			Projectors.Remove(ProjectorIndex--);
++		}
++	}
+ 
+ 	// Add the new projector.
+ 
+-	Projectors.AddUniqueItem( Projector->RenderInfo->AddReference() );
++	Projector->GetRenderInfo()->AddReference();
++	Projectors.AddUniqueItem( Projector->RenderInfo );
+ }
+ 
+ void AActor::DetachProjector( AProjector* Projector )
+ {
+-	Projector->RenderInfo->RemoveReference();
++	Projector->GetRenderInfo()->RemoveReference();
+ 	Projectors.RemoveItem( Projector->RenderInfo );
+ }
+ 
+@@ -4776,9 +4782,9 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+ 	{
+ 		// gather the current state info
+ 		FStateInfo StateInfo;
+-		StateInfo.Node		= (INT)GetStateFrame()->Node;
+-		StateInfo.StateNode = (INT)GetStateFrame()->StateNode;
+-		StateInfo.Code		= (INT)GetStateFrame()->Code;
++		StateInfo.Node		= appPointerIndex(GetStateFrame()->Node);
++		StateInfo.StateNode = appPointerIndex(GetStateFrame()->StateNode);
++		StateInfo.Code		= appPointerIndex(GetStateFrame()->Code);
+ 		StateInfo.StateName = GetStateFrame()->StateNode ? GetStateFrame()->StateNode->GetFName() : FName(NAME_None);
+ 
+ 		// and do a normal transition to the new state, skipping notification
+@@ -4786,10 +4792,10 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+ 		if (StateResult != GOTOSTATE_Success)
+ 		{
+ 			// if we failed to transition, pop back to the last state
+-			UState *StateNode = (UState*)StateInfo.StateNode;
+-			GetStateFrame()->Node = (UStruct*)StateInfo.Node;
++			UState *StateNode = (UState*)appPointerFromIndex(StateInfo.StateNode);
++			GetStateFrame()->Node = (UStruct*)appPointerFromIndex(StateInfo.Node);
+ 			GetStateFrame()->StateNode = StateNode;
+-			GetStateFrame()->Code = (BYTE*)StateInfo.Code;
++			GetStateFrame()->Code = (BYTE*)appPointerFromIndex(StateInfo.Code);
+ 			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
+ 		}
+ 		else
+@@ -4842,10 +4848,10 @@ void AAIController::execPopState(FFrame &Stack, RESULT_DECL)
+ #endif
+ 
+ 			FStateInfo& StateInfo = StateStack(Idx);
+-			UState *StateNode = (UState*)StateInfo.StateNode;
+-			GetStateFrame()->Node = (UStruct*)StateInfo.Node;
++			UState *StateNode = (UState*)appPointerFromIndex(StateInfo.StateNode);
++			GetStateFrame()->Node = (UStruct*)appPointerFromIndex(StateInfo.Node);
+ 			GetStateFrame()->StateNode = StateNode;
+-			GetStateFrame()->Code = (BYTE*)StateInfo.Code;
++			GetStateFrame()->Code = (BYTE*)appPointerFromIndex(StateInfo.Code);
+ 			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
+ 			GetStateFrame()->LatentAction = 0;
+ 			// and remove up to and including the state we just popped from the stack
+@@ -4913,7 +4919,7 @@ void AAIController::execIsInState(FFrame &Stack,RESULT_DECL)
+ 	// check the state stack first
+ 	for (INT i = 0; bResult == 0 && i < StateStack.Num(); i++)
+ 	{
+-		bResult = IsInState((UState*)(StateStack(i).StateNode),StateName);
++		bResult = IsInState((UState*)appPointerFromIndex(StateStack(i).StateNode),StateName);
+ 	}
+ 	// if no luck, try our current state
+ 	if (bResult == 0 &&
 diff --git a/Avaris-UC2004/Engine/Src/UnScriptPatcher.cpp b/src/Engine/Src/UnScriptPatcher.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnScriptPatcher.cpp
@@ -5498,17 +7486,77 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp
 rename to src/Engine/Src/UnSkeletalTools.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp b/src/Engine/Src/UnSparkEmitter.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp
 rename to src/Engine/Src/UnSparkEmitter.cpp
+index c9a4c675c1b71e152c032ab4e1e587c782093da0..3d027c1e661b710e8a22f71eca59a1f4025b4537 100644
+--- a/Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp
++++ b/src/Engine/Src/UnSparkEmitter.cpp
+@@ -62,7 +62,7 @@ void USparkEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT Sp
+ 	guard(USparkEmitter::SpawnParticle);
+ 	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );
+ 	// Get the particle that was just spawned
+-	FParticle* Particle = (FParticle*)Particles(Index);
++	FParticle* Particle = GetParticle(Index);
+ 	check(Particle && "Failed to spawn particle");
+ 	// Now update the corresponding spark data
+ 	SparkData(Index).TimeBeforeVisible	 = TimeBeforeVisibleRange.GetRand();
+@@ -145,7 +145,7 @@ INT USparkEmitter::FillVertexBuffer( FSparkVertex** pVertices, INT NumParticles
+ 
+ 	for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 	{
+-		FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++		FParticle*	Particle = GetParticle(ParticleIndex);
+ 
+ 		if(Particle == NULL || !(Particle->Flags & PTF_Active))
+ 			continue;
+@@ -233,7 +233,7 @@ INT USparkEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scen
+ 		// Calculate the number of active particles.
+ 		for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 		{
+-			FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 			if(Particle != NULL && Particle->Flags & PTF_Active)
+ 				RenderedParticles++;
 diff --git a/Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp b/src/Engine/Src/UnSplitScreenMgr.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp
 rename to src/Engine/Src/UnSplitScreenMgr.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp b/src/Engine/Src/UnSpriteEmitter.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp
 rename to src/Engine/Src/UnSpriteEmitter.cpp
+index 5a2533ccc4f04f4fc2a2eaa9c85d9e2891107ba9..200b86eead2f6170f3738f7a12eb937a744079ac 100644
+--- a/Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp
++++ b/src/Engine/Src/UnSpriteEmitter.cpp
+@@ -247,7 +247,7 @@ INT USpriteEmitter::FillPushBuffer(FSpriteParticleVertex** Vertices,
+ 
+ 	for(INT Index=0; Index<ActiveParticles; Index++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 
+ 		if(Particle == NULL || !(Particle->Flags & PTF_Active))
+ 			continue;
+@@ -569,7 +569,7 @@ INT USpriteEmitter::FillVertexBuffer( FSpriteParticleVertex* Vertices, FLevelSce
+ 
+ 	for(INT Index=0; Index<ActiveParticles; Index++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 
+ 		if(Particle == NULL || !(Particle->Flags & PTF_Active))
+ 			continue;
+@@ -839,7 +839,7 @@ INT USpriteEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sce
+ 		// Calculate the number of active particles.
+ 		for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle*	Particle = GetParticle(ParticleIndex);
+ 
+ 			if(Particle != NULL && Particle->Flags & PTF_Active)
+ 				RenderedParticles++;
 diff --git a/Avaris-UC2004/Engine/Src/UnStatGraph.cpp b/src/Engine/Src/UnStatGraph.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnStatGraph.cpp
@@ -5529,7 +7577,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnStats.cpp b/src/Engine/Src/UnStats.cpp
 similarity index 97%
 rename from Avaris-UC2004/Engine/Src/UnStats.cpp
 rename to src/Engine/Src/UnStats.cpp
-index 559fdcfa414347201f733fb00297bf8af94496f9..d9cd8ab361c72f0ec871475d122ca6541b6a860e 100644
+index 559fdcfa414347201f733fb00297bf8af94496f9..c39ef5dbb304ce518775e7fb02e3cbed8dc3b078 100644
 --- a/Avaris-UC2004/Engine/Src/UnStats.cpp
 +++ b/src/Engine/Src/UnStats.cpp
 @@ -41,16 +41,16 @@
@@ -5568,6 +7616,15 @@ index 559fdcfa414347201f733fb00297bf8af94496f9..d9cd8ab361c72f0ec871475d122ca654
  	switch( StatsInfo->StatsUnit )	\
  	{	\
  		case STATSUNIT_Default:	\
+@@ -875,7 +875,7 @@ void FStats::Render(class UViewport* Viewport, class UEngine* Engine)
+ FEngineStats::FEngineStats()
+ {
+ 	guard(FEngineStats::FEngineStats);
+-	appMemset( &STATS_FirstEntry, 0xFF, (DWORD) &STATS_LastEntry - (DWORD) &STATS_FirstEntry );
++	appMemset( &STATS_FirstEntry, 0xFF, (INT)((BYTE*)&STATS_LastEntry - (BYTE*)&STATS_FirstEntry) );
+ #ifdef _XBOX
+ 	//scion jg -- Init push buffer memory stats to zero not -1
+ 	STATS_Cached_PushBuffer_Runnable = 0;
 diff --git a/Avaris-UC2004/Engine/Src/UnTerrain.cpp b/src/Engine/Src/UnTerrain.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnTerrain.cpp
@@ -5577,13 +7634,32 @@ similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnTerrainTools.cpp
 rename to src/Engine/Src/UnTerrainTools.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnTex.cpp b/src/Engine/Src/UnTex.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnTex.cpp
 rename to src/Engine/Src/UnTex.cpp
-index 5e699d162d2467b84d433b69e915148d88d0c7d4..df50451961cb5dfbc80bb7055b81d0fb120275e7 100644
+index 5e699d162d2467b84d433b69e915148d88d0c7d4..d3df053e85e580845c6647a57ce120d8036639c0 100644
 --- a/Avaris-UC2004/Engine/Src/UnTex.cpp
 +++ b/src/Engine/Src/UnTex.cpp
-@@ -854,7 +854,7 @@ void UTexture::GenerateBumpmap( INT FormatToUse )
+@@ -168,7 +168,7 @@ UTexture::UTexture()
+ {
+ 	guard(UTexture::UTexture);
+ 
+-	RenderInterface = NEW FStaticTexture(this);
++	RenderInterface = appPointerIndex(NEW FStaticTexture(this));
+ 	//!!vogel: material duplication code hack.
+ 	if( !(GUglyHackFlags & 8) )
+ 	{
+@@ -370,7 +370,8 @@ void UTexture::PostLoad()
+ void UTexture::Destroy()
+ {
+ 	guard(UTexture::Destroy);
+-	delete RenderInterface;
++	delete (FStaticTexture*)appPointerFromIndex(RenderInterface);
++	appPointerClear(RenderInterface);
+ 	RenderInterface = NULL;
+ 	Super::Destroy();
+ 	unguard;
+@@ -854,7 +855,7 @@ void UTexture::GenerateBumpmap( INT FormatToUse )
  		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
  		break;
  	default:
@@ -5592,7 +7668,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..df50451961cb5dfbc80bb7055b81d0fb
  		return;
  	}
  
-@@ -985,7 +985,7 @@ void UTexture::GenerateDistortionMap( INT FormatToUse )
+@@ -985,7 +986,7 @@ void UTexture::GenerateDistortionMap( INT FormatToUse )
  		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
  		break;
  	default:
@@ -5601,18 +7677,177 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..df50451961cb5dfbc80bb7055b81d0fb
  		return;
  	}
  
+@@ -1317,7 +1318,8 @@ UBOOL UTexture::Compress( ETextureFormat InFormat, UBOOL Mipmaps, FDXTCompressio
+ 	}
+ 	else
+ 	{
+-		RenderInterface->GetTextureData(0,Data,RenderInterface->GetWidth()*sizeof(FColor),TEXF_RGBA8);
++		FStaticTexture* RenderTexture = (FStaticTexture*)appPointerFromIndex(RenderInterface);
++		RenderTexture->GetTextureData(0,Data,RenderTexture->GetWidth()*sizeof(FColor),TEXF_RGBA8);
+ 	}
+ 	
+ 	Mips.Empty();
+@@ -2551,19 +2553,20 @@ UCubemap::UCubemap()
+ : UTexture()
+ {
+ 	guard(UCubemap::UCubemap);
+-	CubemapRenderInterface = NEW FStaticCubemap(this);
++	CubemapRenderInterface = appPointerIndex(NEW FStaticCubemap(this));
+ 	unguard;
+ }
+ 
+-FBaseTexture* UCubemap::GetRenderInterface() 
+-{ 
+-	return CubemapRenderInterface; 
++FBaseTexture* UCubemap::GetRenderInterface()
++{
++	return (FBaseTexture*)appPointerFromIndex(CubemapRenderInterface);
+ }
+ 
+ void UCubemap::Destroy()
+ {
+ 	guard(UCubemap::Destroy);
+-	delete CubemapRenderInterface;
++	delete (FStaticCubemap*)appPointerFromIndex(CubemapRenderInterface);
++	appPointerClear(CubemapRenderInterface);
+ 	CubemapRenderInterface = NULL;
+ 	Super::Destroy();
+ 	unguard;
 diff --git a/Avaris-UC2004/Engine/Src/UnTrace.cpp b/src/Engine/Src/UnTrace.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnTrace.cpp
 rename to src/Engine/Src/UnTrace.cpp
 diff --git a/Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp b/src/Engine/Src/UnUCRibbonEmitter.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp
 rename to src/Engine/Src/UnUCRibbonEmitter.cpp
+index 4797cdf1cbdb182736d500f1eb0cb19c563c7492..29950704375df6829291183f210e80b7ea8792c9 100644
+--- a/Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp
++++ b/src/Engine/Src/UnUCRibbonEmitter.cpp
+@@ -148,7 +148,7 @@ public:
+ 			return;
+ 
+ 		if( Emitter->Particles(0) != NULL &&
+-			!(((FParticle*)Emitter->Particles(0))->Flags == PTF_Active) )
++			!((Emitter->GetParticle(0))->Flags == PTF_Active) )
+ 			return;
+ 
+ 		if( Emitter->RibbonPoints.Num() < 2 )
+@@ -172,7 +172,7 @@ void* UUCRibbonEmitter::FillVertexBuffer( class FUCRibbonVertex** pVertices, FLe
+ 
+ 	FUCRibbonVertex* Vertex = (FUCRibbonVertex*) *pVertices;
+ 	FUCRibbonVertex* VertexStart = Vertex;
+-	FParticle* Particle = (FParticle*)Particles(0);
++	FParticle* Particle = GetParticle(0);
+ 	check(Particle && "Attempt to render NULL particles");
+ 	FColor VertColour = Particle->Color;
+ 
+@@ -473,7 +473,7 @@ FLOAT UUCRibbonEmitter::GetGlobalScale(FLOAT RelativeTime)
+ {
+ 	if (UseSizeScale && Particles(0) != NULL)
+ 	{
+-		return ((FParticle*)Particles(0))->Size.X;
++		return (GetParticle(0))->Size.X;
+ 	}
+ 
+ 	return 1.f;
+@@ -829,7 +829,7 @@ INT UUCRibbonEmitter::UpdateParticles( FLOAT DeltaTime )
+ 	guard(UUCRibbonEmitter::UpdateParticles);
+ 	INT Value = Super::UpdateParticles(DeltaTime);
+ 
+-	FParticle* Particle = Particles.Num() ? (FParticle*)Particles(0) : NULL;
++	FParticle* Particle = Particles.Num() ? GetParticle(0) : NULL;
+ 	if (Particle == NULL || !Owner || !(Particle->Flags & PTF_Active) ||
+ 		//scion jg -- Check for a deleted base
+ 		Owner->Base == NULL || Owner->Base->bDeleteMe == 1)
+@@ -945,7 +945,7 @@ INT UUCRibbonEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* S
+ 	UParticleEmitter::RenderParticles( DynActor, SceneNode, Lights, RI );
+ 
+ 	// draw all the segments of the ribbon triangle list
+-	FParticle* Particle = Particles.Num() ? (FParticle*)Particles(0) : NULL;
++	FParticle* Particle = Particles.Num() ? GetParticle(0) : NULL;
+ 	if ((RibbonPoints.Num() < 2) || Particle == NULL || !(Particle->Flags & PTF_Active))
+ 		return 0;	
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp b/src/Engine/Src/UnUCTrailEmitter.cpp
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
 rename to src/Engine/Src/UnUCTrailEmitter.cpp
+index 0a01b8c9668e7e92220105f09c11f79953956200..47d483f3aff96db5502c7e4c8cafe9d1110a677c 100644
+--- a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
++++ b/src/Engine/Src/UnUCTrailEmitter.cpp
+@@ -106,7 +106,7 @@ void UUCTrailEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 
+ 	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );
+ 
+-	FParticle* Particle = (FParticle*)Particles(Index);
++	FParticle* Particle = GetParticle(Index);
+ 	check(Particle && "Failed to spawn particle");
+ 	FVector	PointLocation	= Particle->Location;
+ 
+@@ -145,7 +145,7 @@ INT UUCTrailEmitter::UpdateParticles( FLOAT DeltaTime )
+ 	// scion sz - make sure bounding box actually fits the particles
+ 	for( INT PartIdx=0; PartIdx < Particles.Num(); PartIdx++ )
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(PartIdx);
++		FParticle* Particle = GetParticle(PartIdx);
+ 		if( Particle != NULL && 
+ 			Particle->Flags & PTF_Active )
+ 		{
+@@ -169,7 +169,7 @@ INT UUCTrailEmitter::UpdateParticles( FLOAT DeltaTime )
+ 
+ void UUCTrailEmitter::UpdateParticle( FLOAT DeltaTime, INT Index )
+ {
+-	FParticle* Particle		= (FParticle*)Particles(Index);
++	FParticle* Particle		= GetParticle(Index);
+ 	check(Particle && "Attempt to update NULL particle");
+ 	INT TrailIndex			= TrailInfo(Index).TrailIndex;
+ 	INT NumPoints			= TrailInfo(Index).NumPoints;
+@@ -385,7 +385,7 @@ public:
+ 
+ 		for(INT ParticleIndex = 0;ParticleIndex < Emitter->ActiveParticles;ParticleIndex++)
+ 		{
+-			FParticle* Particle = (FParticle*)Emitter->Particles(ParticleIndex);
++			FParticle* Particle = Emitter->GetParticle(ParticleIndex);
+ 
+ 			if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+@@ -421,7 +421,7 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, INT Sh
+ 	guard(UUCTrailEmitter::FillVertexBuffer);
+ 
+ 	FUCTrailVertex*	Vertex = (FUCTrailVertex*) *pVertices;
+-	FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++	FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 	check(Particle != NULL && (Particle->Flags & PTF_Active));	
+ 
+@@ -568,7 +568,7 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, FLevel
+ 	FUCTrailVertex*	Vertex = (FUCTrailVertex*) *pVertices;
+ 	for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++		FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 		if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 			continue;
+@@ -684,7 +684,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
+ 			NumIndices	= 0;
+ 		for( INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++ )
+ 		{
+-			FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 			if( Particle != NULL && Particle->Flags & PTF_Active)
+ 			{
+@@ -747,7 +747,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
+ 		DWORD dwParticleSize, dwSizeNeeded, *pdwPushBuffer;
+ 		for(INT ParticleIndex = 0; ParticleIndex < RenderedParticles; ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle*	Particle = GetParticle(ParticleIndex);
+ 			if(Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+ 
 diff --git a/Avaris-UC2004/Engine/Src/UnURL.cpp b/src/Engine/Src/UnURL.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/UnURL.cpp
@@ -6844,14 +9079,131 @@ similarity index 100%
 rename from Avaris-UC2004/IpDrv/Src/IpDrv.cpp
 rename to src/IpDrv/Src/IpDrv.cpp
 diff --git a/Avaris-UC2004/IpDrv/Src/MasterServerClient.cpp b/src/IpDrv/Src/MasterServerClient.cpp
-similarity index 100%
+similarity index 90%
 rename from Avaris-UC2004/IpDrv/Src/MasterServerClient.cpp
 rename to src/IpDrv/Src/MasterServerClient.cpp
+index a0aeb7a65412f9a190691a6a5e71e2b7db8cfb97..37fb096f89b71bac4961e4a9414c403b253413e8 100644
+--- a/Avaris-UC2004/IpDrv/Src/MasterServerClient.cpp
++++ b/src/IpDrv/Src/MasterServerClient.cpp
+@@ -287,7 +287,7 @@ void AServerQueryClient::Init()
+ 	if( !LinkPtr )
+     {
+         if ((!bLANQuery) || (LANPort >= 0))
+-		    LinkPtr = (INT)(NEW FServerQueryLink(this, bLANQuery ? LANPort : 0));
++		    LinkPtr = appPointerIndex(NEW FServerQueryLink(this, bLANQuery ? LANPort : 0));
+     }
+ }
+ 
+@@ -307,14 +307,14 @@ void AServerQueryClient::execPingServer( FFrame& Stack, RESULT_DECL )
+ 	if( IP == TEXT("BROADCAST") )
+ 		Addr.Addr = INADDR_BROADCAST;
+ 
+-	((FServerQueryLink*)LinkPtr)->PingServer( ServerID, PingCause, Addr, Command, CurrentState );
++	((FServerQueryLink*)appPointerFromIndex(LinkPtr))->PingServer( ServerID, PingCause, Addr, Command, CurrentState );
+ }
+ 
+ void AServerQueryClient::execCancelPings( FFrame& Stack, RESULT_DECL )
+ {
+ 	P_FINISH;
+ 	Init();
+-	((FServerQueryLink*)LinkPtr)->CancelPings();
++	((FServerQueryLink*)appPointerFromIndex(LinkPtr))->CancelPings();
+ }
+ 
+ UBOOL AServerQueryClient::Poll( INT WaitTime )
+@@ -322,7 +322,7 @@ UBOOL AServerQueryClient::Poll( INT WaitTime )
+ 	guard(AServerQueryClient::Poll);
+ 
+ 	if( LinkPtr )
+-		((FServerQueryLink*)LinkPtr)->Poll();
++		((FServerQueryLink*)appPointerFromIndex(LinkPtr))->Poll();
+ 	return 0;
+ 	unguard;
+ }
+@@ -330,7 +330,8 @@ UBOOL AServerQueryClient::Poll( INT WaitTime )
+ void AServerQueryClient::Destroy()
+ {
+ 	if( LinkPtr )
+-		delete ((FServerQueryLink*)LinkPtr);
++		delete ((FServerQueryLink*)appPointerFromIndex(LinkPtr));
++	appPointerClear(LinkPtr);
+ 	LinkPtr = 0;
+ 	Super::Destroy();
+ }
+@@ -339,7 +340,8 @@ void AServerQueryClient::PostScriptDestroyed()
+ {
+ 	Super::PostScriptDestroyed();
+ 	if( LinkPtr )
+-		delete ((FServerQueryLink*)LinkPtr);
++		delete ((FServerQueryLink*)appPointerFromIndex(LinkPtr));
++	appPointerClear(LinkPtr);
+ 	LinkPtr = 0;
+ }
+ 
+@@ -682,8 +684,9 @@ void AMasterServerClient::Init()
+ 
+ 	// Make a new link to the master server
+ 	if( MSLinkPtr )
+-		delete ((FMasterServerClientLink*)MSLinkPtr);
+-    MSLinkPtr = (INT)(NEW FMasterServerClientLink(this));
++		delete ((FMasterServerClientLink*)appPointerFromIndex(MSLinkPtr));
++    appPointerClear(MSLinkPtr);
++    MSLinkPtr = appPointerIndex(NEW FMasterServerClientLink(this));
+ }
+ 
+ UBOOL AMasterServerClient::Poll( INT WaitTime )
+@@ -691,7 +694,7 @@ UBOOL AMasterServerClient::Poll( INT WaitTime )
+ 	guard(AMasterServerClient::Poll);
+ 	Super::Poll( WaitTime );
+ 	if( MSLinkPtr )
+-		return ((FMasterServerClientLink*)MSLinkPtr)->Poll(WaitTime);
++		return ((FMasterServerClientLink*)appPointerFromIndex(MSLinkPtr))->Poll(WaitTime);
+ 	return 0;
+ 	unguard;
+ }
+@@ -699,7 +702,8 @@ UBOOL AMasterServerClient::Poll( INT WaitTime )
+ void AMasterServerClient::Destroy()
+ {
+ 	if( MSLinkPtr )
+-		delete ((FMasterServerClientLink*)MSLinkPtr);
++		delete ((FMasterServerClientLink*)appPointerFromIndex(MSLinkPtr));
++	appPointerClear(MSLinkPtr);
+ 	MSLinkPtr = 0;
+ 	Super::Destroy();
+ }
+@@ -708,7 +712,8 @@ void AMasterServerClient::PostScriptDestroyed()
+ {
+ 	Super::PostScriptDestroyed();
+ 	if( MSLinkPtr )
+-		delete ((FMasterServerClientLink*)MSLinkPtr);
++		delete ((FMasterServerClientLink*)appPointerFromIndex(MSLinkPtr));
++	appPointerClear(MSLinkPtr);
+ 	MSLinkPtr = 0;
+ }
+ 
+@@ -718,14 +723,15 @@ void AMasterServerClient::execStartQuery( FFrame& Stack, RESULT_DECL )
+ 	P_FINISH;
+ 	Init();
+     ResultCount = 0; // gam
+-	((FMasterServerClientLink*)MSLinkPtr)->StartQuery(QueryType);
++	((FMasterServerClientLink*)appPointerFromIndex(MSLinkPtr))->StartQuery(QueryType);
+ }
+ 
+ void AMasterServerClient::execStop( FFrame& Stack, RESULT_DECL )
+ {
+ 	P_FINISH;
+ 	if( MSLinkPtr )
+-		delete ((FMasterServerClientLink*)MSLinkPtr);
++		delete ((FMasterServerClientLink*)appPointerFromIndex(MSLinkPtr));
++	appPointerClear(MSLinkPtr);
+ 	MSLinkPtr = 0;
+ }
+ 
 diff --git a/Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp b/src/IpDrv/Src/MasterServerUplink.cpp
-similarity index 96%
+similarity index 93%
 rename from Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp
 rename to src/IpDrv/Src/MasterServerUplink.cpp
-index 5c642c2e5b2070af930364b7b6a1fa90aeba6d2e..38d1d5125ec29ccf45a5fbf5319ee1df862ca557 100644
+index 5c642c2e5b2070af930364b7b6a1fa90aeba6d2e..8ffe332094db5c28e434e566f55e522d8cd01bbe 100644
 --- a/Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp
 +++ b/src/IpDrv/Src/MasterServerUplink.cpp
 @@ -524,7 +524,7 @@ public:
@@ -6863,6 +9215,61 @@ index 5c642c2e5b2070af930364b7b6a1fa90aeba6d2e..38d1d5125ec29ccf45a5fbf5319ee1df
  	{
  		guard(SendStatLine);
  		if( UplinkState == MSUS_ChannelOpen )
+@@ -754,12 +754,12 @@ void AMasterServerUplink::execReconnect( FFrame& Stack, RESULT_DECL )
+ {
+ 	P_FINISH;
+ 	if( !LinkPtr )
+-		LinkPtr = (INT)(NEW FMasterServerUplinkLink(this));
++		LinkPtr = appPointerIndex(NEW FMasterServerUplinkLink(this));
+ 	else
+-		((FMasterServerUplinkLink*)LinkPtr)->Close();
++		((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->Close();
+ 
+ 	if( DoUplink )
+-		((FMasterServerUplinkLink*)LinkPtr)->TryConnect();
++		((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->TryConnect();
+ 	else
+ 		warnf(TEXT("MasterServerUplink: DoUplink is False, not connecting to Epic master server"));
+ }
+@@ -769,15 +769,15 @@ void AMasterServerUplink::execLogStatLine( FFrame& Stack, RESULT_DECL )
+ 	P_GET_STR(StatLine);
+ 	P_FINISH;
+ 	if( !LinkPtr )
+-		LinkPtr = (INT)(NEW FMasterServerUplinkLink(this));
+-	*(UBOOL*)Result = ((FMasterServerUplinkLink*)LinkPtr)->SendStatLine( *StatLine );
++		LinkPtr = appPointerIndex(NEW FMasterServerUplinkLink(this));
++	*(UBOOL*)Result = ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->SendStatLine( *StatLine );
+ }
+ 
+ UBOOL AMasterServerUplink::Poll( INT WaitTime )
+ {
+ 	guard(AMasterServerClient::Poll);
+ 	if( LinkPtr )
+-		return ((FMasterServerUplinkLink*)LinkPtr)->Poll(WaitTime);
++		return ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->Poll(WaitTime);
+ 	return 0;
+ 	unguard;
+ }
+@@ -785,7 +785,8 @@ UBOOL AMasterServerUplink::Poll( INT WaitTime )
+ void AMasterServerUplink::Destroy()
+ {
+ 	if( LinkPtr )
+-		delete ((FMasterServerUplinkLink*)LinkPtr);
++		delete ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr));
++	appPointerClear(LinkPtr);
+ 	LinkPtr = 0;
+ 	Super::Destroy();
+ }
+@@ -793,7 +794,8 @@ void AMasterServerUplink::Destroy()
+ void AMasterServerUplink::PostScriptDestroyed()
+ {
+ 	if( LinkPtr )
+-		delete ((FMasterServerUplinkLink*)LinkPtr);
++		delete ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr));
++	appPointerClear(LinkPtr);
+ 	LinkPtr = 0;
+ 	Super::PostScriptDestroyed();
+ }
 diff --git a/Avaris-UC2004/IpDrv/Src/TcpLink.cpp b/src/IpDrv/Src/TcpLink.cpp
 similarity index 100%
 rename from Avaris-UC2004/IpDrv/Src/TcpLink.cpp
@@ -17210,55 +19617,89 @@ rename from Avaris-UC2004/zlib/zutil.h
 rename to src/zlib/zutil.h
 diff --git a/tests/LayoutTests.cpp b/tests/LayoutTests.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..5237dfcbe5f345c817389da1f84367984ba4a383
+index 0000000000000000000000000000000000000000..9028429ab5fae635802516ceb61290a30c3c6fc2
 --- /dev/null
 +++ b/tests/LayoutTests.cpp
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,73 @@
 +#include "EnginePrivate.h"
 +
 +#include <stdio.h>
 +
-+static_assert( sizeof(AActor) == 576, "Actor must match the retail native layout" );
-+static_assert( __builtin_offsetof(AActor, LightHue) == 60, "Actor bitfields must use four storage units" );
-+static_assert( __builtin_offsetof(AActor, PhysicsVolume) == 320, "Actor PhysicsVolume offset must match retail" );
-+static_assert( __builtin_offsetof(AActor, Brush) == 448, "Actor Brush offset must match retail" );
-+static_assert( __builtin_offsetof(AActor, DrawScale) == 452, "Actor DrawScale offset must match retail" );
-+static_assert( sizeof(ALevelInfo) == 1212, "LevelInfo must match the retail native layout" );
-+static_assert( sizeof(ANavigationPoint) == 688, "NavigationPoint must match the retail native layout" );
-+static_assert( sizeof(APlayerStart) == 700, "PlayerStart must match the retail native layout" );
-+static_assert( __builtin_offsetof(APlayerStart, TeamNumber) == 688, "PlayerStart must not reuse navigation tail padding" );
-+static_assert( sizeof(APlayerController) == 2020, "PlayerController must match the retail native layout" );
-+static_assert( sizeof(AGameInfo) == 1048, "GameInfo must match the retail native layout" );
-+static_assert( sizeof(APlayerReplicationInfo) == 812, "PlayerReplicationInfo must match the retail native layout" );
-+static_assert( sizeof(UPlayerProfile) == 428, "PlayerProfile must match the retail native layout" );
-+static_assert( sizeof(UPlayerStatCache) == 156, "PlayerStatCache must match the retail native layout" );
-+static_assert( sizeof(UCameraEffect) == 60, "CameraEffect must match the retail native layout" );
-+static_assert( sizeof(UMotionBlur) == 76, "MotionBlur must match the retail native layout" );
-+static_assert( __builtin_offsetof(UMotionBlur, BlurAlpha) == 60, "MotionBlur must not reuse camera tail padding" );
-+static_assert( sizeof(USubActionCameraEffect) == 100, "Camera subaction flags must share one storage unit" );
-+static_assert( sizeof(UTexModifier) == 72, "TexModifier must match the retail native layout" );
-+static_assert( sizeof(UTexEnvMap) == 76, "TexEnvMap must match the retail native layout" );
-+static_assert( __builtin_offsetof(UTexEnvMap, EnvMapType) == 72, "EnvMapType must not reuse modifier tail padding" );
-+static_assert( sizeof(UParticleEmitter) == 1160, "ParticleEmitter must match the retail native layout" );
-+static_assert( sizeof(USpriteEmitter) == 1188, "SpriteEmitter must match the retail native layout" );
-+static_assert( __builtin_offsetof(USpriteEmitter, ProjectionNormal) == 1164, "SpriteEmitter must not reuse particle tail padding" );
-+static_assert( sizeof(UUCTrailEmitter) == 1228, "TrailEmitter must match the retail native layout" );
-+static_assert( sizeof(UActionMoveCamera) == 152, "MoveCamera must include its base tail padding" );
-+static_assert( __builtin_offsetof(UActionMoveCamera, PathStyle) == 148, "PathStyle must not reuse MatAction tail padding" );
-+static_assert( sizeof(ATerrainInfo) == 4748, "TerrainInfo must match the retail native layout" );
-+static_assert( __builtin_offsetof(ATerrainInfo, DecoDetailLevel) == 4456, "Terrain detail must not reuse bitfield storage" );
++#define NATIVE_SIZE(X86, X64) (sizeof(void*) == 4 ? (X86) : (X64))
++#define CHECK_SIZE(Type, X86, X64) \
++	static_assert(sizeof(Type) == NATIVE_SIZE(X86, X64), #Type " does not match its package-compatible native layout")
++#define CHECK_OFFSET(Type, Field, X86, X64) \
++	static_assert(__builtin_offsetof(Type, Field) == NATIVE_SIZE(X86, X64), #Type "." #Field " does not match its package-compatible native offset")
++
++static_assert(sizeof(FArray) == NATIVE_SIZE(12, 16), "Native arrays retain a pointer and two 32-bit counts with four-byte packing");
++static_assert(sizeof(FString) == sizeof(FArray), "Strings retain the native array layout");
++CHECK_SIZE(FScriptDelegate, 8, 12);
++CHECK_SIZE(FStateInfo, 16, 16);
++CHECK_SIZE(FOrientation, 72, 76);
++static_assert(sizeof(UTexture::RenderInterface) == sizeof(INT), "Texture RenderInterface must retain its script handle width");
++static_assert(sizeof(UCubemap::CubemapRenderInterface) == sizeof(INT), "Cubemap RenderInterface must retain its script handle width");
++static_assert(sizeof(FActorRenderDataPtr) == sizeof(INT), "Actor render data must retain its script handle width");
++static_assert(sizeof(FLightRenderDataPtr) == sizeof(INT), "Light render data must retain its script handle width");
++static_assert(sizeof(FProjectorRenderInfoPtr) == sizeof(INT), "Projector render info must retain its script handle width");
++static_assert(sizeof(UCanvas::pCanvasUtil) == sizeof(INT), "Canvas utility must retain its script handle width");
++static_assert(sizeof(AFluidSurfaceInfo::Indices) == sizeof(INT), "Fluid indices must retain their script handle width");
++static_assert(sizeof(UMotionBlur::RenderTargets[0]) == sizeof(INT), "Motion blur targets must retain their script handle width");
++static_assert(sizeof(FOrientation::MA) == sizeof(INT), "Orientation action must retain its script handle width");
++static_assert(sizeof(FOrientation::CamOrientation) == sizeof(BYTE), "Orientation enum must match the script property width");
++static_assert(__builtin_offsetof(UTexture, __LastUpdateTime) + sizeof(DOUBLE) == __builtin_offsetof(UTexture, MemUsage), "Texture timestamp and memory accounting must follow Texture.uc");
++CHECK_SIZE(UTexture, 204, 272);
++CHECK_OFFSET(UTexture, RenderInterface, 188, 256);
++CHECK_OFFSET(UTexture, __LastUpdateTime, 192, 260);
++CHECK_OFFSET(UTexture, MemUsage, 200, 268);
++CHECK_SIZE(UObject, 44, 80);
++CHECK_SIZE(UMaterial, 60, 100);
++CHECK_OFFSET(UMaterial, DefaultMaterial, 48, 84);
++CHECK_SIZE(USubsystem, 48, 88);
++CHECK_SIZE(UEngine, 316, 400);
++CHECK_SIZE(UGameEngine, 468, 608);
++CHECK_SIZE(AActor, 576, 712);
++CHECK_OFFSET(AActor, LightHue, 60, 96);
++CHECK_OFFSET(AActor, PhysicsVolume, 320, 412);
++CHECK_OFFSET(AActor, Brush, 448, 564);
++CHECK_OFFSET(AActor, DrawScale, 452, 572);
++CHECK_SIZE(ALevelInfo, 1212, 1520);
++CHECK_SIZE(ANavigationPoint, 688, 852);
++CHECK_SIZE(APlayerStart, 700, 864);
++CHECK_OFFSET(APlayerStart, TeamNumber, 688, 852);
++CHECK_SIZE(APlayerController, 2020, 2500);
++CHECK_SIZE(AGameInfo, 1048, 1360);
++CHECK_SIZE(APlayerReplicationInfo, 812, 1020);
++CHECK_SIZE(UPlayerProfile, 428, 552);
++CHECK_SIZE(UPlayerStatCache, 156, 224);
++CHECK_SIZE(UCameraEffect, 60, 96);
++CHECK_SIZE(UMotionBlur, 76, 112);
++CHECK_SIZE(UCanvas, 184, 260);
++CHECK_SIZE(UPlayer, 108, 172);
++CHECK_OFFSET(UMotionBlur, BlurAlpha, 60, 96);
++CHECK_SIZE(USubActionCameraEffect, 100, 148);
++CHECK_SIZE(UTexModifier, 72, 116);
++CHECK_SIZE(UTexEnvMap, 76, 120);
++CHECK_OFFSET(UTexEnvMap, EnvMapType, 72, 116);
++CHECK_SIZE(UParticleEmitter, 1160, 1240);
++CHECK_SIZE(USpriteEmitter, 1188, 1268);
++CHECK_OFFSET(USpriteEmitter, ProjectionNormal, 1164, 1244);
++CHECK_SIZE(UUCTrailEmitter, 1228, 1324);
++CHECK_SIZE(UActionMoveCamera, 152, 204);
++CHECK_OFFSET(UActionMoveCamera, PathStyle, 148, 200);
++CHECK_SIZE(ATerrainInfo, 4748, 5340);
++CHECK_OFFSET(ATerrainInfo, DecoDetailLevel, 4456, 4984);
 +
 +int main()
 +{
-+	printf("LayoutTests: retail Actor and LevelInfo layouts match\n");
++	printf("LayoutTests: package-compatible 32-bit and 64-bit native layouts match\n");
 +	return 0;
 +}
 diff --git a/tests/ThreadingTests.cpp b/tests/ThreadingTests.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..415b3e7d18193e2f1d3db51b1d8d5684759d3806
+index 0000000000000000000000000000000000000000..056b035e814ddcd3b7310958750e833a06c1be72
 --- /dev/null
 +++ b/tests/ThreadingTests.cpp
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,121 @@
 +#include "CorePrivate.h"
 +#include "FMallocAnsi.h"
 +
@@ -17305,6 +19746,34 @@ index 0000000000000000000000000000000000000000..415b3e7d18193e2f1d3db51b1d8d5684
 +{
 +	GMalloc = &Malloc;
 +	GMalloc->Init();
++
++	Expect(appPointerIndex(NULL) == 0, "null pointer has a null handle");
++	Expect(appPointerFromIndex(0) == NULL, "null handle resolves to null");
++	INT FirstPointer = appPointerIndex(&Malloc);
++	INT SecondPointer = appPointerIndex(&Failures);
++	Expect(FirstPointer != SecondPointer, "live pointers have distinct handles");
++	Expect(appPointerFromIndex(FirstPointer) == &Malloc, "first handle resolves to its pointer");
++	Expect(appPointerFromIndex(SecondPointer) == &Failures, "second handle resolves to its pointer");
++#if SERIAL_POINTER_INDEX
++	appPointerClear(FirstPointer);
++	Expect(appPointerFromIndex(FirstPointer) == NULL, "released handle no longer resolves");
++	Expect(appPointerFromIndex(-1) == NULL, "invalid handle resolves to null");
++	Expect(appPointerIndex(&Failures) == SecondPointer, "existing pointers keep stable handles after another slot is freed");
++	appPointerClear(SecondPointer);
++	Expect(appPointerFromIndex(SecondPointer) == NULL, "deleting a pointer leaves no resolving alias");
++	Expect(appPointerIndex(&Malloc) != 0, "new allocation receives a valid handle");
++	INT SerializedNull = SerialPointerIndex(NULL);
++	INT RegistrationMarker = 0;
++	Expect(GSerializedPointers[SerializedNull] == NULL, "registration null entry remains null");
++	Expect(SerializedNull != SerialPointerIndex(&RegistrationMarker), "registration pointers never reuse a null entry");
++	TPointerHandle<UObject> TypedHandle((UObject*)&Malloc);
++	Expect(TypedHandle.Get() == (UObject*)&Malloc, "typed handle resolves its pointer");
++	Expect(TypedHandle == (UObject*)&Malloc, "typed handle supports pointer comparison");
++	TypedHandle = (UObject*)&Failures;
++	Expect(TypedHandle.Get() == (UObject*)&Failures, "typed handle assignment updates its pointer");
++	TypedHandle = NULL;
++	Expect(TypedHandle.Get() == NULL, "typed handle supports null assignment");
++#endif
 +
 +	Expect(GSynchronizeFactory != NULL, "synchronization factory exists");
 +	Expect(GThreadFactory != NULL, "thread factory exists");
