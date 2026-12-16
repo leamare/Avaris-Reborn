@@ -891,9 +891,18 @@ diff --git a/Avaris-UC2004/Core/Inc/UnObjBas.h b/src/Core/Inc/UnObjBas.h
 similarity index 97%
 rename from Avaris-UC2004/Core/Inc/UnObjBas.h
 rename to src/Core/Inc/UnObjBas.h
-index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..0edf42dcadb02ce59723b492d3ff14387f5256bd 100644
+index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..3f8146052f2e5022ef506b9b9f531842e637293b 100644
 --- a/Avaris-UC2004/Core/Inc/UnObjBas.h
 +++ b/src/Core/Inc/UnObjBas.h
+@@ -450,7 +450,7 @@ public: \
+ 	virtual ~TClass() \
+ 		{ ConditionalDestroy(); } \
+ 	static void InternalConstructor( void* X ) \
+-		{ new( (EInternal*)X )TClass(); } \
++		{ new( (EInternal*)X )TClass; } \
+ 
+ // Declare an abstract class.
+ #define DECLARE_ABSTRACT_CLASS( TClass, TSuperClass, TStaticFlags, TPackage ) \
 @@ -1435,7 +1435,7 @@ template< class T > T* GetDefault()
  {
  	// scion sz - DELTA_DEFAULTS
@@ -6842,7 +6851,7 @@ diff --git a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp b/src/SDLLaunch/Src/SDLLa
 similarity index 96%
 rename from Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
 rename to src/SDLLaunch/Src/SDLLaunch.cpp
-index 8300eaca9062bfb569967937ddbe5131eb6197fe..3e4700ce9fce1bb658e52d6679c71685c772bb4c 100644
+index 8300eaca9062bfb569967937ddbe5131eb6197fe..e11ef6f7a8443a1fff5cfd10fa000a1510666298 100644
 --- a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
 +++ b/src/SDLLaunch/Src/SDLLaunch.cpp
 @@ -52,7 +52,9 @@ FFileManagerLinux FileManager;
@@ -6855,6 +6864,35 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..3e4700ce9fce1bb658e52d6679c71685
  
  #if (!defined USE_SDL_SPLASH)
  
+@@ -612,6 +614,8 @@ int main(int argc, char **argv)
+     	}
+     }
+ 
++	const UBOOL DedicatedServer = ParseParam(CmdLine, TEXT("SERVER"));
++
+ 	// Remember instance.
+ 	INT ErrorLevel = 0;
+ 	GIsStarted     = 1;
+@@ -627,7 +631,9 @@ int main(int argc, char **argv)
+ #endif
+ 
+ 		// Init core.
+-		GIsClient = GIsGuarded = 1;
++		GIsGuarded = 1;
++		GIsServer = DedicatedServer;
++		GIsClient = !DedicatedServer;
+ 		appInit( GPackage, CmdLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
+ 
+ 		// Launch the bug report monitor.
+@@ -644,7 +650,7 @@ int main(int argc, char **argv)
+ 
+ 		// Init mode.
+ 		GIsServer     = 1;
+-		GIsClient     = !ParseParam(appCmdLine(),TEXT("SERVER"));
++		GIsClient     = !DedicatedServer;
+ 		GIsEditor     = 0;
+ 		GIsScriptable = 1;
+ 		GLazyLoad     = !GIsClient || ParseParam(appCmdLine(),TEXT("LAZY"));
 diff --git a/Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h b/src/SDLLaunch/Src/SDLLaunchPrivate.h
 similarity index 100%
 rename from Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h
