@@ -1,0 +1,792 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnFile.h b/Avaris-UC2004/Core/Inc/UnFile.h
+index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..137231105bfdead6f845745b19f65433965a14aa 100644
+--- a/Avaris-UC2004/Core/Inc/UnFile.h
++++ b/Avaris-UC2004/Core/Inc/UnFile.h
+@@ -713,13 +713,20 @@ inline void* operator new( size_t Size )
+ 	unguardSlow;
+ }
+ 
+-inline void operator delete( void* Ptr )
++inline void operator delete( void* Ptr ) noexcept
+ {
+ 	guardSlow(delete);
+ 	appFree( Ptr );
+ 	unguardSlow;
+ }
+ 
++inline void* operator new[]( size_t Size, const ANSICHAR* File, INT Line = __LINE__ )
++{
++	guardSlow(new[]);
++	return appMalloc( Size, File, Line );
++	unguardSlow;
++}
++
+ #if PLATFORM_NEEDS_ARRAY_NEW
+ inline void* operator new[]( size_t Size )
+ {
+@@ -728,7 +735,7 @@ inline void* operator new[]( size_t Size )
+ 	unguardSlow;
+ }
+ 
+-inline void operator delete[]( void* Ptr )
++inline void operator delete[]( void* Ptr ) noexcept
+ {
+ 	guardSlow(delete);
+ 	appFree( Ptr );
+diff --git a/Avaris-UC2004/Core/Inc/UnGnuG.h b/Avaris-UC2004/Core/Inc/UnGnuG.h
+index caceb36a55d86b1ec02d4de90dd5b89b822a8ac6..a37064615541826be530f1c6ea80ffdc2477ed50 100644
+--- a/Avaris-UC2004/Core/Inc/UnGnuG.h
++++ b/Avaris-UC2004/Core/Inc/UnGnuG.h
+@@ -143,6 +143,7 @@ enum {CACHE_LINE_SIZE   = 32}; // Cache line size.
+ #define CDECL
+ #define STDCALL
+ #define FORCEINLINE inline
++#define __noop(...) ((void)0)
+ #define ZEROARRAY 0 /* Zero-length arrays in structs */
+ #define __cdecl
+ 
+@@ -323,6 +324,9 @@ CORE_API FLOAT _wtof( const UNICHAR* Str );
+ // System identification.
+ extern "C"
+ {
++	extern CORE_API UBOOL GIsPentiumPro;
++	extern CORE_API UBOOL GIsMMX;
++	extern CORE_API UBOOL GIsSSE;
+ 	extern HINSTANCE      hInstance;
+ }
+ 
+@@ -334,6 +338,9 @@ char *strlwr(char *str);
+ 
+ 
+ CORE_API DOUBLE appSecondsSlow();
++CORE_API FLOAT appSqrt(FLOAT fl);
++FORCEINLINE CORE_API FLOAT appInvSqrt(FLOAT fl) { return 1.f / appSqrt(fl); }
++#define appTrunc(x) (INT)(x)
+ 
+ //!!vogel: sync with UnVcWin32.h.
+ //
+diff --git a/Avaris-UC2004/Core/Inc/UnMath.h b/Avaris-UC2004/Core/Inc/UnMath.h
+index f0ae0ea0c7157500f501de2d7d9f994f39b059c0..15a1cc947f2f2772f3027995404897801522bdee 100644
+--- a/Avaris-UC2004/Core/Inc/UnMath.h
++++ b/Avaris-UC2004/Core/Inc/UnMath.h
+@@ -1094,7 +1094,7 @@ public:
+ 	FVector TransformVectorByTranspose( const FCoords& Coords ) const;
+ 
+ 	//scion jg -- Faster version for xbox
+-	FORCEINLINE FVector FVector::SafeNormal() const
++	FORCEINLINE FVector SafeNormal() const
+ 	{
+ 		FLOAT SquareSum = X*X + Y*Y + Z*Z;
+ 		if( SquareSum < SMALL_NUMBER )
+diff --git a/Avaris-UC2004/Core/Inc/UnMem.h b/Avaris-UC2004/Core/Inc/UnMem.h
+index f4e093c3bff13523737eaf919462433a5c6dc9ce..826fac4f2781f6fbc2ada68fcb48e20e3ec5ea18 100644
+--- a/Avaris-UC2004/Core/Inc/UnMem.h
++++ b/Avaris-UC2004/Core/Inc/UnMem.h
+@@ -59,10 +59,6 @@ public:
+ 
+ 	// Friends.
+ 	friend class FMemMark;
+-	friend void* operator new( size_t Size, FMemStack& Mem, INT Count=1, INT Align=DEFAULT_ALIGNMENT );
+-	friend void* operator new( size_t Size, FMemStack& Mem, EMemZeroed Tag, INT Count=1, INT Align=DEFAULT_ALIGNMENT );
+-	friend void* operator new( size_t Size, FMemStack& Mem, EMemOned Tag, INT Count=1, INT Align=DEFAULT_ALIGNMENT );
+-
+ 	// Types.
+ 	struct FTaggedMemory
+ 	{
+@@ -122,14 +118,14 @@ template <class T> inline T* NewOned( FMemStack& Mem, INT Count=1, INT Align=DEF
+ -----------------------------------------------------------------------------*/
+ 
+ // Operator new for typesafe memory stack allocation.
+-inline void* operator new( size_t Size, FMemStack& Mem, INT Count, INT Align )
++inline void* operator new( size_t Size, FMemStack& Mem, INT Count=1, INT Align=DEFAULT_ALIGNMENT )
+ {
+ 	// Get uninitialized memory.
+ 	guardSlow(FMemStack::New1);
+ 	return Mem.PushBytes( Size*Count, Align );
+ 	unguardSlow;
+ }
+-inline void* operator new( size_t Size, FMemStack& Mem, EMemZeroed Tag, INT Count, INT Align )
++inline void* operator new( size_t Size, FMemStack& Mem, EMemZeroed Tag, INT Count=1, INT Align=DEFAULT_ALIGNMENT )
+ {
+ 	// Get zero-filled memory.
+ 	guardSlow(FMemStack::New2);
+@@ -138,7 +134,7 @@ inline void* operator new( size_t Size, FMemStack& Mem, EMemZeroed Tag, INT Coun
+ 	return Result;
+ 	unguardSlow;
+ }
+-inline void* operator new( size_t Size, FMemStack& Mem, EMemOned Tag, INT Count, INT Align )
++inline void* operator new( size_t Size, FMemStack& Mem, EMemOned Tag, INT Count=1, INT Align=DEFAULT_ALIGNMENT )
+ {
+ 	// Get one-filled memory.
+ 	guardSlow(FMemStack::New3);
+diff --git a/Avaris-UC2004/Core/Inc/UnName.h b/Avaris-UC2004/Core/Inc/UnName.h
+index 01b1ca5258d6f401a5371f92b8a2684444c889b6..ec702975875e2ec41d6386848c6cc0a1811d8bd5 100644
+--- a/Avaris-UC2004/Core/Inc/UnName.h
++++ b/Avaris-UC2004/Core/Inc/UnName.h
+@@ -100,7 +100,7 @@ public:
+ 	// Returns the ansi string
+ 	FORCEINLINE CORE_API const ANSICHAR* GetRawName(void) { return Name; }
+ 	// Returns the string in FString form
+-	FORCEINLINE CORE_API GetName(FString& String)
++	FORCEINLINE CORE_API void GetName(FString& String)
+ 	{
+ 		String = Name;
+ 	}
+@@ -110,6 +110,8 @@ public:
+ 	}
+ };
+ 
++CORE_API FNameEntry* AllocateNameEntry( const ANSICHAR* Name, DWORD Index, DWORD Flags, FNameEntry* HashNext );
++
+ template <> struct TTypeInfo<FNameEntry*> : public TTypeInfoBase<FNameEntry*>
+ {
+ 	static UBOOL NeedsDestructor() {return 0;}
+diff --git a/Avaris-UC2004/Core/Inc/UnTemplate.h b/Avaris-UC2004/Core/Inc/UnTemplate.h
+index f8d0c70e9a7425205aa3e974fff3b49c52c7b3e7..345d19350302d99431354450f8ce6eac2c5c008e 100644
+--- a/Avaris-UC2004/Core/Inc/UnTemplate.h
++++ b/Avaris-UC2004/Core/Inc/UnTemplate.h
+@@ -354,7 +354,7 @@ public:
+ 		appMemswap((BYTE*)Data+(ElementSize*A),(BYTE*)Data+(ElementSize*B),ElementSize);
+ 	}
+ protected:
+-	FORCEINLINE FArray::Realloc( INT ElementSize )
++	FORCEINLINE void Realloc( INT ElementSize )
+ 	{
+ 		guardSlow(FArray::Realloc);
+ 		Data = appRealloc( Data, ArrayMax*ElementSize );
+@@ -878,10 +878,6 @@ template <class T> void* operator new( size_t Size, TArray<T>& Array, INT Index
+ 	unguardSlow;
+ }
+ 
+-#if __GNUG__
+-//!!vogel: gcc needs a little help (explicit instantiation) in this case.
+-template void* operator new( size_t Size, TArray<FString>& Array );
+-#endif
+ 
+ //
+ // Array exchanger.
+@@ -949,7 +945,7 @@ public:
+ 	{
+ 		guardSlow(TTransArray::Empty);
+ 		if( GUndo )
+-			GUndo->SaveArray( Owner, this, 0, ArrayNum, -1, sizeof(T), SerializeItem, DestructItem );
++			GUndo->SaveArray( Owner, this, 0, this->ArrayNum, -1, sizeof(T), SerializeItem, DestructItem );
+ 		TArray<T>::Empty( Slack );
+ 		unguardSlow;
+ 	}
+@@ -986,7 +982,7 @@ public:
+ 	INT AddUniqueItem( const T& Item )
+ 	{
+ 		guardSlow(TTransArray::AddUniqueItem);
+-		for( INT Index=0; Index<ArrayNum; Index++ )
++		for( INT Index=0; Index<this->ArrayNum; Index++ )
+ 			if( (*this)(Index)==Item )
+ 				return Index;
+ 		return AddItem( Item );
+@@ -995,11 +991,11 @@ public:
+ 	INT RemoveItem( const T& Item )
+ 	{
+ 		guardSlow(TTransArray::RemoveItem);
+-		INT OriginalNum=ArrayNum;
+-		for( INT Index=0; Index<ArrayNum; Index++ )
++		INT OriginalNum=this->ArrayNum;
++		for( INT Index=0; Index<this->ArrayNum; Index++ )
+ 			if( (*this)(Index)==Item )
+ 				Remove( Index-- );
+-		return OriginalNum - ArrayNum;
++		return OriginalNum - this->ArrayNum;
+ 		unguardSlow;
+ 	}
+ 
+@@ -1019,7 +1015,7 @@ public:
+ 	{
+ 		guardSlow(TTransArray::ModifyAllItems);
+ 		if( GUndo )
+-			GUndo->SaveArray( Owner, this, 0, Num(), 0, sizeof(T), SerializeItem, DestructItem );
++			GUndo->SaveArray( Owner, this, 0, this->Num(), 0, sizeof(T), SerializeItem, DestructItem );
+ 		unguardSlow;
+ 	}
+ 	friend FArchive& operator<<( FArchive& Ar, TTransArray& A )
+@@ -1154,7 +1150,7 @@ public:
+ 		if( SavedPos<0 )
+ 		{
+ 			// Unload it now.
+-			Empty();
++			this->Empty();
+ 			SavedPos *= -1;
+ 		}
+ 		unguard;
+@@ -2042,7 +2038,7 @@ public:
+ 	int Num()
+ 	{
+ 		guardSlow(TMap::Num);
+-		return Pairs.Num();
++		return this->Pairs.Num();
+ 		unguardSlow;
+ 	}
+ };
+@@ -2058,11 +2054,11 @@ public:
+ 	void MultiFind( const TK& Key, TArray<TI>& Values )
+ 	{
+ 		guardSlow(TMap::MultiFind);
+-		if(Hash)
++		if(this->Hash)
+ 		{
+-			for( INT i=Hash[(GetTypeHash(Key) & (HashCount-1))]; i!=INDEX_NONE; i=Pairs(i).HashNext )
+-				if( Pairs(i).Key==Key )
+-					new(Values)TI(Pairs(i).Value);
++			for( INT i=this->Hash[(GetTypeHash(Key) & (this->HashCount-1))]; i!=INDEX_NONE; i=this->Pairs(i).HashNext )
++				if( this->Pairs(i).Key==Key )
++					new(Values)TI(this->Pairs(i).Value);
+ 		}
+ 		unguardSlow;
+ 	}
+@@ -2081,9 +2077,9 @@ public:
+ #endif
+ 	{
+ 		AllocHash();
+-		for( INT i=Hash[(GetTypeHash(InKey) & (HashCount-1))]; i!=INDEX_NONE; i=Pairs(i).HashNext )
+-			if( Pairs(i).Key==InKey && Pairs(i).Value==InValue )
+-				return Pairs(i).Value;
++		for( INT i=this->Hash[(GetTypeHash(InKey) & (this->HashCount-1))]; i!=INDEX_NONE; i=this->Pairs(i).HashNext )
++			if( this->Pairs(i).Key==InKey && this->Pairs(i).Value==InValue )
++				return this->Pairs(i).Value;
+ 		return Add( InKey, InValue );
+ 	}
+ #if __MWERKS__
+@@ -2094,22 +2090,22 @@ public:
+ 	{
+ 		guardSlow(TMap::Remove);
+ 		INT Count=0;
+-		for( INT i=Pairs.Num()-1; i>=0; i-- )
+-			if( Pairs(i).Key==InKey && Pairs(i).Value==InValue )
+-				{Pairs.Remove(i); Count++;}
++		for( INT i=this->Pairs.Num()-1; i>=0; i-- )
++			if( this->Pairs(i).Key==InKey && this->Pairs(i).Value==InValue )
++				{this->Pairs.Remove(i); Count++;}
+ 		if( Count )
+-			Relax();
++			this->Relax();
+ 		return Count;
+ 		unguardSlow;
+ 	}
+ 	TI* FindPair( const TK& Key, const TK& Value )
+ 	{
+ 		guardSlow(TMap::Find);
+-		if ( Hash )
++		if ( this->Hash )
+ 		{
+-			for( INT i=Hash[(GetTypeHash(Key) & (HashCount-1))]; i!=INDEX_NONE; i=Pairs(i).HashNext )
+-				if( Pairs(i).Key==Key && Pairs(i).Value==Value )
+-					return &Pairs(i).Value;
++			for( INT i=this->Hash[(GetTypeHash(Key) & (this->HashCount-1))]; i!=INDEX_NONE; i=this->Pairs(i).HashNext )
++				if( this->Pairs(i).Key==Key && this->Pairs(i).Value==Value )
++					return &this->Pairs(i).Value;
+ 		}
+ 		return NULL;
+ 		unguardSlow;
+@@ -2284,7 +2280,7 @@ template<class T> class TScopePointer
+ 
+ 	// Don't allow this
+ 	TScopePointer(TScopePointer&) {}
+-	operator=(T*) {}
++	void operator=(T*) {}
+ 	// Deletes the pointer
+ 	FORCEINLINE void Release(void)
+ 	{
+@@ -2306,7 +2302,7 @@ public:
+ 	// Operators for getting at the data member
+ 	FORCEINLINE operator T* () { return pPointer; }
+ 	FORCEINLINE operator T** () { return &pPointer; }
+-	FORCEINLINE operator&()  { return &pPointer; }
++	FORCEINLINE T** operator&()  { return &pPointer; }
+ 	// Accessors
+ 	FORCEINLINE T* Get(void) { return pPointer; }
+ 	FORCEINLINE void Set(T* pNew,UBOOL bRelease = 0)
+@@ -2714,19 +2710,19 @@ UBOOL GetTUmaArrayFromXPR(const TCHAR* ArrayName,INT& OutCount,void*& OutData);
+ template <class TYPE,DWORD BlockSize = 256> class TPooledList
+ {
+ 	// The singleton instance for memory book keeping
+-	template <class TYPE> struct TPoolInstance
++	template <class NODE_TYPE> struct TPoolInstance
+ 	{
+ 		// Maintains the list of block allocations. These blocks are freed not
+ 		// the individual items in the block
+-		template <class TYPE> struct TBlockAllocationList
++		template <class BLOCK_TYPE> struct TBlockAllocationList
+ 		{
+ 			// The start of memory contained in this block
+-			TYPE* pStart;
++			TPooledList<TYPE>* pStart;
+ 			// The next block in the chain
+ 			TBlockAllocationList* pNext;
+ 			// Simple constructor
+-			TBlockAllocationList<TYPE>(TYPE* Start,
+-				TBlockAllocationList<TYPE>* Next)
++			TBlockAllocationList<BLOCK_TYPE>(BLOCK_TYPE* Start,
++				TBlockAllocationList<BLOCK_TYPE>* Next)
+ 			{
+ 				pStart = Start;
+ 				pNext = Next;
+@@ -2791,7 +2787,7 @@ template <class TYPE,DWORD BlockSize = 256> class TPooledList
+ 		}
+ 		// Create a new block list entry and place at the front of the list
+ 		PoolInstance.BlockList = NEW
+-			TPoolInstance<TYPE>::TBlockAllocationList<TPooledList<TYPE> > (pMem,
++			typename TPoolInstance<TYPE>::template TBlockAllocationList<TPooledList<TYPE> > (pMem,
+ 			PoolInstance.BlockList);
+ 		// Now set the list pool as the newly allocated block
+ 		PoolInstance.ListPool = pMem;
+@@ -2907,7 +2903,7 @@ public:
+ 		while (PoolInstance.BlockList != NULL)
+ 		{
+ 			// Snip off the first block in the chain
+-			TPoolInstance<TYPE>::TBlockAllocationList<TPooledList<TYPE> >* pDel =
++			typename TPoolInstance<TYPE>::template TBlockAllocationList<TPooledList<TYPE> >* pDel =
+ 				PoolInstance.BlockList;
+ 			PoolInstance.BlockList = PoolInstance.BlockList->pNext;
+ 			// Free the memory contained in that block
+diff --git a/Avaris-UC2004/Core/Inc/UnThreadingBase.h b/Avaris-UC2004/Core/Inc/UnThreadingBase.h
+index d4258d0a697aa5cd767397110ac2864df221d467..d5d0f185de1c01463aa883f4ed7cb49ee43b4e69 100644
+--- a/Avaris-UC2004/Core/Inc/UnThreadingBase.h
++++ b/Avaris-UC2004/Core/Inc/UnThreadingBase.h
+@@ -133,6 +133,25 @@ public:
+ class CORE_API FCriticalSection : public FSynchronize
+ {
+ public:
++	FCriticalSection(void);
++	virtual ~FCriticalSection(void);
++	virtual void Lock(void);
++	virtual void Unlock(void);
++	void* Handle;
++};
++class CORE_API FScopeCriticalSection
++{
++	FCriticalSection* CriticalSection;
++public:
++	FScopeCriticalSection(FCriticalSection* InCriticalSection)
++		: CriticalSection(InCriticalSection)
++	{
++		CriticalSection->Lock();
++	}
++	~FScopeCriticalSection()
++	{
++		CriticalSection->Unlock();
++	}
+ };
+ 
+ /**
+diff --git a/Avaris-UC2004/Core/Src/Core.cpp b/Avaris-UC2004/Core/Src/Core.cpp
+index e67128b0fcef5f1c6d569971a00e4ce1fd925009..fcdc8285d191df81f1291a261298114e7f74ae2a 100644
+--- a/Avaris-UC2004/Core/Src/Core.cpp
++++ b/Avaris-UC2004/Core/Src/Core.cpp
+@@ -254,6 +254,8 @@ CORE_API UBOOL GUnicodeOS=0;
+ // System identification.
+ #if __INTEL__
+ #ifndef _XBOX
++CORE_API UBOOL GIsPentiumPro=0;
++CORE_API UBOOL GIsMMX=0;
+ CORE_API UBOOL GIsSSE=0;
+ #endif
+ #endif
+diff --git a/Avaris-UC2004/Core/Src/UnAnsi.cpp b/Avaris-UC2004/Core/Src/UnAnsi.cpp
+index 0bf0f5e9d9fcf56d2363790ab99a3579e14e448e..247896f006888ef8356789cae39aaa3dea9cde86 100644
+--- a/Avaris-UC2004/Core/Src/UnAnsi.cpp
++++ b/Avaris-UC2004/Core/Src/UnAnsi.cpp
+@@ -264,7 +264,7 @@ CORE_API FLOAT appFractional( FLOAT Value )
+ #endif
+ CORE_API DOUBLE appCopySign( DOUBLE A, DOUBLE B )
+ {
+-	return _copysign(A, B);
++	return copysign(A, B);
+ }
+ 
+ /*-----------------------------------------------------------------------------
+@@ -427,7 +427,7 @@ CORE_API TCHAR* appStrstr( const TCHAR* String, const TCHAR* Find )
+ #if UNICODE
+ 	return wcsstr( String, Find );
+ #else
+-	return strstr( String, Find );
++	return const_cast<TCHAR*>( strstr( String, Find ) );
+ #endif
+ }
+ 
+@@ -436,7 +436,7 @@ CORE_API TCHAR* appStrchr( const TCHAR* String, int c )
+ #if UNICODE
+ 	return wcschr( String, c );
+ #else
+-	return strchr( String, c );
++	return const_cast<TCHAR*>( strchr( String, c ) );
+ #endif
+ }
+ 
+@@ -445,7 +445,7 @@ CORE_API TCHAR* appStrrchr( const TCHAR* String, int c )
+ #if UNICODE
+ 	return wcsrchr( String, c );
+ #else
+-	return strrchr( String, c );
++	return const_cast<TCHAR*>( strrchr( String, c ) );
+ #endif
+ }
+ 
+@@ -517,7 +517,7 @@ CORE_API SQWORD appAtoi64( const TCHAR* Str )
+ #if UNICODE
+ 	return _wtoi64( Str );
+ #else
+-	return _atoi64( Str );
++	return strtoll( Str, NULL, 10 );
+ #endif
+ }
+ 
+diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/Avaris-UC2004/Core/Src/UnObj.cpp
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..f0606f149c095a3200a72e9f0297660584059e9d 100644
+--- a/Avaris-UC2004/Core/Src/UnObj.cpp
++++ b/Avaris-UC2004/Core/Src/UnObj.cpp
+@@ -3262,7 +3262,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		if (Parse(Str,TEXT("EVENT="),EventName))
+ 		{
+ 			FName(*EventName).SetFlags(RF_Suppress);
+-			debugf(TEXT("Suppressed event %s"),EventName);
++			debugf(TEXT("Suppressed event %s"),*EventName);
+ 		}
+ 		else
+ 		{
+@@ -3276,7 +3276,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		if (Parse(Str,TEXT("EVENT="),EventName))
+ 		{
+ 			FName(*EventName).ClearFlags(RF_Suppress);
+-			debugf(TEXT("Unsuppressed event %s"),EventName);
++			debugf(TEXT("Unsuppressed event %s"),*EventName);
+ 		}
+ 		else
+ 		{
+@@ -5344,7 +5344,7 @@ void UObject::ParseParms( const TCHAR* Parms )
+ void UObject::CacheDrivers( UBOOL ForceRefresh )
+ {
+ 	guard(UObject::CacheDrivers);
+-	const BUFF_SIZE = 32 * 1024;
++	const INT BUFF_SIZE = 32 * 1024;
+ 	//jg -- This is a bit weak, but it keeps the stack small
+ 	TCHAR* Buffer = NEW TCHAR[BUFF_SIZE];
+ 	// Auto delete the pointer on scope change
+@@ -6069,7 +6069,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+ // Singleton object pool
+ FObjectPool UObject::GObjPool;
+ // Singleton list node pool
+-FObjList::TPoolInstance<UObject*> FObjList::PoolInstance;
++template<> FObjList::TPoolInstance<UObject*> FObjList::PoolInstance;
+ 
+ /* scion ======================================================================
+  * UObject::operator delete
+diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/Avaris-UC2004/Core/Src/UnUnix.cpp
+index 412397353b7d77203205cc5424572b458378e091..b21a95b830e28c280f2e27d4ae5c00584a811865 100644
+--- a/Avaris-UC2004/Core/Src/UnUnix.cpp
++++ b/Avaris-UC2004/Core/Src/UnUnix.cpp
+@@ -1832,7 +1832,7 @@ void appPlatformPreInit()
+ FCriticalSection::FCriticalSection() {}
+ FCriticalSection::~FCriticalSection() {}
+ void FCriticalSection::Lock() {}
+-void FCriticalSection::Unlock() [}
++void FCriticalSection::Unlock() {}
+ FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection ) {}
+ FScopeCriticalSection::~FScopeCriticalSection() {}
+ 
+@@ -1868,16 +1868,6 @@ void FCriticalSection::Unlock()
+ 	check(rc == 0);
+ }
+ 
+-FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection )
+-{
+-	CriticalSection = InCriticalSection;
+-	CriticalSection->Lock();
+-}
+-
+-FScopeCriticalSection::~FScopeCriticalSection()
+-{
+-	CriticalSection->Unlock();
+-}
+ 
+ 
+ static pthread_t FileStreamingThreadId = 0;
+diff --git a/Avaris-UC2004/Engine/Inc/APawn.h b/Avaris-UC2004/Engine/Inc/APawn.h
+index a3cade0cf3e9785bf86decd6d8b0890b0d331204..1435432a8e6379c816db7729950962f9c52b2df3 100644
+--- a/Avaris-UC2004/Engine/Inc/APawn.h
++++ b/Avaris-UC2004/Engine/Inc/APawn.h
+@@ -101,15 +101,15 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
+ 	UBOOL IsSpectatorTarget();
+ 
+ 	// Controller interface
+-	inline UBOOL APawn::IsPlayer()
++	inline UBOOL IsPlayer()
+ 	{
+ 		return (Controller && Controller->bIsPlayer);
+ 	}
+-	inline UBOOL APawn::IsHumanControlled()
++	inline UBOOL IsHumanControlled()
+ 	{
+ 		return (Controller && Controller->IsAPlayerController());
+ 	}
+-	inline UBOOL APawn::IsLocallyControlled()
++	inline UBOOL IsLocallyControlled()
+ 	{
+ 		return (Controller && Controller->LocalPlayerController());
+ 	}
+diff --git a/Avaris-UC2004/Engine/Inc/UnPlayerStats.h b/Avaris-UC2004/Engine/Inc/UnPlayerStats.h
+index 4402a16f03c7a062ea39268ecaddccd6a4a6a10f..49544c2d8d6751d9f84eb2d979264196fa146baa 100644
+--- a/Avaris-UC2004/Engine/Inc/UnPlayerStats.h
++++ b/Avaris-UC2004/Engine/Inc/UnPlayerStats.h
+@@ -287,7 +287,7 @@ public:
+ 	template<EStatType Type>
+ 	UBOOL ReverseMap( INT CacheIndex, INT& StatTableIndex, INT& StatTableSlot, FName& DataName, INT& NameIndex, INT& IntStatIndex, INT& FloatStatIndex );
+ 
+-	void UPlayerStats::DebugDump();
++	void DebugDump();
+ 
+ 	INT GetIntStatByCombo(const FName& ComboName, INT StatIndex) const;
+ 	void SetIntStatByCombo(const FName& ComboName, INT StatIndex, FLOAT IntValue, UBOOL bAdditive);
+diff --git a/Avaris-UC2004/Engine/Inc/UnRenderResource.h b/Avaris-UC2004/Engine/Inc/UnRenderResource.h
+index 7994f69257551fd494672e4e2347f111db966087..b785aa3820890de168b3e33e9b0361793b43e38d 100644
+--- a/Avaris-UC2004/Engine/Inc/UnRenderResource.h
++++ b/Avaris-UC2004/Engine/Inc/UnRenderResource.h
+@@ -29,7 +29,7 @@ class FPackedUVCoord
+ 	SWORD Coord;
+ 
+ 	// Remaps the coordinate to a range between -1.0 and 1.0
+-	FORCEINLINE SetCoord(FLOAT fl)
++	FORCEINLINE void SetCoord(FLOAT fl)
+ 	{
+ 		// This will clamp the value between -32767 and 32767, which is
+ 		// interpreted by D3DVSDT_NORMSHORT1 as -1.0 to 1.0
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..a07b96be7f044223d2a67b4305f2cf5a2215116e
+--- /dev/null
++++ b/CMakeLists.txt
+@@ -0,0 +1,211 @@
++cmake_minimum_required(VERSION 3.26)
++project(Avaris LANGUAGES C CXX)
++
++option(AVARIS_32BIT "Build the original 32-bit x86 engine while 64-bit portability is restored" ON)
++
++set(AVARIS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Avaris-UC2004)
++set(AVARIS_SYSTEM_DIR ${CMAKE_BINARY_DIR}/System)
++set(CMAKE_POSITION_INDEPENDENT_CODE ON)
++set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
++set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
++
++add_library(avaris_build_flags INTERFACE)
++target_compile_features(avaris_build_flags INTERFACE cxx_std_17)
++target_compile_definitions(avaris_build_flags INTERFACE
++  __LINUX_X86__=1 __LINUX__=1 __UNIX__=1 __FILE_NOCASE=1
++  _FILE_OFFSET_BITS=64 NO_UNICODE_OS_SUPPORT=1)
++target_compile_options(avaris_build_flags INTERFACE
++  -fshort-wchar -fsigned-char -fno-strict-aliasing -fno-delete-null-pointer-checks
++  -fpermissive -w
++  $<$<CXX_COMPILER_ID:Clang>:-fdelayed-template-parsing>)
++if(AVARIS_32BIT)
++  target_compile_options(avaris_build_flags INTERFACE -m32 -msse2 -mfpmath=sse)
++  target_link_options(avaris_build_flags INTERFACE -m32)
++endif()
++
++find_package(Threads REQUIRED)
++
++add_library(avaris_ogg STATIC
++  Avaris-UC2004/Vorbis/ogg/src/bitwise.c
++  Avaris-UC2004/Vorbis/ogg/src/framing.c)
++target_include_directories(avaris_ogg PUBLIC Avaris-UC2004/Vorbis/ogg/include)
++target_link_libraries(avaris_ogg PRIVATE avaris_build_flags)
++
++add_library(avaris_vorbis STATIC
++  Avaris-UC2004/Vorbis/vorbis/lib/analysis.c
++  Avaris-UC2004/Vorbis/vorbis/lib/bitrate.c
++  Avaris-UC2004/Vorbis/vorbis/lib/block.c
++  Avaris-UC2004/Vorbis/vorbis/lib/codebook.c
++  Avaris-UC2004/Vorbis/vorbis/lib/envelope.c
++  Avaris-UC2004/Vorbis/vorbis/lib/floor0.c
++  Avaris-UC2004/Vorbis/vorbis/lib/floor1.c
++  Avaris-UC2004/Vorbis/vorbis/lib/info.c
++  Avaris-UC2004/Vorbis/vorbis/lib/lpc.c
++  Avaris-UC2004/Vorbis/vorbis/lib/lsp.c
++  Avaris-UC2004/Vorbis/vorbis/lib/mapping0.c
++  Avaris-UC2004/Vorbis/vorbis/lib/mdct.c
++  Avaris-UC2004/Vorbis/vorbis/lib/psy.c
++  Avaris-UC2004/Vorbis/vorbis/lib/registry.c
++  Avaris-UC2004/Vorbis/vorbis/lib/res0.c
++  Avaris-UC2004/Vorbis/vorbis/lib/sharedbook.c
++  Avaris-UC2004/Vorbis/vorbis/lib/smallft.c
++  Avaris-UC2004/Vorbis/vorbis/lib/synthesis.c
++  Avaris-UC2004/Vorbis/vorbis/lib/time0.c
++  Avaris-UC2004/Vorbis/vorbis/lib/vorbisfile.c
++  Avaris-UC2004/Vorbis/vorbis/lib/window.c)
++target_include_directories(avaris_vorbis PUBLIC Avaris-UC2004/Vorbis/vorbis/include Avaris-UC2004/Vorbis/ogg/include
++  PRIVATE Avaris-UC2004/Vorbis/vorbis/lib)
++target_link_libraries(avaris_vorbis PUBLIC avaris_ogg PRIVATE avaris_build_flags m)
++
++add_library(avaris_zlib STATIC
++  Avaris-UC2004/zlib/adler32.c
++  Avaris-UC2004/zlib/compress.c
++  Avaris-UC2004/zlib/crc32.c
++  Avaris-UC2004/zlib/deflate.c
++  Avaris-UC2004/zlib/gzio.c
++  Avaris-UC2004/zlib/infblock.c
++  Avaris-UC2004/zlib/infcodes.c
++  Avaris-UC2004/zlib/inffast.c
++  Avaris-UC2004/zlib/inflate.c
++  Avaris-UC2004/zlib/inftrees.c
++  Avaris-UC2004/zlib/infutil.c
++  Avaris-UC2004/zlib/trees.c
++  Avaris-UC2004/zlib/uncompr.c
++  Avaris-UC2004/zlib/zutil.c)
++target_include_directories(avaris_zlib PUBLIC Avaris-UC2004/zlib)
++target_link_libraries(avaris_zlib PRIVATE avaris_build_flags)
++
++add_library(Core SHARED
++  Avaris-UC2004/Core/Src/Core.cpp
++  Avaris-UC2004/Core/Src/UExporter.cpp
++  Avaris-UC2004/Core/Src/UFactory.cpp
++  Avaris-UC2004/Core/Src/UnAnsi.cpp
++  Avaris-UC2004/Core/Src/UnBits.cpp
++  Avaris-UC2004/Core/Src/UnCache.cpp
++  Avaris-UC2004/Core/Src/UnClass.cpp
++  Avaris-UC2004/Core/Src/UnCoreNative.cpp
++  Avaris-UC2004/Core/Src/UnCoreNet.cpp
++  Avaris-UC2004/Core/Src/UnCorSc.cpp
++  Avaris-UC2004/Core/Src/UnGUID.cpp
++  Avaris-UC2004/Core/Src/UnLinker.cpp
++  Avaris-UC2004/Core/Src/UnMath.cpp
++  Avaris-UC2004/Core/Src/UnMem.cpp
++  Avaris-UC2004/Core/Src/UnMisc.cpp
++  Avaris-UC2004/Core/Src/UnName.cpp
++  Avaris-UC2004/Core/Src/UnObj.cpp
++  Avaris-UC2004/Core/Src/UnProp.cpp
++  Avaris-UC2004/Core/Src/UnUnix.cpp)
++target_include_directories(Core PUBLIC Avaris-UC2004/Core/Inc)
++target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
++target_link_libraries(Core PRIVATE avaris_build_flags avaris_vorbis avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
++set_target_properties(Core PROPERTIES PREFIX "")
++
++add_library(Engine SHARED
++  Avaris-UC2004/Engine/Src/AFileLog.cpp
++  Avaris-UC2004/Engine/Src/AUCComboSceneManager.cpp
++  Avaris-UC2004/Engine/Src/AxWeatherEffect.cpp
++  Avaris-UC2004/Engine/Src/Engine.cpp
++  Avaris-UC2004/Engine/Src/FContentManager.cpp
++  Avaris-UC2004/Engine/Src/LIPSincSupport.cpp
++  Avaris-UC2004/Engine/Src/NullDrv.cpp
++  Avaris-UC2004/Engine/Src/ULoadSaveManager.cpp
++  Avaris-UC2004/Engine/Src/ULodMesh.cpp
++  Avaris-UC2004/Engine/Src/UnActCol.cpp
++  Avaris-UC2004/Engine/Src/UnActor.cpp
++  Avaris-UC2004/Engine/Src/UnAudio.cpp
++  Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
++  Avaris-UC2004/Engine/Src/UnCamera.cpp
++  Avaris-UC2004/Engine/Src/UnCameraEffects.cpp
++  Avaris-UC2004/Engine/Src/UnCamMgr.cpp
++  Avaris-UC2004/Engine/Src/UnCanvas.cpp
++  Avaris-UC2004/Engine/Src/UnController.cpp
++  Avaris-UC2004/Engine/Src/UnConvexVolume.cpp
++  Avaris-UC2004/Engine/Src/UnEngine.cpp
++  Avaris-UC2004/Engine/Src/UnErrorChecking.cpp
++  Avaris-UC2004/Engine/Src/UnFluidSurface.cpp
++  Avaris-UC2004/Engine/Src/UnFont.cpp
++  Avaris-UC2004/Engine/Src/UnForceFeedbackWaveform.cpp
++  Avaris-UC2004/Engine/Src/UnFPoly.cpp
++  Avaris-UC2004/Engine/Src/UnGame.cpp
++  Avaris-UC2004/Engine/Src/UnGameUtilities.cpp
++  Avaris-UC2004/Engine/Src/UnIn.cpp
++  Avaris-UC2004/Engine/Src/UnInteraction.cpp
++  Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp
++  Avaris-UC2004/Engine/Src/UnkDOP.cpp
++  Avaris-UC2004/Engine/Src/UnLevAct.cpp
++  Avaris-UC2004/Engine/Src/UnLevel.cpp
++  Avaris-UC2004/Engine/Src/UnLevTic.cpp
++  Avaris-UC2004/Engine/Src/UnLodMesh.cpp
++  Avaris-UC2004/Engine/Src/UnMaterial.cpp
++  Avaris-UC2004/Engine/Src/UnMatineeTools.cpp
++  Avaris-UC2004/Engine/Src/UnMesh.cpp
++  Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp
++  Avaris-UC2004/Engine/Src/UnModel.cpp
++  Avaris-UC2004/Engine/Src/UnModelLight.cpp
++  Avaris-UC2004/Engine/Src/UnMover.cpp
++  Avaris-UC2004/Engine/Src/UnNavigationPoint.cpp
++  Avaris-UC2004/Engine/Src/UnOctree.cpp
++  Avaris-UC2004/Engine/Src/UnParams.cpp
++  Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
++  Avaris-UC2004/Engine/Src/UnParticleSystem.cpp
++  Avaris-UC2004/Engine/Src/UnPath.cpp
++  Avaris-UC2004/Engine/Src/UnPawn.cpp
++  Avaris-UC2004/Engine/Src/UnPhysic.cpp
++  Avaris-UC2004/Engine/Src/UnPixelShaderMaterial.cpp
++  Avaris-UC2004/Engine/Src/UnPlayer.cpp
++  Avaris-UC2004/Engine/Src/UnPlayerProfile.cpp
++  Avaris-UC2004/Engine/Src/UnPlayerStats.cpp
++  Avaris-UC2004/Engine/Src/UnPrim.cpp
++  Avaris-UC2004/Engine/Src/UnProjector.cpp
++  Avaris-UC2004/Engine/Src/UnReach.cpp
++  Avaris-UC2004/Engine/Src/UnRebuildTools.cpp
++  Avaris-UC2004/Engine/Src/UnRender.cpp
++  Avaris-UC2004/Engine/Src/UnRenderActorLighting.cpp
++  Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
++  Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
++  Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp
++  Avaris-UC2004/Engine/Src/UnRenderLight.cpp
++  Avaris-UC2004/Engine/Src/UnRenderPool.cpp
++  Avaris-UC2004/Engine/Src/UnRenderResource.cpp
++  Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
++  Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
++  Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
++  Avaris-UC2004/Engine/Src/UnRoute.cpp
++  Avaris-UC2004/Engine/Src/UnSceneManager.cpp
++  Avaris-UC2004/Engine/Src/UnScript.cpp
++  Avaris-UC2004/Engine/Src/UnScriptedTexture.cpp
++  Avaris-UC2004/Engine/Src/UnShadowProjector.cpp
++  Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp
++  Avaris-UC2004/Engine/Src/UnSkeletalMeshCollision.cpp
++  Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp
++  Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp
++  Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp
++  Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp
++  Avaris-UC2004/Engine/Src/UnStatGraph.cpp
++  Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
++  Avaris-UC2004/Engine/Src/UnStaticMeshBuild.cpp
++  Avaris-UC2004/Engine/Src/UnStaticMeshCollision.cpp
++  Avaris-UC2004/Engine/Src/UnStats.cpp
++  Avaris-UC2004/Engine/Src/UnTerrain.cpp
++  Avaris-UC2004/Engine/Src/UnTerrainTools.cpp
++  Avaris-UC2004/Engine/Src/UnTex.cpp
++  Avaris-UC2004/Engine/Src/UnTrace.cpp
++  Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp
++  Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
++  Avaris-UC2004/Engine/Src/UnURL.cpp
++  Avaris-UC2004/Engine/Src/UnVertexShaderConfigs.cpp
++  Avaris-UC2004/Engine/Src/UnVertMesh.cpp
++  Avaris-UC2004/Engine/Src/UnViewportMgr.cpp
++  Avaris-UC2004/Engine/Src/xbstrip.cpp
++  Avaris-UC2004/Engine/Src/UnBunch.cpp
++  Avaris-UC2004/Engine/Src/UnChan.cpp
++  Avaris-UC2004/Engine/Src/UnConn.cpp
++  Avaris-UC2004/Engine/Src/UnDemoPenLev.cpp
++  Avaris-UC2004/Engine/Src/UnDemoRec.cpp
++  Avaris-UC2004/Engine/Src/UnDownload.cpp
++  Avaris-UC2004/Engine/Src/UnNetDrv.cpp
++  Avaris-UC2004/Engine/Src/UnPenLev.cpp)
++target_include_directories(Engine PUBLIC Avaris-UC2004/Engine/Inc PRIVATE Avaris-UC2004/Engine/Src)
++target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
++target_link_libraries(Engine PRIVATE avaris_build_flags PUBLIC Core)
++set_target_properties(Engine PROPERTIES PREFIX "")
+diff --git a/build.sh b/build.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..cb17f18848efdb32c881d64bec353d4fad3dc351
+--- /dev/null
++++ b/build.sh
+@@ -0,0 +1,10 @@
++#!/usr/bin/env bash
++set -euo pipefail
++
++root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
++build_dir="${AVARIS_BUILD_DIR:-$root/build/linux}"
++
++cmake -S "$root" -B "$build_dir" -G Ninja \
++  -DCMAKE_BUILD_TYPE="${AVARIS_BUILD_TYPE:-Debug}" \
++  -DAVARIS_32BIT="${AVARIS_32BIT:-ON}"
++cmake --build "$build_dir" --parallel "${AVARIS_JOBS:-$(nproc)}"
