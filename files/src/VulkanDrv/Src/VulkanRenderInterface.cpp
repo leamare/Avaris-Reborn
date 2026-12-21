@@ -1395,16 +1395,22 @@ INT FVulkanRenderInterface::IndexAt(const BYTE* Data, INT Index, INT Size) const
 
 void FVulkanRenderInterface::AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase)
 {
+	const INT Start = Frame.Indices.size();
+	Frame.Indices.resize(Start + Count);
+	uint32_t* Output = Frame.Indices.data() + Start;
 	for (INT Index = 0; Index < Count; ++Index)
-		Frame.Indices.push_back(VertexBase + IndexAt(Data, First + Index, Size));
+		Output[Index] = VertexBase + IndexAt(Data, First + Index, Size);
 }
 
 void FVulkanRenderInterface::AppendLineIndices(INT First, INT Count, INT Base)
 {
+	const INT Start = Frame.Indices.size();
+	Frame.Indices.resize(Start + Count * 2);
+	uint32_t* Output = Frame.Indices.data() + Start;
 	for (INT Index = 0; Index < Count; ++Index)
 	{
-		Frame.Indices.push_back(Base + IndexAt(Indices.data(), First + Index, IndexSize));
-		Frame.Indices.push_back(Base + IndexAt(Indices.data(), First + Index + 1, IndexSize));
+		Output[Index * 2] = Base + IndexAt(Indices.data(), First + Index, IndexSize);
+		Output[Index * 2 + 1] = Base + IndexAt(Indices.data(), First + Index + 1, IndexSize);
 	}
 }
 
