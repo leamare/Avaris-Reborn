@@ -32,6 +32,8 @@ layout(location = 0) out vec4 OutputColor;
 void main()
 {
     vec4 Base = VertexColor * Tint;
+    if ((int(Options5.x + 0.5) & 1024) != 0)
+        Base = Tint;
     int SkinShader = int(Options3.w + 0.5);
     int TerrainLayers = int(Options7.w + 0.5);
     if (SkinShader == 1 || SkinShader == 2)

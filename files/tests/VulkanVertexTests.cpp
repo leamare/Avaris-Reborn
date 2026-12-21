@@ -396,6 +396,40 @@ int RunTests(int argc, char** argv)
 			}
 	}
 
+	FSolidColorTexture BitmapColor(FColor(255, 255, 255, 255));
+	FSolidColorTexture BitmapLightmap(FColor(255, 255, 255, 255));
+	UProxyBitmapMaterial* PlainBitmap = new UProxyBitmapMaterial;
+	PlainBitmap->SetTextureInterface(&BitmapColor);
+	UVulkanRenderDevice* PlainBitmapDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface PlainBitmapInterface(PlainBitmapDevice);
+	FTestCanvasStream PlainBitmapStream;
+	PlainBitmapInterface.SetDynamicStream(VS_FixedFunction, &PlainBitmapStream);
+	PlainBitmapInterface.SetIndexBuffer(nullptr, 0);
+	PlainBitmapInterface.EnableLighting(0, 0, 1, &BitmapLightmap, 0, FSphere(FVector(0.f, 0.f, 0.f), 1.f));
+	PlainBitmapInterface.SetMaterial(PlainBitmap, nullptr, nullptr, nullptr);
+	PlainBitmapInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (!(PlainBitmapInterface.GetFrame().DrawCalls.back().MaterialFlags & VMF_IgnoreVertexColor))
+	{
+		std::fprintf(stderr, "FAIL: lightmapped plain bitmap did not select the original texture-only base path\n");
+		return 1;
+	}
+	PlainBitmapInterface.EnableLighting(0, 0, 1, nullptr, 0, FSphere(FVector(0.f, 0.f, 0.f), 1.f));
+	PlainBitmapInterface.SetMaterial(PlainBitmap, nullptr, nullptr, nullptr);
+	PlainBitmapInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (!(PlainBitmapInterface.GetFrame().DrawCalls.back().MaterialFlags & VMF_IgnoreVertexColor))
+	{
+		std::fprintf(stderr, "FAIL: unlit plain bitmap did not select the original texture-only base path\n");
+		return 1;
+	}
+	PlainBitmapInterface.EnableLighting(1, 0, 1, &BitmapLightmap, 0, FSphere(FVector(0.f, 0.f, 0.f), 1.f));
+	PlainBitmapInterface.SetMaterial(PlainBitmap, nullptr, nullptr, nullptr);
+	PlainBitmapInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (PlainBitmapInterface.GetFrame().DrawCalls.back().MaterialFlags & VMF_IgnoreVertexColor)
+	{
+		std::fprintf(stderr, "FAIL: dynamic lighting incorrectly discarded plain-bitmap vertex lighting\n");
+		return 1;
+	}
+
 	FBspVertexStream BSPStream;
 	BSPStream.Vertices.Add(3);
 	appMemzero(&BSPStream.Vertices(0), 3 * sizeof(FBspVertex));

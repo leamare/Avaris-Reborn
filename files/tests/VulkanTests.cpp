@@ -397,6 +397,23 @@ int main()
 		return 1;
 	}
 
+	FVulkanFrame LightmappedBitmap = Textured;
+	for (FVulkanVertex& Vertex : LightmappedBitmap.Vertices)
+		Vertex.Color = 0xff202020U;
+	LightmappedBitmap.DrawCalls.back().MaterialFlags = 1024;
+	LightmappedBitmap.DrawCalls.back().LightmapTexture = Context.WhiteTexture;
+	Context.RequestReadback();
+	if (!Context.Render(LightmappedBitmap) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 64 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0)
+	{
+		fprintf(stderr, "Lightmapped plain bitmap incorrectly multiplied its dark vertex color: BGR=%u,%u,%u; expected 64,0,0\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
 	VkDescriptorSet TerrainDescriptor = Context.GetDescriptor(TwoColorTexture, TwoColorTexture, TwoColorTexture, TwoColorTexture,
 		nullptr, nullptr, nullptr, nullptr, false);
 	VkDescriptorSet LightmapDescriptor = Context.GetDescriptor(TwoColorTexture, TwoColorTexture, TwoColorTexture, TwoColorTexture);

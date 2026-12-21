@@ -93,6 +93,7 @@ private:
 		FMatrix SelfIlluminationTextureTransform = FMatrix::Identity;
 		FMatrix SpecularMaskTextureTransform = FMatrix::Identity;
 		INT MaterialFlags = 0;
+		INT PlainBitmap = 0;
 		FLOAT Specularity = 1.f;
 		FLOAT OpacityScale = 1.f;
 		FLOAT DistortionAmount = 0.f;

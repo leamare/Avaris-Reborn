@@ -14,7 +14,7 @@ def run_logged(command, log, cwd):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run a real D3D8 clear/readback probe under Wine")
+    parser = argparse.ArgumentParser(description="Run real D3D8 clear/readback and fixed-function vertex-color probes under Wine")
     parser.add_argument("output", type=Path, help="ignored probe build and Wine-prefix directory")
     arguments = parser.parse_args()
     arguments.output = arguments.output.resolve()
@@ -83,7 +83,7 @@ def main():
     if result.returncode:
         print(f"FAIL: D3D8 Wine probe exited {result.returncode}; see {arguments.output / 'run.log'}", file=sys.stderr)
         return result.returncode
-    print("PASS: D3D8 device clear, CopyRects and exact pixel readback succeeded under Wine")
+    print("PASS: D3D8 clear/CopyRects and unlit diffuse-stage vertex-color readback succeeded under Wine")
     return 0
 
 

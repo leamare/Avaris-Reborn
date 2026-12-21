@@ -966,6 +966,7 @@ void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, 
 INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, INT* NumPasses)
 {
 	Material = FMaterialState();
+	Material.PlainBitmap = Cast<UBitmapMaterial>(Input) != nullptr;
 	TraceMaterialName = RenderTrace::Active() && Input ? appToAnsi(Input->GetFullName()) : "";
 	FLOAT Time = Viewport && Viewport->Actor && Viewport->Actor->Level ? Viewport->Actor->Level->TimeSeconds : 0.f;
 	ApplyMaterial(Input, Time);
@@ -976,6 +977,7 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 		if (Fallback && Fallback != Input)
 		{
 			Material = FMaterialState();
+			Material.PlainBitmap = Cast<UBitmapMaterial>(Fallback) != nullptr;
 			ApplyMaterial(Fallback, Time);
 		}
 	}
@@ -1767,6 +1769,8 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.DetailEnabled = Material.DetailEnabled;
 	Call.MaterialFlags = Material.MaterialFlags;
+	if (Material.PlainBitmap && !State.UseDynamicLighting && !State.UseStaticLighting)
+		Call.MaterialFlags |= VMF_IgnoreVertexColor;
 	Call.Specularity = Material.Specularity;
 	Call.TerrainLayerCount = Material.TerrainLayerCount;
 	Call.LightmapScale = Material.TerrainLayerCount ? (Material.ShaderType == 101 && (State.UseStaticLighting || State.UseDynamicLighting) ? 2.f : 1.f)
