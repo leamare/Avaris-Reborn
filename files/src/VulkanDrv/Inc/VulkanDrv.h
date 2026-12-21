@@ -19,6 +19,8 @@ class VULKANDRV_API UVulkanRenderDevice : public UNullRenderDevice
 	FVulkanContext* GetContext();
 	friend class FVulkanRenderInterface;
 
+	FLOAT DefaultTexMipBias = -0.5f;
+	FLOAT DetailTexMipBias = 0.8f;
 public:
 	UVulkanRenderDevice() : RenderInterface(this) {}
 	void StaticConstructor();

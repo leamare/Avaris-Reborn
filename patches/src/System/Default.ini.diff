@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/System/Default.ini b/src/System/Default.ini
 similarity index 91%
 rename from Avaris-UC2004/System/Default.ini
 rename to src/System/Default.ini
-index 2efd38d2f647d1384e074002f85f28e564668d50..3cbbe495e79bbc8ac9c5d73bbaad94a79a33849f 100644
+index 2efd38d2f647d1384e074002f85f28e564668d50..205531d98a0aae26d35492f7cc0f7d7f88be34f4 100644
 --- a/Avaris-UC2004/System/Default.ini
 +++ b/src/System/Default.ini
 @@ -9,17 +9,17 @@ Portal=
@@ -58,13 +58,16 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..3cbbe495e79bbc8ac9c5d73bbaad94a7
  
  [Engine.Player]
  ConfiguredInternetSpeed=10000
-@@ -271,6 +272,10 @@ UseNPatches=False
+@@ -271,6 +272,13 @@ UseNPatches=False
  TesselationFactor=1.0
  CheckForOverflow=False
  
 +[VulkanDrv.VulkanRenderDevice]
 +AntiAliasing=1
 +UseStencil=True
++DetailTextures=True
++DefaultTexMipBias=-0.5
++DetailTexMipBias=0.8
 +
  [OpenGLDrv.OpenGLRenderDevice]
  DetailTextures=True

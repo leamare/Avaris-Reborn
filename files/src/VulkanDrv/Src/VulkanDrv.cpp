@@ -9,6 +9,8 @@ void UVulkanRenderDevice::StaticConstructor()
 {
 	new(GetClass(),TEXT("Context"),RF_Public)UIntProperty(CPP_PROPERTY(VulkanContext),TEXT("Native"),CPF_Native|CPF_Transient);
 	new(GetClass(),TEXT("AntiAliasing"),RF_Public)UByteProperty(CPP_PROPERTY(AntiAliasing),TEXT("Display"),CPF_Config);
+	new(GetClass(),TEXT("DefaultTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DefaultTexMipBias),TEXT("Options"),CPF_Config);
+	new(GetClass(),TEXT("DetailTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DetailTexMipBias),TEXT("Options"),CPF_Config);
 }
 
 FVulkanContext* UVulkanRenderDevice::GetContext()
@@ -35,6 +37,7 @@ UBOOL UVulkanRenderDevice::Init()
 	RenderCaps.HardwareTL = 1;
 	if (!UNullRenderDevice::Init())
 		return 0;
+	GetContext()->SetDefaultTextureLodBias(DefaultTexMipBias);
 	FString Mode;
 	if (Parse(appCmdLine(), TEXT("AA="), Mode))
 	{

@@ -245,13 +245,19 @@ int RunTests(int argc, char** argv)
 		Texture->AnimNext = nullptr;
 		Texture->bMasked = 0;
 		Texture->bAlphaTexture = 0;
-		Texture->Mips.Add(1);
+		Texture->Mips.Add(2);
 		FMipmap& Mipmap = Texture->Mips(0);
 		Mipmap.USize = Mipmap.VSize = 8;
 		const INT DataSize = GetBytesPerPixel(Format, 64);
 		Mipmap.DataArray.Add(DataSize);
 		for (INT Index = 0; Index < DataSize; ++Index)
 			Mipmap.DataArray(Index) = BYTE(Index);
+		FMipmap& SmallMipmap = Texture->Mips(1);
+		SmallMipmap.USize = SmallMipmap.VSize = 4;
+		const INT SmallSize = GetBytesPerPixel(Format, 16);
+		SmallMipmap.DataArray.Add(SmallSize);
+		for (INT Index = 0; Index < SmallSize; ++Index)
+			SmallMipmap.DataArray(Index) = BYTE(255 - Index);
 
 		UVulkanRenderDevice* Device = new UVulkanRenderDevice;
 		FVulkanRenderInterface TextureInterface(Device);
@@ -272,6 +278,18 @@ int RunTests(int argc, char** argv)
 			{
 				std::fprintf(stderr, "FAIL: format %d compressed byte %d is %u; expected %u\n",
 					Format, Index, Uploaded->Pixels[Index], BYTE(Index));
+				return 1;
+			}
+		if (Uploaded->MipCount != 2 || Uploaded->AdditionalMips.size() != size_t(SmallSize))
+		{
+			std::fprintf(stderr, "FAIL: format %d lost its second mip: count=%d bytes=%llu expected=%d\n",
+				Format, Uploaded->MipCount, (unsigned long long)Uploaded->AdditionalMips.size(), SmallSize);
+			return 1;
+		}
+		for (INT Index = 0; Index < SmallSize; ++Index)
+			if (Uploaded->AdditionalMips[Index] != BYTE(255 - Index))
+			{
+				std::fprintf(stderr, "FAIL: format %d second mip byte %d was not retained\n", Format, Index);
 				return 1;
 			}
 	}
@@ -954,7 +972,167 @@ int RunTests(int argc, char** argv)
 	}
 	TerrainCleanup();
 
-	RotationInterface.FlushResources();
+	UTexture* DetailTexture = ConstructObject<UTexture>(UTexture::StaticClass());
+	DetailTexture->Format = TEXF_RGBA8;
+	DetailTexture->USize = DetailTexture->VSize = 2;
+	DetailTexture->UBits = DetailTexture->VBits = 1;
+	DetailTexture->bParametric = 1;
+	DetailTexture->FilterMode = TF_BILINEAR;
+	new(DetailTexture->Mips)FMipmap(1, 1);
+	DetailTexture->Mips(0).DataArray.Add(12);
+	DetailTexture->Mips(0).DataArray.Load();
+	appMemset(&DetailTexture->Mips(0).DataArray(0), 255, DetailTexture->Mips(0).DataArray.Num());
+	if (DetailTexture->Mips(0).DataArray.Num() != 16)
+	{
+		std::fprintf(stderr, "FAIL: detail fixture mip allocation is not 2x2 RGBA8\n");
+		return 1;
+	}
+	FStaticTexture StaticDetailTexture(DetailTexture);
+	DetailTexture->RenderInterface = appPointerIndex(&StaticDetailTexture);
+	UTexture* DiffuseWithDetail = ConstructObject<UTexture>(UTexture::StaticClass());
+	DiffuseWithDetail->Format = TEXF_RGBA8;
+	DiffuseWithDetail->USize = DiffuseWithDetail->VSize = 2;
+	DiffuseWithDetail->UBits = DiffuseWithDetail->VBits = 1;
+	DiffuseWithDetail->bParametric = 1;
+	new(DiffuseWithDetail->Mips)FMipmap(1, 1);
+	DiffuseWithDetail->Mips(0).DataArray.Add(12);
+	DiffuseWithDetail->Mips(0).DataArray.Load();
+	appMemset(&DiffuseWithDetail->Mips(0).DataArray(0), 255, DiffuseWithDetail->Mips(0).DataArray.Num());
+	if (DiffuseWithDetail->Mips(0).DataArray.Num() != 16)
+	{
+		std::fprintf(stderr, "FAIL: diffuse fixture mip allocation is not 2x2 RGBA8\n");
+		return 1;
+	}
+	FStaticTexture StaticDiffuseWithDetail(DiffuseWithDetail);
+	DiffuseWithDetail->RenderInterface = appPointerIndex(&StaticDiffuseWithDetail);
+	DiffuseWithDetail->Detail = DetailTexture;
+	DiffuseWithDetail->DetailScale = 4.f;
+	DiffuseWithDetail->FilterMode = TF_NEAREST;
+	UShader* DetailShader = ConstructObject<UShader>(UShader::StaticClass());
+	DetailShader->Diffuse = DiffuseWithDetail;
+	UVulkanRenderDevice* DetailDevice = new UVulkanRenderDevice;
+	DetailDevice->DetailTextures = 1;
+	DetailDevice->DefaultTexMipBias = -0.5f;
+	DetailDevice->DetailTexMipBias = 0.8f;
+	FVulkanRenderInterface DetailInterface(DetailDevice);
+	const FVulkanTexture* DefaultVariant = DetailInterface.GetTexture(&TintedColor, nullptr, -0.5f);
+	const FVulkanTexture* DetailVariant = DetailInterface.GetTexture(&TintedColor, nullptr, 0.8f);
+	if (!DefaultVariant || !DetailVariant || DefaultVariant == DetailVariant || DetailInterface.TextureCache[&TintedColor].size() != 2)
+	{
+		std::fprintf(stderr, "FAIL: texture cache did not retain independent default/detail sampler variants\n");
+		DetailInterface.FlushResources();
+		DetailDevice->Destroy();
+		return 1;
+	}
+	auto DetailCleanup = [&]()
+	{
+		DetailInterface.FlushResources();
+		DiffuseWithDetail->RenderInterface = 0;
+		DetailTexture->RenderInterface = 0;
+		DetailDevice->Destroy();
+	};
+	DetailInterface.SetMaterial(DetailShader, nullptr, nullptr, nullptr);
+	DetailInterface.SetDynamicStream(VS_FixedFunction, &Stream);
+	DetailInterface.SetIndexBuffer(nullptr, 0);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& DetailCall = DetailInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& DetailVertex = DetailInterface.GetFrame().Vertices[0];
+	if (!DetailCall.DetailEnabled || !DetailCall.Texture2 || DetailVertex.UV2[0] != 2.f || DetailVertex.UV2[1] != 1.f ||
+		DetailCall.Texture->SamplerState.MipmapMode != VK_SAMPLER_MIPMAP_MODE_LINEAR || DetailCall.Texture->SamplerState.MaxLod != 0.f ||
+		DetailCall.Texture2->SamplerState.MipmapMode != VK_SAMPLER_MIPMAP_MODE_LINEAR || DetailCall.Texture2->SamplerState.MaxLod >= 0.f ||
+		std::fabs(DetailCall.Texture->SamplerState.LodBias + 0.5f) > 0.00001f || std::fabs(DetailCall.Texture2->SamplerState.LodBias - 0.8f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: automatic UTexture.Detail lost binding/scale/filter: enabled=%d texture=%p UV=%f,%f mip=%d/%d max=%f/%f bias=%f/%f\n",
+			DetailCall.DetailEnabled, DetailCall.Texture2, DetailVertex.UV2[0], DetailVertex.UV2[1],
+			DetailCall.Texture->SamplerState.MipmapMode, DetailCall.Texture2->SamplerState.MipmapMode,
+			DetailCall.Texture->SamplerState.MaxLod, DetailCall.Texture2->SamplerState.MaxLod,
+			DetailCall.Texture->SamplerState.LodBias, DetailCall.Texture2->SamplerState.LodBias);
+		DetailCleanup();
+		return 1;
+	}
+	DetailInterface.SetMaterial(DiffuseWithDetail, nullptr, nullptr, nullptr);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& SimpleDetailCall = DetailInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& SimpleDetailVertex = DetailInterface.GetFrame().Vertices[3];
+	if (!SimpleDetailCall.DetailEnabled || !SimpleDetailCall.Texture2 || SimpleDetailVertex.UV2[0] != 2.f || SimpleDetailVertex.UV2[1] != 1.f)
+	{
+		std::fprintf(stderr, "FAIL: simple UTexture material lost its detail stage: enabled=%d texture=%p UV=%f,%f\n",
+			SimpleDetailCall.DetailEnabled, SimpleDetailCall.Texture2, SimpleDetailVertex.UV2[0], SimpleDetailVertex.UV2[1]);
+		DetailCleanup();
+		return 1;
+	}
+	DiffuseWithDetail->Detail = nullptr;
+	DetailShader->Detail = DetailTexture;
+	DetailShader->DetailScale = 4.f;
+	UTexMatrix* OuterDetailTransform = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+	OuterDetailTransform->Material = DetailShader;
+	OuterDetailTransform->Matrix = FMatrix::Identity;
+	OuterDetailTransform->Matrix.M[0][0] = 3.f;
+	OuterDetailTransform->Matrix.M[1][1] = 5.f;
+	INT ExplicitResult = DetailInterface.SetMaterial(OuterDetailTransform, nullptr, nullptr, nullptr);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& ExplicitDetailCall = DetailInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& ExplicitDetailVertex = DetailInterface.GetFrame().Vertices[6];
+	if (!ExplicitDetailCall.DetailEnabled || ExplicitDetailVertex.UV2[0] != 6.f || ExplicitDetailVertex.UV2[1] != 5.f)
+	{
+		std::fprintf(stderr, "FAIL: explicit shader detail lost outer transform: result=%d calls=%llu vertices=%llu enabled=%d UV=%f,%f transform=%f,%f expected=6,5\n",
+			ExplicitResult, (unsigned long long)DetailInterface.GetFrame().DrawCalls.size(), (unsigned long long)DetailInterface.GetFrame().Vertices.size(),
+			ExplicitDetailCall.DetailEnabled, ExplicitDetailVertex.UV2[0], ExplicitDetailVertex.UV2[1],
+			DetailInterface.Material.Texture2Transform.M[0][0], DetailInterface.Material.Texture2Transform.M[1][1]);
+		DetailCleanup();
+		return 1;
+	}
+	UTexMatrix* ChainedDetailTransform = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+	ChainedDetailTransform->Material = OuterDetailTransform;
+	ChainedDetailTransform->Matrix = FMatrix::Identity;
+	ChainedDetailTransform->Matrix.M[0][0] = 2.f;
+	ChainedDetailTransform->Matrix.M[1][1] = 7.f;
+	INT ChainedResult = DetailInterface.SetMaterial(ChainedDetailTransform, nullptr, nullptr, nullptr);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& ChainedDetailCall = DetailInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& ChainedDetailVertex = DetailInterface.GetFrame().Vertices[9];
+	if (!ChainedDetailCall.DetailEnabled || ChainedDetailVertex.UV2[0] != 12.f || ChainedDetailVertex.UV2[1] != 35.f)
+	{
+		std::fprintf(stderr, "FAIL: detail modifier chain did not compose: result=%d UV=%f,%f; expected 12,35\n",
+			ChainedResult, ChainedDetailVertex.UV2[0], ChainedDetailVertex.UV2[1]);
+		DetailCleanup();
+		return 1;
+	}
+	DetailDevice->DetailTextures = 0;
+	DetailInterface.SetMaterial(DetailShader, nullptr, nullptr, nullptr);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (DetailInterface.GetFrame().DrawCalls.back().DetailEnabled)
+	{
+		std::fprintf(stderr, "FAIL: DetailTextures=False left the detail stage enabled\n");
+		DetailCleanup();
+		return 1;
+	}
+	DetailDevice->DetailTextures = 1;
+	DiffuseWithDetail->Detail = DetailTexture;
+	UFinalBlend* DetailFinalBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	DetailFinalBlend->Material = DiffuseWithDetail;
+	DetailFinalBlend->FrameBufferBlending = FB_Overwrite;
+	DetailFinalBlend->ZWrite = 1;
+	DetailFinalBlend->ZTest = 1;
+	DetailInterface.SetMaterial(DetailFinalBlend, nullptr, nullptr, nullptr);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (DetailInterface.GetFrame().DrawCalls.back().DetailEnabled)
+	{
+		std::fprintf(stderr, "FAIL: FinalBlend incorrectly enabled the simple detail stage\n");
+		DetailCleanup();
+		return 1;
+	}
+	DetailShader->Opacity = DetailTexture;
+	DetailInterface.SetMaterial(DetailShader, nullptr, nullptr, nullptr);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (DetailInterface.GetFrame().DrawCalls.back().DetailEnabled)
+	{
+		std::fprintf(stderr, "FAIL: shader opacity incorrectly enabled the detail stage\n");
+		DetailCleanup();
+		return 1;
+	}
+	DetailShader->Opacity = nullptr;
+	DetailCleanup();
 	RotatedTexture->RenderInterface = 0;
 
 	std::puts("VulkanVertexTests: packed, split, compressed, and lightmap streams retain their data");

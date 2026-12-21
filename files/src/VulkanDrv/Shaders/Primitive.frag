@@ -253,6 +253,8 @@ void main()
         Base.rgb = mix(Base.rgb, texture(SelfIlluminationTexture, TextureUV6).rgb, Mask);
         Base.a = Mask;
     }
+    if (Options6.z > 0.5)
+        Base.rgb *= texture(Texture2, TextureUV2).rgb * 2.0;
     if ((Flags & 2) != 0)
     {
         float SpecularMask = 1.0;

@@ -10,13 +10,14 @@ def object_name(obj):
 end
 set $presentframe = 0
 set $matchframe = 0
-set $fontlogs = 0
+set $fontlogs = 160
 break 'UVulkanRenderDevice::Present(UViewport*)'
 commands 1
 silent
 set $presentframe = $presentframe + 1
 if !$matchframe && Viewport->Actor->Level->Game && Viewport->Actor->Level->Game->GameReplicationInfo && Viewport->Actor->Level->Game->GameReplicationInfo->bMatchHasBegun
 set $matchframe = $presentframe
+disable 2
 shell xdotool key Tab
 shell xdotool type 'set UCHUD bDebugNumbers true'
 shell xdotool key Return
@@ -25,6 +26,9 @@ if $matchframe && $presentframe == $matchframe + 60
 printf "DEBUG NUMBERS=%d\n", ((AUCHUD*)Viewport->Actor->myHUD)->bDebugNumbers
 shell xdotool keyup o
 shell import -window root ../diagnostics/debug-text-after.png
+shell xdotool key Tab
+shell xdotool type 'quit'
+shell xdotool key Return
 end
 continue
 end
@@ -45,15 +49,28 @@ shell xdotool click 1
 disable 3
 continue
 end
-break VulkanRenderInterface.cpp:589
-commands 4
-silent
-if Texture->GetTextureInterface()->GetUTexture()
-printf "FONT FORMAT %s format=%d size=%d,%d\n", ((FNameEntry**)FName::Names.Data)[Texture->GetTextureInterface()->GetUTexture()->Name.Index]->Name, SourceFormat, Width, Height
-else
-printf "FONT FORMAT native format=%d size=%d,%d\n", SourceFormat, Width, Height
-end
-continue
+python
+class FontFormatBreakpoint(gdb.Breakpoint):
+    def __init__(self):
+        super().__init__('FVulkanRenderInterface::GetTexture(FBaseTexture*, UMovieMaterial*, float)')
+        self.seen = set()
+    def stop(self):
+        try:
+            source = gdb.parse_and_eval('Texture->GetTextureInterface()->GetUTexture()')
+            if not int(source):
+                return False
+            name = object_name(source)
+            if ('SuiGeneris' not in name and 'Warfare' not in name and 'Font' not in name) or name in self.seen:
+                return False
+            self.seen.add(name)
+            if len(self.seen) >= 3:
+                self.enabled = False
+            print('FONT FORMAT', name, 'format=', int(source['Format']), 'size=', int(source['USize']), int(source['VSize']),
+                  'mips=', int(source['Mips']['ArrayNum']), 'alpha=', int(source['bAlphaTexture']), 'masked=', int(source['bMasked']), flush=True)
+        except gdb.error as error:
+            print('FONT PROBE', error, flush=True)
+        return False
+FontFormatBreakpoint()
 end
 catch load VulkanDrv.so
 commands 5

@@ -410,6 +410,9 @@ bool FVulkanContext::CreateGraphicsResources()
 	LightmapSamplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
 	LightmapSamplerInfo.magFilter = VK_FILTER_LINEAR;
 	LightmapSamplerInfo.minFilter = VK_FILTER_LINEAR;
+	LightmapSamplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+	LightmapSamplerInfo.mipLodBias = DefaultLightmapBias;
+	LightmapSamplerInfo.maxLod = 1000.f;
 	LightmapSamplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	LightmapSamplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	LightmapSamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
@@ -654,10 +657,56 @@ const FVulkanTexture* FVulkanContext::CreateTexture(int Width, int Height, const
 	return Result;
 }
 
+bool FVulkanContext::AddTextureMips(const FVulkanTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips)
+{
+	if (!Texture || Texture->RenderTarget || Texture->Image != VK_NULL_HANDLE || Mips.empty() || Mips[0].size() != Texture->Pixels.size())
+	{
+		Error = "Invalid texture mip upload state";
+		return false;
+	}
+	uint32_t Dimension = std::max(Texture->Width, Texture->Height), MaxLevels = 1;
+	while (Dimension > 1)
+	{
+		Dimension /= 2;
+		++MaxLevels;
+	}
+	if (Mips.size() > MaxLevels)
+	{
+		Error = "Too many texture mip levels";
+		return false;
+	}
+	std::vector<uint8_t> Additional;
+	std::vector<VkDeviceSize> Offsets;
+	Offsets.reserve(Mips.size());
+	VkDeviceSize Offset = 0;
+	for (size_t Level = 0; Level < Mips.size(); ++Level)
+	{
+		const int Width = std::max(1, Texture->Width >> Level);
+		const int Height = std::max(1, Texture->Height >> Level);
+		const size_t BlockBytes = Texture->Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK || Texture->Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ? 8 : 16;
+		const size_t Expected = Texture->Format == VK_FORMAT_B8G8R8A8_UNORM ? size_t(Width) * Height * 4
+			: size_t((Width + 3) / 4) * ((Height + 3) / 4) * BlockBytes;
+		if (Mips[Level].size() != Expected)
+		{
+			Error = "Invalid texture mip dimensions";
+			return false;
+		}
+		Offsets.push_back(Offset);
+		if (Level)
+			Additional.insert(Additional.end(), Mips[Level].begin(), Mips[Level].end());
+		Offset += Mips[Level].size();
+	}
+	FVulkanTexture* Updated = const_cast<FVulkanTexture*>(Texture);
+	Updated->AdditionalMips = std::move(Additional);
+	Updated->MipOffsets = std::move(Offsets);
+	Updated->MipCount = Mips.size();
+	return true;
+}
+
 bool FVulkanContext::UpdateTexture(const FVulkanTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision)
 {
 	if (!Texture || Width <= 0 || Height <= 0 || !Pixels || Size != size_t(Width) * Height * 4 ||
-		Texture->Width != Width || Texture->Height != Height || Texture->Format != VK_FORMAT_B8G8R8A8_UNORM)
+		Texture->Width != Width || Texture->Height != Height || Texture->Format != VK_FORMAT_B8G8R8A8_UNORM || Texture->MipCount != 1)
 	{
 		Error = "Invalid streaming texture update";
 		return false;
@@ -715,7 +764,7 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	ImageInfo.imageType = VK_IMAGE_TYPE_2D;
 	ImageInfo.format = Texture.Format;
 	ImageInfo.extent = {uint32_t(Texture.Width), uint32_t(Texture.Height), 1};
-	ImageInfo.mipLevels = 1;
+	ImageInfo.mipLevels = Texture.MipCount;
 	ImageInfo.arrayLayers = 1;
 	ImageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
 	ImageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
@@ -756,7 +805,7 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	ViewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
 	ViewInfo.format = Texture.Format;
 	ViewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-	ViewInfo.subresourceRange.levelCount = 1;
+	ViewInfo.subresourceRange.levelCount = Texture.MipCount;
 	ViewInfo.subresourceRange.layerCount = 1;
 	if (!Check(vkCreateImageView(Device, &ViewInfo, nullptr, &Texture.View), "vkCreateImageView texture"))
 		return false;
@@ -765,6 +814,8 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	SamplerInfo.magFilter = Texture.SamplerState.Filter;
 	SamplerInfo.minFilter = Texture.SamplerState.Filter;
 	SamplerInfo.mipmapMode = Texture.SamplerState.MipmapMode;
+	SamplerInfo.mipLodBias = Texture.SamplerState.LodBias;
+	SamplerInfo.maxLod = Texture.SamplerState.MaxLod >= 0.f ? std::min(Texture.SamplerState.MaxLod, float(Texture.MipCount - 1)) : float(Texture.MipCount - 1);
 	SamplerInfo.addressModeU = Texture.SamplerState.AddressU;
 	SamplerInfo.addressModeV = Texture.SamplerState.AddressV;
 	SamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
@@ -929,7 +980,16 @@ bool FVulkanContext::UploadTextures()
 			continue;
 		VkBuffer Buffer = VK_NULL_HANDLE;
 		VkDeviceMemory Memory = VK_NULL_HANDLE;
-		if (!CreateBuffer(Texture->Pixels.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, Buffer, Memory, Texture->Pixels.data()))
+		std::vector<uint8_t> MipData;
+		const uint8_t* UploadData = Texture->Pixels.data();
+		if (!Texture->AdditionalMips.empty())
+		{
+			MipData = Texture->Pixels;
+			MipData.insert(MipData.end(), Texture->AdditionalMips.begin(), Texture->AdditionalMips.end());
+			UploadData = MipData.data();
+		}
+		const VkDeviceSize UploadSize = Texture->Pixels.size() + Texture->AdditionalMips.size();
+		if (!CreateBuffer(UploadSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, Buffer, Memory, UploadData))
 			return false;
 		VkImageMemoryBarrier Barrier{};
 		Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -941,17 +1001,21 @@ bool FVulkanContext::UploadTextures()
 		Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 		Barrier.image = Texture->Image;
 		Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		Barrier.subresourceRange.levelCount = 1;
+		Barrier.subresourceRange.levelCount = Texture->MipCount;
 		Barrier.subresourceRange.layerCount = 1;
 		vkCmdPipelineBarrier(CommandBuffer, Texture->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
 			0, 0, nullptr, 0, nullptr, 1, &Barrier);
-		VkBufferImageCopy Copy{};
-		Copy.bufferRowLength = Texture->Width;
-		Copy.bufferImageHeight = Texture->Height;
-		Copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		Copy.imageSubresource.layerCount = 1;
-		Copy.imageExtent = {uint32_t(Texture->Width), uint32_t(Texture->Height), 1};
-		vkCmdCopyBufferToImage(CommandBuffer, Buffer, Texture->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Copy);
+		std::vector<VkBufferImageCopy> Copies(Texture->MipCount);
+		for (uint32_t Level = 0; Level < Texture->MipCount; ++Level)
+		{
+			VkBufferImageCopy& Copy = Copies[Level];
+			Copy.bufferOffset = Level < Texture->MipOffsets.size() ? Texture->MipOffsets[Level] : 0;
+			Copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+			Copy.imageSubresource.mipLevel = Level;
+			Copy.imageSubresource.layerCount = 1;
+			Copy.imageExtent = {uint32_t(std::max(1, Texture->Width >> Level)), uint32_t(std::max(1, Texture->Height >> Level)), 1};
+		}
+		vkCmdCopyBufferToImage(CommandBuffer, Buffer, Texture->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, Copies.size(), Copies.data());
 		Barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
 		Barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 		Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -960,6 +1024,8 @@ bool FVulkanContext::UploadTextures()
 			0, 0, nullptr, 0, nullptr, 1, &Barrier);
 		Texture->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		Texture->Pixels.clear();
+		Texture->AdditionalMips.clear();
+		Texture->MipOffsets.clear();
 		DeferredBuffers.push_back(std::make_pair(Buffer, Memory));
 	}
 	PendingTextures.clear();
@@ -1345,7 +1411,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			Call.LightmapTexture ? 1.f : 0.f, Call.LightmapScale, Call.LightingOnly ? 1.f : 0.f, float(Call.ShaderType),
 			Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
 			float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
-			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, 0.f, 0.f,
+			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), 0.f,
 			Call.DistortionAmount * Scale, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
 		vkCmdPushConstants(CommandBuffer, PipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Constants), Constants);
 		if (Call.IndexCount)

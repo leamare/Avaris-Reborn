@@ -444,6 +444,76 @@ int main()
 		return 1;
 	}
 
+	const uint8_t MipBasePixels[] = {
+		0, 0, 255, 255, 0, 0, 255, 255,
+		0, 0, 255, 255, 0, 0, 255, 255};
+	const uint8_t MipSmallPixels[] = {0, 255, 0, 255};
+	FVulkanSamplerState MipState;
+	MipState.Filter = VK_FILTER_NEAREST;
+	MipState.MipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+	const FVulkanTexture* MipTexture = Context.CreateTexture(2, 2, MipBasePixels, sizeof(MipBasePixels), 0, MipState);
+	std::vector<std::vector<uint8_t>> MipLevels = {
+		std::vector<uint8_t>(MipBasePixels, MipBasePixels + sizeof(MipBasePixels)),
+		std::vector<uint8_t>(MipSmallPixels, MipSmallPixels + sizeof(MipSmallPixels))};
+	if (!MipTexture || !Context.AddTextureMips(MipTexture, MipLevels) || MipTexture->MipCount != 2)
+	{
+		fprintf(stderr, "Unable to retain a two-level texture mip chain: %s\n", Context.GetError());
+		return 1;
+	}
+	if (Context.UpdateTexture(MipTexture, 2, 2, MipBasePixels, sizeof(MipBasePixels), 1))
+	{
+		fprintf(stderr, "In-place streaming update incorrectly accepted a mipmapped texture\n");
+		return 1;
+	}
+	FVulkanFrame Minified = Textured;
+	Minified.DrawCalls.back().Texture = MipTexture;
+	Minified.DrawCalls.back().Texture2 = nullptr;
+	Minified.DrawCalls.back().MaskTexture = nullptr;
+	for (FVulkanVertex& Vertex : Minified.Vertices)
+	{
+		Vertex.UV[0] = Vertex.Position[0] < 0.f ? 0.f : 2048.f;
+		Vertex.UV[1] = Vertex.Position[1] > 0.f ? 0.f : 2048.f;
+	}
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
+	Context.RequestReadback();
+	if (!Context.Render(Minified) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 0)
+	{
+		fprintf(stderr, "Minification did not sample the uploaded second mip: BGR=%u,%u,%u; expected green 0,255,0\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		return 1;
+	}
+	MipState.LodBias = -4.f;
+	const FVulkanTexture* BaseBiasTexture = Context.CreateTexture(2, 2, MipBasePixels, sizeof(MipBasePixels), 0, MipState);
+	if (!BaseBiasTexture || !Context.AddTextureMips(BaseBiasTexture, MipLevels))
+		return 1;
+	Minified.DrawCalls.back().Texture = BaseBiasTexture;
+	Context.RequestReadback();
+	if (!Context.Render(Minified) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 255)
+	{
+		fprintf(stderr, "Negative LOD bias did not select the base texture: BGR=%u,%u,%u; expected red 0,0,255\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		return 1;
+	}
+	MipState.LodBias = 0.f;
+	MipState.MaxLod = 0.f;
+	const FVulkanTexture* NearestTexture = Context.CreateTexture(2, 2, MipBasePixels, sizeof(MipBasePixels), 0, MipState);
+	if (!NearestTexture || !Context.AddTextureMips(NearestTexture, MipLevels))
+		return 1;
+	Minified.DrawCalls.back().Texture = NearestTexture;
+	Context.RequestReadback();
+	if (!Context.Render(Minified) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 255)
+	{
+		fprintf(stderr, "Nearest-filter mip clamp did not select the base texture: BGR=%u,%u,%u; expected red 0,0,255\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		return 1;
+	}
+	if (!Context.SetAntiAliasingMode(1))
+		return 1;
+
 	Textured.DrawCalls.back().Texture = nullptr;
 	Textured.DrawCalls.back().MaskTexture = TwoColorTexture;
 	Textured.DrawCalls.back().CombineOperation = 7;
@@ -506,6 +576,33 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+
+	const uint8_t DetailBasePixel[] = {128, 128, 128, 128};
+	const uint8_t DetailPixel[] = {32, 64, 128, 255};
+	FVulkanFrame Detail = Textured;
+	Detail.DrawCalls.back().Texture = Context.CreateTexture(1, 1, DetailBasePixel, sizeof(DetailBasePixel), 0);
+	Detail.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, DetailPixel, sizeof(DetailPixel), 0);
+	Detail.DrawCalls.back().MaskTexture = nullptr;
+	Detail.DrawCalls.back().CombineOperation = -1;
+	Detail.DrawCalls.back().MaterialFlags = 0;
+	Detail.DrawCalls.back().DetailEnabled = 1;
+	for (FVulkanVertex& Vertex : Detail.Vertices)
+	{
+		Vertex.UV2[0] = Vertex.UV[0];
+		Vertex.UV2[1] = Vertex.UV[1];
+	}
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
+	Context.RequestReadback();
+	if (!Context.Render(Detail) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 32 || Pixels[Center + 1] != 64 || Pixels[Center + 2] != 128 || Pixels[Center + 3] != 128)
+	{
+		fprintf(stderr, "Detail texture did not apply original 2X RGB modulation: BGRA=%u,%u,%u,%u; expected 32,64,128,128\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		return 1;
+	}
+	if (!Context.SetAntiAliasingMode(1))
+		return 1;
 
 	const uint8_t SkinDiffuseColors[] = {64, 0, 0, 128, 32, 128, 255, 128};
 	FVulkanFrame Skin = Textured;

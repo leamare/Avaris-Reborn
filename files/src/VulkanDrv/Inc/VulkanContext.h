@@ -17,13 +17,15 @@ bool VulkanSaveBMP(const char* Filename, int Width, int Height, const void* Pixe
 struct FVulkanSamplerState
 {
 	VkFilter Filter = VK_FILTER_LINEAR;
-	VkSamplerMipmapMode MipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+	VkSamplerMipmapMode MipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+	float LodBias = 0.f;
+	float MaxLod = -1.f;
 	VkSamplerAddressMode AddressU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	VkSamplerAddressMode AddressV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 
 	bool operator==(const FVulkanSamplerState& Other) const
 	{
-		return Filter == Other.Filter && MipmapMode == Other.MipmapMode &&
+		return Filter == Other.Filter && MipmapMode == Other.MipmapMode && LodBias == Other.LodBias && MaxLod == Other.MaxLod &&
 			AddressU == Other.AddressU && AddressV == Other.AddressV;
 	}
 };
@@ -44,6 +46,9 @@ struct FVulkanTexture
 	int Revision = 0;
 	std::string DebugName;
 	std::vector<uint8_t> Pixels;
+	std::vector<uint8_t> AdditionalMips;
+	std::vector<VkDeviceSize> MipOffsets;
+	uint32_t MipCount = 1;
 	bool RenderTarget = false;
 	bool TransferSource = false;
 	VkImage DepthImage = VK_NULL_HANDLE;
@@ -94,6 +99,7 @@ struct FVulkanDrawCall
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
 	float DistortionAmount = 0.f;
+	int DetailEnabled = 0;
 	float Specularity = 1.f;
 	float LightmapScale = 1.f;
 	int LightingOnly = 0;
@@ -162,6 +168,7 @@ public:
 	bool SetAntiAliasingMode(int Mode);
 	int GetAntiAliasingMode() const { return AntiAliasingMode; }
 	void RequestReadback() { ReadbackRequested = true; ReadbackReady = false; }
+	void SetDefaultTextureLodBias(float Bias) { DefaultLightmapBias = Bias; }
 	bool ReadPixels(std::vector<uint8_t>& Output);
 	bool ReadTargetPixels(const FVulkanTexture* Target, std::vector<uint8_t>& Output);
 	bool ReadSceneSnapshot(std::vector<uint8_t>& Output) { return ReadTargetPixels(SceneSnapshot, Output); }
@@ -171,6 +178,7 @@ public:
 
 	const FVulkanTexture* CreateTexture(int Width, int Height, const void* Pixels, size_t Size, int Revision, const FVulkanSamplerState& SamplerState = FVulkanSamplerState());
 	const FVulkanTexture* CreateCompressedTexture(int Width, int Height, VkFormat Format, const void* Pixels, size_t Size, int Revision, const FVulkanSamplerState& SamplerState = FVulkanSamplerState());
+	bool AddTextureMips(const FVulkanTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips);
 	bool UpdateTexture(const FVulkanTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision);
 	void ReleaseTexture(const FVulkanTexture* Texture);
 	size_t GetTextureCount() const { return Textures.size(); }
@@ -261,6 +269,7 @@ private:
 	std::vector<std::unique_ptr<FVulkanTexture>> DeferredTextures;
 	const FVulkanTexture* WhiteTexture = nullptr;
 	VkSampler LightmapSampler = VK_NULL_HANDLE;
+	float DefaultLightmapBias = 0.f;
 	const FVulkanFrame* Frame = nullptr;
 	const FVulkanTexture* ActiveTarget = nullptr;
 	const FVulkanTexture* SceneSnapshot = nullptr;

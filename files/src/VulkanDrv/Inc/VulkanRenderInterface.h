@@ -94,6 +94,7 @@ private:
 		FLOAT Specularity = 1.f;
 		FLOAT OpacityScale = 1.f;
 		FLOAT DistortionAmount = 0.f;
+		INT DetailEnabled = 0;
 		FColor MaterialColor = FColor(255, 255, 255, 255);
 		INT BlendMode = 0;
 		bool BlendExplicit = false;
@@ -192,20 +193,21 @@ private:
 	FVulkanFrame Frame;
 	FVulkanFrame DefaultFrame;
 	std::map<FRenderTarget*, const FVulkanTexture*> RenderTargets;
-	std::map<FBaseTexture*, const FVulkanTexture*> TextureCache;
+	std::map<FBaseTexture*, std::vector<std::pair<FVulkanSamplerState, const FVulkanTexture*>>> TextureCache;
 	std::map<_WORD, FBaseTexture*> TextureIds;
 	_WORD NextCacheId = 0;
 	std::set<UMaterial*> ReportedMaterials;
 	std::string TraceMaterialName;
+	FLOAT CurrentTextureLodBias = -1000.f;
 	bool ReportedRenderTargets = false;
 	bool Pending = false;
 	bool HasDefaultFrame = false;
 
 	void BeginFrame();
 	void TrackTexture(FBaseTexture* Texture);
-	const FVulkanTexture* GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie = nullptr);
+	const FVulkanTexture* GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie = nullptr, FLOAT LodBias = -1000.f);
 	void ApplyMaterial(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer = nullptr);
-	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr, INT* WorldPosition = nullptr, const FTerrainLayerOverride* TerrainLayer = nullptr);
+	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr, INT* WorldPosition = nullptr, const FTerrainLayerOverride* TerrainLayer = nullptr, FLOAT LodBias = -1000.f);
 	FMatrix SphereMapTransform(const FMatrix& Modifier);
 	void SetBlend(INT Blend);
 	void AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase);

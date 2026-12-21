@@ -423,10 +423,10 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			{
 				Material.TextureEnvMap = EM_SphereMap;
 				if (FMatrix* Matrix = Environment->GetMatrix(Time))
-					Material.TextureTransform = SphereMapTransform(*Matrix);
+					Material.TextureTransform = Material.TextureTransform * SphereMapTransform(*Matrix);
 			}
 			else if (FMatrix* Matrix = TexModifier->GetMatrix(Time))
-				Material.TextureTransform = *Matrix;
+				Material.TextureTransform = Material.TextureTransform * *Matrix;
 			Current = TexModifier->Material;
 			continue;
 		}
@@ -695,6 +695,34 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (Shader->PerformLightingOnSpecularPass && !State.UseStaticLighting && !State.UseDynamicLighting)
 					Material.MaterialFlags |= VMF_SpecularLighting;
 			}
+			if (Device && Device->DetailTextures && !Opacity)
+			{
+				UMaterial* DetailBase = Diffuse;
+				while (UModifier* Modifier = Cast<UModifier>(DetailBase))
+					DetailBase = Modifier->Material;
+				UMaterial* DetailMaterial = Shader->Detail;
+				FLOAT DetailScale = Shader->Detail ? Shader->DetailScale : 8.f;
+				if (!DetailMaterial)
+					if (UTexture* DiffuseTexture = Cast<UTexture>(DetailBase))
+					{
+						DetailMaterial = DiffuseTexture->Detail;
+						DetailScale = DiffuseTexture->DetailScale;
+					}
+				if (DetailMaterial && !Cast<UCombiner>(DetailBase))
+				{
+					FMatrix DetailTransform = FMatrix::Identity;
+					INT DetailWorld = 0;
+					ApplyMaterialTexture(DetailMaterial, Time, Material.Texture2, DetailTransform, nullptr, &DetailWorld, nullptr, Device ? Device->DetailTexMipBias : 0.f);
+					FMatrix Scale = FMatrix::Identity;
+					Scale.M[0][0] = DetailScale;
+					Scale.M[1][1] = DetailScale;
+					Material.Texture2Transform = Material.TextureTransform * Scale * DetailTransform;
+					Material.Texture2WorldPosition = TerrainLayer ? 1 : Material.TextureWorldPosition || DetailWorld;
+					Material.DetailEnabled = Material.Texture2 != nullptr;
+				}
+				else if (DetailMaterial && ReportedMaterials.insert(Current).second)
+					GLog->Logf(TEXT("Vulkan detail/combiner material requires multipass: %s"), Current->GetFullName());
+			}
 			Current = Diffuse;
 			continue;
 		}
@@ -883,7 +911,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			Bitmap = Bitmap->Get(Time, Viewport);
 			if (Bitmap)
 			{
-				Material.Texture = GetTexture(Bitmap->GetRenderInterface());
+				Material.Texture = GetTexture(Bitmap->GetRenderInterface(), nullptr, CurrentTextureLodBias);
 				if (UTexture* Texture = Cast<UTexture>(Bitmap); Texture && !Material.BlendExplicit)
 				{
 					if (Texture->bMasked)
@@ -908,10 +936,12 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 	}
 }
 
-void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap, INT* WorldPosition, const FTerrainLayerOverride* TerrainLayer)
+void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap, INT* WorldPosition, const FTerrainLayerOverride* TerrainLayer, FLOAT LodBias)
 {
 	const FMaterialState Saved = Material;
 	const FColor GlobalColor = State.GlobalColor;
+	const FLOAT SavedLodBias = CurrentTextureLodBias;
+	CurrentTextureLodBias = LodBias;
 	Material.Texture = nullptr;
 	Material.TextureTransform = FMatrix::Identity;
 	Material.TextureWorldPosition = 0;
@@ -928,6 +958,7 @@ void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, 
 		*EnvironmentMap = ResolvedEnvironmentMap;
 	if (WorldPosition)
 		*WorldPosition = ResolvedWorldPosition;
+	CurrentTextureLodBias = SavedLodBias;
 }
 
 INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, INT* NumPasses)
@@ -944,6 +975,29 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 		{
 			Material = FMaterialState();
 			ApplyMaterial(Fallback, Time);
+		}
+	}
+	if (!Material.Invalid && Device && Device->DetailTextures)
+	{
+		UMaterial* Simple = Input;
+		bool HasFinalBlend = false;
+		while (UModifier* Modifier = Cast<UModifier>(Simple))
+		{
+			HasFinalBlend |= Cast<UFinalBlend>(Simple) != nullptr;
+			Simple = Modifier->Material;
+		}
+		UTexture* Texture = Cast<UTexture>(Simple);
+		if (Texture && !HasFinalBlend && Texture->Detail && Material.Texture && !Material.Texture2 && Material.CombineOperation == -1)
+		{
+			FMatrix DetailTransform = FMatrix::Identity;
+			INT DetailWorld = 0;
+			ApplyMaterialTexture(Texture->Detail, Time, Material.Texture2, DetailTransform, nullptr, &DetailWorld, nullptr, Device->DetailTexMipBias);
+			FMatrix Scale = FMatrix::Identity;
+			Scale.M[0][0] = Texture->DetailScale;
+			Scale.M[1][1] = Texture->DetailScale;
+			Material.Texture2Transform = Material.TextureTransform * Scale * DetailTransform;
+			Material.Texture2WorldPosition = Material.TextureWorldPosition;
+			Material.DetailEnabled = Material.Texture2 != nullptr;
 		}
 	}
 	const INT Result = Material.Invalid ? 0 : 1;
@@ -989,12 +1043,13 @@ void FVulkanRenderInterface::FlushResource(_WORD CacheId)
 	if (Existing != TextureCache.end())
 	{
 		if (Device)
-			Device->GetContext()->ReleaseTexture(Existing->second);
+			for (const auto& Variant : Existing->second)
+				Device->GetContext()->ReleaseTexture(Variant.second);
 		TextureCache.erase(Existing);
 	}
 }
 
-const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie)
+const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie, FLOAT LodBias)
 {
 	if (!Texture)
 		return nullptr;
@@ -1009,111 +1064,130 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 	FVulkanSamplerState SamplerState;
 	SamplerState.AddressU = Texture->GetUClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	SamplerState.AddressV = Texture->GetVClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
+	SamplerState.LodBias = Movie ? 0.f : LodBias > -1000.f ? LodBias : Device ? Device->DefaultTexMipBias : 0.f;
 	const UBitmapMaterial* Bitmap = Movie;
 	if (!Bitmap)
 		Bitmap = Cast<UBitmapMaterial>(Texture->GetTextureInterface()->GetUTexture());
 	if (Bitmap)
 	{
 		if (Bitmap->FilterMode == TF_NEAREST)
+		{
 			SamplerState.Filter = VK_FILTER_NEAREST;
+			SamplerState.MaxLod = 0.f;
+		}
 		else if (Bitmap->FilterMode == TF_TRILINEAR)
 			SamplerState.MipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
 	}
 	auto Existing = TextureCache.find(Texture);
-	if (Existing != TextureCache.end() && Existing->second->Revision == Texture->GetRevision() &&
-		Existing->second->SamplerState == SamplerState)
-		return Existing->second;
-	if (Existing != TextureCache.end() && Existing->second->SamplerState == SamplerState &&
-		Movie)
-	{
-		const INT Width = Texture->GetWidth(), Height = Texture->GetHeight();
-		if (Width > 0 && Height > 0)
+	if (Existing != TextureCache.end())
+		for (auto& Variant : Existing->second)
 		{
-			std::vector<BYTE> Pixels(size_t(Width) * Height * 4);
-			Texture->GetTextureInterface()->GetTextureData(0, Pixels.data(), Width * 4, TEXF_RGBA8, 0);
-			if (Device->GetContext()->UpdateTexture(Existing->second, Width, Height, Pixels.data(), Pixels.size(), Texture->GetRevision()))
-				return Existing->second;
+			if (!Variant.second || !(Variant.first == SamplerState))
+				continue;
+			if (Variant.second->Revision == Texture->GetRevision())
+				return Variant.second;
+			if (Movie)
+			{
+				const INT Width = Texture->GetWidth(), Height = Texture->GetHeight();
+				if (Width > 0 && Height > 0)
+				{
+					std::vector<BYTE> Pixels(size_t(Width) * Height * 4);
+					Texture->GetTextureInterface()->GetTextureData(0, Pixels.data(), Width * 4, TEXF_RGBA8, 0);
+					if (Device->GetContext()->UpdateTexture(Variant.second, Width, Height, Pixels.data(), Pixels.size(), Texture->GetRevision()))
+						return Variant.second;
+				}
+			}
+			if (Device)
+				Device->GetContext()->ReleaseTexture(Variant.second);
+			Variant.second = nullptr;
 		}
-	}
-	INT FirstMip = Texture->GetFirstMip();
-	INT Width = Max(1, Texture->GetWidth() >> FirstMip);
-	INT Height = Max(1, Texture->GetHeight() >> FirstMip);
+	const INT SourceMipCount = Max(1, Texture->GetNumMips());
+	const INT FirstMip = Clamp<INT>(Texture->GetFirstMip(), 0, SourceMipCount - 1);
+	const INT MipCount = SourceMipCount - FirstMip;
+	const INT Width = Max(1, Texture->GetWidth() >> FirstMip);
+	const INT Height = Max(1, Texture->GetHeight() >> FirstMip);
 	const ETextureFormat SourceFormat = Texture->GetFormat();
+	std::vector<std::vector<BYTE>> Mips(MipCount);
+	const FVulkanTexture* Result = nullptr;
 	if (SourceFormat == TEXF_DXT1 || SourceFormat == TEXF_DXT3 || SourceFormat == TEXF_DXT5)
 	{
 		const UTexture* SourceTexture = Texture->GetTextureInterface()->GetUTexture();
 		const VkFormat Format = SourceFormat == TEXF_DXT1
 			? (SourceTexture && (SourceTexture->bMasked || SourceTexture->bAlphaTexture) ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK : VK_FORMAT_BC1_RGB_UNORM_BLOCK)
 			: SourceFormat == TEXF_DXT3 ? VK_FORMAT_BC2_UNORM_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK;
-		std::vector<BYTE> Compressed(GetBytesPerPixel(SourceFormat, Width * Height));
-		Texture->GetTextureInterface()->GetTextureData(FirstMip, Compressed.data(), GetBytesPerPixel(SourceFormat, Width) * 4, SourceFormat, 0);
-		const FVulkanTexture* Result = Device->GetContext()->CreateCompressedTexture(Width, Height, Format, Compressed.data(), Compressed.size(), Texture->GetRevision(), SamplerState);
-		if (Result)
+		const INT BlockBytes = SourceFormat == TEXF_DXT1 ? 8 : 16;
+		for (INT Level = 0; Level < MipCount; ++Level)
 		{
-			const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
-				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
-			TextureCache[Texture] = Result;
+			const INT MipWidth = Max(1, Width >> Level), MipHeight = Max(1, Height >> Level);
+			const INT RowBytes = ((MipWidth + 3) / 4) * BlockBytes;
+			Mips[Level].resize(size_t(RowBytes) * ((MipHeight + 3) / 4));
+			Texture->GetTextureInterface()->GetTextureData(FirstMip + Level, Mips[Level].data(), RowBytes, SourceFormat, 0);
 		}
-		return Result;
+		Result = Device->GetContext()->CreateCompressedTexture(Width, Height, Format, Mips[0].data(), Mips[0].size(), Texture->GetRevision(), SamplerState);
 	}
-	if (SourceFormat == TEXF_V8U8 || SourceFormat == TEXF_RGB8 || SourceFormat == TEXF_RGB16 || SourceFormat == TEXF_L8 || SourceFormat == TEXF_A8)
+	else
 	{
-		INT BytesPerPixel = GetBytesPerPixel(SourceFormat, 1);
-		std::vector<BYTE> Source(size_t(Width) * Height * BytesPerPixel);
-		Texture->GetTextureInterface()->GetTextureData(FirstMip, Source.data(), Width * BytesPerPixel, SourceFormat, 0);
-		std::vector<BYTE> Expanded(size_t(Width) * Height * 4);
-		for (INT Index = 0; Index < Width * Height; ++Index)
+		const bool Expand = SourceFormat == TEXF_V8U8 || SourceFormat == TEXF_RGB8 || SourceFormat == TEXF_RGB16 || SourceFormat == TEXF_L8 || SourceFormat == TEXF_A8;
+		const INT BytesPerPixel = Expand ? GetBytesPerPixel(SourceFormat, 1) : 0;
+		for (INT Level = 0; Level < MipCount; ++Level)
 		{
-			if (SourceFormat == TEXF_V8U8)
+			const INT MipWidth = Max(1, Width >> Level), MipHeight = Max(1, Height >> Level);
+			Mips[Level].resize(size_t(MipWidth) * MipHeight * 4);
+			if (!Expand)
 			{
-				Expanded[Index * 4] = Source[Index * 2];
-				Expanded[Index * 4 + 1] = Source[Index * 2 + 1];
-				Expanded[Index * 4 + 2] = 0;
-				Expanded[Index * 4 + 3] = 255;
+				Texture->GetTextureInterface()->GetTextureData(FirstMip + Level, Mips[Level].data(), MipWidth * 4, TEXF_RGBA8, 0);
+				continue;
 			}
-			else if (SourceFormat == TEXF_RGB8)
+			std::vector<BYTE> Source(size_t(MipWidth) * MipHeight * BytesPerPixel);
+			Texture->GetTextureInterface()->GetTextureData(FirstMip + Level, Source.data(), MipWidth * BytesPerPixel, SourceFormat, 0);
+			for (INT Index = 0; Index < MipWidth * MipHeight; ++Index)
 			{
-				Expanded[Index * 4] = Source[Index * 3];
-				Expanded[Index * 4 + 1] = Source[Index * 3 + 1];
-				Expanded[Index * 4 + 2] = Source[Index * 3 + 2];
-				Expanded[Index * 4 + 3] = 255;
-			}
-			else if (SourceFormat == TEXF_RGB16)
-			{
-				_WORD Value = *(_WORD*)(Source.data() + Index * 2);
-				Expanded[Index * 4] = (Value & 31) << 3;
-				Expanded[Index * 4 + 1] = ((Value >> 5) & 63) << 2;
-				Expanded[Index * 4 + 2] = ((Value >> 11) & 31) << 3;
-				Expanded[Index * 4 + 3] = 255;
-			}
-			else if (SourceFormat == TEXF_L8)
-			{
-				Expanded[Index * 4] = Expanded[Index * 4 + 1] = Expanded[Index * 4 + 2] = Source[Index];
-				Expanded[Index * 4 + 3] = 255;
-			}
-			else
-			{
-				Expanded[Index * 4] = Expanded[Index * 4 + 1] = Expanded[Index * 4 + 2] = 255;
-				Expanded[Index * 4 + 3] = Source[Index];
+				if (SourceFormat == TEXF_V8U8)
+				{
+					Mips[Level][Index * 4] = Source[Index * 2];
+					Mips[Level][Index * 4 + 1] = Source[Index * 2 + 1];
+					Mips[Level][Index * 4 + 2] = 0;
+					Mips[Level][Index * 4 + 3] = 255;
+				}
+				else if (SourceFormat == TEXF_RGB8)
+				{
+					Mips[Level][Index * 4] = Source[Index * 3];
+					Mips[Level][Index * 4 + 1] = Source[Index * 3 + 1];
+					Mips[Level][Index * 4 + 2] = Source[Index * 3 + 2];
+					Mips[Level][Index * 4 + 3] = 255;
+				}
+				else if (SourceFormat == TEXF_RGB16)
+				{
+					_WORD Value = *(_WORD*)(Source.data() + Index * 2);
+					Mips[Level][Index * 4] = (Value & 31) << 3;
+					Mips[Level][Index * 4 + 1] = ((Value >> 5) & 63) << 2;
+					Mips[Level][Index * 4 + 2] = ((Value >> 11) & 31) << 3;
+					Mips[Level][Index * 4 + 3] = 255;
+				}
+				else if (SourceFormat == TEXF_L8)
+				{
+					Mips[Level][Index * 4] = Mips[Level][Index * 4 + 1] = Mips[Level][Index * 4 + 2] = Source[Index];
+					Mips[Level][Index * 4 + 3] = 255;
+				}
+				else
+				{
+					Mips[Level][Index * 4] = Mips[Level][Index * 4 + 1] = Mips[Level][Index * 4 + 2] = 255;
+					Mips[Level][Index * 4 + 3] = Source[Index];
+				}
 			}
 		}
-		const FVulkanTexture* Result = Device->GetContext()->CreateTexture(Width, Height, Expanded.data(), Expanded.size(), Texture->GetRevision(), SamplerState);
-		if (Result)
-		{
-			const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
-				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
-			TextureCache[Texture] = Result;
-		}
-		return Result;
+		Result = Device->GetContext()->CreateTexture(Width, Height, Mips[0].data(), Mips[0].size(), Texture->GetRevision(), SamplerState);
 	}
-	std::vector<BYTE> Pixels(size_t(Width) * Height * 4);
-	Texture->GetTextureInterface()->GetTextureData(FirstMip, Pixels.data(), Width * 4, TEXF_RGBA8, 0);
-	const FVulkanTexture* Result = Device->GetContext()->CreateTexture(Width, Height, Pixels.data(), Pixels.size(), Texture->GetRevision(), SamplerState);
+	if (Result && MipCount > 1 && !Device->GetContext()->AddTextureMips(Result, Mips))
+	{
+		Device->GetContext()->ReleaseTexture(Result);
+		return nullptr;
+	}
 	if (Result)
 	{
 		const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
-				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
-		TextureCache[Texture] = Result;
+			? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
+		TextureCache[Texture].push_back(std::make_pair(SamplerState, Result));
 	}
 	return Result;
 }
@@ -1536,6 +1610,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	}
 	Call.OpacityScale = Material.OpacityScale;
 	Call.DistortionAmount = Material.DistortionAmount;
+	Call.DetailEnabled = Material.DetailEnabled;
 	Call.MaterialFlags = Material.MaterialFlags;
 	Call.Specularity = Material.Specularity;
 	Call.TerrainLayerCount = Material.TerrainLayerCount;
@@ -1732,7 +1807,8 @@ void FVulkanRenderInterface::FlushResources()
 	{
 		Entry.first->SetCacheId(INVALID_CACHEID, nullptr);
 		if (Device)
-			Device->GetContext()->ReleaseTexture(Entry.second);
+			for (const auto& Variant : Entry.second)
+				Device->GetContext()->ReleaseTexture(Variant.second);
 	}
 	TextureIds.clear();
 	TextureCache.clear();
