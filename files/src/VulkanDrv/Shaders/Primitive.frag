@@ -33,6 +33,43 @@ void main()
 {
     vec4 Base = VertexColor * Tint;
     int SkinShader = int(Options3.w + 0.5);
+    int TerrainLayers = int(Options7.w + 0.5);
+    if (SkinShader == 1 || SkinShader == 2)
+    {
+        vec4 Weights = texture(Texture, TextureUV);
+        vec4 Layered = texture(Texture2, TextureUV2) * Weights.r;
+        Layered += texture(MaskTexture, TextureUV3) * Weights.g;
+        Layered += texture(LightmapTexture, TextureUV4) * Weights.b;
+        if (TerrainLayers > 3)
+            Layered += texture(SpecularTexture, TextureUV5) * Weights.a;
+        OutputColor = Layered * Base * 2.0;
+        return;
+    }
+    if (SkinShader == 100)
+    {
+        vec4 Layered = texture(Texture, TextureUV) * texture(Texture2, TextureUV2);
+        if (TerrainLayers > 1)
+            Layered += texture(MaskTexture, TextureUV3) * texture(LightmapTexture, TextureUV4);
+        if (TerrainLayers > 2)
+            Layered += texture(SpecularTexture, TextureUV5) * texture(SelfIlluminationTexture, TextureUV6);
+        if (TerrainLayers > 3)
+            Layered += texture(SpecularMaskTexture, TextureUV7) * texture(OpacityTexture, TextureUV8);
+        OutputColor = vec4(Layered.rgb * Base.rgb * 2.0, Base.a);
+        return;
+    }
+    if (SkinShader == 101)
+    {
+        vec4 Layer = texture(Texture, TextureUV);
+        float Alpha = texture(Texture2, TextureUV2).a;
+        if ((int(Options5.x + 0.5) & 256) != 0)
+            Alpha *= Layer.a;
+        Base.rgb = Layer.rgb * Base.rgb * Options3.y;
+        Base.a = Alpha;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
     if (SkinShader == 13)
     {
         vec2 Distort = (texture(Texture, TextureUV).rg * 2.0 - 1.0) * Options7.x * VertexColor.a;
@@ -192,6 +229,8 @@ void main()
     }
     if (Options.y > 0.5)
         Base *= texture(Texture, TextureUV);
+    if ((int(Options5.x + 0.5) & 512) != 0)
+        Base.rgb *= 2.0;
     if (Options3.x > 0.5 && (Options3.w < 70.5 || Options3.w > 71.5))
     {
         if (Options3.z > 0.5)

@@ -62,6 +62,8 @@ enum EVulkanMaterialFlags
 	VMF_SpecularMaskConstant = 32,
 	VMF_SelfIlluminationMask = 64,
 	VMF_SpecularLighting = 128,
+	VMF_TerrainLayerTransparent = 256,
+	VMF_TerrainShaderLayer = 512,
 };
 
 struct FVulkanVertex
@@ -98,6 +100,7 @@ struct FVulkanDrawCall
 	int ShaderType = -1;
 	int ProjectionCount = 0;
 	int ProjectorMode = 0;
+	int TerrainLayerCount = 0;
 	float ShaderColor[4] = {1.f, 1.f, 1.f, 1.f};
 	int CombineOperation = -1;
 	int AlphaOperation = 0;
@@ -173,7 +176,7 @@ public:
 	size_t GetTextureCount() const { return Textures.size(); }
 	size_t GetPendingTextureCount() const { return PendingTextures.size(); }
 	size_t GetDeferredTextureCount() const { return DeferredTextures.size(); }
-	VkDescriptorSet GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture = nullptr, const FVulkanTexture* SpecularTexture = nullptr, const FVulkanTexture* SelfIlluminationTexture = nullptr, const FVulkanTexture* SpecularMaskTexture = nullptr, const FVulkanTexture* OpacityTexture = nullptr);
+	VkDescriptorSet GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture = nullptr, const FVulkanTexture* SpecularTexture = nullptr, const FVulkanTexture* SelfIlluminationTexture = nullptr, const FVulkanTexture* SpecularMaskTexture = nullptr, const FVulkanTexture* OpacityTexture = nullptr, bool UseLightmapSampler = true);
 
 	bool IsValid() const { return Device != nullptr; }
 	const char* GetError() const { return Error.c_str(); }
@@ -250,7 +253,7 @@ private:
 	std::array<bool, 4096> OcclusionNeedsReset{};
 	VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
 	std::map<uint64_t, VkPipeline> Pipelines;
-	std::map<std::array<const FVulkanTexture*, 8>, VkDescriptorSet> MaterialDescriptors;
+	std::map<std::pair<std::array<const FVulkanTexture*, 8>, bool>, VkDescriptorSet> MaterialDescriptors;
 	std::vector<std::unique_ptr<FVulkanTexture>> Textures;
 	std::vector<FVulkanTexture*> PendingTextures;
 	std::vector<std::pair<VkBuffer, VkDeviceMemory>> DeferredBuffers;

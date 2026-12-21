@@ -10,6 +10,28 @@
 
 static FMallocAnsi Malloc;
 
+class FLifecycleCanvasStream : public FVertexStream
+{
+public:
+	FCanvasVertex Vertices[4] = {
+		FCanvasVertex(FVector(-1.f, 1.f, 0.f), FColor(255, 255, 255, 255), 0.f, 0.f),
+		FCanvasVertex(FVector(1.f, 1.f, 0.f), FColor(255, 255, 255, 255), 1.f, 0.f),
+		FCanvasVertex(FVector(-1.f, -1.f, 0.f), FColor(255, 255, 255, 255), 0.f, 1.f),
+		FCanvasVertex(FVector(1.f, -1.f, 0.f), FColor(255, 255, 255, 255), 1.f, 1.f)};
+	INT GetRevision() override { return 1; }
+	INT GetSize() override { return sizeof(Vertices); }
+	INT GetStride() override { return sizeof(FCanvasVertex); }
+	INT GetComponents(FVertexComponent* Components) override
+	{
+		Components[0] = FVertexComponent(CT_Float3, FVF_Position);
+		Components[1] = FVertexComponent(CT_Color, FVF_Diffuse);
+		Components[2] = FVertexComponent(CT_Float2, FVF_TexCoord0);
+		return 3;
+	}
+	void GetStreamData(void* Dest) override { appMemcpy(Dest, Vertices, sizeof(Vertices)); }
+	void GetRawStreamData(void** Dest, INT FirstVertex) override { *Dest = &Vertices[FirstVertex]; }
+};
+
 int RunTests()
 {
 	if (!SDL_Init(SDL_INIT_VIDEO))
@@ -123,6 +145,59 @@ int RunTests()
 			Output[Sample] != 64 || Output[Sample + 1] != 0 || Output[Sample + 2] != 0)
 		{
 			std::fprintf(stderr, "FAIL: real V8U8 texture did not displace the sampled scene: %s\n", Gpu->GetError());
+			++Failures;
+		}
+		FSolidColorTexture TerrainDiffuse(FColor(64, 32, 16, 255));
+		FSolidColorTexture TerrainSpecular(FColor(32, 16, 8, 255));
+		FSolidColorTexture TerrainMask(FColor(255, 255, 255, 255));
+		UProxyBitmapMaterial* DiffuseMaterial = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* SpecularMaterial = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* MaskMaterial = new UProxyBitmapMaterial;
+		DiffuseMaterial->SetTextureInterface(&TerrainDiffuse);
+		SpecularMaterial->SetTextureInterface(&TerrainSpecular);
+		MaskMaterial->SetTextureInterface(&TerrainMask);
+		UShader* TerrainShader = ConstructObject<UShader>(UShader::StaticClass());
+		TerrainShader->Diffuse = DiffuseMaterial;
+		TerrainShader->Specular = SpecularMaterial;
+		TerrainShader->SpecularityMask = MaskMaterial;
+		UTerrainMaterial* ShaderTerrain = ConstructObject<UTerrainMaterial>(UTerrainMaterial::StaticClass());
+		ShaderTerrain->Layers.Add(1);
+		ShaderTerrain->Layers(0).Texture = TerrainShader;
+		ShaderTerrain->Layers(0).AlphaWeight = MaskMaterial;
+		ShaderTerrain->Layers(0).TextureMatrix = FMatrix::Identity;
+		ShaderTerrain->RenderMethod = RM_AlphaMap;
+		ShaderTerrain->FirstPass = 1;
+		BumpDevice->RenderInterface.EnableLighting(0, 1, 1, nullptr, 0);
+		BumpDevice->RenderInterface.SetMaterial(ShaderTerrain, nullptr, nullptr, nullptr);
+		FLifecycleCanvasStream TerrainStream;
+		BumpDevice->RenderInterface.SetDynamicStream(VS_FixedFunction, &TerrainStream);
+		BumpDevice->RenderInterface.SetIndexBuffer(nullptr, 0);
+		BumpDevice->RenderInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
+		const FVulkanFrame& TerrainFrame = BumpDevice->RenderInterface.GetFrame();
+		Gpu->RequestReadback();
+		const bool TerrainRendered = Gpu->Render(TerrainFrame);
+		const bool TerrainRead = TerrainRendered && Gpu->ReadPixels(Output);
+		const size_t TerrainCenter = ((720 / 2) * 1280 + 640) * 4;
+		if (!TerrainRead || Output[TerrainCenter] != 40 || Output[TerrainCenter + 1] != 80 || Output[TerrainCenter + 2] != 160)
+		{
+			std::fprintf(stderr, "FAIL: real shader-backed terrain discarded specular/2X diffuse: BGR=%u,%u,%u; expected 40,80,160 (%s)\n",
+				Output[TerrainCenter], Output[TerrainCenter + 1], Output[TerrainCenter + 2], Gpu->GetError());
+			++Failures;
+		}
+		BumpDevice->RenderInterface.Locked(nullptr, nullptr, nullptr);
+		BumpDevice->RenderInterface.EnableLighting(0, 1, 0, nullptr, 0);
+		BumpDevice->RenderInterface.SetMaterial(ShaderTerrain, nullptr, nullptr, nullptr);
+		BumpDevice->RenderInterface.SetDynamicStream(VS_FixedFunction, &TerrainStream);
+		BumpDevice->RenderInterface.SetIndexBuffer(nullptr, 0);
+		BumpDevice->RenderInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
+		const FVulkanFrame& OneXFrame = BumpDevice->RenderInterface.GetFrame();
+		Gpu->RequestReadback();
+		const bool OneXRendered = Gpu->Render(OneXFrame);
+		const bool OneXRead = OneXRendered && Gpu->ReadPixels(Output);
+		if (!OneXRead || Output[TerrainCenter] != 24 || Output[TerrainCenter + 1] != 48 || Output[TerrainCenter + 2] != 96)
+		{
+			std::fprintf(stderr, "FAIL: shader-backed terrain ignored LightingModulate2X=0: BGR=%u,%u,%u; expected 24,48,96 (%s)\n",
+				Output[TerrainCenter], Output[TerrainCenter + 1], Output[TerrainCenter + 2], Gpu->GetError());
 			++Failures;
 		}
 		BumpDevice->RenderInterface.FlushResources();

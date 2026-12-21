@@ -56,6 +56,13 @@ public:
 	void FlushResources();
 
 private:
+	struct FTerrainLayerOverride
+	{
+		const FMatrix* Transform = nullptr;
+		UMaterial* Opacity = nullptr;
+		bool OverrideOpacity = false;
+		bool OverrideOpacityTransform = false;
+	};
 	struct FStreamData
 	{
 		std::vector<BYTE> Bytes;
@@ -95,7 +102,13 @@ private:
 		INT ZWrite = 1;
 		FLOAT AlphaRef = 0.f;
 		bool AlphaTest = false;
+		UBOOL Invalid = 0;
 		INT ShaderType = -1;
+		const FVulkanTexture* TerrainTextures[8] = {};
+		FMatrix TerrainTransforms[8] = {FMatrix::Identity, FMatrix::Identity, FMatrix::Identity, FMatrix::Identity,
+			FMatrix::Identity, FMatrix::Identity, FMatrix::Identity, FMatrix::Identity};
+		INT TerrainWorldCoordinates = 0;
+		INT TerrainLayerCount = 0;
 		INT ProjectionCount = 0;
 		INT ProjectorMode = 0;
 		INT ParticleUseTFactor = -1;
@@ -105,13 +118,20 @@ private:
 		bool InvertMask = false;
 		FLOAT ModulateScale = 1.f;
 		FMatrix TextureTransform = FMatrix::Identity;
+		INT TextureWorldPosition = 0;
 		INT TextureEnvMap = -1;
 		INT MaskEnvMap = -1;
 		INT SpecularEnvMap = -1;
 		INT SelfIllumEnvMap = -1;
 		FMatrix Texture2Transform = FMatrix::Identity;
+		INT Texture2WorldPosition = 0;
 		FMatrix MaskTextureTransform = FMatrix::Identity;
+		INT MaskWorldPosition = 0;
 		FMatrix OpacityTextureTransform = FMatrix::Identity;
+		INT OpacityWorldPosition = 0;
+		INT SpecularWorldPosition = 0;
+		INT SelfIlluminationWorldPosition = 0;
+		INT SpecularMaskWorldPosition = 0;
 	};
 	struct FVulkanLight
 	{
@@ -184,8 +204,8 @@ private:
 	void BeginFrame();
 	void TrackTexture(FBaseTexture* Texture);
 	const FVulkanTexture* GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie = nullptr);
-	void ApplyMaterial(UMaterial* Input, FLOAT Time);
-	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr);
+	void ApplyMaterial(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer = nullptr);
+	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr, INT* WorldPosition = nullptr, const FTerrainLayerOverride* TerrainLayer = nullptr);
 	FMatrix SphereMapTransform(const FMatrix& Modifier);
 	void SetBlend(INT Blend);
 	void AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase);

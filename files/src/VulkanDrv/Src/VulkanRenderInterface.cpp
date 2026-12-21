@@ -373,9 +373,14 @@ FMatrix FVulkanRenderInterface::SphereMapTransform(const FMatrix& Modifier)
 	return Transform * Modifier;
 }
 
-void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
+void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer)
 {
 	UMaterial* Current = Input;
+	if (TerrainLayer && TerrainLayer->Transform)
+	{
+		Material.TextureTransform = *TerrainLayer->Transform;
+		Material.TextureWorldPosition = 1;
+	}
 	for (INT Depth = 0; Current && Depth < 12; ++Depth)
 	{
 		Current->PreSetMaterial(Time);
@@ -408,7 +413,13 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
 		}
 		if (UTexModifier* TexModifier = Cast<UTexModifier>(Current))
 		{
-			if (UTexEnvMap* Environment = Cast<UTexEnvMap>(Current); Environment && Environment->EnvMapType == EM_SphereMap)
+			if (TerrainLayer)
+			{
+				if (FMatrix* Matrix = TexModifier->GetMatrix(Time))
+					Material.TextureTransform = Material.TextureTransform * *Matrix;
+				Material.TextureWorldPosition = 1;
+			}
+			else if (UTexEnvMap* Environment = Cast<UTexEnvMap>(Current); Environment && Environment->EnvMapType == EM_SphereMap)
 			{
 				Material.TextureEnvMap = EM_SphereMap;
 				if (FMatrix* Matrix = Environment->GetMatrix(Time))
@@ -418,6 +429,88 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
 				Material.TextureTransform = *Matrix;
 			Current = TexModifier->Material;
 			continue;
+		}
+		if (UTerrainMaterial* Terrain = Cast<UTerrainMaterial>(Current))
+		{
+			const INT Count = Terrain->Layers.Num();
+			if (Count < 1 || Count > 4 || Terrain->RenderMethod > RM_AlphaMap || (Terrain->RenderMethod == RM_CombinedWeightMap && Count < 3))
+			{
+				if (ReportedMaterials.insert(Current).second)
+					GLog->Logf(TEXT("Vulkan unsupported terrain layer count %d: %s"), Count, Current->GetFullName());
+				Material.Invalid = 1;
+				return;
+			}
+			UMaterial* LayerBase = Terrain->Layers(0).Texture;
+			while (UModifier* Modifier = Cast<UModifier>(LayerBase))
+				LayerBase = Modifier->Material;
+			if (Terrain->RenderMethod == RM_AlphaMap && Cast<UShader>(LayerBase))
+			{
+				Material.ZTest = 1;
+				FTerrainLayerOverride Override;
+				Override.Transform = &Terrain->Layers(0).TextureMatrix;
+				Override.OverrideOpacity = !Terrain->FirstPass;
+				Override.OverrideOpacityTransform = true;
+				Override.Opacity = Terrain->Layers(0).AlphaWeight;
+				ApplyMaterial(Terrain->Layers(0).Texture, Time, &Override);
+				if (!Material.Texture || (!Terrain->FirstPass && !Material.OpacityTexture))
+					Material.Invalid = 1;
+				if (State.LightingModulate2X && (State.UseStaticLighting || State.UseDynamicLighting) && !(Material.MaterialFlags & VMF_Unlit))
+					Material.MaterialFlags |= VMF_TerrainShaderLayer;
+				return;
+			}
+			Material.TerrainLayerCount = Terrain->RenderMethod == RM_AlphaMap ? 1 : Count;
+			Material.ShaderType = Terrain->RenderMethod == RM_CombinedWeightMap
+				? Count == 3 ? PS_Terrain3Layer : PS_Terrain4Layer
+				: Terrain->RenderMethod == RM_WeightMap ? 100 : 101;
+			for (INT Layer = 0; Layer < Material.TerrainLayerCount; ++Layer)
+			{
+				if (!Terrain->Layers(Layer).Texture || ((Terrain->RenderMethod != RM_CombinedWeightMap || Layer == 0) && !Terrain->Layers(Layer).AlphaWeight))
+				{
+					Material.Invalid = 1;
+					return;
+				}
+				const INT TextureSlot = Terrain->RenderMethod == RM_CombinedWeightMap ? Layer + 1
+					: Terrain->RenderMethod == RM_WeightMap ? Layer * 2 : 0;
+				ApplyMaterialTexture(Terrain->Layers(Layer).Texture, Time,
+					Material.TerrainTextures[TextureSlot], Material.TerrainTransforms[TextureSlot]);
+				if (!Material.TerrainTextures[TextureSlot])
+				{
+					Material.Invalid = 1;
+					return;
+				}
+				Material.TerrainTransforms[TextureSlot] = Terrain->Layers(Layer).TextureMatrix;
+				Material.TerrainWorldCoordinates |= 1 << TextureSlot;
+				if (Terrain->RenderMethod != RM_CombinedWeightMap || Layer == 0)
+				{
+					const INT WeightSlot = Terrain->RenderMethod == RM_WeightMap ? Layer * 2 + 1
+						: Terrain->RenderMethod == RM_AlphaMap ? 1 : 0;
+					ApplyMaterialTexture(Terrain->Layers(Layer).AlphaWeight, Time,
+						Material.TerrainTextures[WeightSlot], Material.TerrainTransforms[WeightSlot]);
+					if (!Material.TerrainTextures[WeightSlot])
+					{
+						Material.Invalid = 1;
+						return;
+					}
+					Material.TerrainTransforms[WeightSlot] = FMatrix::Identity;
+				}
+			}
+			if (Terrain->RenderMethod == RM_AlphaMap)
+			{
+				if (Terrain->Layers(0).Texture && Terrain->Layers(0).Texture->IsTransparent())
+					Material.MaterialFlags |= VMF_TerrainLayerTransparent;
+				SetBlend(Terrain->FirstPass ? FB_Overwrite : FB_AlphaBlend);
+				Material.AlphaTest = !Terrain->FirstPass;
+				Material.ZWrite = 1;
+			}
+			else
+			{
+				SetBlend(Terrain->FirstPass ? FB_Overwrite : FB_Translucent);
+				Material.AlphaTest = false;
+				Material.ZWrite = Terrain->FirstPass ? 1 : 0;
+			}
+			Material.AlphaRef = 0.f;
+			Material.ZTest = 1;
+			return;
 		}
 		if (UPixelShaderMaterial* PixelShader = Cast<UPixelShaderMaterial>(Current))
 		{
@@ -532,19 +625,35 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
 		}
 		if (UShader* Shader = Cast<UShader>(Current))
 		{
+			UMaterial* Diffuse = Shader->Diffuse;
+			UMaterial* Opacity = Shader->Opacity;
+			const FTerrainLayerOverride* OpacityLayer = TerrainLayer;
+			if (TerrainLayer && TerrainLayer->OverrideOpacity)
+			{
+				Opacity = TerrainLayer->Opacity;
+				if (TerrainLayer->OverrideOpacityTransform)
+					OpacityLayer = nullptr;
+			}
 			static const INT BlendModes[] = {FB_Overwrite, FB_Overwrite, FB_Modulate, FB_Translucent, FB_Invisible, FB_Brighten, FB_Darken};
 			if (!Material.BlendExplicit)
 			{
 				if (Shader->OutputBlending < ARRAY_COUNT(BlendModes))
-					SetBlend(BlendModes[Shader->OutputBlending]);
-				Material.AlphaTest = Shader->Opacity != 0 || Shader->OutputBlending == OB_Masked;
+				{
+					INT Blend = BlendModes[Shader->OutputBlending];
+					if (Shader->OutputBlending == OB_Normal && Opacity)
+						Blend = FB_AlphaBlend;
+					SetBlend(Blend);
+				}
+				Material.AlphaTest = Opacity != nullptr || Shader->OutputBlending == OB_Masked;
 				Material.AlphaRef = Shader->OutputBlending == OB_Masked ? 127.f / 255.f : 0.f;
+				Material.ZWrite = Shader->OutputBlending == OB_Normal ? !Opacity : Shader->OutputBlending == OB_Masked;
 			}
-			UMaterial* Diffuse = Shader->Diffuse;
-			if (Shader->Opacity && Shader->Opacity != Diffuse && !Cast<UVertexColor>(Shader->Opacity))
+			if (Opacity && Opacity != Diffuse && !Cast<UVertexColor>(Opacity))
 			{
-				ApplyMaterialTexture(Shader->Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform);
-				if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Shader->Opacity))
+				INT WorldPosition = 0;
+				ApplyMaterialTexture(Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform, nullptr, &WorldPosition, OpacityLayer);
+				Material.OpacityWorldPosition = WorldPosition;
+				if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Opacity))
 					Material.OpacityScale = Constant->GetColor(Time).A / 255.f;
 			}
 			if (Shader->SelfIllumination && !Shader->SelfIlluminationMask)
@@ -555,13 +664,18 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
 			if (Shader->SelfIllumination && Shader->SelfIlluminationMask)
 			{
 				Material.MaterialFlags |= VMF_SelfIlluminationMask;
-				ApplyMaterialTexture(Shader->SelfIllumination, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
-				ApplyMaterialTexture(Shader->SelfIlluminationMask, Time, Material.MaskTexture, Material.MaskTextureTransform);
+				INT SelfIlluminationWorld = 0, MaskWorld = 0;
+				ApplyMaterialTexture(Shader->SelfIllumination, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, nullptr, &SelfIlluminationWorld, TerrainLayer);
+				ApplyMaterialTexture(Shader->SelfIlluminationMask, Time, Material.MaskTexture, Material.MaskTextureTransform, nullptr, &MaskWorld, TerrainLayer);
+				Material.SelfIlluminationWorldPosition = SelfIlluminationWorld;
+				Material.MaskWorldPosition = MaskWorld;
 			}
 			if (Shader->Specular)
 			{
 				Material.MaterialFlags |= VMF_Specular;
-				ApplyMaterialTexture(Shader->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform);
+				INT SpecularWorld = 0;
+				ApplyMaterialTexture(Shader->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, nullptr, &SpecularWorld, TerrainLayer);
+				Material.SpecularWorldPosition = SpecularWorld;
 				if (Shader->SpecularityMask == Shader->Diffuse)
 					Material.MaterialFlags |= VMF_SpecularMaskDiffuse;
 				else if (!Shader->SpecularityMask)
@@ -574,7 +688,9 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
 				else
 				{
 					Material.MaterialFlags |= VMF_SpecularMaskTexture;
-					ApplyMaterialTexture(Shader->SpecularityMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+					INT SpecularMaskWorld = 0;
+					ApplyMaterialTexture(Shader->SpecularityMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform, nullptr, &SpecularMaskWorld, TerrainLayer);
+					Material.SpecularMaskWorldPosition = SpecularMaskWorld;
 				}
 				if (Shader->PerformLightingOnSpecularPass && !State.UseStaticLighting && !State.UseDynamicLighting)
 					Material.MaterialFlags |= VMF_SpecularLighting;
@@ -663,19 +779,23 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
 			Material.AlphaOperation = Combiner->AlphaOperation;
 			Material.ModulateScale = Combiner->Modulate4X ? 4.f : Combiner->Modulate2X ? 2.f : 1.f;
 			Material.InvertMask = Combiner->InvertMask != 0;
-			ApplyMaterial(Combiner->Material2, Time);
+			ApplyMaterial(Combiner->Material2, Time, TerrainLayer);
 			Material.Texture2 = Material.Texture;
 			Material.Texture2Transform = Material.TextureTransform;
+			Material.Texture2WorldPosition = Material.TextureWorldPosition;
 			if (Combiner->Mask)
 			{
 				const FVulkanTexture* SavedTexture = Material.Texture;
 				const FMatrix SavedTransform = Material.TextureTransform;
+				const INT SavedWorldPosition = Material.TextureWorldPosition;
 				Material.Texture = nullptr;
-				ApplyMaterial(Combiner->Mask, Time);
+				ApplyMaterial(Combiner->Mask, Time, TerrainLayer);
 				Material.MaskTexture = Material.Texture;
 				Material.MaskTextureTransform = Material.TextureTransform;
+				Material.MaskWorldPosition = Material.TextureWorldPosition;
 				Material.Texture = SavedTexture;
 				Material.TextureTransform = SavedTransform;
+				Material.TextureWorldPosition = SavedWorldPosition;
 			}
 			Current = Combiner->Material1;
 			continue;
@@ -788,33 +908,48 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
 	}
 }
 
-void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap)
+void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap, INT* WorldPosition, const FTerrainLayerOverride* TerrainLayer)
 {
 	const FMaterialState Saved = Material;
 	const FColor GlobalColor = State.GlobalColor;
 	Material.Texture = nullptr;
 	Material.TextureTransform = FMatrix::Identity;
-	ApplyMaterial(Input, Time);
+	Material.TextureWorldPosition = 0;
+	ApplyMaterial(Input, Time, TerrainLayer);
 	const FVulkanTexture* ResolvedTexture = Material.Texture;
 	const FMatrix ResolvedTransform = Material.TextureTransform;
 	const INT ResolvedEnvironmentMap = Material.TextureEnvMap;
+	const INT ResolvedWorldPosition = Material.TextureWorldPosition;
 	Material = Saved;
 	State.GlobalColor = GlobalColor;
 	Texture = ResolvedTexture;
 	Transform = ResolvedTransform;
 	if (EnvironmentMap)
 		*EnvironmentMap = ResolvedEnvironmentMap;
+	if (WorldPosition)
+		*WorldPosition = ResolvedWorldPosition;
 }
 
 INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, INT* NumPasses)
 {
-	if (NumPasses)
-		*NumPasses = 1;
 	Material = FMaterialState();
 	TraceMaterialName = RenderTrace::Active() && Input ? appToAnsi(Input->GetFullName()) : "";
 	FLOAT Time = Viewport && Viewport->Actor && Viewport->Actor->Level ? Viewport->Actor->Level->TimeSeconds : 0.f;
 	ApplyMaterial(Input, Time);
-	return 1;
+	if (Material.Invalid)
+	{
+		UMaterial* Defaults = Cast<UMaterial>(UMaterial::StaticClass()->GetDefaultObject());
+		UMaterial* Fallback = Defaults ? Defaults->DefaultMaterial : nullptr;
+		if (Fallback && Fallback != Input)
+		{
+			Material = FMaterialState();
+			ApplyMaterial(Fallback, Time);
+		}
+	}
+	const INT Result = Material.Invalid ? 0 : 1;
+	if (NumPasses)
+		*NumPasses = Result;
+	return Result;
 }
 
 void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
@@ -1113,8 +1248,11 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 				ProjectorTransforms[Index] = Material.ProjectorEntries[Index]->Matrix * ProjectorTransforms[Index];
 	const bool SphereMapped = Material.MaskEnvMap == EM_SphereMap || Material.SpecularEnvMap == EM_SphereMap || Material.SelfIllumEnvMap == EM_SphereMap;
 	const FMatrix CameraNormalTransform = SphereMapped ? State.Local * State.Camera : FMatrix::Identity;
-	const bool NeedsWorldPosition = (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector || Material.ShaderType == 90;
-	const bool NeedsWorldNormal = NeedsWorldPosition;
+	const bool NeedsWorldPosition = (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector ||
+		Material.ShaderType == 90 || Material.TerrainWorldCoordinates != 0 || Material.TextureWorldPosition || Material.Texture2WorldPosition ||
+		Material.MaskWorldPosition || Material.SpecularWorldPosition || Material.SelfIlluminationWorldPosition ||
+		Material.SpecularMaskWorldPosition || Material.OpacityWorldPosition;
+	const bool NeedsWorldNormal = (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector || Material.ShaderType == 90;
 	auto TransformTexture = [](const FMatrix& Matrix, bool IsIdentity, FLOAT InU, FLOAT InV, FLOAT* OutputUV)
 	{
 		if (IsIdentity)
@@ -1126,6 +1264,17 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		const FVector Transformed = Matrix.TransformFVector(FVector(InU, InV, 1.f));
 		OutputUV[0] = Transformed.X;
 		OutputUV[1] = Transformed.Y;
+	};
+	auto TransformWorldTexture = [&](const FMatrix& Matrix, bool IsIdentity, bool UseWorld, const FVector& WorldPosition, FLOAT InU, FLOAT InV, FLOAT* OutputUV)
+	{
+		if (UseWorld)
+		{
+			const FPlane Transformed = Matrix.TransformFPlane(FPlane(WorldPosition, 1.f));
+			OutputUV[0] = Transformed.X;
+			OutputUV[1] = Transformed.Y;
+		}
+		else
+			TransformTexture(Matrix, IsIdentity, InU, InV, OutputUV);
 	};
 	for (INT Vertex = 0; Vertex < NumVertices; ++Vertex)
 	{
@@ -1267,7 +1416,7 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		{
 			const FLOAT BaseU = Material.SingleProjectorStatic && Material.SingleProjectorHasBase ? LightmapU : U;
 			const FLOAT BaseV = Material.SingleProjectorStatic && Material.SingleProjectorHasBase ? LightmapV : V;
-			TransformTexture(Material.TextureTransform, IdentityTexture, BaseU, BaseV, Output.UV);
+			TransformWorldTexture(Material.TextureTransform, IdentityTexture, Material.TextureWorldPosition != 0, WorldPosition, BaseU, BaseV, Output.UV);
 		}
 		if (Material.ShaderType == 90)
 		{
@@ -1314,14 +1463,14 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 				ProjectedStreamUV(Material.Texture2Transform, Output.UV2);
 			else
 			{
-				TransformTexture(Material.Texture2Transform, IdentityTexture2, U, V, Output.UV2);
+				TransformWorldTexture(Material.Texture2Transform, IdentityTexture2, Material.Texture2WorldPosition != 0, WorldPosition, U, V, Output.UV2);
 			}
-			TransformTexture(Material.MaskTextureTransform, IdentityMask, U, V, Output.UV3);
+			TransformWorldTexture(Material.MaskTextureTransform, IdentityMask, Material.MaskWorldPosition != 0, WorldPosition, U, V, Output.UV3);
 			Output.UV4[0] = LightmapU;
 			Output.UV4[1] = LightmapV;
 		}
-		TransformTexture(Material.SpecularTextureTransform, IdentitySpecular, U, V, Output.UV5);
-		TransformTexture(Material.SelfIlluminationTextureTransform, IdentitySelfIllumination, U, V, Output.UV6);
+		TransformWorldTexture(Material.SpecularTextureTransform, IdentitySpecular, Material.SpecularWorldPosition != 0, WorldPosition, U, V, Output.UV5);
+		TransformWorldTexture(Material.SelfIlluminationTextureTransform, IdentitySelfIllumination, Material.SelfIlluminationWorldPosition != 0, WorldPosition, U, V, Output.UV6);
 		auto SphereMapUV = [&](const FMatrix& Matrix, FLOAT* OutputUV)
 		{
 			const FVector CameraNormal = CameraNormalTransform.TransformNormal(Normal).SafeNormal();
@@ -1335,15 +1484,35 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			SphereMapUV(Material.SpecularTextureTransform, Output.UV5);
 		if (Material.SelfIllumEnvMap == EM_SphereMap)
 			SphereMapUV(Material.SelfIlluminationTextureTransform, Output.UV6);
-		TransformTexture(Material.SpecularMaskTextureTransform, IdentitySpecularMask, U, V, Output.UV7);
-		TransformTexture(Material.OpacityTextureTransform, IdentityOpacity, U, V, Output.UV8);
+		TransformWorldTexture(Material.SpecularMaskTextureTransform, IdentitySpecularMask, Material.SpecularMaskWorldPosition != 0, WorldPosition, U, V, Output.UV7);
+		TransformWorldTexture(Material.OpacityTextureTransform, IdentityOpacity, Material.OpacityWorldPosition != 0, WorldPosition, U, V, Output.UV8);
+		if (Material.TerrainLayerCount)
+		{
+			FLOAT* TerrainUVs[8] = {Output.UV, Output.UV2, Output.UV3, Output.UV4, Output.UV5, Output.UV6, Output.UV7, Output.UV8};
+			for (INT Slot = 0; Slot < 8; ++Slot)
+			{
+				if (!Material.TerrainTextures[Slot])
+					continue;
+				if (Material.TerrainWorldCoordinates & (1 << Slot))
+				{
+					const FPlane Coordinates = Material.TerrainTransforms[Slot].TransformFPlane(FPlane(WorldPosition, 1.f));
+					TerrainUVs[Slot][0] = Coordinates.X;
+					TerrainUVs[Slot][1] = Coordinates.Y;
+				}
+				else
+				{
+					TerrainUVs[Slot][0] = U;
+					TerrainUVs[Slot][1] = V;
+				}
+			}
+		}
 		Frame.Vertices.push_back(Output);
 	}
 }
 
 void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT FirstIndex, INT NumPrimitives, INT MinIndex, INT MaxIndex)
 {
-	if (NumPrimitives <= 0)
+	if (NumPrimitives <= 0 || Material.Invalid)
 		return;
 	INT FirstVertex = 0;
 	FMatrix Transform = State.Local * State.Camera * State.Projection;
@@ -1357,11 +1526,21 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.SelfIlluminationTexture = Material.SelfIlluminationTexture;
 	Call.SpecularMaskTexture = Material.SpecularMaskTexture;
 	Call.OpacityTexture = Material.OpacityTexture;
+	if (Material.TerrainLayerCount)
+	{
+		const FVulkanTexture* FVulkanDrawCall::* TerrainBindings[8] = {
+			&FVulkanDrawCall::Texture, &FVulkanDrawCall::Texture2, &FVulkanDrawCall::MaskTexture, &FVulkanDrawCall::LightmapTexture,
+			&FVulkanDrawCall::SpecularTexture, &FVulkanDrawCall::SelfIlluminationTexture, &FVulkanDrawCall::SpecularMaskTexture, &FVulkanDrawCall::OpacityTexture};
+		for (INT Slot = 0; Slot < 8; ++Slot)
+			Call.*TerrainBindings[Slot] = Material.TerrainTextures[Slot];
+	}
 	Call.OpacityScale = Material.OpacityScale;
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.MaterialFlags = Material.MaterialFlags;
 	Call.Specularity = Material.Specularity;
-	Call.LightmapScale = State.LightingModulate2X && !State.UseStaticLighting ? 2.f : 1.f;
+	Call.TerrainLayerCount = Material.TerrainLayerCount;
+	Call.LightmapScale = Material.TerrainLayerCount ? (Material.ShaderType == 101 && (State.UseStaticLighting || State.UseDynamicLighting) ? 2.f : 1.f)
+		: State.LightingModulate2X && !State.UseStaticLighting ? 2.f : 1.f;
 	Call.LightingOnly = State.LightingOnly;
 	Call.ShaderType = Material.ShaderType;
 	Call.ProjectionCount = Material.ProjectionCount;

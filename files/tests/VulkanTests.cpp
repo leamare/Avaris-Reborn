@@ -397,6 +397,15 @@ int main()
 		return 1;
 	}
 
+	VkDescriptorSet TerrainDescriptor = Context.GetDescriptor(TwoColorTexture, TwoColorTexture, TwoColorTexture, TwoColorTexture,
+		nullptr, nullptr, nullptr, nullptr, false);
+	VkDescriptorSet LightmapDescriptor = Context.GetDescriptor(TwoColorTexture, TwoColorTexture, TwoColorTexture, TwoColorTexture);
+	if (TerrainDescriptor == LightmapDescriptor)
+	{
+		fprintf(stderr, "Terrain and lightmap descriptors share a cache entry despite different sampler requirements\n");
+		return 1;
+	}
+
 	FVulkanSamplerState PointClamped;
 	PointClamped.Filter = VK_FILTER_NEAREST;
 	PointClamped.AddressU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
@@ -1348,6 +1357,103 @@ int main()
 		Context.Shutdown();
 		SDL_DestroyWindow(Window);
 		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame Terrain = Textured;
+	Terrain.DrawCalls.back() = FVulkanDrawCall();
+	Terrain.DrawCalls.back().IndexCount = 6;
+	for (FVulkanVertex& Vertex : Terrain.Vertices)
+		for (int UV = 0; UV < 4; ++UV)
+		{
+			Vertex.UV2[UV] = Vertex.UV3[UV] = Vertex.UV4[UV] = Vertex.UV5[UV] = Vertex.UV[UV];
+			Vertex.UV6[UV] = Vertex.UV7[UV] = Vertex.UV8[UV] = Vertex.UV[UV];
+		}
+	const uint8_t TerrainWeight3[] = {255, 128, 64, 255};
+	const uint8_t TerrainLayer0[] = {16, 32, 64, 128};
+	const uint8_t TerrainLayer1[] = {8, 16, 32, 128};
+	const uint8_t TerrainLayer2[] = {32, 64, 128, 128};
+	const uint8_t TerrainLayer3[] = {255, 128, 0, 128};
+	Terrain.DrawCalls.back().Texture = Context.CreateTexture(1, 1, TerrainWeight3, sizeof(TerrainWeight3), 0);
+	Terrain.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, TerrainLayer0, sizeof(TerrainLayer0), 0);
+	Terrain.DrawCalls.back().MaskTexture = Context.CreateTexture(1, 1, TerrainLayer1, sizeof(TerrainLayer1), 0);
+	Terrain.DrawCalls.back().LightmapTexture = Context.CreateTexture(1, 1, TerrainLayer2, sizeof(TerrainLayer2), 0);
+	Terrain.DrawCalls.back().SpecularTexture = Context.CreateTexture(1, 1, TerrainLayer3, sizeof(TerrainLayer3), 0);
+	Terrain.DrawCalls.back().ShaderType = 1;
+	Terrain.DrawCalls.back().TerrainLayerCount = 3;
+	for (FVulkanVertex& Vertex : Terrain.Vertices)
+		Vertex.Color = 0x80ffffffU;
+	Context.RequestReadback();
+	const bool Terrain3Rendered = Context.Render(Terrain);
+	const bool Terrain3Read = Terrain3Rendered && Context.ReadPixels(Pixels);
+	if (!Terrain3Read || Pixels[Center] != 80 || Pixels[Center + 1] != 160 || Pixels[Center + 2] != 255 ||
+		Pixels[Center + 3] < 224 || Pixels[Center + 3] > 226)
+	{
+		fprintf(stderr, "Three-layer packed terrain formula failed: BGRA=%u,%u,%u,%u; expected 80,160,255,225\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		return 1;
+	}
+	const uint8_t TerrainWeight4[] = {64, 128, 64, 255};
+	Terrain.DrawCalls.back().Texture = Context.CreateTexture(1, 1, TerrainWeight4, sizeof(TerrainWeight4), 0);
+	Terrain.DrawCalls.back().ShaderType = 2;
+	Terrain.DrawCalls.back().TerrainLayerCount = 4;
+	Context.RequestReadback();
+	if (!Context.Render(Terrain) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 255 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 128 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Four-layer packed terrain formula failed: BGRA=%u,%u,%u,%u; expected 255,255,128,255\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		return 1;
+	}
+	const uint8_t WeightColor0[] = {64, 255, 128, 128};
+	const uint8_t WeightColor1[] = {128, 128, 255, 64};
+	const uint8_t WeightLayer0[] = {16, 32, 64, 128};
+	const uint8_t WeightLayer1[] = {8, 16, 32, 255};
+	Terrain.DrawCalls.back().Texture = Context.CreateTexture(1, 1, WeightLayer0, sizeof(WeightLayer0), 0);
+	Terrain.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, WeightColor0, sizeof(WeightColor0), 0);
+	Terrain.DrawCalls.back().MaskTexture = Context.CreateTexture(1, 1, WeightLayer1, sizeof(WeightLayer1), 0);
+	Terrain.DrawCalls.back().LightmapTexture = Context.CreateTexture(1, 1, WeightColor1, sizeof(WeightColor1), 0);
+	Terrain.DrawCalls.back().ShaderType = 100;
+	Terrain.DrawCalls.back().TerrainLayerCount = 2;
+	for (FVulkanVertex& Vertex : Terrain.Vertices)
+		Vertex.Color = 0xc0ffffffU;
+	Context.RequestReadback();
+	if (!Context.Render(Terrain) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 16 || Pixels[Center + 1] != 80 || Pixels[Center + 2] != 128 || Pixels[Center + 3] != 192)
+	{
+		fprintf(stderr, "Independent terrain weight formula failed: BGRA=%u,%u,%u,%u; expected 16,80,128,192 from full-RGBA D3D stages and retained CURRENT alpha\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		return 1;
+	}
+	const uint8_t AlphaLayer[] = {25, 50, 100, 128};
+	const uint8_t AlphaWeight[] = {255, 255, 255, 64};
+	Terrain.ClearColor[0] = Terrain.ClearColor[1] = Terrain.ClearColor[2] = 0.f;
+	Terrain.ClearColor[3] = 1.f;
+	Terrain.DrawCalls.back().Texture = Context.CreateTexture(1, 1, AlphaLayer, sizeof(AlphaLayer), 0);
+	Terrain.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, AlphaWeight, sizeof(AlphaWeight), 0);
+	Terrain.DrawCalls.back().ShaderType = 101;
+	Terrain.DrawCalls.back().TerrainLayerCount = 1;
+	Terrain.DrawCalls.back().LightmapScale = 2.f;
+	Terrain.DrawCalls.back().BlendMode = 2;
+	Terrain.DrawCalls.back().AlphaTest = true;
+	Terrain.DrawCalls.back().AlphaRef = 0.f;
+	Context.RequestReadback();
+	if (!Context.Render(Terrain) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] < 12 || Pixels[Center] > 14 || Pixels[Center + 1] < 24 || Pixels[Center + 1] > 26 ||
+		Pixels[Center + 2] < 49 || Pixels[Center + 2] > 51)
+	{
+		fprintf(stderr, "Alpha-mapped opaque terrain layer failed: BGR=%u,%u,%u; expected approximately 13,25,50\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		return 1;
+	}
+	Terrain.DrawCalls.back().MaterialFlags = VMF_TerrainLayerTransparent;
+	Context.RequestReadback();
+	if (!Context.Render(Terrain) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] < 5 || Pixels[Center] > 8 || Pixels[Center + 1] < 11 || Pixels[Center + 1] > 14 ||
+		Pixels[Center + 2] < 24 || Pixels[Center + 2] > 26)
+	{
+		fprintf(stderr, "Alpha-mapped transparent terrain layer discarded texture alpha: BGR=%u,%u,%u; expected approximately 6,13,25\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
 		return 1;
 	}
 

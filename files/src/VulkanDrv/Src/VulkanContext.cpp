@@ -837,9 +837,9 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	return true;
 }
 
-VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture, const FVulkanTexture* SpecularTexture, const FVulkanTexture* SelfIlluminationTexture, const FVulkanTexture* SpecularMaskTexture, const FVulkanTexture* OpacityTexture)
+VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture, const FVulkanTexture* SpecularTexture, const FVulkanTexture* SelfIlluminationTexture, const FVulkanTexture* SpecularMaskTexture, const FVulkanTexture* OpacityTexture, bool UseLightmapSampler)
 {
-	std::array<const FVulkanTexture*, 8> Key = {Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture, SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture};
+	auto Key = std::make_pair(std::array<const FVulkanTexture*, 8>{Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture, SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture}, UseLightmapSampler);
 	auto Existing = MaterialDescriptors.find(Key);
 	if (Existing != MaterialDescriptors.end())
 		return Existing->second;
@@ -859,7 +859,7 @@ VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, con
 	VkWriteDescriptorSet Writes[8]{};
 	for (int Index = 0; Index < 8; ++Index)
 	{
-		ImageInfo[Index].sampler = Index == 3 && LightmapTexture ? LightmapSampler : Textures[Index]->Sampler;
+		ImageInfo[Index].sampler = Index == 3 && LightmapTexture && UseLightmapSampler ? LightmapSampler : Textures[Index]->Sampler;
 		ImageInfo[Index].imageView = Textures[Index]->View;
 		ImageInfo[Index].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		Writes[Index].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -1338,7 +1338,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		VkRect2D Scissor{};
 		Scissor.extent = TargetExtent;
 		vkCmdSetScissor(CommandBuffer, 0, 1, &Scissor);
-		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, Call.ShaderType == 13 ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture);
+		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, Call.ShaderType == 13 ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101);
 		vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &Descriptor, 0, nullptr);
 		float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3], Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f,
 			float(Call.CombineOperation), Call.ModulateScale, float(Call.AlphaOperation), 0.f, Call.MaskTexture ? 1.f : 0.f, Call.InvertMask ? 1.f : 0.f,
@@ -1346,7 +1346,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
 			float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
 			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, 0.f, 0.f,
-			Call.DistortionAmount * Scale, 1.f / TargetExtent.width, 1.f / TargetExtent.height, 0.f};
+			Call.DistortionAmount * Scale, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
 		vkCmdPushConstants(CommandBuffer, PipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Constants), Constants);
 		if (Call.IndexCount)
 			vkCmdDrawIndexed(CommandBuffer, Call.IndexCount, 1, Call.FirstIndex, Call.FirstVertex, 0);
@@ -1831,7 +1831,7 @@ void FVulkanContext::DestroyDeferredTextures(bool Force)
 	{
 		bool Removed = false;
 		for (const FVulkanTexture* Texture : Retired)
-			for (const FVulkanTexture* Candidate : It->first)
+			for (const FVulkanTexture* Candidate : It->first.first)
 				if (Candidate == Texture)
 					Removed = true;
 		if (Removed)

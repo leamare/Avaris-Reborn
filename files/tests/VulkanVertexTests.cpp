@@ -816,6 +816,144 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	FSolidColorTexture TerrainColor0(FColor(64, 32, 16, 128));
+	FSolidColorTexture TerrainColor1(FColor(32, 16, 8, 128));
+	FSolidColorTexture TerrainColor2(FColor(128, 64, 32, 128));
+	FSolidColorTexture TerrainWeight(FColor(255, 255, 255, 128));
+	FSolidColorTexture UnrelatedLightmap(FColor(1, 2, 3, 255));
+	UProxyBitmapMaterial* TerrainLayer0 = new UProxyBitmapMaterial;
+	UProxyBitmapMaterial* TerrainLayer1 = new UProxyBitmapMaterial;
+	UProxyBitmapMaterial* TerrainLayer2 = new UProxyBitmapMaterial;
+	UProxyBitmapMaterial* TerrainWeightMaterial = new UProxyBitmapMaterial;
+	TerrainLayer0->SetTextureInterface(&TerrainColor0);
+	TerrainLayer1->SetTextureInterface(&TerrainColor1);
+	TerrainLayer2->SetTextureInterface(&TerrainColor2);
+	TerrainWeightMaterial->SetTextureInterface(&TerrainWeight);
+	UTerrainMaterial* TerrainMaterial = ConstructObject<UTerrainMaterial>(UTerrainMaterial::StaticClass());
+	TerrainMaterial->Layers.Add(3);
+	for (INT Layer = 0; Layer < 3; ++Layer)
+	{
+		TerrainMaterial->Layers(Layer).Texture = Layer == 0 ? (UMaterial*)TerrainLayer0 : Layer == 1 ? (UMaterial*)TerrainLayer1 : (UMaterial*)TerrainLayer2;
+		TerrainMaterial->Layers(Layer).AlphaWeight = TerrainWeightMaterial;
+		TerrainMaterial->Layers(Layer).TextureMatrix = FMatrix::Identity;
+	}
+	TerrainMaterial->RenderMethod = RM_CombinedWeightMap;
+	TerrainMaterial->FirstPass = 1;
+	TerrainMaterial->Layers(0).TextureMatrix.M[0][0] = 0.5f;
+	TerrainMaterial->Layers(0).TextureMatrix.M[1][1] = 0.25f;
+	TerrainMaterial->Layers(0).TextureMatrix.M[3][0] = 1.f;
+	TerrainMaterial->Layers(0).TextureMatrix.M[3][1] = -0.5f;
+	UVulkanRenderDevice* TerrainDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface TerrainInterface(TerrainDevice);
+	TerrainInterface.State.Local.M[3][0] = 10.f;
+	TerrainInterface.State.Local.M[3][1] = 20.f;
+	TerrainInterface.EnableLighting(0, 0, 1, &UnrelatedLightmap, 0);
+	TerrainInterface.SetMaterial(TerrainMaterial, nullptr, nullptr, nullptr);
+	FTestCanvasStream TerrainStream;
+	for (INT Vertex = 0; Vertex < 3; ++Vertex)
+		TerrainStream.Vertices[Vertex].Position = FVector((Vertex + 1) * 1.f, (Vertex + 1) * 2.f, 0.f);
+	TerrainInterface.SetDynamicStream(VS_FixedFunction, &TerrainStream);
+	TerrainInterface.SetIndexBuffer(nullptr, 0);
+	TerrainInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	auto TerrainCleanup = [&]()
+	{
+		TerrainInterface.FlushResources();
+		TerrainDevice->Destroy();
+	};
+	const FVulkanDrawCall& CombinedTerrain = TerrainInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& TerrainVertex = TerrainInterface.GetFrame().Vertices[0];
+	if (CombinedTerrain.ShaderType != PS_Terrain3Layer || CombinedTerrain.TerrainLayerCount != 3 ||
+		!CombinedTerrain.Texture || !CombinedTerrain.Texture2 || !CombinedTerrain.MaskTexture || !CombinedTerrain.LightmapTexture ||
+		CombinedTerrain.LightmapTexture == TerrainInterface.State.LightmapTexture || CombinedTerrain.SpecularTexture ||
+		TerrainVertex.UV[0] != 0.5f || TerrainVertex.UV[1] != 0.25f ||
+		std::fabs(TerrainVertex.UV2[0] - 6.5f) > 0.00001f || std::fabs(TerrainVertex.UV2[1] - 5.f) > 0.00001f ||
+		std::fabs(TerrainVertex.UV3[0] - 11.f) > 0.00001f || std::fabs(TerrainVertex.UV3[1] - 22.f) > 0.00001f ||
+		std::fabs(TerrainVertex.UV4[0] - 11.f) > 0.00001f || std::fabs(TerrainVertex.UV4[1] - 22.f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: combined terrain lost layer bindings or world UVs: shader=%d layers=%d weightUV=%f,%f layerUV=%f,%f secondUV=%f,%f\n",
+			CombinedTerrain.ShaderType, CombinedTerrain.TerrainLayerCount, TerrainVertex.UV[0], TerrainVertex.UV[1],
+			TerrainVertex.UV2[0], TerrainVertex.UV2[1], TerrainVertex.UV3[0], TerrainVertex.UV3[1]);
+		TerrainCleanup();
+		return 1;
+	}
+	TerrainMaterial->RenderMethod = RM_WeightMap;
+	TerrainMaterial->FirstPass = 0;
+	TerrainMaterial->Layers.Remove(2, 1);
+	TerrainInterface.SetMaterial(TerrainMaterial, nullptr, nullptr, nullptr);
+	TerrainInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& WeightTerrain = TerrainInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& WeightVertex = TerrainInterface.GetFrame().Vertices[3];
+	if (WeightTerrain.ShaderType != 100 || WeightTerrain.TerrainLayerCount != 2 || WeightTerrain.BlendMode != FB_Translucent ||
+		WeightTerrain.DepthWrite || !WeightTerrain.Texture || !WeightTerrain.Texture2 || !WeightTerrain.MaskTexture || !WeightTerrain.LightmapTexture ||
+		WeightTerrain.SpecularTexture || std::fabs(WeightVertex.UV[0] - 6.5f) > 0.00001f || std::fabs(WeightVertex.UV[1] - 5.f) > 0.00001f || WeightVertex.UV2[0] != 0.5f ||
+		WeightVertex.UV3[0] != 11.f || WeightVertex.UV4[0] != 0.5f)
+	{
+		std::fprintf(stderr, "FAIL: independent terrain layers/weights used incorrect slots or blend state: shader=%d layers=%d blend=%d depthWrite=%d UV=%f,%f,%f,%f\n",
+			WeightTerrain.ShaderType, WeightTerrain.TerrainLayerCount, WeightTerrain.BlendMode, WeightTerrain.DepthWrite,
+			WeightVertex.UV[0], WeightVertex.UV2[0], WeightVertex.UV3[0], WeightVertex.UV4[0]);
+		TerrainCleanup();
+		return 1;
+	}
+	UShader* TransparentTerrainLayer = ConstructObject<UShader>(UShader::StaticClass());
+	TransparentTerrainLayer->Diffuse = TerrainLayer0;
+	TransparentTerrainLayer->Opacity = TerrainLayer2;
+	TransparentTerrainLayer->Specular = TerrainLayer1;
+	TransparentTerrainLayer->SpecularityMask = TerrainLayer2;
+	TerrainMaterial->Layers(0).Texture = TransparentTerrainLayer;
+	TerrainMaterial->RenderMethod = RM_AlphaMap;
+	TerrainInterface.EnableLighting(0, 1, 1, nullptr, 0);
+	TerrainInterface.SetMaterial(TerrainMaterial, nullptr, nullptr, nullptr);
+	TerrainInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& AlphaTerrain = TerrainInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& AlphaVertex = TerrainInterface.GetFrame().Vertices[6];
+	if (AlphaTerrain.ShaderType != -1 || AlphaTerrain.TerrainLayerCount != 0 || AlphaTerrain.BlendMode != FB_AlphaBlend ||
+		AlphaTerrain.DepthWrite || !AlphaTerrain.AlphaTest || AlphaTerrain.AlphaRef != 0.f ||
+		!(AlphaTerrain.MaterialFlags & VMF_TerrainShaderLayer) || !AlphaTerrain.SpecularTexture || !AlphaTerrain.SpecularMaskTexture ||
+		!AlphaTerrain.OpacityTexture || std::fabs(AlphaVertex.UV[0] - 6.5f) > 0.00001f || std::fabs(AlphaVertex.UV[1] - 5.f) > 0.00001f ||
+		std::fabs(AlphaVertex.UV5[0] - 6.5f) > 0.00001f || std::fabs(AlphaVertex.UV7[0] - 6.5f) > 0.00001f ||
+		AlphaVertex.UV8[0] != 0.5f || AlphaVertex.UV8[1] != 0.25f)
+	{
+		std::fprintf(stderr, "FAIL: shader alpha-map terrain lost inputs/coordinates: shader=%d layers=%d blend=%d depth=%d alpha=%d/%f flags=%d specular=%p mask=%p opacity=%p UV=%f,%f/%f/%f/%f,%f\n",
+			AlphaTerrain.ShaderType, AlphaTerrain.TerrainLayerCount, AlphaTerrain.BlendMode, AlphaTerrain.DepthWrite, AlphaTerrain.AlphaTest,
+			AlphaTerrain.AlphaRef, AlphaTerrain.MaterialFlags, AlphaTerrain.SpecularTexture, AlphaTerrain.SpecularMaskTexture, AlphaTerrain.OpacityTexture,
+			AlphaVertex.UV[0], AlphaVertex.UV[1], AlphaVertex.UV5[0], AlphaVertex.UV7[0], AlphaVertex.UV8[0], AlphaVertex.UV8[1]);
+		TerrainCleanup();
+		return 1;
+	}
+	TerrainMaterial->FirstPass = 1;
+	TerrainInterface.SetMaterial(TerrainMaterial, nullptr, nullptr, nullptr);
+	TerrainInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& FirstAlphaTerrain = TerrainInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& FirstAlphaVertex = TerrainInterface.GetFrame().Vertices[9];
+	if (FirstAlphaTerrain.BlendMode != FB_AlphaBlend || !FirstAlphaTerrain.AlphaTest || FirstAlphaTerrain.DepthWrite ||
+		!FirstAlphaTerrain.SpecularTexture || !FirstAlphaTerrain.SpecularMaskTexture || !FirstAlphaTerrain.OpacityTexture ||
+		std::fabs(FirstAlphaVertex.UV8[0] - 6.5f) > 0.00001f || std::fabs(FirstAlphaVertex.UV8[1] - 5.f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: first shader alpha-map pass lost original opacity/specular or alpha/depth state: blend=%d depth=%d alpha=%d opacity=%p UV=%f,%f\n",
+			FirstAlphaTerrain.BlendMode, FirstAlphaTerrain.DepthWrite, FirstAlphaTerrain.AlphaTest,
+			FirstAlphaTerrain.OpacityTexture, FirstAlphaVertex.UV8[0], FirstAlphaVertex.UV8[1]);
+		TerrainCleanup();
+		return 1;
+	}
+	FVulkanRenderInterface InvalidInterface(nullptr);
+	UTerrainMaterial* InvalidTerrain = ConstructObject<UTerrainMaterial>(UTerrainMaterial::StaticClass());
+	INT InvalidPasses = 1;
+	if (InvalidInterface.SetMaterial(InvalidTerrain, nullptr, nullptr, &InvalidPasses) != 0 || InvalidPasses != 0)
+	{
+		std::fprintf(stderr, "FAIL: empty terrain reported a successful material pass\n");
+		TerrainCleanup();
+		return 1;
+	}
+	InvalidTerrain->Layers.Add(1);
+	InvalidTerrain->RenderMethod = RM_WeightMap;
+	if (InvalidInterface.SetMaterial(InvalidTerrain, nullptr, nullptr, &InvalidPasses) != 0 || InvalidPasses != 0)
+	{
+		std::fprintf(stderr, "FAIL: missing terrain textures reported a successful material pass\n");
+		TerrainCleanup();
+		return 1;
+	}
+	TerrainCleanup();
+
 	RotationInterface.FlushResources();
 	RotatedTexture->RenderInterface = 0;
 
