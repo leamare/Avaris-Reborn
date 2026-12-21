@@ -444,6 +444,16 @@ int RunTests(int argc, char** argv)
 		std::fprintf(stderr, "FAIL: active distance fog did not retain eye depth, range, or color\n");
 		return 1;
 	}
+	FogInterface.State.Projection.M[2][3] = 1.f;
+	FogInterface.State.Projection.M[3][3] = 0.f;
+	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (FogInterface.GetFrame().Vertices.back().FogDepth != 2000.f || FogInterface.GetFrame().Vertices.back().Position[3] != 2000.f)
+	{
+		std::fprintf(stderr, "FAIL: perspective fog depth did not match clip-space eye depth\n");
+		return 1;
+	}
+	FogInterface.State.Projection.M[2][3] = 0.f;
+	FogInterface.State.Projection.M[3][3] = 1.f;
 	FogInterface.PushState();
 	FogInterface.SetDistanceFog(0, 0.f, 0.f, FColor(0, 0, 0, 0));
 	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);

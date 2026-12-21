@@ -1505,7 +1505,8 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 	const bool IdentityOpacity = Material.OpacityTextureTransform == Identity;
 	const FMatrix SingleProjector = Material.SingleProjectorMatrix * Material.TextureTransform;
 	const FMatrix SingleProjector2 = Material.SingleProjectorMatrix * Material.Texture2Transform;
-	const FMatrix FogTransform = State.DistanceFogEnabled ? State.Local * State.Camera : FMatrix::Identity;
+	const bool UseProjectedFogDepth = State.Projection.M[2][3] == 1.f;
+	const FMatrix FogTransform = State.DistanceFogEnabled && !UseProjectedFogDepth ? State.Local * State.Camera : FMatrix::Identity;
 	FMatrix ProjectorTransforms[3] = {Material.Texture2Transform, Material.MaskTextureTransform, Material.ProjectedTextureTransform};
 	if (Material.ShaderType == 90)
 		for (INT Index = 0; Index < 3; ++Index)
@@ -1660,7 +1661,7 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		Output.Position[1] = Projected.Y + State.OffsetY * 2.f / Max(1, State.ViewportHeight);
 		Output.Position[2] = Projected.Z;
 		Output.Position[3] = Projected.W;
-		Output.FogDepth = State.DistanceFogEnabled ? FogTransform.TransformFVector(Position).Z : 0.f;
+		Output.FogDepth = State.DistanceFogEnabled ? (UseProjectedFogDepth ? Projected.W : FogTransform.TransformFVector(Position).Z) : 0.f;
 		Output.Color = Color;
 		auto ProjectedStreamUV = [&](const FMatrix& Matrix, FLOAT* OutputUV)
 		{
