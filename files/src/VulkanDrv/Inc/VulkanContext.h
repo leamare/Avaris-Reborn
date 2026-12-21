@@ -85,6 +85,7 @@ struct FVulkanVertex
 	float UV7[2];
 	float UV8[2];
 	float ProjectorAttenuation[4] = {1.f, 1.f, 1.f, 1.f};
+	float FogDepth = 0.f;
 };
 
 struct FVulkanDrawCall
@@ -125,6 +126,10 @@ struct FVulkanDrawCall
 	float AlphaRef = 0.f;
 	bool AlphaTest = false;
 	float Tint[4] = {1.f, 1.f, 1.f, 1.f};
+	int FogEnabled = 0;
+	float FogStart = 0.f;
+	float FogEnd = 0.f;
+	uint32_t FogColor = 0;
 	float Viewport[4] = {0.f, 0.f, 0.f, 0.f};
 	int Layer = 0;
 	int ClearDepth = 0;

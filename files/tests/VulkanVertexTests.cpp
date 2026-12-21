@@ -430,6 +430,71 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	UVulkanRenderDevice* FogDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface FogInterface(FogDevice);
+	FTestCanvasStream FogStream;
+	FogInterface.SetDynamicStream(VS_FixedFunction, &FogStream);
+	FogInterface.SetIndexBuffer(nullptr, 0);
+	FogInterface.SetDistanceFog(1, 1000.f, 3000.f, FColor(23, 31, 55, 247));
+	FogInterface.SetTransform(TT_LocalToWorld, FTranslationMatrix(FVector(0.f, 0.f, 2000.f)));
+	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (FogInterface.GetFrame().Vertices.back().FogDepth != 2000.f || !FogInterface.GetFrame().DrawCalls.back().FogEnabled ||
+		FogInterface.GetFrame().DrawCalls.back().FogColor != (23u | (31u << 8) | (55u << 16)))
+	{
+		std::fprintf(stderr, "FAIL: active distance fog did not retain eye depth, range, or color\n");
+		return 1;
+	}
+	FogInterface.PushState();
+	FogInterface.SetDistanceFog(0, 0.f, 0.f, FColor(0, 0, 0, 0));
+	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (FogInterface.GetFrame().Vertices.back().FogDepth != 0.f || FogInterface.GetFrame().DrawCalls.back().FogEnabled)
+	{
+		std::fprintf(stderr, "FAIL: fog-disabled draw retained active fog state\n");
+		return 1;
+	}
+	FogInterface.PopState();
+	FogInterface.SetBlend(FB_Modulate);
+	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (!FogInterface.GetFrame().DrawCalls.back().FogEnabled ||
+		FogInterface.GetFrame().DrawCalls.back().FogColor != (127u | (127u << 8) | (127u << 16)))
+	{
+		std::fprintf(stderr, "FAIL: restored modulate draw did not use the original neutral fog override\n");
+		return 1;
+	}
+	FogInterface.SetBlend(FB_Translucent);
+	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (FogInterface.GetFrame().DrawCalls.back().FogColor != 0)
+	{
+		std::fprintf(stderr, "FAIL: translucent draw did not use the original black fog override\n");
+		return 1;
+	}
+	FSolidColorTexture NestedSkinColor(FColor(255, 255, 255, 255));
+	UProxyBitmapMaterial* NestedSkinBitmap = new UProxyBitmapMaterial;
+	NestedSkinBitmap->SetTextureInterface(&NestedSkinColor);
+	UPSSkinShader* NestedSkin = new UPSSkinShader;
+	NestedSkin->Diffuse = NestedSkinBitmap;
+	NestedSkin->Color = FColor(255, 255, 255, 255);
+	UFinalBlend* NestedBlend = new UFinalBlend;
+	NestedBlend->Material = NestedSkin;
+	NestedBlend->FrameBufferBlending = FB_Modulate;
+	FogInterface.SetMaterial(NestedBlend, nullptr, nullptr, nullptr);
+	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (FogInterface.GetFrame().DrawCalls.back().FogColor != (127u | (127u << 8) | (127u << 16)))
+	{
+		std::fprintf(stderr, "FAIL: nested modulate FinalBlend lost its neutral fog override: color=%08x\n",
+			FogInterface.GetFrame().DrawCalls.back().FogColor);
+		return 1;
+	}
+	NestedBlend->FrameBufferBlending = FB_Translucent;
+	FogInterface.SetMaterial(NestedBlend, nullptr, nullptr, nullptr);
+	FogInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (FogInterface.GetFrame().DrawCalls.back().FogColor != 0)
+	{
+		std::fprintf(stderr, "FAIL: nested translucent FinalBlend lost its black fog override: color=%08x\n",
+			FogInterface.GetFrame().DrawCalls.back().FogColor);
+		return 1;
+	}
+
 	FBspVertexStream BSPStream;
 	BSPStream.Vertices.Add(3);
 	appMemzero(&BSPStream.Vertices(0), 3 * sizeof(FBspVertex));

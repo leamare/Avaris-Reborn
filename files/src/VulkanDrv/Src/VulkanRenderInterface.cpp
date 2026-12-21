@@ -299,6 +299,18 @@ void FVulkanRenderInterface::EnableLighting(UBOOL UseDynamic, UBOOL UseStatic, U
 	State.LitSphere = LitSphere;
 }
 
+void FVulkanRenderInterface::SetDistanceFog(UBOOL Enable, FLOAT FogStart, FLOAT FogEnd, FColor Color)
+{
+	State.DistanceFogEnabled = Enable != 0;
+	if (!Enable)
+		return;
+	State.DistanceFogColor = Color;
+	State.DistanceFogStart = FogStart;
+	State.DistanceFogEnd = FogEnd;
+	if (Abs(FogStart - FogEnd) < 1.f)
+		State.DistanceFogStart = Max(0.f, FogEnd - 1.f);
+}
+
 void FVulkanRenderInterface::SetTransform(ETransformType Type, const FMatrix& Matrix)
 {
 	if (Type == TT_LocalToWorld)
@@ -321,6 +333,23 @@ void FVulkanRenderInterface::SetBlend(INT Blend)
 {
 	Material.BlendMode = Blend;
 	Material.BlendExplicit = true;
+	Material.OverrideFogColor = 0;
+	switch (Blend)
+	{
+	case FB_AlphaModulate_MightNotFogCorrectly:
+	case FB_Translucent:
+	case FB_Darken:
+	case FB_Brighten:
+	case FB_Invisible:
+	case FB_ShadowBlend:
+		Material.OverrideFogColor = 1;
+		Material.OverriddenFogColor = FColor(0, 0, 0, 0);
+		break;
+	case FB_Modulate:
+		Material.OverrideFogColor = 1;
+		Material.OverriddenFogColor = FColor(127, 127, 127, 0);
+		break;
+	}
 }
 
 static UMaterial* ProjectorOpacity(UMaterial* Current)
@@ -521,6 +550,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				PixelShader->PreRender(this);
 				const bool ExplicitBlend = Material.BlendExplicit;
 				const INT ExplicitBlendMode = Material.BlendMode;
+				const INT ExplicitFogOverride = Material.OverrideFogColor;
+				const FColor ExplicitFogColor = Material.OverriddenFogColor;
 				const bool ExplicitAlphaTest = Material.AlphaTest;
 				const FLOAT ExplicitAlphaRef = Material.AlphaRef;
 				Material.ShaderType = PixelShader->PixelShaderType;
@@ -581,6 +612,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					if (ExplicitBlend)
 					{
 						Material.BlendMode = ExplicitBlendMode;
+						Material.OverrideFogColor = ExplicitFogOverride;
+						Material.OverriddenFogColor = ExplicitFogColor;
 						Material.AlphaTest = ExplicitAlphaTest;
 						Material.AlphaRef = ExplicitAlphaRef;
 					}
@@ -1472,6 +1505,7 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 	const bool IdentityOpacity = Material.OpacityTextureTransform == Identity;
 	const FMatrix SingleProjector = Material.SingleProjectorMatrix * Material.TextureTransform;
 	const FMatrix SingleProjector2 = Material.SingleProjectorMatrix * Material.Texture2Transform;
+	const FMatrix FogTransform = State.DistanceFogEnabled ? State.Local * State.Camera : FMatrix::Identity;
 	FMatrix ProjectorTransforms[3] = {Material.Texture2Transform, Material.MaskTextureTransform, Material.ProjectedTextureTransform};
 	if (Material.ShaderType == 90)
 		for (INT Index = 0; Index < 3; ++Index)
@@ -1626,6 +1660,7 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		Output.Position[1] = Projected.Y + State.OffsetY * 2.f / Max(1, State.ViewportHeight);
 		Output.Position[2] = Projected.Z;
 		Output.Position[3] = Projected.W;
+		Output.FogDepth = State.DistanceFogEnabled ? FogTransform.TransformFVector(Position).Z : 0.f;
 		Output.Color = Color;
 		auto ProjectedStreamUV = [&](const FMatrix& Matrix, FLOAT* OutputUV)
 		{
@@ -1799,6 +1834,11 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.Tint[1] = (State.GlobalColor.G * Material.MaterialColor.G / 255) / 255.f;
 	Call.Tint[2] = (State.GlobalColor.B * Material.MaterialColor.B / 255) / 255.f;
 	Call.Tint[3] = (State.GlobalColor.A * Material.MaterialColor.A / 255) / 255.f;
+	Call.FogEnabled = State.DistanceFogEnabled && Material.ShaderType != PS_Distortion;
+	Call.FogStart = State.DistanceFogStart;
+	Call.FogEnd = State.DistanceFogEnd;
+	const FColor FogColor = Material.OverrideFogColor ? Material.OverriddenFogColor : State.DistanceFogColor;
+	Call.FogColor = FogColor.R | (FogColor.G << 8) | (FogColor.B << 16);
 	if (Material.ParticleUseTFactor == 0)
 		for (INT Index = 0; Index < 4; ++Index)
 			Call.Tint[Index] = 1.f;

@@ -41,6 +41,7 @@ public:
 	ECullMode GetCullMode() { return State.CullMode; }
 	void SetAmbientLight(FColor Color) { State.Ambient = Color; }
 	void SetLight(INT LightIndex, FDynamicLight* Light, FLOAT Scale = 1.f);
+	void SetDistanceFog(UBOOL Enable, FLOAT FogStart, FLOAT FogEnd, FColor Color);
 	void EnableLighting(UBOOL UseDynamic, UBOOL UseStatic, UBOOL Modulate2X, FBaseTexture* Lightmap, UBOOL LightingOnly, const FSphere& LitSphere = FSphere(FVector(0.f, 0.f, 0.f), 0.f));
 	void SetGlobalColor(FColor Color) { State.GlobalColor = Color; }
 	void SetTransform(ETransformType Type, const FMatrix& Matrix);
@@ -94,6 +95,8 @@ private:
 		FMatrix SpecularMaskTextureTransform = FMatrix::Identity;
 		INT MaterialFlags = 0;
 		INT PlainBitmap = 0;
+		INT OverrideFogColor = 0;
+		FColor OverriddenFogColor = FColor(0, 0, 0, 0);
 		FLOAT Specularity = 1.f;
 		FLOAT OpacityScale = 1.f;
 		FLOAT DistortionAmount = 0.f;
@@ -161,6 +164,10 @@ private:
 		FColor GlobalColor = FColor(255, 255, 255, 255);
 		FColor Ambient = FColor(0, 0, 0, 0);
 		FColor ClearColor = FColor(0, 0, 0, 255);
+		FColor DistanceFogColor = FColor(0, 0, 0, 0);
+		FLOAT DistanceFogStart = 0.f;
+		FLOAT DistanceFogEnd = 0.f;
+		INT DistanceFogEnabled = 0;
 		INT ViewportX = 0;
 		INT ViewportY = 0;
 		INT ViewportWidth = 0;

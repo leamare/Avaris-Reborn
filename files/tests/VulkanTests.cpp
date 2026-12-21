@@ -414,6 +414,30 @@ int main()
 		return 1;
 	}
 
+	FVulkanFrame Fogged = Textured;
+	Fogged.DrawCalls.back().FogEnabled = 1;
+	Fogged.DrawCalls.back().FogStart = 1000.f;
+	Fogged.DrawCalls.back().FogEnd = 3000.f;
+	Fogged.DrawCalls.back().FogColor = 0;
+	const float FogDepths[] = {500.f, 2000.f, 4000.f};
+	const uint8_t ExpectedFog[] = {64, 32, 0};
+	for (int Index = 0; Index < 3; ++Index)
+	{
+		for (FVulkanVertex& Vertex : Fogged.Vertices)
+			Vertex.FogDepth = FogDepths[Index];
+		Context.RequestReadback();
+		if (!Context.Render(Fogged) || !Context.ReadPixels(Pixels) ||
+			Pixels[LeftSample] != ExpectedFog[Index] || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0)
+		{
+			fprintf(stderr, "Linear distance fog mismatch at depth %f: BGR=%u,%u,%u; expected %u,0,0\n", FogDepths[Index],
+				Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2], ExpectedFog[Index]);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+
 	VkDescriptorSet TerrainDescriptor = Context.GetDescriptor(TwoColorTexture, TwoColorTexture, TwoColorTexture, TwoColorTexture,
 		nullptr, nullptr, nullptr, nullptr, false);
 	VkDescriptorSet LightmapDescriptor = Context.GetDescriptor(TwoColorTexture, TwoColorTexture, TwoColorTexture, TwoColorTexture);

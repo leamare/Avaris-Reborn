@@ -469,7 +469,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	VkVertexInputBindingDescription Binding{};
 	Binding.stride = sizeof(FVulkanVertex);
 	Binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
-	VkVertexInputAttributeDescription Attributes[11]{};
+	VkVertexInputAttributeDescription Attributes[12]{};
 	Attributes[0].location = 0;
 	Attributes[0].format = VK_FORMAT_R32G32B32A32_SFLOAT;
 	Attributes[1].location = 1;
@@ -502,11 +502,14 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Attributes[10].location = 9;
 	Attributes[10].format = VK_FORMAT_R32G32_SFLOAT;
 	Attributes[10].offset = offsetof(FVulkanVertex, UV8);
+	Attributes[11].location = 11;
+	Attributes[11].format = VK_FORMAT_R32_SFLOAT;
+	Attributes[11].offset = offsetof(FVulkanVertex, FogDepth);
 	VkPipelineVertexInputStateCreateInfo VertexInput{};
 	VertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 	VertexInput.vertexBindingDescriptionCount = 1;
 	VertexInput.pVertexBindingDescriptions = &Binding;
-	VertexInput.vertexAttributeDescriptionCount = 11;
+	VertexInput.vertexAttributeDescriptionCount = 12;
 	VertexInput.pVertexAttributeDescriptions = Attributes;
 	VkPipelineInputAssemblyStateCreateInfo Assembly{};
 	Assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
@@ -1413,6 +1416,10 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
 			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), 0.f,
 			Call.DistortionAmount * Scale, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
+		const bool ApplyFog = Call.FogEnabled && Call.ShaderType != 13;
+		memcpy(&Constants[9], &Call.FogColor, sizeof(Constants[9]));
+		Constants[27] = ApplyFog ? Call.FogStart : 0.f;
+		Constants[28] = ApplyFog ? Call.FogEnd : Call.DistortionAmount * Scale;
 		vkCmdPushConstants(CommandBuffer, PipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Constants), Constants);
 		if (Call.IndexCount)
 			vkCmdDrawIndexed(CommandBuffer, Call.IndexCount, 1, Call.FirstIndex, Call.FirstVertex, 0);

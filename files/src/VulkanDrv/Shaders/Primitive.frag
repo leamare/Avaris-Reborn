@@ -28,7 +28,21 @@ layout(location = 6) in vec2 TextureUV6;
 layout(location = 7) in vec2 TextureUV7;
 layout(location = 8) in vec2 TextureUV8;
 layout(location = 9) in vec4 ProjectorAtten;
+layout(location = 10) in float FogDepth;
 layout(location = 0) out vec4 OutputColor;
+vec4 ApplyFog(vec4 Color)
+{
+    float FogStart = Options6.w;
+    float FogEnd = Options7.x;
+    if (FogEnd > FogStart)
+    {
+        uint PackedColor = floatBitsToUint(Options2.y);
+        vec3 FogColor = vec3(float(PackedColor & 255u), float((PackedColor >> 8) & 255u), float((PackedColor >> 16) & 255u)) / 255.0;
+        float Factor = clamp((FogEnd - FogDepth) / (FogEnd - FogStart), 0.0, 1.0);
+        Color.rgb = mix(FogColor, Color.rgb, Factor);
+    }
+    return Color;
+}
 void main()
 {
     vec4 Base = VertexColor * Tint;
@@ -44,7 +58,7 @@ void main()
         Layered += texture(LightmapTexture, TextureUV4) * Weights.b;
         if (TerrainLayers > 3)
             Layered += texture(SpecularTexture, TextureUV5) * Weights.a;
-        OutputColor = Layered * Base * 2.0;
+        OutputColor = ApplyFog(Layered * Base * 2.0);
         return;
     }
     if (SkinShader == 100)
@@ -56,7 +70,7 @@ void main()
             Layered += texture(SpecularTexture, TextureUV5) * texture(SelfIlluminationTexture, TextureUV6);
         if (TerrainLayers > 3)
             Layered += texture(SpecularMaskTexture, TextureUV7) * texture(OpacityTexture, TextureUV8);
-        OutputColor = vec4(Layered.rgb * Base.rgb * 2.0, Base.a);
+        OutputColor = ApplyFog(vec4(Layered.rgb * Base.rgb * 2.0, Base.a));
         return;
     }
     if (SkinShader == 101)
@@ -69,7 +83,7 @@ void main()
         Base.a = Alpha;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if (SkinShader == 13)
@@ -120,7 +134,7 @@ void main()
         }
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if (SkinShader >= 63 && SkinShader <= 66)
@@ -136,7 +150,7 @@ void main()
         Base.a = Diffuse.a;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if (SkinShader == 94)
@@ -146,7 +160,7 @@ void main()
         Base.a = texture(OpacityTexture, TextureUV8).a;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if (SkinShader >= 18 && SkinShader <= 26)
@@ -172,7 +186,7 @@ void main()
             Base.a = texture(MaskTexture, TextureUV3).a + Options4.a * 0.5 - 0.5;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if (SkinShader >= 27 && SkinShader <= 30)
@@ -194,7 +208,7 @@ void main()
         Base.a = Options4.a;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if (SkinShader == 74)
@@ -207,7 +221,7 @@ void main()
         Base.a = EmissiveMask * Options4.a;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if ((SkinShader >= 68 && SkinShader <= 70) || SkinShader == 72 || SkinShader == 73)
@@ -226,7 +240,7 @@ void main()
         Base.a = EmissiveMask * Options4.a;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
-        OutputColor = Base;
+        OutputColor = ApplyFog(Base);
         return;
     }
     if (Options.y > 0.5)
@@ -311,5 +325,5 @@ void main()
     }
     if (Options.x >= 0.0 && Alpha <= Options.x)
         discard;
-    OutputColor = vec4(Color, Alpha);
+    OutputColor = ApplyFog(vec4(Color, Alpha));
 }
