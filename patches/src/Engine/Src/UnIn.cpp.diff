@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..847b88b08f9a5620741c0e4077ac745ebb545745 100644
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..ee54f6bdb9a1288de249af2a0cb79713b9633f42 100644
 --- a/Avaris-UC2004/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
 @@ -76,7 +76,7 @@ void UInput::StaticInitInput()
@@ -14,3 +14,12 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..847b88b08f9a5620741c0e4077ac745e
  		}
  	}
  	StaticClass()->Link( ArDummy, 0 );
+@@ -560,7 +560,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
+ {
+ 	guard(UInput::GetLocalizedKeyName);
+ 	if( Key>=0 && Key<IK_MAX )
+-#if WIN32
++#ifdef _WIN32
+ 	{
+ 		TCHAR* KeyName = appStaticString1024();
+ 

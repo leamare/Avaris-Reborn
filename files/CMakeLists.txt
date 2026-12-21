@@ -360,6 +360,10 @@ if(BUILD_TESTING)
   target_link_libraries(WordWrapTests PRIVATE avaris_build_flags Core)
   add_test(NAME WordWrapTests COMMAND WordWrapTests)
 
+  add_executable(BitmapTests tests/BitmapTests.cpp)
+  target_link_libraries(BitmapTests PRIVATE avaris_build_flags Core avaris_zlib)
+  add_test(NAME BitmapTests COMMAND BitmapTests ${CMAKE_CURRENT_BINARY_DIR}/BitmapTest.bmp)
+
   add_executable(ThreadingTests tests/ThreadingTests.cpp)
   target_include_directories(ThreadingTests PRIVATE src/Core/Src)
   target_link_libraries(ThreadingTests PRIVATE avaris_build_flags Core)
@@ -382,6 +386,7 @@ if(BUILD_TESTING)
 
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   add_test(NAME RenderTraceCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_render_traces.py --self-test)
+  add_test(NAME FramebufferCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_framebuffers.py --self-test)
   add_test(NAME D3DCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_d3d_reference.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-reference-smoke)
   set_tests_properties(D3DCompileTests PROPERTIES SKIP_RETURN_CODE 77)
   add_test(NAME WindowsCoreCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_windows_core.py ${CMAKE_CURRENT_BINARY_DIR}/windows-core-smoke)

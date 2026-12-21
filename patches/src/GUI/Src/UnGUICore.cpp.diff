@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/GUI/Src/UnGUICore.cpp b/src/GUI/Src/UnGUICore.cpp
 similarity index 94%
 rename from Avaris-UC2004/GUI/Src/UnGUICore.cpp
 rename to src/GUI/Src/UnGUICore.cpp
-index 4c066b790895794a34b0b99d45bbbe826ea4f064..fc90eaa39a1fb93cff13939311ca1527afc4dd07 100644
+index 4c066b790895794a34b0b99d45bbbe826ea4f064..cdc99eb1ac8a2e7d62a086a72baa41685e833a64 100644
 --- a/Avaris-UC2004/GUI/Src/UnGUICore.cpp
 +++ b/src/GUI/Src/UnGUICore.cpp
+@@ -99,7 +99,7 @@ TCHAR* GetXCodeName( BYTE XCode )
+ 	return TEXT("");
+ }
+ 
+-FORCEINLINE UBOOL CheckCanvasClip( UCanvas* C, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL )
++UBOOL CheckCanvasClip( UCanvas* C, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL )
+ {
+ 	guardSlow(CheckCanvasClip);
+ 
 @@ -690,7 +690,7 @@ void UGUIController::GetCursorPos( INT& ptX, INT& ptY )
  	UViewport* Viewport = Cast<UViewport>(ViewportOwner);
  	if ( Viewport )

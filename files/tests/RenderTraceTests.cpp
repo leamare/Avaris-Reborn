@@ -63,6 +63,11 @@ int main(int argc, char** argv)
 	const INT DrawId = RenderTrace::Draw(Draw);
 	RenderTrace::MaterialStage(DrawId, 2, 1, "Lightmap", 4, 0, 1, 2, 5, 3, 4, 6, 1, 2, nullptr);
 	RenderTrace::Stream(DrawId, 0, 24, "0:2;1:2", &Byte, 1);
+	FRenderTraceDeviceState Device;
+	Device.VertexShader = 0x142;
+	Device.ColorVertex = 1;
+	Device.DiffuseSource = 2;
+	RenderTrace::DeviceState(DrawId, Device);
 	const std::string NativeA = RenderTrace::NativeTexture(&Byte, 64, 32, 5);
 	const std::string NativeRepeated = RenderTrace::NativeTexture(&Byte, 64, 32, 5);
 	const std::string NativeB = RenderTrace::NativeTexture(&Draw, 128, 64, 6);
@@ -95,6 +100,7 @@ int main(int argc, char** argv)
 		Text.find("\"verticesHash\":\"af63dc4c8601ec8c\"") != std::string::npos &&
 		Text.find("\"sourceFirstIndex\":4,\"sourceIndexCount\":6,\"sourceFirstVertex\":7,\"sourceVertexCount\":8") != std::string::npos &&
 		Text.find("{\"event\":\"stream\",\"frame\":0,\"draw\":0,\"stream\":0,\"stride\":24") != std::string::npos &&
+		Text.find("{\"event\":\"deviceState\",\"frame\":0,\"draw\":0,\"vertexShader\":\"00000142\",\"textureFactor\":\"00000000\",\"lighting\":0,\"colorVertex\":1,\"diffuseSource\":2") != std::string::npos &&
 		Text.find("{\"event\":\"endFrame\",\"frame\":0,\"draws\":1}") != std::string::npos;
 	if (!Passed)
 	{

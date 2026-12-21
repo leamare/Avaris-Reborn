@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/UCC/Src/UCC.cpp b/src/UCC/Src/UCC.cpp
+similarity index 96%
+rename from Avaris-UC2004/UCC/Src/UCC.cpp
+rename to src/UCC/Src/UCC.cpp
+index 8adbe6622cdba123e62e0811a5b55c6c7af4e1a5..1258194b5b095b5285bab8eaf7cd9098429bb48f 100644
+--- a/Avaris-UC2004/UCC/Src/UCC.cpp
++++ b/src/UCC/Src/UCC.cpp
+@@ -6,7 +6,7 @@ Revision history:
+ 	* Created by Tim Sweeney.
+ =============================================================================*/
+ 
+-#if WIN32
++#ifdef _WIN32
+ 	#include <windows.h>
+ #else
+ 	#include <errno.h>
+@@ -70,7 +70,7 @@ FOutputDeviceAnsiError Error;
+ FFeedbackContextAnsi Warn;
+ 
+ // File manager.
+-#if WIN32
++#ifdef _WIN32
+ 	#include "FFileManagerWindows.h"
+ 	FFileManagerWindows FileManager;
+ 	#include "FMallocAnsi.h"
+@@ -199,7 +199,7 @@ int main( int argc, char* argv[] )
+ 		// Parse command line.
+ 		TCHAR CmdLine[1024], *CmdLinePtr=CmdLine;
+ 		*CmdLinePtr = 0;
+-		#if WIN32
++		#ifdef _WIN32
+ 			ANSICHAR* Ch = GetCommandLineA();
+ 			while( *Ch && *Ch!=' ' )
+ 				Ch++;

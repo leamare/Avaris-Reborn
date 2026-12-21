@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp b/src/D3DDrv/Src/D3DRen
 similarity index 95%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp
 rename to src/D3DDrv/Src/D3DRenderState.cpp
-index 6e6fd15f67c300497e29e933d98d28d20edf7fa3..b6a2ea1291366e0bcea0c58ea5239dab8e297430 100644
+index 6e6fd15f67c300497e29e933d98d28d20edf7fa3..5b0f8548e19c042d0ee2ecfef264c93db18937fe 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp
 +++ b/src/D3DDrv/Src/D3DRenderState.cpp
 @@ -89,6 +89,8 @@ void FD3DDeferredState::Init( UD3DRenderDevice*	InRenDev )
@@ -38,3 +38,21 @@ index 6e6fd15f67c300497e29e933d98d28d20edf7fa3..b6a2ea1291366e0bcea0c58ea5239dab
  		WantedState.NumPixelShaderConstantsUsed=0;
  	}
  #endif
+@@ -1069,7 +1081,7 @@ void FD3DDeferredState::LightEnable( DWORD LightIndex, BOOL bEnable )
+ 	WantedState.LightsEnabled = ((WantedState.LightsEnabled & ~(1 << LightIndex)) |
+ 		bEnable << LightIndex);
+ }
+-void FD3DDeferredState::DeleteVertexShader( DWORD Handle )
++void FD3DDeferredState::DeleteVertexShader( DWORD Handle, UBOOL FixedFunction )
+ {	
+ 	if( !Handle )
+ 		return;
+@@ -1080,6 +1092,8 @@ void FD3DDeferredState::DeleteVertexShader( DWORD Handle )
+ 		HardwareState.VertexShader = NULL;
+ 		RenDev->Direct3DDevice8->SetVertexShader( D3DFVF_XYZ );
+ 	}
++	if( FixedFunction )
++		return;
+ 	HRESULT	Result = RenDev->Direct3DDevice8->DeleteVertexShader(Handle);
+ 	if( FAILED(Result) )
+ 		appErrorf(TEXT("DeleteVertexShader failed(%s)."),*D3DError(Result));

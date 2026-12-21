@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnModelLight.cpp b/src/Engine/Src/UnModelLight.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnModelLight.cpp
+rename to src/Engine/Src/UnModelLight.cpp
+index 346f41e46c61f19c913184a5ef21c619d2b63c3a..c4c68a939897a9f99cb7248d2dc88c1f17eeb35a 100644
+--- a/Avaris-UC2004/Engine/Src/UnModelLight.cpp
++++ b/src/Engine/Src/UnModelLight.cpp
+@@ -1338,7 +1338,7 @@ void UModel::Illuminate(AActor* Owner,UBOOL ChangedOnly)
+ //
+ //	DXT compress hacks.
+ //
+-#if _MSC_VER && !_XBOX
++#if _MSC_VER && !_XBOX && !defined(AVARIS_NO_NVDXT)
+ #pragma pack (push,8)
+ typedef long HRESULT; 
+ #include "../../nvDXT/Inc/dxtlib.h"
+@@ -1363,7 +1363,7 @@ static HRESULT LightMapCompressionCallback(void* Data,INT MipIndex,DWORD Size)
+ void UModel::CompressLightmaps()
+ {
+ 	guard(UModel::CompressLightmaps);
+-#if !CONSOLE && !__LINUX__
++#if !CONSOLE && !__LINUX__ && !defined(AVARIS_NO_NVDXT)
+ 
+ 	GWarn->BeginSlowTask(TEXT("Compressing lightmaps..."),1);
+ 	for(INT TextureIndex = 0;TextureIndex < LightMapTextures.Num();TextureIndex++)

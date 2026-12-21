@@ -1,11 +1,20 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnCamera.h b/src/Engine/Inc/UnCamera.h
-similarity index 97%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/UnCamera.h
 rename to src/Engine/Inc/UnCamera.h
-index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..4f89166055d20adc0f4b4725cc5d118e9bcb7bdf 100644
+index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..d5c6d24e9d05b032d79dd2f394b166f57c502f1a 100644
 --- a/Avaris-UC2004/Engine/Inc/UnCamera.h
 +++ b/src/Engine/Inc/UnCamera.h
-@@ -372,6 +372,7 @@ class ENGINE_API UViewport : public UPlayer
+@@ -365,6 +365,8 @@ class ENGINE_API UViewport : public UPlayer
+ 	virtual void CloseWindow()=0;
+ 	virtual void UpdateInput( UBOOL Reset, FLOAT DeltaSeconds )=0;
+ 	virtual void* GetWindow()=0;
++	virtual void* GetNativeWindow() { return GetWindow(); }
++	virtual UBOOL EnsurePlatformWindow( INT NewX, INT NewY ) { return 1; }
+ 	virtual void* GetServer();
+ 	virtual void UpdateMousePosition() {}
+ 	virtual void SetMouseCapture( UBOOL Capture, UBOOL Clip, UBOOL FocusOnly=0 )=0;
+@@ -372,6 +374,7 @@ class ENGINE_API UViewport : public UPlayer
  	virtual UBOOL Exec( const TCHAR* Cmd, FOutputDevice& Ar=*GLog );
  	virtual void TryRenderDevice( const TCHAR* ClassName, INT NewX, INT NewY, UBOOL Fullscreen ) {}
  	virtual	TCHAR* GetLocalizedKeyName( EInputKey Key )=0;

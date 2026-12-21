@@ -1,8 +1,8 @@
 diff --git a/src/Core/Inc/wordwrap.h b/src/Core/Inc/wordwrap.h
-index f9b37def2144be5b60b86dc9efed77772b4c6f90..b04fc3347abf9c20e191f8b7628dfed5e16fc2e0 100644
+index f9b37def2144be5b60b86dc9efed77772b4c6f90..3c383a79a53d0f701236aea9f41d52c57dfa2044 100644
 --- a/src/Core/Inc/wordwrap.h
 +++ b/src/Core/Inc/wordwrap.h
-@@ -1,77 +1,63 @@
+@@ -1,77 +1,65 @@
 -#pragma once
 -
 -#ifndef _XBOX
@@ -90,6 +90,8 @@ index f9b37def2144be5b60b86dc9efed77772b4c6f90..b04fc3347abf9c20e191f8b7628dfed5
 +#undef HANDLE
 +#undef INFINITE
 +#include <windows.h>
++#undef TEXT
++#define TEXT(s) s
 +#elif defined(_XBOX)
 +#include <xtl.h>
 +#else

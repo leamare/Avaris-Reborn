@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Core/Inc/UnFile.h b/src/Core/Inc/UnFile.h
 similarity index 95%
 rename from Avaris-UC2004/Core/Inc/UnFile.h
 rename to src/Core/Inc/UnFile.h
-index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..e062daac56bb0e42a34c5d97e16fd6b289284875 100644
+index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..9d556170e7493234b8bf8a6f38f9b361c8ed2b98 100644
 --- a/Avaris-UC2004/Core/Inc/UnFile.h
 +++ b/src/Core/Inc/UnFile.h
-@@ -309,7 +309,7 @@ CORE_API DWORD appCycles();
+@@ -78,6 +78,7 @@ CORE_API void appCreateTempFilename( const TCHAR* Path, TCHAR* Result256 );
+ CORE_API void appCleanFileCache();
+ CORE_API UBOOL appFindPackageFile( const TCHAR* In, const FGuid* Guid, TCHAR* Out );
+ CORE_API UBOOL appCreateBitmap( const TCHAR* Pattern, INT Width, INT Height, DWORD* Data, FFileManager* FileManager = GFileManager );
++CORE_API UBOOL appSaveBitmap( const TCHAR* Filename, INT Width, INT Height, DWORD* Data, FFileManager* FileManager = GFileManager );
+ 
+ /*-----------------------------------------------------------------------------
+ 	Clipboard.
+@@ -309,7 +310,7 @@ CORE_API DWORD appCycles();
  #endif
  
  #if !DEFINED_appCycles64
@@ -14,7 +22,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..e062daac56bb0e42a34c5d97e16fd6b2
  #endif
  
  #if !DEFINED_appSeconds
-@@ -462,10 +462,9 @@ CORE_API TCHAR* appI64toa( const SQWORD Num );
+@@ -462,10 +463,9 @@ CORE_API TCHAR* appI64toa( const SQWORD Num );
  #if _MSC_VER
  	CORE_API INT appGetVarArgs( TCHAR* Dest, INT Count, const TCHAR*& Fmt );
  	CORE_API INT appGetVarArgsAnsi( ANSICHAR* Dest, INT Count, const ANSICHAR*& Fmt );
@@ -27,7 +35,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..e062daac56bb0e42a34c5d97e16fd6b2
  
  typedef int QSORT_RETURN;
  typedef QSORT_RETURN(CDECL* QSORT_COMPARE)( const void* A, const void* B );
-@@ -713,13 +712,20 @@ inline void* operator new( size_t Size )
+@@ -713,13 +713,20 @@ inline void* operator new( size_t Size )
  	unguardSlow;
  }
  
@@ -49,7 +57,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..e062daac56bb0e42a34c5d97e16fd6b2
  #if PLATFORM_NEEDS_ARRAY_NEW
  inline void* operator new[]( size_t Size )
  {
-@@ -728,7 +734,7 @@ inline void* operator new[]( size_t Size )
+@@ -728,7 +735,7 @@ inline void* operator new[]( size_t Size )
  	unguardSlow;
  }
  

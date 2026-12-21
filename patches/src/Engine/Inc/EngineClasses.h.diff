@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineCla
 similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/EngineClasses.h
 rename to src/Engine/Inc/EngineClasses.h
-index f682392203879a5fc413b84eac8d1c235c358d15..2706c868ef29ce0f1e411238a1c8bf25f1f7dfd8 100644
+index f682392203879a5fc413b84eac8d1c235c358d15..1411c83058d1e1f7ce06d1646ed5161eefa2a31f 100644
 --- a/Avaris-UC2004/Engine/Inc/EngineClasses.h
 +++ b/src/Engine/Inc/EngineClasses.h
 @@ -743,7 +743,7 @@ public:
@@ -60,39 +60,47 @@ index f682392203879a5fc413b84eac8d1c235c358d15..2706c868ef29ce0f1e411238a1c8bf25
      DECLARE_FUNCTION(execIsForcedPathTo);
      DECLARE_FUNCTION(execSetObjectiveDistance);
      BITFIELD eventSuggestMovePreparation(class APawn* Other)
-@@ -5420,6 +5421,7 @@ public:
+@@ -5420,6 +5421,9 @@ public:
      BITFIELD Reset:1;
      BYTE Enabled GCC_PACK(4);
      BITFIELD FullscreenOnly:1 GCC_PACK(4);
++#ifndef _WIN32
 +    BYTE _RetailPadding[3];
++#endif
      DECLARE_CLASS(UCameraEffect,UObject,0,Engine)
  
  	virtual void PreRender(UViewport* Viewport,FRenderInterface* RI) {}
-@@ -6460,6 +6462,7 @@ public:
+@@ -6460,6 +6464,9 @@ public:
      FLOAT PctEnding;
      FLOAT PctDuration;
      BYTE Status;
++#ifndef _WIN32
 +    BYTE _RetailPadding[3];
++#endif
      void eventEndAction(class ASceneManager* SM)
      {
          UMatAction_eventEndAction_Parms Parms;
-@@ -6815,6 +6818,7 @@ public:
+@@ -6815,6 +6822,9 @@ public:
      BYTE TexCoordSource;
      BYTE TexCoordCount;
      BITFIELD TexCoordProjected:1 GCC_PACK(4);
++#ifndef _WIN32
 +    BYTE _RetailPadding[3];
++#endif
      DECLARE_CLASS(UTexModifier,UModifier,0,Engine)
  	
  	virtual FMatrix* GetMatrix(FLOAT TimeSeconds) { return NULL; }
-@@ -8460,6 +8464,7 @@ public:
+@@ -8460,6 +8470,9 @@ public:
      BITFIELD RealDisableFogging:1;
      BITFIELD AllParticlesDead:1;
      BITFIELD WarmedUp:1;
++#ifndef _WIN32
 +    BYTE _RetailPadding[3];
++#endif
      DECLARE_FUNCTION(execDie);
      DECLARE_FUNCTION(execReset);
      DECLARE_FUNCTION(execTrigger);
-@@ -8876,7 +8881,7 @@ public:
+@@ -8876,7 +8889,7 @@ public:
      BITFIELD bAppearOffline:1;
      BITFIELD bVoiceOverSpeakers:1;
      BITFIELD bAlternateAnnouncer:1;
@@ -101,7 +109,7 @@ index f682392203879a5fc413b84eac8d1c235c358d15..2706c868ef29ce0f1e411238a1c8bf25
      BITFIELD bUseVariantCharacter:1;
      BYTE VoiceMaskingType GCC_PACK(4);
      BYTE GoreLevel;
-@@ -9011,7 +9016,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+@@ -9011,7 +9024,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
  public:
      BITFIELD bQueryStarted:1 GCC_PACK(4);
      BITFIELD bQueryComplete:1;

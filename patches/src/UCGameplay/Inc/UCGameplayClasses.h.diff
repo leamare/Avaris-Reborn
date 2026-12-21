@@ -2,10 +2,20 @@ diff --git a/Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h b/src/UCGameplay/I
 similarity index 96%
 rename from Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h
 rename to src/UCGameplay/Inc/UCGameplayClasses.h
-index 66cd65ae5036d3ae3ab8457b6d9a195a59e1987a..4ba3f888118515f7f96ae5f6a58c98107fbb07bf 100644
+index 66cd65ae5036d3ae3ab8457b6d9a195a59e1987a..b5d101af49603537922a9fcb97a4d91d9c05865a 100644
 --- a/Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h
 +++ b/src/UCGameplay/Inc/UCGameplayClasses.h
-@@ -753,8 +753,8 @@ public:
+@@ -88,6 +88,9 @@ enum EFireMode
+     FM_None                 =3,
+     FM_MAX                  =4,
+ };
++#ifdef MM_MAX
++#undef MM_MAX
++#endif
+ enum EMoveMethod
+ {
+     MM_Run                  =0,
+@@ -753,8 +756,8 @@ public:
      BITFIELD bShowSafeZone:1;
      BITFIELD bDrawElements:1;
      BITFIELD bSelectorInitialized:1;

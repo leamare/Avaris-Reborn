@@ -1,10 +1,23 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp b/src/Engine/Src/UnRenderBatch.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
 rename to src/Engine/Src/UnRenderBatch.cpp
-index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..6acd8c10a4628f97326bf70fbb69176210c9fd89 100644
+index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..e9dc2af24490000d5121f41be8755133b6d79d03 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
 +++ b/src/Engine/Src/UnRenderBatch.cpp
+@@ -1054,10 +1054,10 @@ void FStaticMeshBatchVertexStream::GetStreamData(void* Dest)
+ 			else if(StaticMeshInstance)
+ 			{
+ 				*DestLighting = StaticMeshInstance->ColorStream.Colors(VertexIndex);
+-				*DestLighting += FColor(FPlane(DynamicActor->AmbientColor) * 0.5f);
++				*DestLighting += FColor(DynamicActor->AmbientColor.Plane() * 0.5f);
+ 			}
+ 			else
+-				*DestLighting = FColor(FPlane(DynamicActor->AmbientColor) * 0.5f);
++				*DestLighting = FColor(DynamicActor->AmbientColor.Plane() * 0.5f);
+ 
+ 			for(INT UVIndex = 0;UVIndex < NumExistingUVs;UVIndex++)
+ 			{
 @@ -1192,28 +1192,10 @@ INT FStaticMeshBatch::AddElement(AActor* Actor,INT SectionIndex)
  // FSortedStaticMeshBatchIndexBuffer
  //

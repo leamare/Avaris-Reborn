@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnCanvas.cpp
 rename to src/Engine/Src/UnCanvas.cpp
-index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..2405bf953e50b26a589c65f5a5616451bfa79d68 100644
+index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4b63b1b59 100644
 --- a/Avaris-UC2004/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
 @@ -54,7 +54,7 @@ void UCanvas::DrawTile
@@ -14,6 +14,15 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..2405bf953e50b26a589c65f5a5616451
  			X + XL,Y + YL,
  			U,V,
  			U + UL,V + VL,
+@@ -380,7 +380,7 @@ void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, F
+ 	const WCHAR *pNextLine	= NULL;
+ 
+ 	INT wLength = 2 * (appStrlen(Text)+1);
+-	const WCHAR* Temp = appToUnicode(Text, (WCHAR*)appAlloca(wLength));
++	const WCHAR* Temp = (const WCHAR*)appToUnicode(Text, (UNICHAR*)appAlloca(wLength));
+ 
+ 	do
+ 	{
 @@ -669,15 +669,28 @@ void UCanvas::Init( UViewport* InViewport )
  	}
  	unguard;

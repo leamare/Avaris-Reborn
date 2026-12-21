@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
 similarity index 94%
 rename from Avaris-UC2004/Core/Src/UnVcWin32.cpp
 rename to src/Core/Src/UnVcWin32.cpp
-index 8861031cf0b710d672a2cf900dc8c27006e662ad..73786db3a4f50b9b558d3663f7c42a68ef84f802 100644
+index 8861031cf0b710d672a2cf900dc8c27006e662ad..10c93b2ee5789992a0931319bf8eaec9704bed10 100644
 --- a/Avaris-UC2004/Core/Src/UnVcWin32.cpp
 +++ b/src/Core/Src/UnVcWin32.cpp
 @@ -109,7 +109,7 @@ CORE_API UNICHAR* winAnsiToTCHAR(char* str)
@@ -101,3 +101,41 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..73786db3a4f50b9b558d3663f7c42a68
  		}
  		else
  #endif
+@@ -1622,16 +1622,11 @@ void appPlatformInit()
+ 
+ 		for( INT i=0; i<3; i++ )
+ 		{
+-			LARGE_INTEGER	StartCycles,
+-							EndCycles;
++			QWORD	StartCycles,
++					EndCycles;
+ 			volatile DOUBLE	DoubleDummy = 0.0;
+ 			volatile INT	IntDummy	= 0;
+-			__asm
+-			{
+-				rdtsc
+-				mov StartCycles.HighPart, edx
+-				mov StartCycles.LowPart, eax
+-			}
++			StartCycles = appCycles64();
+ 
+ 			DWORD	StartMsec	= timeGetTime(),
+ 					EndMsec		= StartMsec;
+@@ -1642,14 +1637,9 @@ void appPlatformInit()
+ 				EndMsec = timeGetTime();
+ 			}
+ 			
+-			__asm
+-			{
+-				rdtsc
+-				mov EndCycles.HighPart, edx
+-				mov EndCycles.LowPart, eax
+-			}
+-			DOUBLE	C1	= (DOUBLE)(SQWORD)(((QWORD)StartCycles.LowPart) + ((QWORD)StartCycles.HighPart<<32)),
+-					C2	= (DOUBLE)(SQWORD)(((QWORD)EndCycles.LowPart) + ((QWORD)EndCycles.HighPart<<32));
++			EndCycles = appCycles64();
++			DOUBLE	C1	= (DOUBLE)StartCycles,
++					C2	= (DOUBLE)EndCycles;
+ 
+ 			GSecondsPerCycle = Min<DOUBLE>( GSecondsPerCycle, 1.0 / (1000.f * ( C2 - C1 ) / (EndMsec - StartMsec)) );
+ 		}

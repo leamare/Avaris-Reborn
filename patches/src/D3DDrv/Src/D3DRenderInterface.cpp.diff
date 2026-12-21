@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp b/src/D3DDrv/Src/D3DRenderInterface.cpp
-similarity index 91%
+similarity index 90%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
 rename to src/D3DDrv/Src/D3DRenderInterface.cpp
-index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..03748236db8d632025c3d28229034a317d97e449 100644
+index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69369883af 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
 +++ b/src/D3DDrv/Src/D3DRenderInterface.cpp
 @@ -7,6 +7,55 @@
@@ -183,7 +183,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..03748236db8d632025c3d28229034a31
  		RenDev->DeferredState.Commit();		
  
  #define VALIDATE_DEVICE 0
-@@ -2247,6 +2319,99 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
+@@ -2247,6 +2319,116 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
  			debugf(NAME_DevD3D,TEXT("INSERT BREAKPOINT HERE"));
  #endif
  
@@ -249,6 +249,23 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..03748236db8d632025c3d28229034a31
 +				Trace.SourceIndicesHash = RenderTrace::Hash(IndexData.data(), IndexData.size());
 +			}
 +			const INT DrawId = RenderTrace::Draw(Trace);
++				if (DrawId != INDEX_NONE)
++				{
++					FRenderTraceDeviceState Device;
++					RenDev->Direct3DDevice8->GetVertexShader(&Device.VertexShader);
++					RenDev->Direct3DDevice8->GetRenderState(D3DRS_TEXTUREFACTOR,&Device.TextureFactor);
++					RenDev->Direct3DDevice8->GetRenderState(D3DRS_LIGHTING,&Device.Lighting);
++					RenDev->Direct3DDevice8->GetRenderState(D3DRS_COLORVERTEX,&Device.ColorVertex);
++					RenDev->Direct3DDevice8->GetRenderState(D3DRS_DIFFUSEMATERIALSOURCE,&Device.DiffuseSource);
++					const D3DTRANSFORMSTATETYPE TransformTypes[3] = {D3DTS_WORLD,D3DTS_VIEW,D3DTS_PROJECTION};
++					D3DMATRIX Matrices[3];
++					for (INT TransformIndex = 0; TransformIndex < 3; ++TransformIndex)
++						RenDev->Direct3DDevice8->GetTransform(TransformTypes[TransformIndex],&Matrices[TransformIndex]);
++					Device.World = &Matrices[0].m[0][0];
++					Device.View = &Matrices[1].m[0][0];
++					Device.Projection = &Matrices[2].m[0][0];
++					RenderTrace::DeviceState(DrawId,Device);
++				}
 +			for (INT StageIndex = 0; StageIndex < MaterialState->StagesUsed; ++StageIndex)
 +			{
 +				const FD3DMaterialStateStage& Stage = MaterialState->Stages[StageIndex];

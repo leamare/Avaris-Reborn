@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRenderDevice.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..290cd7f643700661ab252bfe82cc524ade303862 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..7e59f8c60aa6a52b30ee3334bc65b47663836ed9 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
 @@ -7,6 +7,8 @@
@@ -22,7 +22,82 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..290cd7f643700661ab252bfe82cc524a
  	unguard;
  }
  
-@@ -2027,6 +2030,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -1044,10 +1047,12 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+ 
+ 		// Setup the presentation parameters.
+ 		guard(SetupPresentParms);
++		if( !Viewport->EnsurePlatformWindow(FullScreenWidth,FullScreenHeight) || !Viewport->GetNativeWindow() )
++			return UnSetRes(TEXT("Unable to create a native viewport window"),0,1);
+ 		appMemzero(&PresentParms,sizeof(PresentParms));
+ 		PresentParms.Flags					= D3DPRESENTFLAG_LOCKABLE_BACKBUFFER;
+ 		PresentParms.Windowed				= !Fullscreen;
+-		PresentParms.hDeviceWindow			= (HWND)Viewport->GetWindow();
++		PresentParms.hDeviceWindow			= (HWND)Viewport->GetNativeWindow();
+ 		PresentParms.SwapEffect				= D3DSWAPEFFECT_DISCARD;//Fullscreen ? D3DSWAPEFFECT_DISCARD : D3DSWAPEFFECT_COPY;
+ 		PresentParms.BackBufferWidth		= FullScreenWidth;
+ 		PresentParms.BackBufferHeight		= FullScreenHeight;
+@@ -1255,7 +1260,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+ #endif
+ 
+ 			// Create the device.
+-			Result = Direct3D8->CreateDevice(BestAdapter,DevType,(HWND)Viewport->GetWindow(),BehaviorFlags,&PresentParms,&Direct3DDevice8);
++			Result = Direct3D8->CreateDevice(BestAdapter,DevType,(HWND)Viewport->GetNativeWindow(),BehaviorFlags,&PresentParms,&Direct3DDevice8);
+ 
+ 			if(Result != D3D_OK)
+ 				return UnSetRes(TEXT("CreateDevice failed"),Result,1);
+@@ -1411,7 +1416,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+ #ifndef _XBOX
+ 	if( GIsEditor )
+ 	{
+-		hWnd	= (HWND) Viewport->GetWindow();
++		hWnd	= (HWND) Viewport->GetNativeWindow();
+ 		hDC		= GetDC( hWnd );
+ 	}
+ 	else
+@@ -1856,7 +1861,7 @@ FRenderInterface* UD3DRenderDevice::Lock(UViewport* Viewport,BYTE* InHitData,INT
+ 	if( !CurrentFullscreen )
+ 	{
+ 		RECT ClientRect;
+-		GetClientRect( (HWND)Viewport->GetWindow(), &ClientRect );
++		GetClientRect( (HWND)Viewport->GetNativeWindow(), &ClientRect );
+ 		ViewportInfo.Width      = ClientRect.right;
+ 		ViewportInfo.Height     = ClientRect.bottom;
+ 	}
+@@ -1999,6 +2004,24 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+ 
+ 	if( Direct3DDevice8 )
+ 	{
++		if( Viewport )
++		{
++			FString CaptureFile;
++			if( Parse(appCmdLine(),TEXT("CAPTURE="),CaptureFile) )
++			{
++				INT CaptureFrame = 60;
++				Parse(appCmdLine(),TEXT("CAPTUREFRAME="),CaptureFrame);
++				if( FrameCounter == CaptureFrame )
++				{
++					TArray<FColor> Pixels(Viewport->SizeX*Viewport->SizeY);
++					ReadPixels(Viewport,&Pixels(0));
++					if( appSaveBitmap(*CaptureFile,Viewport->SizeX,Viewport->SizeY,(DWORD*)&Pixels(0)) )
++						debugf(TEXT("D3D screenshot saved: %s"),*CaptureFile);
++					else
++						debugf(NAME_Warning,TEXT("D3D screenshot failed: %s"),*CaptureFile);
++				}
++			}
++		}
+ 
+ #ifndef _XBOX
+ 	    // Stall HW to reduce mouse lag. (unless it's a Kyro)
+@@ -2013,7 +2036,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+ #ifdef _XBOX
+ 			appErrorf( TEXT("DUMMY") );
+ #else
+-		    HWND hwnd = (HWND)Viewport->GetWindow();
++		    HWND hwnd = (HWND)Viewport->GetNativeWindow();
+ 		    RECT ClientRect;
+     
+ 		    //GetClientRect( hwnd, &ClientRect );
+@@ -2027,6 +2050,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  		}
  	}
  
@@ -30,7 +105,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..290cd7f643700661ab252bfe82cc524a
  	STAT_INC(GStats.DWORDStats(D3DStats.STATS_PresentCalls));
  	unguard;
  }
-@@ -2039,7 +2043,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2039,7 +2063,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	guard(UD3DRenderDevice::ReadPixels);
  
  	// Retrieve the last back buffer.
@@ -48,7 +123,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..290cd7f643700661ab252bfe82cc524a
  
  	HRESULT	Result = Direct3DDevice8->GetBackBuffer(0,D3DBACKBUFFER_TYPE_MONO,&BackBuffer);
  
-@@ -2054,25 +2067,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2054,25 +2087,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	if( FAILED(Result) )
  		appErrorf(TEXT("GetDesc failed: %s"),*D3DError(Result));
  
@@ -83,7 +158,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..290cd7f643700661ab252bfe82cc524a
  
  #ifndef _XBOX
  	if( Viewport && Pixels )
-@@ -2109,11 +2120,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2109,11 +2140,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	}
  #endif
  

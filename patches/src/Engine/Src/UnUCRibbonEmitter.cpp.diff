@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp b/src/Engine/Src/UnU
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp
 rename to src/Engine/Src/UnUCRibbonEmitter.cpp
-index 4797cdf1cbdb182736d500f1eb0cb19c563c7492..33e1e00f52d5172561b60c8b5236540921246d55 100644
+index 4797cdf1cbdb182736d500f1eb0cb19c563c7492..4b996c2d7206304822b598c163c2bd8f0353bcd1 100644
 --- a/Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp
 +++ b/src/Engine/Src/UnUCRibbonEmitter.cpp
 @@ -52,7 +52,7 @@ IMPLEMENT_CLASS(UUCRibbonEmitter);
@@ -50,6 +50,15 @@ index 4797cdf1cbdb182736d500f1eb0cb19c563c7492..33e1e00f52d5172561b60c8b52365409
  	if (Particle == NULL || !Owner || !(Particle->Flags & PTF_Active) ||
  		//scion jg -- Check for a deleted base
  		Owner->Base == NULL || Owner->Base->bDeleteMe == 1)
+@@ -858,7 +858,7 @@ INT UUCRibbonEmitter::UpdateParticles( FLOAT DeltaTime )
+ 
+ 	// sample new ribbon point
+ 	FVector pointLoc(0,0,0), pointAxis(0,0,0);
+-	FLOAT pointWidth= abs(RibbonWidth);
++	FLOAT pointWidth= Abs(RibbonWidth);
+ 	GetNewRibbonPoint(&pointLoc, &pointAxis, &pointWidth);
+ 	if (pointAxis == FVector(0,0,0))
+ 		return RibbonPoints.Num(); // GetNewRibbonPoint() failed
 @@ -945,7 +945,7 @@ INT UUCRibbonEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* S
  	UParticleEmitter::RenderParticles( DynActor, SceneNode, Lights, RI );
  

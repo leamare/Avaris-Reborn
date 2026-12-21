@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Core/Inc/FConfigCacheIni.h b/src/Core/Inc/FConfigCacheIni.h
+similarity index 96%
+rename from Avaris-UC2004/Core/Inc/FConfigCacheIni.h
+rename to src/Core/Inc/FConfigCacheIni.h
+index 9a814f9017ab6b17a0f6cc379845a7a4d9c8e463..258b24adeab491379aa30b61581fc09066a306e0 100644
+--- a/Avaris-UC2004/Core/Inc/FConfigCacheIni.h
++++ b/src/Core/Inc/FConfigCacheIni.h
+@@ -200,7 +200,7 @@ public:
+ 		FString Text;
+ 		for( TIterator It(*this); It; ++It )
+ 		{
+-            #if WIN32
++            #ifdef _WIN32
+                 TCHAR *newline = TEXT("\r\n");
+             #else
+                 TCHAR *newline = TEXT("\n");

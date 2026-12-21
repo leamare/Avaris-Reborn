@@ -1,8 +1,11 @@
-diff --git a/src/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewport.cpp
-index d517624dcac5f599634dc3ff79f25b74aebb008c..c244cb0885ab422c8e99801bdaaba4a6ba950217 100644
---- a/src/SDLDrv/Src/SDLViewport.cpp
+diff --git a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewport.cpp
+similarity index 50%
+rename from Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
+rename to src/SDLDrv/Src/SDLViewport.cpp
+index d517624dcac5f599634dc3ff79f25b74aebb008c..57b5fc664c42ce57c714c7dedde2318542a00556 100644
+--- a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 +++ b/src/SDLDrv/Src/SDLViewport.cpp
-@@ -1,1403 +1,803 @@
+@@ -1,1403 +1,833 @@
 -/*=============================================================================
 -	SDLViewport.cpp: USDLViewport code.
 -	Copyright 2002 Epic Games, Inc. All Rights Reserved.
@@ -1890,6 +1893,36 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..c244cb0885ab422c8e99801bdaaba4a6
 +{
 +	guard(USDLViewport::GetWindow);
 +	return Window;
++	unguard;
++}
++
++void* USDLViewport::GetNativeWindow()
++{
++	guard(USDLViewport::GetNativeWindow);
++#ifdef _WIN32
++	if( Window )
++		return SDL_GetPointerProperty( SDL_GetWindowProperties(Window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL );
++	return NULL;
++#else
++	return Window;
++#endif
++	unguard;
++}
++
++UBOOL USDLViewport::EnsurePlatformWindow( INT NewX, INT NewY )
++{
++	guard(USDLViewport::EnsurePlatformWindow);
++	if( !Window )
++		Window = SDL_CreateWindow( "Avaris", Max(NewX,1), Max(NewY,1), SDL_WINDOW_RESIZABLE );
++	if( !Window )
++		return 0;
++	if( !(SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN) && !SDL_SetWindowSize(Window,Max(NewX,1),Max(NewY,1)) )
++	{
++		debugf(NAME_Warning,TEXT("SDL window resize failed: %s"),appFromAnsi(SDL_GetError()));
++		return 0;
++	}
++	SDL_SyncWindow(Window);
++	return 1;
 +	unguard;
 +}
 +

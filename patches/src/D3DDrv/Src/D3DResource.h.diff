@@ -1,0 +1,24 @@
+diff --git a/Avaris-UC2004/D3DDrv/Src/D3DResource.h b/src/D3DDrv/Src/D3DResource.h
+similarity index 95%
+rename from Avaris-UC2004/D3DDrv/Src/D3DResource.h
+rename to src/D3DDrv/Src/D3DResource.h
+index 60015b79d67b957e5878ee519e60bf7d8969cd3b..075d485ea83a393159e7994235449be4655d8148 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DResource.h
++++ b/src/D3DDrv/Src/D3DResource.h
+@@ -331,6 +331,8 @@ private:
+ 	static DWORD* ShaderTokenArray[MAX_SHADER_FRAGMENTS];
+ };
+ 
++D3DDRV_API DWORD D3DFixedFunctionFVF(FShaderDeclaration& Declaration);
++
+ //
+ //	FD3DVertexShader
+ //
+@@ -344,6 +346,7 @@ public:
+ 
+ 	DWORD				Handle;
+ 	DWORD				HandleVS;
++	UBOOL				FixedFunction;
+ 
+ 	UD3DRenderDevice*	RenDev;
+ 	FD3DVertexShader*	NextVertexShader;

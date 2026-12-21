@@ -53,21 +53,34 @@ struct FRenderTraceDraw
 	uint64_t SourceIndicesHash = 0;
 };
 
+struct FRenderTraceDeviceState
+{
+	DWORD VertexShader = 0;
+	DWORD TextureFactor = 0;
+	DWORD Lighting = 0;
+	DWORD ColorVertex = 0;
+	DWORD DiffuseSource = 0;
+	const FLOAT* World = nullptr;
+	const FLOAT* View = nullptr;
+	const FLOAT* Projection = nullptr;
+};
+
 namespace RenderTrace
 {
-	bool Active();
-	void Start(const ANSICHAR* Filename);
-	void Shutdown();
-	uint64_t Hash(const void* Data, SIZE_T Bytes);
-	const ANSICHAR* NativeTexture(const void* Resource, INT Width, INT Height, INT Format);
-	void SourceRange(FRenderTraceDraw& Draw, UBOOL Indexed, INT FirstIndex, INT FirstVertex,
+	ENGINE_API bool Active();
+	ENGINE_API void Start(const ANSICHAR* Filename);
+	ENGINE_API void Shutdown();
+	ENGINE_API uint64_t Hash(const void* Data, SIZE_T Bytes);
+	ENGINE_API const ANSICHAR* NativeTexture(const void* Resource, INT Width, INT Height, INT Format);
+	ENGINE_API void SourceRange(FRenderTraceDraw& Draw, UBOOL Indexed, INT FirstIndex, INT FirstVertex,
 		INT IndexCount, INT VertexCount, INT VertexPoolOffset, INT IndexPoolOffset);
-	void BeginFrame(const ANSICHAR* Backend, INT ViewportFrame);
-	void EndFrame();
-	INT Draw(const FRenderTraceDraw& Draw);
-	void MaterialStage(INT Draw, INT Pass, INT Stage, const ANSICHAR* Texture,
+	ENGINE_API void BeginFrame(const ANSICHAR* Backend, INT ViewportFrame);
+	ENGINE_API void EndFrame();
+	ENGINE_API INT Draw(const FRenderTraceDraw& Draw);
+	ENGINE_API void MaterialStage(INT Draw, INT Pass, INT Stage, const ANSICHAR* Texture,
 		INT ColorOp, INT ColorArg0, INT ColorArg1, INT ColorArg2,
 		INT AlphaOp, INT AlphaArg0, INT AlphaArg1, INT AlphaArg2,
 		INT CoordinateIndex, INT CoordinateCount, const FLOAT* Transform);
-	void Stream(INT Draw, INT Stream, INT Stride, const ANSICHAR* Layout, const void* Data, SIZE_T Bytes);
+	ENGINE_API void DeviceState(INT Draw, const FRenderTraceDeviceState& State);
+	ENGINE_API void Stream(INT Draw, INT Stream, INT Stride, const ANSICHAR* Layout, const void* Data, SIZE_T Bytes);
 }

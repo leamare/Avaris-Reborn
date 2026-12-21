@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UCElements/Src/UCElements.cpp b/src/UCElements/Src/UCElements.cpp
+similarity index 95%
+rename from Avaris-UC2004/UCElements/Src/UCElements.cpp
+rename to src/UCElements/Src/UCElements.cpp
+index e6d198dc8aaa52285738fc6a6b2d3c28e0fa7049..6b9c1f469559518711ad865b22c2b167fedbd7b9 100644
+--- a/Avaris-UC2004/UCElements/Src/UCElements.cpp
++++ b/src/UCElements/Src/UCElements.cpp
+@@ -140,7 +140,7 @@ void UCanvasElement::RenderElement(UCanvas *C,FLOAT relativeDrawX,FLOAT relative
+ 
+ 		if ( Image != NULL )
+ 		{
+-			FPlane ElementColor( C->Color );
++			FPlane ElementColor( C->Color.Plane() );
+ 			ElementColor.W *= DrawAlpha;
+ 
+ 			// draw the actual image (scaled);

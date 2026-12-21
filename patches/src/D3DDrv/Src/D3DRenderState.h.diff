@@ -1,10 +1,19 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.h b/src/D3DDrv/Src/D3DRenderState.h
-similarity index 88%
+similarity index 87%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderState.h
 rename to src/D3DDrv/Src/D3DRenderState.h
-index 741edd0c9622f5e211ce1509358186fcf22edd81..08e2c6960f52c9adf288a9918563bebe0ea7287a 100644
+index 741edd0c9622f5e211ce1509358186fcf22edd81..1dfde27a69de3a8f1d5a01cc1b12e7e409347680 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.h
 +++ b/src/D3DDrv/Src/D3DRenderState.h
+@@ -115,7 +115,7 @@ public:
+ 	void SetTransform( ED3DTransformState State, CONST D3DMATRIX* pMatrix );	
+ 	void SetLight( DWORD Index, CONST D3DLIGHT8* pLight );
+ 	void LightEnable( DWORD LightIndex, BOOL bEnable );
+-	void DeleteVertexShader( DWORD Handle );
++	void DeleteVertexShader( DWORD Handle, UBOOL FixedFunction=0 );
+ 	void UnSetVertexBuffer( IDirect3DVertexBuffer8* StreamData );
+ #ifdef _XBOX
+ 	void SetPixelShader(D3DPIXELSHADERDEF* PixelShader);
 @@ -181,6 +181,25 @@ public:
  	FORCEINLINE FShaderDeclaration*	GetShaderDeclaration() { return &WantedState.ShaderDeclaration; }
  	FORCEINLINE void				SetShaderDeclaration( FShaderDeclaration& ShaderDeclaration ) { WantedState.ShaderDeclaration = ShaderDeclaration; }

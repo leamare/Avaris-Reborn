@@ -152,10 +152,6 @@
     "to": "src/Core/Inc/FCodec.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FConfigCacheIni.h",
-    "to": "src/Core/Inc/FConfigCacheIni.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FContiguousMalloc.h",
     "to": "src/Core/Inc/FContiguousMalloc.h"
   },
@@ -466,10 +462,6 @@
   {
     "from": "Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h",
     "to": "src/D3DDrv/Src/D3DRenderDevice.h"
-  },
-  {
-    "from": "Avaris-UC2004/D3DDrv/Src/D3DResource.h",
-    "to": "src/D3DDrv/Src/D3DResource.h"
   },
   {
     "from": "Avaris-UC2004/D3DDrv/Src/D3DResourceCleanup.cpp",
@@ -2928,10 +2920,6 @@
     "to": "src/Engine/Src/UnMesh.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnModelLight.cpp",
-    "to": "src/Engine/Src/UnModelLight.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnMover.cpp",
     "to": "src/Engine/Src/UnMover.cpp"
   },
@@ -4450,10 +4438,6 @@
   {
     "from": "Avaris-UC2004/SDLDrv/Src/SDLDrv.cpp",
     "to": "src/SDLDrv/Src/SDLDrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp",
-    "to": "src/SDLDrv/Src/SDLViewport.cpp"
   },
   {
     "from": "Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h",
@@ -6122,10 +6106,6 @@
   {
     "from": "Avaris-UC2004/UCAnnouncements/Classes/Announcement_Reward.uc",
     "to": "src/UCAnnouncements/Classes/Announcement_Reward.uc"
-  },
-  {
-    "from": "Avaris-UC2004/UCC/Src/UCC.cpp",
-    "to": "src/UCC/Src/UCC.cpp"
   },
   {
     "from": "Avaris-UC2004/UCCharacters/Classes/UCCombo_Awaken.uc",
@@ -10074,10 +10054,6 @@
   {
     "from": "Avaris-UC2004/UCElements/Inc/UCElements.h",
     "to": "src/UCElements/Inc/UCElements.h"
-  },
-  {
-    "from": "Avaris-UC2004/UCElements/Src/UCElements.cpp",
-    "to": "src/UCElements/Src/UCElements.cpp"
   },
   {
     "from": "Avaris-UC2004/UCGameplay/Classes/AlternateAnnouncerPack_MK.uc",

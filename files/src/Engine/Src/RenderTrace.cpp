@@ -260,6 +260,30 @@ void RenderTrace::MaterialStage(INT Draw, INT Pass, INT Stage, const ANSICHAR* T
 	std::fputs("]}\n", State->File);
 }
 
+void RenderTrace::DeviceState(INT Draw, const FRenderTraceDeviceState& Device)
+{
+	if (!Active() || Draw == INDEX_NONE)
+		return;
+	std::fprintf(State->File, "{\"event\":\"deviceState\",\"frame\":%d,\"draw\":%d,\"vertexShader\":\"%08x\","
+		"\"textureFactor\":\"%08x\",\"lighting\":%u,\"colorVertex\":%u,\"diffuseSource\":%u",
+		State->Frame, Draw, (unsigned)Device.VertexShader, (unsigned)Device.TextureFactor,
+		(unsigned)Device.Lighting, (unsigned)Device.ColorVertex, (unsigned)Device.DiffuseSource);
+	const ANSICHAR* Names[3] = {"world", "view", "projection"};
+	const FLOAT* Matrices[3] = {Device.World, Device.View, Device.Projection};
+	for (INT Matrix = 0; Matrix < 3; ++Matrix)
+	{
+		std::fprintf(State->File, ",\"%s\":[", Names[Matrix]);
+		for (INT Index = 0; Index < 16; ++Index)
+		{
+			if (Index)
+				std::fputc(',', State->File);
+			WriteFloat(State->File, Matrices[Matrix] ? Matrices[Matrix][Index] : Index % 5 == 0 ? 1.f : 0.f);
+		}
+		std::fputc(']', State->File);
+	}
+	std::fputs("}\n", State->File);
+}
+
 void RenderTrace::Stream(INT Draw, INT Stream, INT Stride, const ANSICHAR* Layout, const void* Data, SIZE_T Bytes)
 {
 	if (!Active() || Draw == INDEX_NONE)
