@@ -14,10 +14,10 @@ index 0000000000000000000000000000000000000000..7acb668bc9cefb5d5aa6a8c5da55c7a8
 +*.old
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..c33ecb1a8978b9939d3037e7c4fd1cc39a622408
+index 0000000000000000000000000000000000000000..a0c54f922be3c05d0ffe5a80cafa7f0d694cf16e
 --- /dev/null
 +++ b/CMakeLists.txt
-@@ -0,0 +1,430 @@
+@@ -0,0 +1,437 @@
 +cmake_minimum_required(VERSION 3.26)
 +project(Avaris LANGUAGES C CXX)
 +
@@ -401,6 +401,13 @@ index 0000000000000000000000000000000000000000..c33ecb1a8978b9939d3037e7c4fd1cc3
 +  add_executable(AudioAttenuationTests tests/AudioAttenuationTests.cpp)
 +  target_link_libraries(AudioAttenuationTests PRIVATE avaris_build_flags avaris_alcuedistance avaris_xact OpenAL::OpenAL)
 +  add_test(NAME AudioAttenuationTests COMMAND AudioAttenuationTests)
++
++  add_executable(ALAudioTests tests/ALAudioTests.cpp)
++  target_include_directories(ALAudioTests PRIVATE src/Engine/Src src/ALAudio/Inc)
++  target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
++  add_dependencies(ALAudioTests ALAudio)
++  add_test(NAME ALAudioTests COMMAND ALAudioTests $<TARGET_FILE:ALAudio> ${CMAKE_CURRENT_BINARY_DIR}/ALAudioFixture)
++  set_tests_properties(ALAudioTests PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")
 +
 +  add_executable(VulkanTests tests/VulkanTests.cpp)
 +  target_link_libraries(VulkanTests PRIVATE avaris_build_flags avaris_vulkan)
@@ -1055,10 +1062,10 @@ index 0000000000000000000000000000000000000000..0500608442fde8b7f3503e544ab68bb9
 +exec ./Avaris -INI=Default.ini -USERINI=User.ini -windowed -nosplash -nohomedir "$@"
 diff --git a/src/ALAudio/Inc/ALAudio.h b/src/ALAudio/Inc/ALAudio.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..ade312a30778bf6f812cfbf298fe60eae52a7141
+index 0000000000000000000000000000000000000000..81e8cf82f678c75c440b679d7542ecabb7cf5580
 --- /dev/null
 +++ b/src/ALAudio/Inc/ALAudio.h
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,76 @@
 +#pragma once
 +
 +#include "Engine.h"
@@ -1082,8 +1089,12 @@ index 0000000000000000000000000000000000000000..ade312a30778bf6f812cfbf298fe60ea
 +	UViewport* Viewport = nullptr;
 +	ALuint MusicBuffer = 0;
 +	ALuint MusicSource = 0;
++	INT NextMusicHandle = 1;
++	INT CurrentMusicHandle = 0;
++	FString CurrentMusicSong;
 +	FLOAT CategoryVolumes[VOLUME_Max] = {1.f, 1.f, 1.f, 1.f};
 +	UBOOL MusicPaused = 0;
++	UBOOL GamePaused = 0;
 +	std::vector<ALshort> MusicPCM;
 +	struct FCueBank
 +	{
@@ -1098,12 +1109,14 @@ index 0000000000000000000000000000000000000000..ade312a30778bf6f812cfbf298fe60ea
 +		FName Cue = NAME_None;
 +		UBOOL Positional = 0;
 +		UBOOL Ambient = 0;
++		UBOOL ResumeOnUnpause = 0;
 +		FLOAT Gain = 1.f;
 +		FLOAT Volume = 1.f;
 +		FXactCue Distance;
 +	};
 +	std::map<std::string, FCueBank> Banks;
 +	std::vector<FEffect> Effects;
++	size_t NextEffectEviction = 0;
 +	FCueBank* GetBank(const std::string& Name);
 +
 +	UALAudioSubsystem() = default;
@@ -1119,6 +1132,7 @@ index 0000000000000000000000000000000000000000..ade312a30778bf6f812cfbf298fe60ea
 +	INT StopAllMusic(FLOAT FadeOutTime);
 +	void NoteDestroy(AActor* Actor);
 +	void CleanUp();
++	void NotifyLevelChange();
 +	void PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAmbient = 0, FLOAT Volume = 0.f);
 +	void StopSoundCue(AActor* SrcActor, FName SoundCue);
 +	void StopSoundCues(AActor* SrcActor);
@@ -1143,10 +1157,10 @@ index 0000000000000000000000000000000000000000..041ec21726a1b8c96bce06b516cbe21a
 +float CueAttenuation(const FXactCue& Cue, float Distance);
 diff --git a/src/ALAudio/Src/ALAudio.cpp b/src/ALAudio/Src/ALAudio.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c8581970b
+index 0000000000000000000000000000000000000000..ab98a2e9ab78a0b5456b28b87137fbe0992c3bec
 --- /dev/null
 +++ b/src/ALAudio/Src/ALAudio.cpp
-@@ -0,0 +1,399 @@
+@@ -0,0 +1,454 @@
 +#include "ALAudio.h"
 +#include "XactAudio.h"
 +#include <algorithm>
@@ -1154,6 +1168,10 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +IMPLEMENT_PACKAGE(ALAudio);
 +IMPLEMENT_CLASS(UALAudioSubsystem);
 +
++static FVector UnrealToOpenAL(const FVector& Value)
++{
++	return FVector(Value.Y, Value.Z, -Value.X);
++}
 +
 +void UALAudioSubsystem::StaticConstructor()
 +{
@@ -1180,6 +1198,8 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +	}
 +	alGenSources(1, &MusicSource);
 +	alGenBuffers(1, &MusicBuffer);
++	alSourcei(MusicSource, AL_SOURCE_RELATIVE, AL_TRUE);
++	alSource3f(MusicSource, AL_POSITION, 0.f, 0.f, 0.f);
 +	if (!MusicSource || !MusicBuffer || alGetError() != AL_NO_ERROR)
 +	{
 +		GLog->Logf(TEXT("OpenAL could not allocate music playback objects"));
@@ -1250,7 +1270,8 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +		if (Effects[Index].Positional && Effects[Index].Actor)
 +		{
 +			const FVector& Location = Effects[Index].Actor->Location;
-+			alSource3f(Effects[Index].Source, AL_POSITION, Location.X, Location.Z, Location.Y);
++			const FVector ALPosition = UnrealToOpenAL(Location);
++			alSource3f(Effects[Index].Source, AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
 +			if (Viewport && Viewport->Actor && Viewport->Actor->ViewTarget)
 +				alSourcef(Effects[Index].Source, AL_GAIN, Effects[Index].Gain * CueAttenuation(Effects[Index].Distance, (Location - Viewport->Actor->ViewTarget->Location).Size()));
 +		}
@@ -1260,24 +1281,25 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +	{
 +		AActor* Listener = Viewport->Actor->ViewTarget ? Viewport->Actor->ViewTarget : Viewport->Actor;
 +		const FVector& Location = Listener->Location;
-+		const FVector Forward = Listener->Rotation.Vector();
-+		const ALfloat Orientation[] = {Forward.X, Forward.Z, Forward.Y, 0.f, 1.f, 0.f};
-+		alListener3f(AL_POSITION, Location.X, Location.Z, Location.Y);
++		const FVector ALPosition = UnrealToOpenAL(Location);
++		const FVector Forward = UnrealToOpenAL(Listener->Rotation.Vector());
++		const ALfloat Orientation[] = {Forward.X, Forward.Y, Forward.Z, 0.f, 1.f, 0.f};
++		alListener3f(AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
 +		alListenerfv(AL_ORIENTATION, Orientation);
-+	}
-+	if (MusicSource && !MusicPaused)
-+	{
-+		ALint State = AL_INITIAL;
-+		alGetSourcei(MusicSource, AL_SOURCE_STATE, &State);
-+		if (State == AL_STOPPED)
-+			alSourcePlay(MusicSource);
 +	}
 +}
 +
 +INT UALAudioSubsystem::PlayMusic(FString Song, FLOAT FadeInTime)
 +{
-+	if (!Context || Song.Len() == 0)
++	if (!Context)
 +		return 0;
++	if (Song.Len() == 0 || Song == TEXT("None"))
++	{
++		StopAllMusic(0.f);
++		return 0;
++	}
++	if (CurrentMusicHandle && CurrentMusicSong == Song)
++		return CurrentMusicHandle;
 +	StopAllMusic(0.f);
 +	FString Filename = FString::Printf(TEXT("../Sounds/M_%s.xwb"), *Song);
 +	Filename = GFileManager->ResolvePath(*Filename);
@@ -1288,11 +1310,14 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +		GLog->Logf(TEXT("Unable to decode music %s: %s"), *Filename, appFromAnsi(Error.c_str()));
 +		return 0;
 +	}
++	const ALenum Format = Music.Channels == 1 ? AL_FORMAT_MONO16 : Music.Channels == 2 ? AL_FORMAT_STEREO16 : AL_NONE;
++	if (Format == AL_NONE)
++		return 0;
 +	MusicPCM.assign(Music.Samples.begin(), Music.Samples.end());
-+	alBufferData(MusicBuffer, AL_FORMAT_STEREO16, MusicPCM.data(), ALsizei(MusicPCM.size() * sizeof(ALshort)), Music.SampleRate);
++	alBufferData(MusicBuffer, Format, MusicPCM.data(), ALsizei(MusicPCM.size() * sizeof(ALshort)), Music.SampleRate);
 +	alSourcei(MusicSource, AL_BUFFER, MusicBuffer);
 +	alSourcei(MusicSource, AL_LOOPING, AL_TRUE);
-+	alSourcef(MusicSource, AL_GAIN, Clamp<FLOAT>(FadeInTime > 0.f ? 0.f : CategoryVolumes[VOLUME_Music], 0.f, 1.f));
++	alSourcef(MusicSource, AL_GAIN, CategoryVolumes[VOLUME_Music]);
 +	alSourcePlay(MusicSource);
 +	MusicPaused = 0;
 +	if (alGetError() != AL_NO_ERROR)
@@ -1300,13 +1325,18 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +		MusicPCM.clear();
 +		return 0;
 +	}
++	CurrentMusicHandle = NextMusicHandle;
++	NextMusicHandle = NextMusicHandle == MAXINT ? 1 : NextMusicHandle + 1;
++	CurrentMusicSong = Song;
 +	GLog->Logf(TEXT("Playing music %s (%d Hz, %.2f seconds)"), *Song, Music.SampleRate,
 +		FLOAT(Music.Samples.size() / Music.Channels) / Music.SampleRate);
-+	return 1;
++	return CurrentMusicHandle;
 +}
 +
 +UBOOL UALAudioSubsystem::StopMusic(INT SongHandle, FLOAT FadeOutTime)
 +{
++	if (SongHandle == 0 || SongHandle != CurrentMusicHandle)
++		return 0;
 +	if (MusicSource)
 +	{
 +		alSourceStop(MusicSource);
@@ -1314,30 +1344,37 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +	}
 +	MusicPCM.clear();
 +	MusicPaused = 0;
++	CurrentMusicHandle = 0;
++	CurrentMusicSong = TEXT("");
 +	return 1;
 +}
 +
 +INT UALAudioSubsystem::StopAllMusic(FLOAT FadeOutTime)
 +{
-+	return StopMusic(0, FadeOutTime) ? 1 : 0;
++	return StopMusic(CurrentMusicHandle, FadeOutTime) ? 1 : 0;
 +}
 +
 +void UALAudioSubsystem::NotifyPauseChange(UBOOL bNowPaused)
 +{
-+	MusicPaused = bNowPaused;
++	if (GamePaused == bNowPaused)
++		return;
++	GamePaused = bNowPaused;
 +	for (FEffect& Effect : Effects)
 +	{
 +		if (bNowPaused)
-+			alSourcePause(Effect.Source);
-+		else
++		{
++			ALint State = AL_INITIAL;
++			alGetSourcei(Effect.Source, AL_SOURCE_STATE, &State);
++			Effect.ResumeOnUnpause = State == AL_PLAYING;
++			if (Effect.ResumeOnUnpause)
++				alSourcePause(Effect.Source);
++		}
++		else if (Effect.ResumeOnUnpause)
++		{
 +			alSourcePlay(Effect.Source);
++			Effect.ResumeOnUnpause = 0;
++		}
 +	}
-+	if (!MusicSource)
-+		return;
-+	if (bNowPaused)
-+		alSourcePause(MusicSource);
-+	else
-+		alSourcePlay(MusicSource);
 +}
 +
 +FLOAT UALAudioSubsystem::GetCategoryVolume(EVolumeCategory Category)
@@ -1395,7 +1432,7 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +			else
 +				++Index;
 +		}
-+	if (SoundCue == NAME_None || Effects.size() >= 32 || (SrcActor && SrcActor->bDeleteMe))
++	if (SoundCue == NAME_None || (SrcActor && SrcActor->bDeleteMe))
 +		return;
 +	FString BankName;
 +	FString CueName;
@@ -1442,21 +1479,46 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +	if (Effect.Positional && Viewport && Viewport->Actor && Viewport->Actor->ViewTarget && Volume <= 0.f &&
 +		(SrcActor->Location - Viewport->Actor->ViewTarget->Location).Size() > Cue->MinDistance * (2.f + 2.f / Cue->Rolloff))
 +		return;
-+	alGenSources(1, &Effect.Source);
++	ALuint ReusedSource = 0;
++	size_t ReplaceIndex = Effects.size();
++	if (Effects.size() >= 32)
++	{
++		ReplaceIndex = NextEffectEviction % Effects.size();
++		NextEffectEviction = (NextEffectEviction + 1) % 32;
++		ReusedSource = Effects[ReplaceIndex].Source;
++		alSourceStop(ReusedSource);
++	}
++	if (ReusedSource)
++		Effect.Source = ReusedSource;
++	else
++		alGenSources(1, &Effect.Source);
 +	alSourcei(Effect.Source, AL_BUFFER, Buffer);
 +	alSourcei(Effect.Source, AL_LOOPING, bAmbient ? AL_TRUE : AL_FALSE);
 +	alSourcei(Effect.Source, AL_SOURCE_RELATIVE, Effect.Positional ? AL_FALSE : AL_TRUE);
 +	ApplyCueDistance(Effect.Source, *Cue);
 +	alSourcef(Effect.Source, AL_GAIN, Effect.Gain);
++	alSourcef(Effect.Source, AL_PITCH, 1.f);
 +	if (Effect.Positional)
-+		alSource3f(Effect.Source, AL_POSITION, SrcActor->Location.X, SrcActor->Location.Z, SrcActor->Location.Y);
++	{
++		const FVector ALPosition = UnrealToOpenAL(SrcActor->Location);
++		alSource3f(Effect.Source, AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
++	}
 +	else
 +		alSource3f(Effect.Source, AL_POSITION, 0.f, 0.f, 0.f);
 +	alSourcePlay(Effect.Source);
 +	if (alGetError() == AL_NO_ERROR)
-+		Effects.push_back(Effect);
++	{
++		if (ReplaceIndex < Effects.size())
++			Effects[ReplaceIndex] = Effect;
++		else
++			Effects.push_back(Effect);
++	}
 +	else
++	{
 +		alDeleteSources(1, &Effect.Source);
++		if (ReplaceIndex < Effects.size())
++			Effects.erase(Effects.begin() + ReplaceIndex);
++	}
 +}
 +
 +void UALAudioSubsystem::StopSoundCue(AActor* SrcActor, FName SoundCue)
@@ -1502,6 +1564,13 @@ index 0000000000000000000000000000000000000000..bae40b40b9cb8f674c71f18263dea26c
 +		alDeleteSources(1, &Effect.Source);
 +	}
 +	Effects.clear();
++}
++
++void UALAudioSubsystem::NotifyLevelChange()
++{
++	CleanUp();
++	StopAllMusic(0.f);
++	Viewport = nullptr;
 +}
 +
 +FLOAT UALAudioSubsystem::GetSoundCueRadius(FName SoundCue)
@@ -29680,6 +29749,280 @@ diff --git a/Avaris-UC2004/zlib/zutil.h b/src/zlib/zutil.h
 similarity index 100%
 rename from Avaris-UC2004/zlib/zutil.h
 rename to src/zlib/zutil.h
+diff --git a/tests/ALAudioTests.cpp b/tests/ALAudioTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ca7d0d1188d960a596dfea6c75b7fb976cb82349
+--- /dev/null
++++ b/tests/ALAudioTests.cpp
+@@ -0,0 +1,268 @@
++#include "EnginePrivate.h"
++#include "ALAudio.h"
++#include "SDLDrv.h"
++#include "FMallocAnsi.h"
++#include "FConfigCacheIni.h"
++#include "FFileManagerLinux.h"
++
++#include <AL/al.h>
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <filesystem>
++#include <new>
++#include <vector>
++
++static FMallocAnsi Malloc;
++static FFileManagerLinux FileManager;
++
++static void Put16(std::vector<uint8_t>& Data, size_t Offset, uint16_t Value)
++{
++	Data[Offset] = uint8_t(Value);
++	Data[Offset + 1] = uint8_t(Value >> 8);
++}
++
++static void Put32(std::vector<uint8_t>& Data, size_t Offset, uint32_t Value)
++{
++	for (int Index = 0; Index < 4; ++Index)
++		Data[Offset + Index] = uint8_t(Value >> (Index * 8));
++}
++
++static bool WriteMusicFixture(const std::filesystem::path& Filename)
++{
++	std::vector<uint8_t> Data(2048 + 144, 0);
++	Data[0] = 'W'; Data[1] = 'B'; Data[2] = 'N'; Data[3] = 'D';
++	Put32(Data, 4, 3);
++	Put32(Data, 8, 40);
++	Put32(Data, 16, 80);
++	Put32(Data, 32, 2048);
++	Put32(Data, 36, 144);
++	Put32(Data, 40, 0x00020001);
++	Put32(Data, 44, 1);
++	Put32(Data, 64, 4);
++	Put32(Data, 68, 64);
++	Put32(Data, 72, 0x800);
++	for (int Block = 0; Block < 2; ++Block)
++	{
++		const size_t Offset = 2048 + Block * 72;
++		Put16(Data, Offset, uint16_t(100 + Block));
++		Put16(Data, Offset + 4, uint16_t(-100 - Block));
++	}
++	FILE* File = std::fopen(Filename.string().c_str(), "wb");
++	const bool Written = File && std::fwrite(Data.data(), 1, Data.size(), File) == Data.size();
++	if (File)
++		std::fclose(File);
++	return Written;
++}
++
++static bool WriteSoundFixtures(const std::filesystem::path& Root)
++{
++	std::vector<uint8_t> Sound(0x80, 0);
++	Sound[0] = 'S'; Sound[1] = 'D'; Sound[2] = 'B'; Sound[3] = 'K';
++	Put16(Sound, 4, 11);
++	Put32(Sound, 8, 0x70);
++	Put16(Sound, 0x1c, 1);
++	Put16(Sound, 0x1e, 1);
++	Put16(Sound, 0x22, 1);
++	Put16(Sound, 0x38 + 2, 0);
++	Put32(Sound, 0x38 + 4, 0x60);
++	const char* CueName = "A_Probe\\Ping";
++	std::memcpy(Sound.data() + 0x60, CueName, std::strlen(CueName) + 1);
++	const char* BankName = "A_Probe";
++	std::memcpy(Sound.data() + 0x70, BankName, std::strlen(BankName) + 1);
++	Put16(Sound, 0x4c, 0);
++	Put16(Sound, 0x4c + 2, 0);
++	Put16(Sound, 0x4c + 4, uint16_t(-512));
++	Sound[0x4c + 11] = 0x08;
++	Sound[0x4c + 14] = 100;
++	Sound[0x4c + 15] = 1;
++	std::vector<uint8_t> Waves(2048 + 256, 0);
++	Waves[0] = 'W'; Waves[1] = 'B'; Waves[2] = 'N'; Waves[3] = 'D';
++	Put32(Waves, 4, 3);
++	Put32(Waves, 8, 40);
++	Put32(Waves, 16, 80);
++	Put32(Waves, 32, 2048);
++	Put32(Waves, 36, 256);
++	Put32(Waves, 40, 1);
++	Put32(Waves, 44, 1);
++	Put32(Waves, 64, 24);
++	Put32(Waves, 72, 512);
++	Put32(Waves, 80 + 4, 0x80000000u | (22050u << 5) | 4u);
++	Put32(Waves, 80 + 8, 0);
++	Put32(Waves, 80 + 12, 256);
++	bool Written = false;
++	FILE* SoundFile = std::fopen((Root / "Sounds" / "A_Probe.xsb").string().c_str(), "wb");
++	FILE* WaveFile = std::fopen((Root / "Sounds" / "A_Probe.xwb").string().c_str(), "wb");
++	Written = SoundFile && WaveFile &&
++		std::fwrite(Sound.data(), 1, Sound.size(), SoundFile) == Sound.size() &&
++		std::fwrite(Waves.data(), 1, Waves.size(), WaveFile) == Waves.size();
++	if (SoundFile)
++		std::fclose(SoundFile);
++	if (WaveFile)
++		std::fclose(WaveFile);
++	return Written;
++}
++
++
++int main(int argc, char** argv)
++{
++	GMalloc = &Malloc;
++	GMalloc->Init();
++	GFileManager = &FileManager;
++	GLog = GNull;
++	FName::StaticInit();
++	GConfig = new FConfigCacheIni;
++	GConfig->Init(TEXT("Default.ini"), TEXT("User.ini"), 0);
++	GConfig->SetString(TEXT("Engine.Engine"), TEXT("Canvas"), TEXT("Engine.Canvas"));
++	GConfig->SetString(TEXT("Engine.Engine"), TEXT("Input"), TEXT("Engine.Input"));
++	UObject::StaticInit();
++	GSys = new USystem;
++	GSys->AddToRoot();
++	GEngineStats.Init();
++	void* OpenAL = appGetDllHandle(TEXT("libopenal.so.1"));
++	void* Module = argc >= 2 ? appGetDllHandle(appFromAnsi(argv[1])) : nullptr;
++	if (Module)
++		UObject::ProcessRegistrants();
++	UClass* AudioClass = Module ? FindObject<UClass>(ANY_PACKAGE, TEXT("ALAudioSubsystem")) : nullptr;
++	UAudioSubsystem* Base = AudioClass ? (UAudioSubsystem*)UObject::StaticConstructObject(AudioClass) : nullptr;
++	UALAudioSubsystem* Audio = (UALAudioSubsystem*)Base;
++	auto BufferData = OpenAL ? (decltype(&alBufferData))appGetDllExport(OpenAL, TEXT("alBufferData")) : nullptr;
++	auto Sourcei = OpenAL ? (decltype(&alSourcei))appGetDllExport(OpenAL, TEXT("alSourcei")) : nullptr;
++	auto SourcePlay = OpenAL ? (decltype(&alSourcePlay))appGetDllExport(OpenAL, TEXT("alSourcePlay")) : nullptr;
++	auto SourceStop = OpenAL ? (decltype(&alSourceStop))appGetDllExport(OpenAL, TEXT("alSourceStop")) : nullptr;
++	auto GenSources = OpenAL ? (decltype(&alGenSources))appGetDllExport(OpenAL, TEXT("alGenSources")) : nullptr;
++	auto GetSourcei = OpenAL ? (decltype(&alGetSourcei))appGetDllExport(OpenAL, TEXT("alGetSourcei")) : nullptr;
++	auto GetSourcef = OpenAL ? (decltype(&alGetSourcef))appGetDllExport(OpenAL, TEXT("alGetSourcef")) : nullptr;
++	auto GetSource3f = OpenAL ? (decltype(&alGetSource3f))appGetDllExport(OpenAL, TEXT("alGetSource3f")) : nullptr;
++	auto GetListener3f = OpenAL ? (decltype(&alGetListener3f))appGetDllExport(OpenAL, TEXT("alGetListener3f")) : nullptr;
++	auto GetListenerfv = OpenAL ? (decltype(&alGetListenerfv))appGetDllExport(OpenAL, TEXT("alGetListenerfv")) : nullptr;
++	if (!Audio || !BufferData || !Sourcei || !SourcePlay || !SourceStop || !GenSources || !GetSourcei || !GetSourcef || !GetSource3f || !GetListener3f || !GetListenerfv || !Base->Init())
++	{
++		std::fprintf(stderr, "FAIL: deferred OpenAL subsystem initialization failed: module=%p class=%p audio=%p\n", Module, AudioClass, Audio);
++		UObject::StaticExit();
++		FName::StaticExit();
++		return 1;
++	}
++	ALshort Wave[64] = {};
++	BufferData(Audio->MusicBuffer, AL_FORMAT_MONO16, Wave, sizeof(Wave), 22050);
++	Sourcei(Audio->MusicSource, AL_BUFFER, Audio->MusicBuffer);
++	SourcePlay(Audio->MusicSource);
++	const UBOOL Stopped = Base->StopMusic(999, 0.f);
++	ALint State = AL_INITIAL;
++	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &State);
++	const bool StalePreserved = !Stopped && State == AL_PLAYING;
++	if (!StalePreserved)
++		std::fprintf(stderr, "FAIL: stale music handle stopped unrelated playback: returned=%d state=%d expected=%d\n", Stopped, State, AL_PLAYING);
++	Audio->CurrentMusicHandle = 1;
++	Audio->CurrentMusicSong = TEXT("Probe");
++	const INT RepeatedHandle = Base->PlayMusic(TEXT("Probe"), 0.f);
++	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &State);
++	const bool RepeatedPreserved = RepeatedHandle == 1 && State == AL_PLAYING;
++	if (!RepeatedPreserved)
++		std::fprintf(stderr, "FAIL: repeated song restarted playback: handle=%d state=%d\n", RepeatedHandle, State);
++	const UBOOL ValidStopped = Base->StopMusic(1, 0.f);
++	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &State);
++	Base->Update();
++	ALint UpdatedState = AL_INITIAL;
++	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &UpdatedState);
++	const bool StopPersisted = ValidStopped && State == AL_STOPPED && UpdatedState == AL_STOPPED && Audio->CurrentMusicHandle == 0;
++	if (!StopPersisted)
++		std::fprintf(stderr, "FAIL: valid stop did not persist: returned=%d state=%d updated=%d handle=%d\n", ValidStopped, State, UpdatedState, Audio->CurrentMusicHandle);
++	USDLClient* Client = new USDLClient;
++	Client->Engine = (UEngine*)UObject::StaticConstructObject(UGameEngine::StaticClass());
++	const UBOOL WasEditor = GIsEditor;
++	GIsEditor = 1;
++	USDLViewport* View = new(Client) USDLViewport;
++	GIsEditor = WasEditor;
++	APlayerController* Controller = ConstructObject<APlayerController>(APlayerController::StaticClass());
++	AActor* Listener = ConstructObject<AActor>(AActor::StaticClass());
++	AActor* Emitter = ConstructObject<AActor>(AActor::StaticClass());
++	Listener->Location = FVector(10.f, 20.f, 30.f);
++	Emitter->Location = FVector(40.f, 50.f, 60.f);
++	Controller->ViewTarget = Listener;
++	View->Actor = Controller;
++	Base->SetViewport(View);
++	UALAudioSubsystem::FEffect Effect;
++	GenSources(1, &Effect.Source);
++	Sourcei(Effect.Source, AL_BUFFER, Audio->MusicBuffer);
++	Effect.Actor = Emitter;
++	Effect.Positional = 1;
++	Audio->Effects.push_back(Effect);
++	Base->Update();
++	float Position[3] = {}, ListenerPosition[3] = {}, Orientation[6] = {};
++	GetSource3f(Effect.Source, AL_POSITION, &Position[0], &Position[1], &Position[2]);
++	GetListener3f(AL_POSITION, &ListenerPosition[0], &ListenerPosition[1], &ListenerPosition[2]);
++	GetListenerfv(AL_ORIENTATION, Orientation);
++	const bool SpatialMatches = Position[0] == 50.f && Position[1] == 60.f && Position[2] == -40.f &&
++		ListenerPosition[0] == 20.f && ListenerPosition[1] == 30.f && ListenerPosition[2] == -10.f &&
++		Orientation[0] == 0.f && Orientation[1] == 0.f && Orientation[2] == -1.f;
++	if (!SpatialMatches)
++		std::fprintf(stderr, "FAIL: Unreal/OpenAL coordinates differ: source=%f,%f,%f listener=%f,%f,%f forward=%f,%f,%f\n",
++			Position[0], Position[1], Position[2], ListenerPosition[0], ListenerPosition[1], ListenerPosition[2], Orientation[0], Orientation[1], Orientation[2]);
++	SourcePlay(Effect.Source);
++	SourceStop(Effect.Source);
++	Base->NotifyPauseChange(1);
++	Base->NotifyPauseChange(0);
++	GetSourcei(Effect.Source, AL_SOURCE_STATE, &State);
++	const bool PausePreserved = State == AL_STOPPED;
++	if (!PausePreserved)
++		std::fprintf(stderr, "FAIL: unpausing restarted an already-stopped effect: state=%d\n", State);
++	const std::filesystem::path OriginalDirectory = std::filesystem::current_path();
++	const std::filesystem::path FixtureRoot = argc >= 3 ? std::filesystem::path(argv[2]) : std::filesystem::path();
++	const bool FixtureReady = !FixtureRoot.empty() && (std::filesystem::create_directories(FixtureRoot / "Sounds"),
++		std::filesystem::create_directories(FixtureRoot / "System"),
++		WriteMusicFixture(FixtureRoot / "Sounds" / "M_Probe.xwb") && WriteSoundFixtures(FixtureRoot));
++	if (FixtureReady)
++		std::filesystem::current_path(FixtureRoot / "System");
++	Base->CleanUp();
++	const FName ExistingCue(TEXT("Existing"));
++	std::vector<ALuint> OriginalSources;
++	for (INT Index = 0; Index < 32; ++Index)
++	{
++		UALAudioSubsystem::FEffect Active;
++		GenSources(1, &Active.Source);
++		Sourcei(Active.Source, AL_BUFFER, Audio->MusicBuffer);
++		SourcePlay(Active.Source);
++		Active.Cue = ExistingCue;
++		Audio->Effects.push_back(Active);
++		OriginalSources.push_back(Active.Source);
++	}
++	const FName ProbeCue(TEXT("A_Probe.Ping"));
++	Base->PlaySoundCue(nullptr, ProbeCue, 0, 0.f);
++	const bool VictimReplaced = Audio->Effects.size() == 32 && Audio->Effects.front().Cue == ProbeCue &&
++		Audio->Effects.front().Source == OriginalSources[0] && Audio->Effects[1].Source == OriginalSources[1];
++	bool SequentialReplacement = true;
++	for (INT Index = 1; Index < 4; ++Index)
++	{
++		Base->PlaySoundCue(nullptr, ProbeCue, 0, 0.f);
++		SequentialReplacement = SequentialReplacement && Audio->Effects.size() == 32 &&
++			Audio->Effects[Index].Cue == ProbeCue && Audio->Effects[Index].Source == OriginalSources[Index];
++	}
++	const bool ConcurrencyMatches = VictimReplaced && SequentialReplacement;
++	if (!ConcurrencyMatches)
++		std::fprintf(stderr, "FAIL: overflow cues did not reuse fixed slots in order: count=%llu first=%d sequential=%d\n",
++			(unsigned long long)Audio->Effects.size(), VictimReplaced, SequentialReplacement);
++	Base->NotifyLevelChange();
++	const bool LevelCleaned = Audio->Effects.empty() && Audio->Viewport == nullptr;
++	if (!LevelCleaned)
++		std::fprintf(stderr, "FAIL: level change retained %llu effects and viewport=%p\n", (unsigned long long)Audio->Effects.size(), Audio->Viewport);
++	const INT FadeHandle = FixtureReady ? Base->PlayMusic(TEXT("Probe"), 2.f) : 0;
++	float FadeGain = -1.f;
++	if (FadeHandle)
++		GetSourcef(Audio->MusicSource, AL_GAIN, &FadeGain);
++	const bool FadeMatches = FadeHandle > 0 && std::fabs(FadeGain - Audio->CategoryVolumes[UAudioSubsystem::VOLUME_Music]) < 0.0001f;
++	if (!FadeMatches)
++		std::fprintf(stderr, "FAIL: original ignored fade-in did not retain category gain: handle=%d gain=%f expected=%f\n",
++			FadeHandle, FadeGain, Audio->CategoryVolumes[UAudioSubsystem::VOLUME_Music]);
++	Base->StopAllMusic(0.f);
++	if (FixtureReady)
++		std::filesystem::current_path(OriginalDirectory);
++	UObject::StaticExit();
++	FName::StaticExit();
++	if (FixtureReady)
++		std::filesystem::remove_all(FixtureRoot);
++	const bool Passed = StalePreserved && RepeatedPreserved && StopPersisted && SpatialMatches && PausePreserved && ConcurrencyMatches && LevelCleaned && FadeMatches;
++	if (Passed)
++		std::puts("ALAudioTests: reference lifecycle, spatial, fade and concurrency checks passed");
++	return Passed ? 0 : 1;
++}
 diff --git a/tests/AmbientLifecycle.gdb b/tests/AmbientLifecycle.gdb
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecf7830e1cf4f952e09ebbb96b0c7076a6989a9c
