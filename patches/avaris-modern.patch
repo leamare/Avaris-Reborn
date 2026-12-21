@@ -16,10 +16,10 @@ index 0000000000000000000000000000000000000000..e733ed3bbcd53a49f7d6e370cba3a7e3
 +*.pyc
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..17369e3798c2c693a03709510b3bc601e86cd098
+index 0000000000000000000000000000000000000000..27f4fe8931b5a53b0f16f9a18ddf3bb73f55d205
 --- /dev/null
 +++ b/CMakeLists.txt
-@@ -0,0 +1,448 @@
+@@ -0,0 +1,452 @@
 +cmake_minimum_required(VERSION 3.26)
 +project(Avaris LANGUAGES C CXX)
 +
@@ -406,6 +406,10 @@ index 0000000000000000000000000000000000000000..17369e3798c2c693a03709510b3bc601
 +  add_test(NAME RenderTraceCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_render_traces.py --self-test)
 +  add_test(NAME D3DCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_d3d_reference.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-reference-smoke)
 +  set_tests_properties(D3DCompileTests PROPERTIES SKIP_RETURN_CODE 77)
++  add_test(NAME WindowsCoreCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_windows_core.py ${CMAKE_CURRENT_BINARY_DIR}/windows-core-smoke)
++  set_tests_properties(WindowsCoreCompileTests PROPERTIES SKIP_RETURN_CODE 77)
++  add_test(NAME D3DWineTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d8_wine_probe.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-wine-probe)
++  set_tests_properties(D3DWineTests PROPERTIES SKIP_RETURN_CODE 77)
 +
 +  add_executable(XactAudioTests tests/XactAudioTests.cpp)
 +  target_link_libraries(XactAudioTests PRIVATE avaris_build_flags avaris_xact)
@@ -1961,9 +1965,21 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/FOutputDeviceDebug.h
 rename to src/Core/Inc/FOutputDeviceDebug.h
 diff --git a/Avaris-UC2004/Core/Inc/FOutputDeviceFile.h b/src/Core/Inc/FOutputDeviceFile.h
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Core/Inc/FOutputDeviceFile.h
 rename to src/Core/Inc/FOutputDeviceFile.h
+index cb549f31a2f5eff9b15625ce1d3f99a8847ec064..b6ab86b79381d16f17399c46cde803f3dce8edbd 100644
+--- a/Avaris-UC2004/Core/Inc/FOutputDeviceFile.h
++++ b/src/Core/Inc/FOutputDeviceFile.h
+@@ -49,7 +49,7 @@ public:
+ 					// Make log filename.
+ 					if( !Filename[0] )
+ 					{
+-                        #if WIN32
++                        #ifdef _WIN32
+                         // Unix systems handle this in FFileManager* classes. --ryan.
+ 						appStrcpy( Filename, appBaseDir() );
+                         #endif
 diff --git a/Avaris-UC2004/Core/Inc/FOutputDeviceNull.h b/src/Core/Inc/FOutputDeviceNull.h
 similarity index 100%
 rename from Avaris-UC2004/Core/Inc/FOutputDeviceNull.h
@@ -2057,7 +2073,7 @@ diff --git a/Avaris-UC2004/Core/Inc/UnFile.h b/src/Core/Inc/UnFile.h
 similarity index 95%
 rename from Avaris-UC2004/Core/Inc/UnFile.h
 rename to src/Core/Inc/UnFile.h
-index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..0258e29e29df61b64c03e02ff9778bc929338be4 100644
+index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..e062daac56bb0e42a34c5d97e16fd6b289284875 100644
 --- a/Avaris-UC2004/Core/Inc/UnFile.h
 +++ b/src/Core/Inc/UnFile.h
 @@ -309,7 +309,7 @@ CORE_API DWORD appCycles();
@@ -2069,7 +2085,20 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..0258e29e29df61b64c03e02ff9778bc9
  #endif
  
  #if !DEFINED_appSeconds
-@@ -713,13 +713,20 @@ inline void* operator new( size_t Size )
+@@ -462,10 +462,9 @@ CORE_API TCHAR* appI64toa( const SQWORD Num );
+ #if _MSC_VER
+ 	CORE_API INT appGetVarArgs( TCHAR* Dest, INT Count, const TCHAR*& Fmt );
+ 	CORE_API INT appGetVarArgsAnsi( ANSICHAR* Dest, INT Count, const ANSICHAR*& Fmt );
+-#else
+-	#include <stdio.h>
+-	#include <stdarg.h>
+ #endif
++#include <stdio.h>
++#include <stdarg.h>
+ 
+ typedef int QSORT_RETURN;
+ typedef QSORT_RETURN(CDECL* QSORT_COMPARE)( const void* A, const void* B );
+@@ -713,13 +712,20 @@ inline void* operator new( size_t Size )
  	unguardSlow;
  }
  
@@ -2091,7 +2120,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..0258e29e29df61b64c03e02ff9778bc9
  #if PLATFORM_NEEDS_ARRAY_NEW
  inline void* operator new[]( size_t Size )
  {
-@@ -728,7 +735,7 @@ inline void* operator new[]( size_t Size )
+@@ -728,7 +734,7 @@ inline void* operator new[]( size_t Size )
  	unguardSlow;
  }
  
@@ -2793,13 +2822,68 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnUnix.h
 rename to src/Core/Inc/UnUnix.h
 diff --git a/Avaris-UC2004/Core/Inc/UnVcWin32.h b/src/Core/Inc/UnVcWin32.h
-similarity index 93%
+similarity index 89%
 rename from Avaris-UC2004/Core/Inc/UnVcWin32.h
 rename to src/Core/Inc/UnVcWin32.h
-index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e0ca24162 100644
+index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..aa444d8409085774b9a37df07ed70014d680b9f4 100644
 --- a/Avaris-UC2004/Core/Inc/UnVcWin32.h
 +++ b/src/Core/Inc/UnVcWin32.h
-@@ -96,6 +96,21 @@ typedef float				FLOAT;		// 32-bit IEEE floating point.
+@@ -28,7 +28,14 @@
+ #undef CDECL
+ 
+ // Make sure HANDLE is defined.
+-#ifndef _WINDOWS_
++#if defined(__clang__) && !defined(_XBOX)
++#include <windows.h>
++#undef MAXBYTE
++#undef MAXWORD
++#undef MAXDWORD
++#undef MAXINT
++#endif
++#if !defined(_WINDOWS_) && !defined(_INC_WINDOWS)
+ 	#define HANDLE void*
+ 	#define HINSTANCE void*
+ #endif
+@@ -56,8 +63,36 @@ enum {CACHE_LINE_SIZE   = 32}; // Cache line size.
+ #define ZEROARRAY                           /* Zero-length arrays in structs */
+ 
+ // Variable arguments.
+-#define GET_VARARGS(msg,len,lastarg,fmt) appGetVarArgs(msg,len,fmt)
+-#define GET_VARARGS_ANSI(msg,len,lastarg,fmt) appGetVarArgsAnsi(msg,len,fmt)
++#if defined(__clang__)
++	#if UNICODE
++		#define VSNPRINTF _vsnwprintf
++	#else
++		#define VSNPRINTF _vsnprintf
++	#endif
++	#define GET_VARARGS(msg,len,lastarg,fmt) __extension__ ({ \
++		va_list ArgPtr; \
++		va_start( ArgPtr, lastarg ); \
++		INT Result = VSNPRINTF( msg, len, fmt, ArgPtr ); \
++		va_end( ArgPtr ); \
++		Result; \
++	})
++	#define GET_VARARGS_ANSI(msg,len,lastarg,fmt) __extension__ ({ \
++		va_list ArgPtr; \
++		va_start( ArgPtr, lastarg ); \
++		INT Result = _vsnprintf( msg, len, fmt, ArgPtr ); \
++		va_end( ArgPtr ); \
++		Result; \
++	})
++	#define GET_VARARGS_RESULT(msg,len,lastarg,fmt,result) { \
++		va_list ArgPtr; \
++		va_start( ArgPtr, lastarg ); \
++		result = VSNPRINTF( msg, len, fmt, ArgPtr ); \
++		va_end( ArgPtr ); \
++	}
++#else
++	#define GET_VARARGS(msg,len,lastarg,fmt) appGetVarArgs(msg,len,fmt)
++	#define GET_VARARGS_ANSI(msg,len,lastarg,fmt) appGetVarArgsAnsi(msg,len,fmt)
++#endif
+ 
+ // Compiler name.
+ #ifdef _DEBUG
+@@ -96,6 +131,21 @@ typedef float				FLOAT;		// 32-bit IEEE floating point.
  typedef double				DOUBLE;		// 64-bit IEEE double.
  typedef unsigned long       SIZE_T;     // Corresponds to C SIZE_T.
  
@@ -2821,7 +2905,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e
  // Bitfield type.
  typedef unsigned long       BITFIELD;	// For bitfields.
  
-@@ -140,8 +155,8 @@ typedef unsigned long       BITFIELD;	// For bitfields.
+@@ -140,8 +190,8 @@ typedef unsigned long       BITFIELD;	// For bitfields.
  	#error "Bad VC++ option: Characters must be signed"
  #endif
  
@@ -2832,7 +2916,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e
  	#undef ASM
  	#define ASM 0
  #endif
-@@ -328,7 +343,11 @@ FORCEINLINE CORE_API FLOAT appInvSqrt(FLOAT fl) { return 1.f / appSqrt(fl); }
+@@ -328,7 +378,11 @@ FORCEINLINE CORE_API FLOAT appInvSqrt(FLOAT fl) { return 1.f / appSqrt(fl); }
  // Break into the debugger.
  inline void appBreak()
  {
@@ -2844,7 +2928,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e
  }
  
  //
-@@ -348,6 +367,12 @@ FORCEINLINE DWORD appCycles()
+@@ -348,6 +402,12 @@ FORCEINLINE DWORD appCycles()
  	}
  }
  #pragma warning (pop)
@@ -2857,7 +2941,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e
  #endif
  
  typedef union _LARGEINT // a win32 LARGE_INTEGER
-@@ -380,12 +405,18 @@ FORCEINLINE SQWORD appCycles64()
+@@ -380,12 +440,18 @@ FORCEINLINE SQWORD appCycles64()
  	return (SQWORD)Cur.QuadPart;
  }
  #pragma warning (pop)
@@ -2877,7 +2961,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e
  #define DEFINED_appSeconds 1
  #pragma warning (push)
  #pragma warning (disable : 4035)
-@@ -398,6 +429,7 @@ extern CORE_API DOUBLE GSecondsPerCycle;
+@@ -398,6 +464,7 @@ extern CORE_API DOUBLE GSecondsPerCycle;
  FORCEINLINE DOUBLE appSeconds()
  #endif
  {
@@ -2885,7 +2969,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e
  	LARGEINT Cur;
  	__asm
  	{
-@@ -410,6 +442,11 @@ FORCEINLINE DOUBLE appSeconds()
+@@ -410,6 +477,11 @@ FORCEINLINE DOUBLE appSeconds()
  #else
  	return (DOUBLE)(SQWORD)Cur.QuadPart * GSecondsPerCycle;
  #endif
@@ -2897,7 +2981,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e
  }
  
  #pragma warning (pop)
-@@ -797,14 +834,6 @@ public:
+@@ -797,14 +869,6 @@ public:
  	virtual void Exit(void) = 0;
  };
  
@@ -3098,7 +3182,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnAnsi.cpp b/src/Core/Src/UnAnsi.cpp
 similarity index 92%
 rename from Avaris-UC2004/Core/Src/UnAnsi.cpp
 rename to src/Core/Src/UnAnsi.cpp
-index 0bf0f5e9d9fcf56d2363790ab99a3579e14e448e..8da2fd69707ad813dad7cdb233e8c8dccf76e1d3 100644
+index 0bf0f5e9d9fcf56d2363790ab99a3579e14e448e..d23ff5db37544df80433541dedb0a3bf6a3c4ae0 100644
 --- a/Avaris-UC2004/Core/Src/UnAnsi.cpp
 +++ b/src/Core/Src/UnAnsi.cpp
 @@ -264,7 +264,7 @@ CORE_API FLOAT appFractional( FLOAT Value )
@@ -3110,6 +3194,15 @@ index 0bf0f5e9d9fcf56d2363790ab99a3579e14e448e..8da2fd69707ad813dad7cdb233e8c8dc
  }
  
  /*-----------------------------------------------------------------------------
+@@ -388,7 +388,7 @@ CORE_API INT appSnprintf( TCHAR* Dest, INT Size, const TCHAR* Fmt, ... )
+ #endif
+ }
+ 
+-#if _MSC_VER
++#if _MSC_VER && !defined(__clang__)
+ CORE_API INT appGetVarArgs( TCHAR* Dest, INT Count, const TCHAR*& Fmt )
+ {
+ 	va_list ArgPtr;
 @@ -427,7 +427,7 @@ CORE_API TCHAR* appStrstr( const TCHAR* String, const TCHAR* Find )
  #if UNICODE
  	return wcsstr( String, Find );
@@ -3450,7 +3543,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnObj.cpp
 rename to src/Core/Src/UnObj.cpp
-index 83fdd53d90ba796da438ad876a88f0709482c1aa..06e7860a493f80ab9341274cf00d99e439bbdb70 100644
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..c78b6bb0ee58b3dbd63ed1eef5cfc5631b5a57e6 100644
 --- a/Avaris-UC2004/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
 @@ -114,7 +114,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
@@ -3539,6 +3632,15 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..06e7860a493f80ab9341274cf00d99e4
  		for( INT i=0; i<GObjRegistrants.Num(); i++ )
  			GObjRegistrants(i)->ConditionalRegister();
  		GObjRegistrants.Empty();
+@@ -2644,7 +2669,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		// a pointer to member function, say '&Object::execUndefined'
+ 		#if _MSC_VER
+ 		for( INT i=0; i<EX_Max; i++ )
+-			if( GNatives[i] == &execUndefined )
++			if( GNatives[i] == &UObject::execUndefined )
+ 				debugf( TEXT("Native index %i is available"), i );
+ 		#endif
+ 		return 1;
 @@ -3262,7 +3287,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		if (Parse(Str,TEXT("EVENT="),EventName))
  		{
@@ -4036,9 +4138,35 @@ index 0000000000000000000000000000000000000000..43c6d45b1246aeec95072714d73e7ec0
 +CORE_API FSynchronizeFactory* GSynchronizeFactory = &UnixSynchronizeFactory;
 +CORE_API FThreadFactory* GThreadFactory = &UnixThreadFactory;
 diff --git a/Avaris-UC2004/Core/Src/UnThreadingWindows.cpp b/src/Core/Src/UnThreadingWindows.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnThreadingWindows.cpp
 rename to src/Core/Src/UnThreadingWindows.cpp
+index d870faf5becd16adcceee0722ab7e5944b982b61..c6319b8e3bdecfe8ba9df32d27a8c3a8d8830f6f 100644
+--- a/Avaris-UC2004/Core/Src/UnThreadingWindows.cpp
++++ b/src/Core/Src/UnThreadingWindows.cpp
+@@ -9,14 +9,6 @@
+  *		Created by Joe Graf.
+  */
+ 
+-#include "Core.h"
+-// Undef the common things that both core and windows define
+-#undef INFINITE
+-#undef TEXT
+-#undef HANDLE
+-#undef HINSTANCE
+-#undef TCHAR
+-
+ #ifdef _XBOX
+ #include <xtl.h>
+ #else
+@@ -24,6 +16,7 @@
+ #define _WIN32_WINNT 0x0400
+ #include <windows.h>
+ #endif
++#include "Core.h"
+ #include "UnThreadingWindows.h"
+ 
+ // The global synchonization object factory
 diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
 similarity index 93%
 rename from Avaris-UC2004/Core/Src/UnUnix.cpp
@@ -4246,9 +4374,108 @@ index 412397353b7d77203205cc5424572b458378e091..a524c55235bd14a092d191c9eb2c731d
  { }
  
 diff --git a/Avaris-UC2004/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
-similarity index 100%
+similarity index 94%
 rename from Avaris-UC2004/Core/Src/UnVcWin32.cpp
 rename to src/Core/Src/UnVcWin32.cpp
+index 8861031cf0b710d672a2cf900dc8c27006e662ad..73786db3a4f50b9b558d3663f7c42a68ef84f802 100644
+--- a/Avaris-UC2004/Core/Src/UnVcWin32.cpp
++++ b/src/Core/Src/UnVcWin32.cpp
+@@ -109,7 +109,7 @@ CORE_API UNICHAR* winAnsiToTCHAR(char* str)
+ CORE_API ANSICHAR* winToANSI( ANSICHAR* ACh, const UNICHAR* InUCh, INT Count )
+ {
+ 	guardSlow(winToANSI);
+-	WideCharToMultiByte( CP_ACP, 0, InUCh, -1, ACh, Count, NULL, NULL );
++	WideCharToMultiByte( CP_ACP, 0, (LPCWSTR)InUCh, -1, ACh, Count, NULL, NULL );
+ 	return ACh;
+ 	unguardSlow;
+ }
+@@ -117,7 +117,7 @@ CORE_API ANSICHAR* winToOEM( ANSICHAR* ACh, const UNICHAR* InUCh, INT Count )
+ {
+ 	guardSlow(winToOEM);
+ #ifndef _XBOX
+-	WideCharToMultiByte( CP_OEMCP, 0, InUCh, -1, ACh, Count, NULL, NULL );
++	WideCharToMultiByte( CP_OEMCP, 0, (LPCWSTR)InUCh, -1, ACh, Count, NULL, NULL );
+ #endif
+ 	return ACh;
+ 	unguardSlow;
+@@ -125,12 +125,12 @@ CORE_API ANSICHAR* winToOEM( ANSICHAR* ACh, const UNICHAR* InUCh, INT Count )
+ CORE_API INT winGetSizeANSI( const UNICHAR* InUCh )
+ {
+ 	guardSlow(winGetSizeANSI);
+-	return WideCharToMultiByte( CP_ACP, 0, InUCh, -1, NULL, 0, NULL, NULL );
++	return WideCharToMultiByte( CP_ACP, 0, (LPCWSTR)InUCh, -1, NULL, 0, NULL, NULL );
+ 	unguardSlow;
+ }
+ CORE_API UNICHAR* winToUNICODE( UNICHAR* UCh, const ANSICHAR* InACh, INT Count )
+ {
+-	MultiByteToWideChar( CP_ACP, 0, InACh, -1, UCh, Count );
++	MultiByteToWideChar( CP_ACP, 0, InACh, -1, (LPWSTR)UCh, Count );
+ 	return UCh;
+ }
+ CORE_API INT winGetSizeUNICODE( const ANSICHAR* InACh )
+@@ -382,7 +382,7 @@ UBOOL USystem::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		appQsort( &Buffer[0], Count, sizeof(FString*), StringCompare );
+ 		// Display
+ 		for( INT x = 0 ; x < Count ; x++ )
+-			Ar.Logf( TEXT("[%s]"), *Buffer[x] );
++			Ar.Logf( TEXT("[%s]"), **Buffer[x] );
+ 
+ 		//
+ 		// FILES
+@@ -395,7 +395,7 @@ UBOOL USystem::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		appQsort( &Buffer[0], Count, sizeof(FString*), StringCompare );
+ 		// Display
+ 		for( INT x = 0 ; x < Count ; x++ )
+-			Ar.Logf( TEXT("%s"), *Buffer[x] );
++			Ar.Logf( TEXT("%s"), **Buffer[x] );
+ 		return 1;
+ 	}
+ 	//scion jg -- Added to view the name table hash size
+@@ -918,7 +918,7 @@ void *appCreateProc( const TCHAR* URL, const TCHAR* Parms )
+ 	if( GUnicode && !GUnicodeOS )
+ 	{
+ 		STARTUPINFOA StartupInfoA = { sizeof(STARTUPINFO), NULL, NULL, NULL,
+-			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
++			(DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT,
+ 			NULL, NULL, NULL, NULL, SW_HIDE, NULL, NULL,
+ 			NULL, NULL, NULL };
+ 		if( !CreateProcessA( NULL, TCHAR_TO_ANSI(CommandLine), &Attr, &Attr, TRUE, DETACHED_PROCESS | REALTIME_PRIORITY_CLASS,
+@@ -929,7 +929,7 @@ void *appCreateProc( const TCHAR* URL, const TCHAR* Parms )
+ #endif
+ 	{
+ 		STARTUPINFO StartupInfo = { sizeof(STARTUPINFO), NULL, NULL, NULL,
+-			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
++			(DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT,
+ 			NULL, NULL, NULL, NULL, SW_HIDE, NULL, NULL,
+ 			NULL, NULL, NULL };
+ 		if( !CreateProcess( NULL, CommandLine, &Attr, &Attr, TRUE, DETACHED_PROCESS | REALTIME_PRIORITY_CLASS,
+@@ -1263,7 +1263,7 @@ CORE_API const TCHAR* appBaseDir()
+ 		{
+ 			ANSICHAR ACh[256];
+ 			GetModuleFileNameA( hInstance, ACh, ARRAY_COUNT(ACh) );
+-			MultiByteToWideChar( CP_ACP, 0, ACh, -1, Result, ARRAY_COUNT(Result) );
++			MultiByteToWideChar( CP_ACP, 0, ACh, -1, (LPWSTR)Result, ARRAY_COUNT(Result) );
+ 		}
+ 		else
+ #endif
+@@ -1297,7 +1297,7 @@ CORE_API const TCHAR* appComputerName()
+ 		{
+ 			ANSICHAR ACh[ARRAY_COUNT(Result)];
+ 			GetComputerNameA( ACh, &Size );
+-			MultiByteToWideChar( CP_ACP, 0, ACh, -1, Result, ARRAY_COUNT(Result) );
++			MultiByteToWideChar( CP_ACP, 0, ACh, -1, (LPWSTR)Result, ARRAY_COUNT(Result) );
+ 		}
+ 		else
+ #endif
+@@ -1331,7 +1331,7 @@ CORE_API const TCHAR* appUserName()
+ 		{
+ 			ANSICHAR ACh[ARRAY_COUNT(Result)];
+ 			GetUserNameA( ACh, &Size );
+-			MultiByteToWideChar( CP_ACP, 0, ACh, -1, Result, ARRAY_COUNT(Result) );
++			MultiByteToWideChar( CP_ACP, 0, ACh, -1, (LPWSTR)Result, ARRAY_COUNT(Result) );
+ 		}
+ 		else
+ #endif
 diff --git a/src/Core/Src/XactAudio.cpp b/src/Core/Src/XactAudio.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..664208f3500886f2ea218c619d5550536620ffa8
@@ -5042,22 +5269,73 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DPushBuffer.h b/src/D3DDrv/Src/D3DPushBu
 similarity index 100%
 rename from Avaris-UC2004/D3DDrv/Src/D3DPushBuffer.h
 rename to src/D3DDrv/Src/D3DPushBuffer.h
+diff --git a/src/D3DDrv/Src/D3DReadback.cpp b/src/D3DDrv/Src/D3DReadback.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e891817518dc43a20f962b86a16f380459069c3c
+--- /dev/null
++++ b/src/D3DDrv/Src/D3DReadback.cpp
+@@ -0,0 +1,31 @@
++#include "D3DReadback.h"
++
++HRESULT D3DLockReadbackSurface(IDirect3DDevice8* Device, IDirect3DSurface8* BackBuffer,
++	const D3DSURFACE_DESC& SurfaceDesc, const RECT* Rect,
++	IDirect3DSurface8** ReadbackSurface, D3DLOCKED_RECT* LockedRect)
++{
++	if (!Device || !BackBuffer || !ReadbackSurface || !LockedRect)
++		return E_INVALIDARG;
++	*ReadbackSurface = NULL;
++	HRESULT Result = BackBuffer->LockRect(LockedRect, const_cast<RECT*>(Rect), D3DLOCK_READONLY);
++	if (SUCCEEDED(Result))
++	{
++		BackBuffer->AddRef();
++		*ReadbackSurface = BackBuffer;
++		return S_OK;
++	}
++	IDirect3DSurface8* SystemSurface = NULL;
++	Result = Device->CreateImageSurface(SurfaceDesc.Width, SurfaceDesc.Height, SurfaceDesc.Format, &SystemSurface);
++	if (FAILED(Result))
++		return Result;
++	Result = Device->CopyRects(BackBuffer, NULL, 0, SystemSurface, NULL);
++	if (SUCCEEDED(Result))
++		Result = SystemSurface->LockRect(LockedRect, const_cast<RECT*>(Rect), D3DLOCK_READONLY);
++	if (FAILED(Result))
++	{
++		SystemSurface->Release();
++		return Result;
++	}
++	*ReadbackSurface = SystemSurface;
++	return S_OK;
++}
+diff --git a/src/D3DDrv/Src/D3DReadback.h b/src/D3DDrv/Src/D3DReadback.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..011449d33514f12f87204441311bfc35104003a5
+--- /dev/null
++++ b/src/D3DDrv/Src/D3DReadback.h
+@@ -0,0 +1,7 @@
++#pragma once
++
++#include <d3d8.h>
++
++HRESULT D3DLockReadbackSurface(IDirect3DDevice8* Device, IDirect3DSurface8* BackBuffer,
++	const D3DSURFACE_DESC& SurfaceDesc, const RECT* Rect,
++	IDirect3DSurface8** ReadbackSurface, D3DLOCKED_RECT* LockedRect);
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRenderDevice.cpp
-similarity index 97%
+similarity index 96%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ebd7f77755d9a4aa75f4e28a42153d7388cb4761 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..290cd7f643700661ab252bfe82cc524ade303862 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,8 @@
  =============================================================================*/
  
  #include "D3DDrv.h"
++#include "D3DReadback.h"
 +#include "RenderTrace.h"
  
  #ifdef _XBOX
  #define LOAD_PIXEL_SHADERS_HEADERS
-@@ -875,6 +876,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+@@ -875,6 +877,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
  		ReleaseDC(hWnd,hDC);
  
  #endif
@@ -5065,12 +5343,79 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ebd7f77755d9a4aa75f4e28a42153d73
  	unguard;
  }
  
-@@ -2027,6 +2029,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -2027,6 +2030,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  		}
  	}
  
 +	RenderTrace::EndFrame();
  	STAT_INC(GStats.DWORDStats(D3DStats.STATS_PresentCalls));
+ 	unguard;
+ }
+@@ -2039,7 +2043,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+ 	guard(UD3DRenderDevice::ReadPixels);
+ 
+ 	// Retrieve the last back buffer.
+-	IDirect3DSurface8*	BackBuffer;
++	IDirect3DSurface8* BackBuffer = NULL;
++	IDirect3DSurface8* ReadbackSurface = NULL;
++	struct FSurfaceReference
++	{
++		IDirect3DSurface8*& Surface;
++		explicit FSurfaceReference(IDirect3DSurface8*& InSurface) : Surface(InSurface) {}
++		~FSurfaceReference() { if (Surface) Surface->Release(); }
++	};
++	FSurfaceReference BackBufferReference(BackBuffer);
++	FSurfaceReference ReadbackReference(ReadbackSurface);
+ 
+ 	HRESULT	Result = Direct3DDevice8->GetBackBuffer(0,D3DBACKBUFFER_TYPE_MONO,&BackBuffer);
+ 
+@@ -2054,25 +2067,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+ 	if( FAILED(Result) )
+ 		appErrorf(TEXT("GetDesc failed: %s"),*D3DError(Result));
+ 
+-	// Lock the back buffer.
++	// Lock the back buffer or a system-memory copy when direct locking is unavailable.
+ 	D3DLOCKED_RECT LockedRect;
+-
+-	if( Viewport && Pixels )
+-	{	
+-		Result = BackBuffer->LockRect(&LockedRect,NULL,D3DLOCK_READONLY);
+-	}
+-	else
++	RECT DestRect;
++	RECT* LockRect = NULL;
++	if( !Viewport || !Pixels )
+ 	{
+-		RECT DestRect;
+ 		DestRect.top	= 0;
+ 		DestRect.left	= 0;
+ 		DestRect.bottom = 1;
+ 		DestRect.right  = 1;
+-		Result = BackBuffer->LockRect(&LockedRect,&DestRect,D3DLOCK_READONLY);
++		LockRect = &DestRect;
+ 	}
+-
++	Result = D3DLockReadbackSurface(Direct3DDevice8,BackBuffer,SurfaceDesc,LockRect,&ReadbackSurface,&LockedRect);
+ 	if( FAILED(Result) )
+-		appErrorf(TEXT("LockRect failed: %s"),*D3DError(Result));
++		appErrorf(TEXT("Readback failed: %s"),*D3DError(Result));
++	if( ReadbackSurface != BackBuffer )
++		debugf(NAME_DevD3D,TEXT("Using CopyRects readback for the back buffer."));
+ 
+ #ifndef _XBOX
+ 	if( Viewport && Pixels )
+@@ -2109,11 +2120,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+ 	}
+ #endif
+ 
+-	// Unlock the back buffer.
+-	BackBuffer->UnlockRect();
+-
+-	// Release the back buffer.
+-	BackBuffer->Release();
++	// Unlock the readback surface.
++	ReadbackSurface->UnlockRect();
+ 
  	unguard;
  }
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h b/src/D3DDrv/Src/D3DRenderDevice.h
@@ -32291,6 +32636,100 @@ index 0000000000000000000000000000000000000000..a8a5f9d85d8b05506017d83729f905b6
 +InitialClick()
 +end
 +run 'CTF-Aqueduct?EnergyWeapon=UCInventory.UCWeap_Stinger?Game=UCGameplay.UCDeathmatch?bAutoNumBots=true?NumBots=1' -INI=Default.ini -USERINI=Smoke.ini -windowed -nosplash -LOG -nohomedir -EXITFRAMES=400 -AA=off
+diff --git a/tests/D3D8WineProbe.cpp b/tests/D3D8WineProbe.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..0fc21543af6c69d2cecec4d67fd6a1a90a04815f
+--- /dev/null
++++ b/tests/D3D8WineProbe.cpp
+@@ -0,0 +1,88 @@
++#include <windows.h>
++#include <d3d8.h>
++#include "D3DReadback.h"
++
++extern "C" int _fltused = 0;
++
++extern "C" void mainCRTStartup()
++{
++	UINT Status = 1;
++	IDirect3D8* D3D = NULL;
++	IDirect3DDevice8* Device = NULL;
++	IDirect3DSurface8* BackBuffer = NULL;
++	IDirect3DSurface8* Readback = NULL;
++	D3DPRESENT_PARAMETERS Parameters;
++	D3DLOCKED_RECT Locked;
++	DWORD Pixel = 0;
++	HWND Window = CreateWindowExA(0, "static", "Avaris D3D8 probe", WS_OVERLAPPED,
++		0, 0, 64, 64, NULL, NULL, GetModuleHandleA(NULL), NULL);
++	if (!Window)
++	{
++		Status = 4;
++		goto Cleanup;
++	}
++	D3D = Direct3DCreate8(D3D_SDK_VERSION);
++	if (!D3D)
++	{
++		Status = 2;
++		goto Cleanup;
++	}
++	ZeroMemory(&Parameters, sizeof(Parameters));
++	Parameters.BackBufferWidth = 64;
++	Parameters.BackBufferHeight = 64;
++	Parameters.BackBufferFormat = D3DFMT_A8R8G8B8;
++	Parameters.BackBufferCount = 1;
++	Parameters.MultiSampleType = D3DMULTISAMPLE_NONE;
++	Parameters.SwapEffect = D3DSWAPEFFECT_COPY;
++	Parameters.hDeviceWindow = Window;
++	Parameters.Windowed = TRUE;
++	if (FAILED(D3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, Window,
++		D3DCREATE_SOFTWARE_VERTEXPROCESSING, &Parameters, &Device)))
++	{
++		Status = 5;
++		goto Cleanup;
++	}
++	if (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 1, 2, 3), 1.f, 0)))
++	{
++		Status = 6;
++		goto Cleanup;
++	}
++	if (FAILED(Device->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &BackBuffer)))
++	{
++		Status = 7;
++		goto Cleanup;
++	}
++	D3DSURFACE_DESC SurfaceDesc;
++	if (FAILED(BackBuffer->GetDesc(&SurfaceDesc)))
++	{
++		Status = 7;
++		goto Cleanup;
++	}
++	if (FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
++	{
++		Status = 11;
++		goto Cleanup;
++	}
++	if (Readback == BackBuffer)
++	{
++		Status = 13;
++		goto Cleanup;
++	}
++	Pixel = *(const DWORD*)Locked.pBits;
++	Readback->UnlockRect();
++	Status = Pixel == D3DCOLOR_ARGB(255, 1, 2, 3) ? 0 : 9;
++	if (FAILED(Device->Present(NULL, NULL, NULL, NULL)) && !Status)
++		Status = 10;
++Cleanup:
++	if (Readback)
++		Readback->Release();
++	if (BackBuffer)
++		BackBuffer->Release();
++	if (Device)
++		Device->Release();
++	if (D3D)
++		D3D->Release();
++	if (Window)
++		DestroyWindow(Window);
++	ExitProcess(Status);
++}
 diff --git a/tests/DistortionCoverage.gdb b/tests/DistortionCoverage.gdb
 new file mode 100644
 index 0000000000000000000000000000000000000000..8d9837f1d76c19465ede9b40b89666e1fb343e43
@@ -38241,6 +38680,170 @@ index 0000000000000000000000000000000000000000..43efd93f57d6aa669234255811cdaaf6
 +        else:
 +            print(f"PASS: {source.name}")
 +    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/compile_windows_core.py b/tests/compile_windows_core.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8635f44e4aa500a7f2f08f0e6927b2b851d82a3d
+--- /dev/null
++++ b/tests/compile_windows_core.py
+@@ -0,0 +1,61 @@
++#!/usr/bin/env python3
++import argparse
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++
++SOURCES = (
++    "Core.cpp", "UExporter.cpp", "UFactory.cpp", "UnAnsi.cpp", "UnBits.cpp",
++    "UnCache.cpp", "UnClass.cpp", "UnCoreNative.cpp", "UnCoreNet.cpp", "UnCorSc.cpp",
++    "UnGUID.cpp", "UnLinker.cpp", "UnMath.cpp", "UnMem.cpp", "UnMisc.cpp",
++    "UnName.cpp", "UnObj.cpp", "UnProp.cpp", "UnUnix.cpp", "UnVcWin32.cpp",
++    "UnThreadingWindows.cpp", "wordwrap.cpp",
++)
++
++
++def main():
++    parser = argparse.ArgumentParser(description="Compile the Windows Core sources with clang-cl")
++    parser.add_argument("output", type=Path, help="ignored object/log output directory")
++    arguments = parser.parse_args()
++    root = Path(__file__).resolve().parent.parent
++    compiler = shutil.which("clang-cl")
++    if not compiler:
++        print("SKIP: clang-cl is unavailable")
++        return 77
++    includes = [root / "src/Core/Inc", root / "src/Core/Src", root / "src/Vorbis/Inc"]
++    if os.name != "nt":
++        wine_includes = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
++        if not all(path.is_dir() for path in wine_includes):
++            print("SKIP: Wine Windows/MSVCRT headers are unavailable")
++            return 77
++        includes.extend(wine_includes)
++    arguments.output.mkdir(parents=True, exist_ok=True)
++    failed = False
++    for name in SOURCES:
++        source = root / "src/Core/Src" / name
++        object_file = arguments.output / f"{source.stem}.obj"
++        log_file = arguments.output / f"{source.stem}.log"
++        command = [
++            compiler, "--target=i686-pc-windows-msvc", "/nologo", "/c", "/EHsc", "/GR-",
++            "/DCORE_API=DLL_EXPORT", "/DGPackage=GPackageCore", "/DThisPackage=Core",
++            "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
++        ]
++        command.extend(f"/I{path}" for path in includes)
++        command.extend([f"/Fo{object_file}", str(source)])
++        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++        log_file.write_text(result.stdout, encoding="utf-8")
++        if result.returncode:
++            failed = True
++            print(f"FAIL: {name}", file=sys.stderr)
++            for line in result.stdout.splitlines():
++                if "error:" in line or "fatal error:" in line:
++                    print(line, file=sys.stderr)
++        else:
++            print(f"PASS: {name}")
++    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/d3d8_wine_probe.py b/tests/d3d8_wine_probe.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0fc9008c7b6e71f34c26bc7ca366fed486eeb08e
+--- /dev/null
++++ b/tests/d3d8_wine_probe.py
+@@ -0,0 +1,91 @@
++#!/usr/bin/env python3
++import argparse
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++
++
++def run_logged(command, log, cwd):
++    result = subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++    log.write_text(result.stdout, encoding="utf-8")
++    return result
++
++
++def main():
++    parser = argparse.ArgumentParser(description="Run a real D3D8 clear/readback probe under Wine")
++    parser.add_argument("output", type=Path, help="ignored probe build and Wine-prefix directory")
++    arguments = parser.parse_args()
++    arguments.output = arguments.output.resolve()
++    if os.name != "posix":
++        print("SKIP: the isolated Wine probe currently requires a POSIX host")
++        return 77
++    root = Path(__file__).resolve().parent.parent
++    required_tools = {name: shutil.which(name) for name in ("clang-cl", "lld-link", "wine", "xvfb-run", "timeout")}
++    missing = [name for name, path in required_tools.items() if not path]
++    wine_root = Path("/usr/lib/wine/i386-windows")
++    required_files = [wine_root / name for name in ("libd3d8.a", "libkernel32.a", "libuser32.a")]
++    required_dirs = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
++    if missing or not all(path.is_file() for path in required_files) or not all(path.is_dir() for path in required_dirs):
++        print(f"SKIP: missing Wine probe dependencies: {', '.join(missing)}")
++        return 77
++    arguments.output.mkdir(parents=True, exist_ok=True)
++    source = root / "tests/D3D8WineProbe.cpp"
++    object_file = arguments.output / "D3D8WineProbe.obj"
++    helper_object = arguments.output / "D3DReadback.obj"
++    executable = arguments.output / "D3D8WineProbe.exe"
++    compile_command = [
++        required_tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/O1", "/EHsc", "/GS-",
++        f"/I{root / 'src/DirectX8/Inc'}", f"/I{root / 'src/D3DDrv/Src'}", "/I/usr/include/wine/windows", "/I/usr/include/wine/msvcrt",
++        f"/Fo{object_file}", str(source),
++    ]
++    result = run_logged(compile_command, arguments.output / "compile.log", root)
++    if result.returncode:
++        print(result.stdout, end="")
++        return result.returncode
++    helper_compile_command = compile_command.copy()
++    helper_compile_command[-2] = f"/Fo{helper_object}"
++    helper_compile_command[-1] = str(root / "src/D3DDrv/Src/D3DReadback.cpp")
++    result = run_logged(helper_compile_command, arguments.output / "helper-compile.log", root)
++    if result.returncode:
++        print(result.stdout, end="")
++        return result.returncode
++    link_command = [
++        required_tools["lld-link"], "/machine:x86", "/subsystem:windows", "/safeseh:no",
++        "/entry:mainCRTStartup", "/nodefaultlib", f"/out:{executable}", str(object_file), str(helper_object),
++        *(str(path) for path in required_files),
++    ]
++    result = run_logged(link_command, arguments.output / "link.log", root)
++    if result.returncode:
++        print(result.stdout, end="")
++        return result.returncode
++    prefix = arguments.output / "wine-prefix"
++    environment = [
++        "env", f"WINEPREFIX={prefix}", "WINEARCH=win64", "WINEDEBUG=-all",
++        "LIBGL_ALWAYS_SOFTWARE=1", "GALLIUM_DRIVER=llvmpipe", "__GLX_VENDOR_LIBRARY_NAME=mesa",
++    ]
++    bounded = [required_tools["timeout"], "--signal=TERM", "--kill-after=5s", "90s"]
++    display = [required_tools["xvfb-run"], "-a", "-s", "-screen 0 1280x720x24 -nolisten tcp"]
++    init_command = [*bounded, "env", "DISPLAY=", "WAYLAND_DISPLAY=", *environment,
++        required_tools["wine"], "cmd.exe", "/c", "exit"]
++    result = run_logged(init_command, arguments.output / "init.log", root)
++    print(result.stdout, end="")
++    if result.returncode:
++        print(f"FAIL: Wine prefix initialization exited {result.returncode}; see {arguments.output / 'init.log'}", file=sys.stderr)
++        return result.returncode
++    if not (prefix / "drive_c/windows/syswow64/kernel32.dll").is_file():
++        print("FAIL: Wine prefix has no 32-bit syswow64/kernel32.dll after initialization", file=sys.stderr)
++        return 1
++    run_command = [*bounded, *display, *environment, required_tools["wine"], str(executable)]
++    result = run_logged(run_command, arguments.output / "run.log", root)
++    print(result.stdout, end="")
++    if result.returncode:
++        print(f"FAIL: D3D8 Wine probe exited {result.returncode}; see {arguments.output / 'run.log'}", file=sys.stderr)
++        return result.returncode
++    print("PASS: D3D8 device clear, CopyRects and exact pixel readback succeeded under Wine")
++    return 0
 +
 +
 +if __name__ == "__main__":
