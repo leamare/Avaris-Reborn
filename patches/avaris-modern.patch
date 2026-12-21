@@ -1,9 +1,9 @@
 diff --git a/.gitignore b/.gitignore
 new file mode 100644
-index 0000000000000000000000000000000000000000..7acb668bc9cefb5d5aa6a8c5da55c7a82a2ef323
+index 0000000000000000000000000000000000000000..e733ed3bbcd53a49f7d6e370cba3a7e300fab9db
 --- /dev/null
 +++ b/.gitignore
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,10 @@
 +build/
 +dist/
 +assets/
@@ -12,12 +12,14 @@ index 0000000000000000000000000000000000000000..7acb668bc9cefb5d5aa6a8c5da55c7a8
 +*.log
 +*.iso
 +*.old
++__pycache__/
++*.pyc
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a0c54f922be3c05d0ffe5a80cafa7f0d694cf16e
+index 0000000000000000000000000000000000000000..17369e3798c2c693a03709510b3bc601e86cd098
 --- /dev/null
 +++ b/CMakeLists.txt
-@@ -0,0 +1,437 @@
+@@ -0,0 +1,448 @@
 +cmake_minimum_required(VERSION 3.26)
 +project(Avaris LANGUAGES C CXX)
 +
@@ -205,6 +207,7 @@ index 0000000000000000000000000000000000000000..a0c54f922be3c05d0ffe5a80cafa7f0d
 +
 +add_library(Engine SHARED
 +  src/Engine/Src/AFileLog.cpp
++  src/Engine/Src/RenderTrace.cpp
 +  src/Engine/Src/AUCComboSceneManager.cpp
 +  src/Engine/Src/AxWeatherEffect.cpp
 +  src/Engine/Src/Engine.cpp
@@ -393,6 +396,16 @@ index 0000000000000000000000000000000000000000..a0c54f922be3c05d0ffe5a80cafa7f0d
 +  target_include_directories(LayoutTests PRIVATE src/Engine/Src)
 +  target_link_libraries(LayoutTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
 +  add_test(NAME LayoutTests COMMAND LayoutTests)
++
++  add_executable(RenderTraceTests tests/RenderTraceTests.cpp)
++  target_include_directories(RenderTraceTests PRIVATE src/Engine/Src)
++  target_link_libraries(RenderTraceTests PRIVATE avaris_build_flags Engine)
++  add_test(NAME RenderTraceTests COMMAND RenderTraceTests ${CMAKE_CURRENT_BINARY_DIR}/RenderTraceTest.jsonl)
++
++  find_package(Python3 COMPONENTS Interpreter REQUIRED)
++  add_test(NAME RenderTraceCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_render_traces.py --self-test)
++  add_test(NAME D3DCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_d3d_reference.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-reference-smoke)
++  set_tests_properties(D3DCompileTests PROPERTIES SKIP_RETURN_CODE 77)
 +
 +  add_executable(XactAudioTests tests/XactAudioTests.cpp)
 +  target_link_libraries(XactAudioTests PRIVATE avaris_build_flags avaris_xact)
@@ -1788,7 +1801,7 @@ diff --git a/Avaris-UC2004/Core/Inc/Core.h b/src/Core/Inc/Core.h
 similarity index 96%
 rename from Avaris-UC2004/Core/Inc/Core.h
 rename to src/Core/Inc/Core.h
-index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..c31f26a1e47d08592021b640d56f207a1b35964e 100644
+index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..6c7ca09aa01d2d6408beb8a83863c8e5fe86fe8a 100644
 --- a/Avaris-UC2004/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
 @@ -90,6 +90,8 @@ public:
@@ -1800,6 +1813,15 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..c31f26a1e47d08592021b640d56f207a
  #if __GCN__
  	#ifdef EMU
  		typedef char TCHAR;
+@@ -128,7 +130,7 @@ public:
+ 
+ 
+ // CPU specific include.
+-#if ((__INTEL__) && (!defined __GNUC__))
++#if ((__INTEL__) && (!defined __GNUC__) && (!defined __clang__))
+ #define __HAS_SSE__ 1
+ #include <xmmintrin.h>
+ #endif
 @@ -708,6 +710,9 @@ public:
  #endif
  
@@ -2333,7 +2355,7 @@ diff --git a/Avaris-UC2004/Core/Inc/UnObjBas.h b/src/Core/Inc/UnObjBas.h
 similarity index 94%
 rename from Avaris-UC2004/Core/Inc/UnObjBas.h
 rename to src/Core/Inc/UnObjBas.h
-index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..05e56707367c7e3ed36a03d9908cf81d4673e3fc 100644
+index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..85da78f86429e465f2785e0efa1efb048bd89fa7 100644
 --- a/Avaris-UC2004/Core/Inc/UnObjBas.h
 +++ b/src/Core/Inc/UnObjBas.h
 @@ -13,13 +13,59 @@
@@ -2405,6 +2427,15 @@ index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..05e56707367c7e3ed36a03d9908cf81d
  
  // Declare an abstract class.
  #define DECLARE_ABSTRACT_CLASS( TClass, TSuperClass, TStaticFlags, TPackage ) \
+@@ -518,7 +564,7 @@ public: \
+ 			StaticConfigName(), \
+ 			RF_Public | RF_Standalone | RF_Transient | RF_Native, \
+ 			(void(*)(void*))TClass::InternalConstructor, \
+-			(void(UObject::*)())TClass::StaticConstructor \
++			(void(UObject::*)())&TClass::StaticConstructor \
+ 		); \
+ 		extern "C" DLL_EXPORT UClass* autoclass##TClass;\
+ 		DLL_EXPORT UClass* autoclass##TClass = TClass::StaticClass();
 @@ -563,12 +609,17 @@ public: \
  -----------------------------------------------------------------------------*/
  struct CORE_API FScriptDelegate
@@ -2762,13 +2793,111 @@ similarity index 100%
 rename from Avaris-UC2004/Core/Inc/UnUnix.h
 rename to src/Core/Inc/UnUnix.h
 diff --git a/Avaris-UC2004/Core/Inc/UnVcWin32.h b/src/Core/Inc/UnVcWin32.h
-similarity index 96%
+similarity index 93%
 rename from Avaris-UC2004/Core/Inc/UnVcWin32.h
 rename to src/Core/Inc/UnVcWin32.h
-index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..87086793a1c33525cc00ec6be0b2533b3964601a 100644
+index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..1832d3e08a53f498721cd4e1a6e21c3e0ca24162 100644
 --- a/Avaris-UC2004/Core/Inc/UnVcWin32.h
 +++ b/src/Core/Inc/UnVcWin32.h
-@@ -797,14 +797,6 @@ public:
+@@ -96,6 +96,21 @@ typedef float				FLOAT;		// 32-bit IEEE floating point.
+ typedef double				DOUBLE;		// 64-bit IEEE double.
+ typedef unsigned long       SIZE_T;     // Corresponds to C SIZE_T.
+ 
++#ifndef PTRINT
++#ifdef _WIN64
++typedef __int64             PTRINT;
++#else
++typedef int                 PTRINT;
++#endif
++#endif
++#ifndef UPTRINT
++#ifdef _WIN64
++typedef unsigned __int64    UPTRINT;
++#else
++typedef unsigned int        UPTRINT;
++#endif
++#endif
++
+ // Bitfield type.
+ typedef unsigned long       BITFIELD;	// For bitfields.
+ 
+@@ -140,8 +155,8 @@ typedef unsigned long       BITFIELD;	// For bitfields.
+ 	#error "Bad VC++ option: Characters must be signed"
+ #endif
+ 
+-// No asm if not compiling for x86.
+-#if !(defined _M_IX86)
++// No asm if not compiling for x86 or using Clang, which does not support MSVC inline assembly.
++#if !(defined _M_IX86) || (defined __clang__)
+ 	#undef ASM
+ 	#define ASM 0
+ #endif
+@@ -328,7 +343,11 @@ FORCEINLINE CORE_API FLOAT appInvSqrt(FLOAT fl) { return 1.f / appSqrt(fl); }
+ // Break into the debugger.
+ inline void appBreak()
+ {
++#if defined(__clang__)
++	__builtin_debugtrap();
++#else
+ 	__asm int 3h
++#endif
+ }
+ 
+ //
+@@ -348,6 +367,12 @@ FORCEINLINE DWORD appCycles()
+ 	}
+ }
+ #pragma warning (pop)
++#elif defined(__clang__)
++#define DEFINED_appCycles 1
++FORCEINLINE DWORD appCycles()
++{
++	return (DWORD)__builtin_ia32_rdtsc();
++}
+ #endif
+ 
+ typedef union _LARGEINT // a win32 LARGE_INTEGER
+@@ -380,12 +405,18 @@ FORCEINLINE SQWORD appCycles64()
+ 	return (SQWORD)Cur.QuadPart;
+ }
+ #pragma warning (pop)
++#elif defined(__clang__)
++#define DEFINED_appCycles64 1
++FORCEINLINE SQWORD appCycles64()
++{
++	return (SQWORD)__builtin_ia32_rdtsc();
++}
+ #endif
+ 
+ //
+ // Seconds, arbitrarily based.
+ //
+-#if ASM
++#if ASM || defined(__clang__)
+ #define DEFINED_appSeconds 1
+ #pragma warning (push)
+ #pragma warning (disable : 4035)
+@@ -398,6 +429,7 @@ extern CORE_API DOUBLE GSecondsPerCycle;
+ FORCEINLINE DOUBLE appSeconds()
+ #endif
+ {
++#if ASM
+ 	LARGEINT Cur;
+ 	__asm
+ 	{
+@@ -410,6 +442,11 @@ FORCEINLINE DOUBLE appSeconds()
+ #else
+ 	return (DOUBLE)(SQWORD)Cur.QuadPart * GSecondsPerCycle;
+ #endif
++#elif defined(_XBOX)
++	return (FLOAT)appCycles64() * GSecondsPerCycle;
++#else
++	return (DOUBLE)appCycles64() * GSecondsPerCycle;
++#endif
+ }
+ 
+ #pragma warning (pop)
+@@ -797,14 +834,6 @@ public:
  	virtual void Exit(void) = 0;
  };
  
@@ -4914,33 +5043,476 @@ similarity index 100%
 rename from Avaris-UC2004/D3DDrv/Src/D3DPushBuffer.h
 rename to src/D3DDrv/Src/D3DPushBuffer.h
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRenderDevice.cpp
-similarity index 100%
+similarity index 97%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ebd7f77755d9a4aa75f4e28a42153d7388cb4761 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
++++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
+@@ -7,6 +7,7 @@
+ =============================================================================*/
+ 
+ #include "D3DDrv.h"
++#include "RenderTrace.h"
+ 
+ #ifdef _XBOX
+ #define LOAD_PIXEL_SHADERS_HEADERS
+@@ -875,6 +876,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+ 		ReleaseDC(hWnd,hDC);
+ 
+ #endif
++	RenderTrace::Shutdown();
+ 	unguard;
+ }
+ 
+@@ -2027,6 +2029,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+ 		}
+ 	}
+ 
++	RenderTrace::EndFrame();
+ 	STAT_INC(GStats.DWORDStats(D3DStats.STATS_PresentCalls));
+ 	unguard;
+ }
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h b/src/D3DDrv/Src/D3DRenderDevice.h
 similarity index 100%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h
 rename to src/D3DDrv/Src/D3DRenderDevice.h
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp b/src/D3DDrv/Src/D3DRenderInterface.cpp
-similarity index 100%
+similarity index 91%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
 rename to src/D3DDrv/Src/D3DRenderInterface.cpp
+index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..03748236db8d632025c3d28229034a317d97e449 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
++++ b/src/D3DDrv/Src/D3DRenderInterface.cpp
+@@ -7,6 +7,55 @@
+ =============================================================================*/
+ 
+ #include "D3DDrv.h"
++#include "RenderTrace.h"
++
++#include <cstdio>
++#include <string>
++#include <vector>
++
++static INT D3DTraceBlend(const FD3DMaterialState* State)
++{
++	if (!State->AlphaBlending || (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_ZERO))
++		return FB_Overwrite;
++	if (State->SrcBlend == D3DBLEND_DESTCOLOR && State->DestBlend == D3DBLEND_SRCCOLOR) return FB_Modulate;
++	if (State->SrcBlend == D3DBLEND_SRCALPHA && State->DestBlend == D3DBLEND_INVSRCALPHA) return FB_AlphaBlend;
++	if (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_INVSRCALPHA) return FB_AlphaModulate_MightNotFogCorrectly;
++	if (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_ONE) return FB_Translucent;
++	if (State->SrcBlend == D3DBLEND_ZERO && State->DestBlend == D3DBLEND_INVSRCCOLOR) return FB_Darken;
++	if (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_INVSRCCOLOR) return FB_Brighten;
++	if (State->SrcBlend == D3DBLEND_ZERO && State->DestBlend == D3DBLEND_ONE) return FB_Invisible;
++	if (State->SrcBlend == D3DBLEND_SRCALPHA && State->DestBlend == D3DBLEND_ONE) return FB_ShadowBlend;
++	return -1;
++}
++
++static std::string D3DTraceTextureName(const FD3DTexture* Texture)
++{
++	if (!Texture)
++		return "";
++	FBaseTexture* Base = Texture->RenderResource ? Texture->RenderResource->GetBaseTextureInterface() : NULL;
++	FTexture* Source = Base ? Base->GetTextureInterface() : NULL;
++	if (Source && Source->GetUTexture())
++		return appToAnsi(Source->GetUTexture()->GetFullName());
++	return RenderTrace::NativeTexture(Base ? (const void*)Base : (const void*)Texture,
++		Base ? Base->GetWidth() : Texture->CachedWidth,
++		Base ? Base->GetHeight() : Texture->CachedHeight,
++		Base ? Base->GetFormat() : Texture->CachedFormat);
++}
++
++static INT D3DTraceIndexCount(EPrimitiveType Primitive, INT NumPrimitives)
++{
++	switch (Primitive)
++	{
++	case PT_PointList: return NumPrimitives;
++	case PT_LineList: return NumPrimitives * 2;
++	case PT_LineStrip: return NumPrimitives + 1;
++	case PT_TriangleList: return NumPrimitives * 3;
++	case PT_TriangleStrip:
++	case PT_TriangleFan: return NumPrimitives + 2;
++	case PT_QuadList: return NumPrimitives * 4;
++	default: return 0;
++	}
++}
+ 
+ //
+ //	FD3DRenderInterface::FD3DSavedState::FD3DSavedState
+@@ -26,12 +75,16 @@ FD3DRenderInterface::FD3DSavedState::FD3DSavedState()
+ 
+ 	VertexShader		= NULL;
+ 	appMemzero(Streams,sizeof(Streams));
++	appMemzero(SourceStreams,sizeof(SourceStreams));
+ 	appMemzero(StreamStrides,sizeof(StreamStrides));
+ 
+ 	NumStreams			= 0;
+ 	
+ 	IndexBuffer			= NULL;
++	SourceIndexBuffer	= NULL;
+ 	IndexBufferBase		= 0;
++	SourceVertexOffset	= 0;
++	SourceIndexOffset	= 0;
+ 
+ 	CullMode			= D3DCULL_NONE;
+ 
+@@ -93,6 +146,8 @@ FD3DRenderInterface::FD3DRenderInterface(UD3DRenderDevice* InRenDev)
+ 	// scion sz - default pass none
+ 	PostProcessStage = PP_STAGE_NONE;
+ 
++	TraceStencilEnabled = 0;
++
+ 	unguard;
+ }
+ 
+@@ -115,6 +170,7 @@ void FD3DRenderInterface::Locked( UViewport* InViewport, BYTE* InHitData,INT* In
+ 	guard(FD3DRenderInterface::Locked)
+ 
+ 	Viewport = InViewport;
++	RenderTrace::BeginFrame("D3D8", InViewport ? InViewport->FrameCount : 0);
+ #ifndef _XBOX //scion jg -- Not used on xbox
+ 	HitCount = 0;
+ 	HitData = InHitData;
+@@ -298,7 +354,7 @@ void FD3DRenderInterface::PopState()
+  *
+  * ============================================================================
+  */
+-FORCEINLINE SetRenderTargetFast(IDirect3DSurface8* pRenderTarget,
++FORCEINLINE HRESULT SetRenderTargetFast(IDirect3DSurface8* pRenderTarget,
+ 	IDirect3DSurface8* pNewZStencil,IDirect3DSurface8* pOldTarget,
+ 	UD3DRenderDevice* RenDev)
+ {
+@@ -1490,6 +1546,7 @@ void FD3DRenderInterface::EnableStencil(UBOOL bEnable)
+ {
+ 	guard(FD3DRenderInterface::EnableStencil);
+ 	// Mark it as dirty so it gets updated in commit
++	TraceStencilEnabled = bEnable;
+ 	RenDev->DeferredState.SetRenderState(RS_STENCILENABLE,bEnable);
+ 	RenDev->DeferredState.SetStencilDirty();
+ 	unguard;
+@@ -1915,6 +1972,7 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
+ 		if(CurrentState->Streams[StreamIndex] != NULL)
+ 		{
+ 			CurrentState->Streams[StreamIndex] = NULL;
++			CurrentState->SourceStreams[StreamIndex] = NULL;
+ 			RenDev->DeferredState.SetStreamSource(StreamIndex,NULL,0);
+ 		}
+ 	}
+@@ -1978,10 +2036,12 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
+ 
+ 		RenDev->DeferredState.SetStreamSource(StreamIndex,D3DVertexStream->Direct3DVertexBuffer8,Stride);
+ 		CurrentState->Streams[StreamIndex]		= D3DVertexStream;
++		CurrentState->SourceStreams[StreamIndex]	= Streams[StreamIndex];
+ 		CurrentState->StreamStrides[StreamIndex] = Stride;
+ 	}
+ 
+ 	CurrentState->NumStreams = NumStreams;
++	CurrentState->SourceVertexOffset = 0;
+ 
+ #ifndef FINAL_RELEASE
+ 	GStats.DWORDStats(RenDev->D3DStats.STATS_SetVertexStreamsCalls)++;
+@@ -2011,16 +2071,19 @@ INT FD3DRenderInterface::SetDynamicStream(QWORD VertexShaderEnum,FVertexStream*
+ 	// Set the dynamic vertex stream.
+ 	RenDev->DeferredState.SetStreamSource(0,RenDev->DynamicVertexStream->Direct3DVertexBuffer8,Stride);
+ 	CurrentState->Streams[0] = RenDev->DynamicVertexStream;
++	CurrentState->SourceStreams[0] = Stream;
+ 	CurrentState->StreamStrides[0] = Stride;
+ 
+ 	// Unset any additional old streams.
+ 	for(INT StreamIndex = 1;StreamIndex < CurrentState->NumStreams;StreamIndex++)
+ 	{
+ 		CurrentState->Streams[StreamIndex] = NULL;
++		CurrentState->SourceStreams[StreamIndex] = NULL;
+ 		RenDev->DeferredState.SetStreamSource(StreamIndex,NULL,0);
+ 	}
+ 
+ 	CurrentState->NumStreams = 1;
++	CurrentState->SourceVertexOffset = BaseVertexIndex;
+ 
+ 	// Find or create an appropriate vertex shader.
+ 	FShaderDeclaration	ShaderDeclaration;
+@@ -2109,6 +2172,9 @@ INT FD3DRenderInterface::SetIndexBuffer(FIndexBuffer* IndexBuffer,INT BaseVertex
+ 		}
+ 	}
+ 
++	CurrentState->SourceIndexBuffer = IndexBuffer;
++	CurrentState->SourceIndexOffset = 0;
++
+ #ifndef FINAL_RELEASE
+ 	GStats.DWORDStats(RenDev->D3DStats.STATS_SetIndexBufferCalls)++;
+ #endif
+@@ -2147,6 +2213,8 @@ INT FD3DRenderInterface::SetDynamicIndexBuffer(FIndexBuffer* IndexBuffer,INT Bas
+ 	// Set the dynamic index buffer.
+ 	CurrentState->IndexBuffer = DynamicIndexBuffer;
+ 	CurrentState->IndexBufferBase = BaseVertexIndex;
++	CurrentState->SourceIndexBuffer = IndexBuffer;
++	CurrentState->SourceIndexOffset = BaseIndex;
+ 	RenDev->DeferredState.SetIndices(DynamicIndexBuffer->Direct3DIndexBuffer8,BaseVertexIndex);
+ 
+ #ifndef FINAL_RELEASE
+@@ -2203,6 +2271,10 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
+ 				CurrentState->VertexShaderEnum | CurrentState->MaterialPasses[pass]->MaterialVertexShaderEnum);
+ 		}
+ 
++		const bool TraceActive = RenderTrace::Active();
++		FLOAT TracePixelShaderColor[4] = {1.f, 1.f, 1.f, 1.f};
++		if (TraceActive && CurrentState->CurrentMaterialState && CurrentState->CurrentMaterialState->PixelShader != PS_None)
++			RenDev->DeferredState.GetPixelShaderConstant(0, TracePixelShaderColor);
+ 		RenDev->DeferredState.Commit();		
+ 
+ #define VALIDATE_DEVICE 0
+@@ -2247,6 +2319,99 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
+ 			debugf(NAME_DevD3D,TEXT("INSERT BREAKPOINT HERE"));
+ #endif
+ 
++		if (TraceActive)
++		{
++			FD3DMaterialState* MaterialState = CurrentState->CurrentMaterialState;
++			std::string MaterialName = CurrentState->LastMaterial ? appToAnsi(CurrentState->LastMaterial->GetFullName()) : "";
++			std::vector<std::string> StageNames(MaterialState->StagesUsed);
++			for (INT StageIndex = 0; StageIndex < MaterialState->StagesUsed; ++StageIndex)
++				StageNames[StageIndex] = D3DTraceTextureName(MaterialState->Stages[StageIndex].Texture);
++
++			FRenderTraceDraw Trace;
++			Trace.Material = MaterialName.c_str();
++			if (!StageNames.empty())
++				Trace.Texture = StageNames[0].c_str();
++			for (INT StageIndex = 1; StageIndex < (INT)StageNames.size() && StageIndex < 8; ++StageIndex)
++				Trace.Textures[StageIndex - 1] = StageNames[StageIndex].c_str();
++			FMatrix TraceTransform = CurrentState->LocalToWorld * CurrentState->WorldToCamera * CurrentState->CameraToScreen;
++			Trace.Transform = &TraceTransform.M[0][0];
++			Trace.Primitive = PrimitiveType;
++			Trace.Pass = pass;
++			Trace.Shader = MaterialState->PixelShader;
++			Trace.VertexShader = CurrentState->VertexShaderEnum | MaterialState->MaterialVertexShaderEnum;
++			Trace.Blend = D3DTraceBlend(MaterialState);
++			Trace.SourceBlend = MaterialState->SrcBlend;
++			Trace.DestinationBlend = MaterialState->DestBlend;
++			Trace.BlendOperation = MaterialState->BlendOp;
++			Trace.DepthTest = MaterialState->ZTest;
++			Trace.DepthWrite = MaterialState->ZWrite;
++			Trace.AlphaTest = MaterialState->AlphaTest;
++			Trace.AlphaRef = MaterialState->AlphaRef / 255.f;
++			Trace.ColorWrite = (CurrentState->ColorWriteMask & MaterialState->ColorWriteMask & CWM_COLORWRITEENABLE_COLORONLY) != 0;
++			Trace.CullMode = MaterialState->TwoSided || CurrentState->CullMode == D3DCULL_NONE ? CM_None :
++				CurrentState->CullMode == D3DCULL_CW ? CM_CW : CM_CCW;
++			FD3DStencilState* Stencil = SavedStencilState.GetCurrentState();
++			Trace.StencilTest = TraceStencilEnabled;
++			Trace.StencilCompare = Max<INT>(0, (INT)Stencil->StencilTest - 1);
++			Trace.StencilReference = Stencil->StencilRef;
++			Trace.Layer = CurrentState->CameraToScreen.M[2][3] == 0.f ? 1 : 0;
++			Trace.LightmapScale = CurrentState->LightingModulate2X && !CurrentState->UseStaticLighting ? 2.f : 1.f;
++			FColor Factor(MaterialState->TFactorColor);
++			for (INT Index = 0; Index < 4; ++Index)
++				Trace.ShaderColor[Index] = TracePixelShaderColor[Index];
++			Trace.Tint[0] = Factor.R / 255.f;
++			Trace.Tint[1] = Factor.G / 255.f;
++			Trace.Tint[2] = Factor.B / 255.f;
++			Trace.Tint[3] = Factor.A / 255.f;
++			GetViewport(&Trace.Viewport[0], &Trace.Viewport[1], &Trace.Viewport[2], &Trace.Viewport[3]);
++			Trace.FirstIndex = FirstIndex;
++			Trace.PrimitiveCount = NumPrimitives;
++			Trace.IndexCount = CurrentState->IndexBuffer ? D3DTraceIndexCount(PrimitiveType, NumPrimitives) : 0;
++			Trace.FirstVertex = CurrentState->IndexBuffer ? CurrentState->IndexBufferBase + MinIndex : FirstIndex;
++			Trace.VertexCount = CurrentState->IndexBuffer ? MaxIndex - MinIndex + 1 : D3DTraceIndexCount(PrimitiveType, NumPrimitives);
++			RenderTrace::SourceRange(Trace, CurrentState->IndexBuffer != NULL, FirstIndex, Trace.FirstVertex,
++				Trace.IndexCount, Trace.VertexCount, CurrentState->SourceVertexOffset, CurrentState->SourceIndexOffset);
++
++			FIndexBuffer* SourceIndices = CurrentState->SourceIndexBuffer;
++			std::vector<BYTE> IndexData;
++			if (SourceIndices && SourceIndices->GetSize() > 0)
++			{
++				IndexData.resize(SourceIndices->GetSize());
++				SourceIndices->GetContents(IndexData.data());
++				Trace.SourceIndicesHash = RenderTrace::Hash(IndexData.data(), IndexData.size());
++			}
++			const INT DrawId = RenderTrace::Draw(Trace);
++			for (INT StageIndex = 0; StageIndex < MaterialState->StagesUsed; ++StageIndex)
++			{
++				const FD3DMaterialStateStage& Stage = MaterialState->Stages[StageIndex];
++				RenderTrace::MaterialStage(DrawId, pass, StageIndex, StageNames[StageIndex].c_str(),
++					Stage.ColorOp, Stage.ColorArg0, Stage.ColorArg1, Stage.ColorArg2,
++					Stage.AlphaOp, Stage.AlphaArg0, Stage.AlphaArg1, Stage.AlphaArg2,
++					Stage.TexCoordIndex, Stage.TexCoordCount, &Stage.TextureTransformMatrix._11);
++			}
++			for (INT StreamIndex = 0; StreamIndex < CurrentState->NumStreams; ++StreamIndex)
++			{
++				FVertexStream* Source = CurrentState->SourceStreams[StreamIndex];
++				if (!Source)
++					continue;
++				const INT Size = Abs(Source->GetSize());
++				if (!Size)
++					continue;
++				std::vector<BYTE> Data(Size);
++				Source->GetStreamData(Data.data());
++				FVertexComponent Components[MAX_VERTEX_COMPONENTS];
++				const INT ComponentCount = Source->GetComponents(Components);
++				std::string Layout;
++				for (INT Component = 0; Component < ComponentCount; ++Component)
++				{
++					char Entry[32];
++					std::snprintf(Entry, sizeof(Entry), "%d:%d;", Components[Component].Function, Components[Component].Type);
++					Layout += Entry;
++				}
++				RenderTrace::Stream(DrawId, StreamIndex, Source->GetStride(), Layout.c_str(), Data.data(), Data.size());
++			}
++		}
++
+ 		guard(DrawPrim);
+ 		FUNC_CLOCK(DPCyc,GStats.DWORDStats(RenDev->D3DStats.STATS_DrawPrimitiveCycles));
+ 		//scion jg -- Removed all the if/else ifs and made the primitive
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h b/src/D3DDrv/Src/D3DRenderInterface.h
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h
 rename to src/D3DDrv/Src/D3DRenderInterface.h
+index d1b9046df30666ee4aa738d942c19475d24f61bb..7c24759416c1668bf7dba4ae2ddadd8ad9758566 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h
++++ b/src/D3DDrv/Src/D3DRenderInterface.h
+@@ -460,13 +460,17 @@ public:
+ 		FD3DVertexShader*	VertexShader;
+ 		
+ 		FD3DVertexStream*	Streams[16];
++		FVertexStream*		SourceStreams[16];
+ 		INT					StreamStrides[16];
+ 		BYTE				NumStreams;
+ 
+ 		BYTE				ForceDefSphereMap;
+ 
+ 		FD3DIndexBuffer*	IndexBuffer;
++		FIndexBuffer*		SourceIndexBuffer;
+ 		INT					IndexBufferBase;
++		INT					SourceVertexOffset;
++		INT					SourceIndexOffset;
+ 
+ 		D3DCULL				CullMode;
+ 
+@@ -535,6 +539,8 @@ public:
+ 	// scion sz - current step in rendering distortion objects
+ 	EPostProcessStage		PostProcessStage;
+ 
++	UBOOL					TraceStencilEnabled;
++
+ 	// Constructor.
+ 	FD3DRenderInterface(UD3DRenderDevice* InRenDev);
+ 	~FD3DRenderInterface();
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp b/src/D3DDrv/Src/D3DRenderState.cpp
-similarity index 100%
+similarity index 95%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp
 rename to src/D3DDrv/Src/D3DRenderState.cpp
+index 6e6fd15f67c300497e29e933d98d28d20edf7fa3..b6a2ea1291366e0bcea0c58ea5239dab8e297430 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp
++++ b/src/D3DDrv/Src/D3DRenderState.cpp
+@@ -89,6 +89,8 @@ void FD3DDeferredState::Init( UD3DRenderDevice*	InRenDev )
+ {
+ 	guard(FD3DDeferredState::Init);
+ 	RenDev = InRenDev;
++	HasPixelShaderColor = 0;
++	RenDev->RenderInterface.TraceStencilEnabled = (RenDev->UseStencil || GIsEditor);
+ 	
+ 	FLOAT	Dummy0 = 0.f,
+ 			Dummy1 = 1.0f;
+@@ -718,6 +720,11 @@ void FD3DDeferredState::Commit()
+ 		HRESULT hr = RenDev->Direct3DDevice8->SetPixelShaderConstant(0,
+ 			WantedState.PixelShaderConstants, WantedState.NumPixelShaderConstantsUsed);
+ 		check(SUCCEEDED(hr) && "SetPixelShaderConstantFailed");
++		LastPixelShaderColor[0] = WantedState.PixelShaderConstants[0].X;
++		LastPixelShaderColor[1] = WantedState.PixelShaderConstants[0].Y;
++		LastPixelShaderColor[2] = WantedState.PixelShaderConstants[0].Z;
++		LastPixelShaderColor[3] = WantedState.PixelShaderConstants[0].W;
++		HasPixelShaderColor = 1;
+ 		WantedState.NumPixelShaderConstantsUsed = 0;
+ 	}
+ #else
+@@ -733,6 +740,11 @@ void FD3DDeferredState::Commit()
+ 		{
+ 			appErrorf( NAME_Error, TEXT("SetPixelShaderConstant Failed"));
+ 		}
++		LastPixelShaderColor[0] = WantedState.PixelShaderConstants[0].X;
++		LastPixelShaderColor[1] = WantedState.PixelShaderConstants[0].Y;
++		LastPixelShaderColor[2] = WantedState.PixelShaderConstants[0].Z;
++		LastPixelShaderColor[3] = WantedState.PixelShaderConstants[0].W;
++		HasPixelShaderColor = 1;
+ 		WantedState.NumPixelShaderConstantsUsed=0;
+ 	}
+ #endif
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.h b/src/D3DDrv/Src/D3DRenderState.h
-similarity index 100%
+similarity index 88%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderState.h
 rename to src/D3DDrv/Src/D3DRenderState.h
+index 741edd0c9622f5e211ce1509358186fcf22edd81..08e2c6960f52c9adf288a9918563bebe0ea7287a 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.h
++++ b/src/D3DDrv/Src/D3DRenderState.h
+@@ -181,6 +181,25 @@ public:
+ 	FORCEINLINE FShaderDeclaration*	GetShaderDeclaration() { return &WantedState.ShaderDeclaration; }
+ 	FORCEINLINE void				SetShaderDeclaration( FShaderDeclaration& ShaderDeclaration ) { WantedState.ShaderDeclaration = ShaderDeclaration; }
+ 
++	FORCEINLINE UBOOL GetPixelShaderConstant(INT Register, FLOAT* Output) const
++	{
++		if (Register >= 0 && Register < WantedState.NumPixelShaderConstantsUsed)
++		{
++			Output[0] = WantedState.PixelShaderConstants[Register].X;
++			Output[1] = WantedState.PixelShaderConstants[Register].Y;
++			Output[2] = WantedState.PixelShaderConstants[Register].Z;
++			Output[3] = WantedState.PixelShaderConstants[Register].W;
++			return 1;
++		}
++		if (Register == 0 && HasPixelShaderColor)
++		{
++			for (INT Index = 0; Index < 4; ++Index)
++				Output[Index] = LastPixelShaderColor[Index];
++			return 1;
++		}
++		return 0;
++	}
++
+ protected:
+ 	struct FD3DInternalState
+ 	{
+@@ -235,6 +254,8 @@ protected:
+ 	UD3DRenderDevice*				RenDev;
+ 	FD3DWantedState				WantedState;
+ 	FD3DInternalState				HardwareState;
++	FLOAT							LastPixelShaderColor[4];
++	UBOOL							HasPixelShaderColor;
+ };
+ 
+ #endif
+\ No newline at end of file
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DResource.cpp b/src/D3DDrv/Src/D3DResource.cpp
-similarity index 100%
+similarity index 96%
 rename from Avaris-UC2004/D3DDrv/Src/D3DResource.cpp
 rename to src/D3DDrv/Src/D3DResource.cpp
+index b74ddbe2b27f12d310af5b0b1238f5e0556100c1..68e9b59acd1b3baf48a14d3b3e0ab065ab61f855 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DResource.cpp
++++ b/src/D3DDrv/Src/D3DResource.cpp
+@@ -284,7 +284,7 @@ UBOOL FD3DTexture::Cache(FBaseTexture* SourceTexture)
+ 				RenderTarget->GetWidth(),
+ 				RenderTarget->GetHeight(),
+ 				RenderTarget->GetNumMips(),
+-				UTexture::GetFormatDesc( RenderTarget->GetFormat() )
++				*UTexture::GetFormatDesc( RenderTarget->GetFormat() )
+ 				); 
+ 		}
+ 		else if( CompositeTexture )
+@@ -294,7 +294,7 @@ UBOOL FD3DTexture::Cache(FBaseTexture* SourceTexture)
+ 				CompositeTexture->GetWidth(), 
+ 				CompositeTexture->GetHeight(),
+ 				CompositeTexture->GetNumMips(),
+-				UTexture::GetFormatDesc( CompositeTexture->GetFormat() )
++				*UTexture::GetFormatDesc( CompositeTexture->GetFormat() )
+ 				);
+ 		}
+ 		else if( Cubemap )
+@@ -309,7 +309,7 @@ UBOOL FD3DTexture::Cache(FBaseTexture* SourceTexture)
+ 				Texture->GetWidth(),
+ 				Texture->GetHeight(),
+ 				Texture->GetNumMips(),
+-				UTexture::GetFormatDesc( Texture->GetFormat() )
++				*UTexture::GetFormatDesc( Texture->GetFormat() )
+ 				);
+ 		}
+ 	}
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DResource.h b/src/D3DDrv/Src/D3DResource.h
 similarity index 100%
 rename from Avaris-UC2004/D3DDrv/Src/D3DResource.h
@@ -7326,6 +7898,85 @@ diff --git a/Avaris-UC2004/Engine/Inc/PushBuffer.h b/src/Engine/Inc/PushBuffer.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/PushBuffer.h
 rename to src/Engine/Inc/PushBuffer.h
+diff --git a/src/Engine/Inc/RenderTrace.h b/src/Engine/Inc/RenderTrace.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a0345eac2e4154c499e5e4c30d9d11b40acf5d4
+--- /dev/null
++++ b/src/Engine/Inc/RenderTrace.h
+@@ -0,0 +1,73 @@
++#pragma once
++
++#include "Core.h"
++#include <cstddef>
++#include <cstdint>
++
++struct FRenderTraceDraw
++{
++	const ANSICHAR* Material = nullptr;
++	const ANSICHAR* Texture = nullptr;
++	const ANSICHAR* Textures[7] = {};
++	const FLOAT* Transform = nullptr;
++	INT Primitive = 0;
++	INT Pass = 0;
++	INT Shader = -1;
++	uint64_t VertexShader = 0;
++	INT MaterialFlags = 0;
++	INT Blend = 0;
++	INT SourceBlend = -1;
++	INT DestinationBlend = -1;
++	INT BlendOperation = -1;
++	INT DepthTest = 1;
++	INT DepthWrite = 1;
++	INT AlphaTest = 0;
++	FLOAT AlphaRef = 0.f;
++	INT ColorWrite = 1;
++	INT CullMode = 0;
++	INT StencilTest = 0;
++	INT StencilCompare = 0;
++	INT StencilReference = 0;
++	INT Layer = 0;
++	INT CombineOperation = -1;
++	INT AlphaOperation = 0;
++	INT ProjectionCount = 0;
++	INT ProjectorMode = 0;
++	FLOAT LightmapScale = 1.f;
++	FLOAT OpacityScale = 1.f;
++	FLOAT DistortionAmount = 0.f;
++	FLOAT ShaderColor[4] = {1.f, 1.f, 1.f, 1.f};
++	INT Viewport[4] = {};
++	FLOAT Tint[4] = {1.f, 1.f, 1.f, 1.f};
++	INT FirstIndex = 0;
++	INT PrimitiveCount = 0;
++	INT IndexCount = 0;
++	INT SourceFirstIndex = 0;
++	INT SourceIndexCount = 0;
++	INT SourceFirstVertex = 0;
++	INT SourceVertexCount = 0;
++	INT FirstVertex = 0;
++	INT VertexCount = 0;
++	uint64_t VerticesHash = 0;
++	uint64_t IndicesHash = 0;
++	uint64_t SourceIndicesHash = 0;
++};
++
++namespace RenderTrace
++{
++	bool Active();
++	void Start(const ANSICHAR* Filename);
++	void Shutdown();
++	uint64_t Hash(const void* Data, SIZE_T Bytes);
++	const ANSICHAR* NativeTexture(const void* Resource, INT Width, INT Height, INT Format);
++	void SourceRange(FRenderTraceDraw& Draw, UBOOL Indexed, INT FirstIndex, INT FirstVertex,
++		INT IndexCount, INT VertexCount, INT VertexPoolOffset, INT IndexPoolOffset);
++	void BeginFrame(const ANSICHAR* Backend, INT ViewportFrame);
++	void EndFrame();
++	INT Draw(const FRenderTraceDraw& Draw);
++	void MaterialStage(INT Draw, INT Pass, INT Stage, const ANSICHAR* Texture,
++		INT ColorOp, INT ColorArg0, INT ColorArg1, INT ColorArg2,
++		INT AlphaOp, INT AlphaArg0, INT AlphaArg1, INT AlphaArg2,
++		INT CoordinateIndex, INT CoordinateCount, const FLOAT* Transform);
++	void Stream(INT Draw, INT Stream, INT Stride, const ANSICHAR* Layout, const void* Data, SIZE_T Bytes);
++}
 diff --git a/Avaris-UC2004/Engine/Inc/S3tc.h b/src/Engine/Inc/S3tc.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Inc/S3tc.h
@@ -8160,6 +8811,283 @@ diff --git a/Avaris-UC2004/Engine/Src/NvTriStrip.h b/src/Engine/Src/NvTriStrip.h
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/NvTriStrip.h
 rename to src/Engine/Src/NvTriStrip.h
+diff --git a/src/Engine/Src/RenderTrace.cpp b/src/Engine/Src/RenderTrace.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a177e90ce8df26f50c42cb3bd6d1f1bee0c0dcd0
+--- /dev/null
++++ b/src/Engine/Src/RenderTrace.cpp
+@@ -0,0 +1,271 @@
++#include "EnginePrivate.h"
++#include "RenderTrace.h"
++
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++
++namespace
++{
++	struct FTraceState
++	{
++		FILE* File;
++		INT NextFrame;
++		INT Frame;
++		INT Draw;
++		INT EmittedDraws;
++		INT FrameFilter;
++		INT FrameEnabled;
++		INT NativeCount;
++		const void* NativeResources[256];
++		ANSICHAR NativeNames[256][80];
++		ANSICHAR MaterialFilter[160];
++	};
++	FTraceState* State = nullptr;
++	INT Initialized = 0;
++
++	void WriteString(FILE* File, const ANSICHAR* Value)
++	{
++		if (!Value)
++			Value = "";
++		std::fputc('"', File);
++		for (const BYTE* Cursor = (const BYTE*)Value; *Cursor; ++Cursor)
++		{
++			switch (*Cursor)
++			{
++			case '"': std::fputs("\\\"", File); break;
++			case '\\': std::fputs("\\\\", File); break;
++			case '\n': std::fputs("\\n", File); break;
++			case '\r': std::fputs("\\r", File); break;
++			case '\t': std::fputs("\\t", File); break;
++			default:
++				if (*Cursor < 32)
++					std::fprintf(File, "\\u%04x", *Cursor);
++				else
++					std::fputc(*Cursor, File);
++			}
++		}
++		std::fputc('"', File);
++	}
++
++	void WriteFloat(FILE* File, FLOAT Value)
++	{
++		if (std::isfinite(Value))
++			std::fprintf(File, "%.9g", Value);
++		else
++			std::fputs("null", File);
++	}
++
++	void EnsureStarted()
++	{
++		if (Initialized)
++			return;
++		Initialized = 1;
++		FString Filename;
++		if (Parse(appCmdLine(), TEXT("RENDERTRACE="), Filename) && Filename.Len())
++			RenderTrace::Start(TCHAR_TO_ANSI(*Filename));
++	}
++}
++
++bool RenderTrace::Active()
++{
++	EnsureStarted();
++	return State && State->File;
++}
++
++void RenderTrace::Start(const ANSICHAR* Filename)
++{
++	Shutdown();
++	Initialized = 1;
++	if (!Filename || !*Filename)
++		return;
++	FILE* File = std::fopen(Filename, "wb");
++	if (!File)
++	{
++		std::fprintf(stderr, "RenderTrace: cannot open '%s'\n", Filename);
++		return;
++	}
++	State = (FTraceState*)std::calloc(1, sizeof(FTraceState));
++	State->File = File;
++	State->FrameFilter = -1;
++	Parse(appCmdLine(), TEXT("TRACEFRAME="), State->FrameFilter);
++	FString MaterialFilter;
++	if (Parse(appCmdLine(), TEXT("TRACEMATERIAL="), MaterialFilter))
++		std::strncpy(State->MaterialFilter, TCHAR_TO_ANSI(*MaterialFilter), sizeof(State->MaterialFilter) - 1);
++}
++
++void RenderTrace::Shutdown()
++{
++	if (State)
++	{
++		if (State->File)
++			std::fclose(State->File);
++		std::free(State);
++		State = nullptr;
++	}
++}
++
++uint64_t RenderTrace::Hash(const void* Data, SIZE_T Bytes)
++{
++	const BYTE* BytesData = (const BYTE*)Data;
++	uint64_t Result = 14695981039346656037ull;
++	for (SIZE_T Index = 0; Index < Bytes; ++Index)
++	{
++		Result ^= BytesData[Index];
++		Result *= 1099511628211ull;
++	}
++	return Result;
++}
++
++const ANSICHAR* RenderTrace::NativeTexture(const void* Resource, INT Width, INT Height, INT Format)
++{
++	if (!Active() || !Resource)
++		return "";
++	for (INT Index = 0; Index < State->NativeCount; ++Index)
++		if (State->NativeResources[Index] == Resource)
++			return State->NativeNames[Index];
++	if (State->NativeCount == 256)
++		return "native/overflow";
++	const INT Id = State->NativeCount++;
++	State->NativeResources[Id] = Resource;
++	std::snprintf(State->NativeNames[Id], sizeof(State->NativeNames[Id]), "native/%d/%dx%d/%d", Id, Width, Height, Format);
++	return State->NativeNames[Id];
++}
++
++void RenderTrace::SourceRange(FRenderTraceDraw& Draw, UBOOL Indexed, INT FirstIndex, INT FirstVertex,
++	INT IndexCount, INT VertexCount, INT VertexPoolOffset, INT IndexPoolOffset)
++{
++	Draw.SourceFirstIndex = FirstIndex - (Indexed ? IndexPoolOffset : VertexPoolOffset);
++	Draw.SourceFirstVertex = FirstVertex - VertexPoolOffset;
++	Draw.SourceIndexCount = Indexed ? IndexCount : 0;
++	Draw.SourceVertexCount = VertexCount;
++}
++
++void RenderTrace::BeginFrame(const ANSICHAR* Backend, INT ViewportFrame)
++{
++	if (!Active())
++		return;
++	State->Frame = State->NextFrame++;
++	State->Draw = 0;
++	State->EmittedDraws = 0;
++	State->FrameEnabled = State->FrameFilter < 0 || State->FrameFilter == State->Frame;
++	if (!State->FrameEnabled)
++		return;
++	std::fprintf(State->File, "{\"event\":\"frame\",\"backend\":");
++	WriteString(State->File, Backend);
++	std::fprintf(State->File, ",\"frame\":%d,\"viewportFrame\":%d}\n", State->Frame, ViewportFrame);
++}
++
++void RenderTrace::EndFrame()
++{
++	if (!Active())
++		return;
++	if (!State->FrameEnabled)
++		return;
++	std::fprintf(State->File, "{\"event\":\"endFrame\",\"frame\":%d,\"draws\":%d}\n", State->Frame, State->EmittedDraws);
++	std::fflush(State->File);
++}
++
++INT RenderTrace::Draw(const FRenderTraceDraw& Draw)
++{
++	if (!Active())
++		return INDEX_NONE;
++	const INT Id = State->Draw++;
++	if (!State->FrameEnabled || (State->MaterialFilter[0] && (!Draw.Material || !std::strstr(Draw.Material, State->MaterialFilter))))
++		return INDEX_NONE;
++	++State->EmittedDraws;
++	std::fprintf(State->File, "{\"event\":\"draw\",\"frame\":%d,\"draw\":%d,\"material\":", State->Frame, Id);
++	WriteString(State->File, Draw.Material);
++	std::fputs(",\"texture\":", State->File);
++	WriteString(State->File, Draw.Texture);
++	const ANSICHAR* TextureNames[7] = {"texture2", "maskTexture", "lightmapTexture", "specularTexture", "selfIlluminationTexture", "specularMaskTexture", "opacityTexture"};
++	for (INT Index = 0; Index < 7; ++Index)
++	{
++		std::fprintf(State->File, ",\"%s\":", TextureNames[Index]);
++		WriteString(State->File, Draw.Textures[Index]);
++	}
++	std::fprintf(State->File,
++		",\"primitive\":%d,\"pass\":%d,\"shader\":%d,\"vertexShader\":\"%016llx\",\"materialFlags\":%d,\"blend\":%d,"
++		"\"sourceBlend\":%d,\"destinationBlend\":%d,\"blendOperation\":%d,\"depthTest\":%d,\"depthWrite\":%d,"
++		"\"alphaTest\":%d,\"alphaRef\":",
++		Draw.Primitive, Draw.Pass, Draw.Shader, (unsigned long long)Draw.VertexShader, Draw.MaterialFlags, Draw.Blend,
++		Draw.SourceBlend, Draw.DestinationBlend, Draw.BlendOperation, Draw.DepthTest, Draw.DepthWrite, Draw.AlphaTest);
++	WriteFloat(State->File, Draw.AlphaRef);
++	std::fprintf(State->File,
++		",\"colorWrite\":%d,\"cullMode\":%d,\"stencilTest\":%d,\"stencilCompare\":%d,\"stencilReference\":%d,"
++		"\"layer\":%d,\"combine\":%d,\"alphaOperation\":%d,\"projectionCount\":%d,\"projectorMode\":%d,"
++		"\"lightmapScale\":",
++		Draw.ColorWrite, Draw.CullMode, Draw.StencilTest, Draw.StencilCompare, Draw.StencilReference,
++		Draw.Layer, Draw.CombineOperation, Draw.AlphaOperation, Draw.ProjectionCount, Draw.ProjectorMode);
++	WriteFloat(State->File, Draw.LightmapScale);
++	std::fputs(",\"opacityScale\":", State->File);
++	WriteFloat(State->File, Draw.OpacityScale);
++	std::fputs(",\"distortionAmount\":", State->File);
++	WriteFloat(State->File, Draw.DistortionAmount);
++	std::fputs(",\"shaderColor\":[", State->File);
++	for (INT Index = 0; Index < 4; ++Index)
++	{
++		if (Index)
++			std::fputc(',', State->File);
++		WriteFloat(State->File, Draw.ShaderColor[Index]);
++	}
++	std::fputc(']', State->File);
++	std::fprintf(State->File, ",\"viewport\":[%d,%d,%d,%d],\"tint\":[", Draw.Viewport[0], Draw.Viewport[1], Draw.Viewport[2], Draw.Viewport[3]);
++	for (INT Index = 0; Index < 4; ++Index)
++	{
++		if (Index)
++			std::fputc(',', State->File);
++		WriteFloat(State->File, Draw.Tint[Index]);
++	}
++	std::fputs("],\"transform\":[", State->File);
++	for (INT Index = 0; Index < 16; ++Index)
++	{
++		if (Index)
++			std::fputc(',', State->File);
++		WriteFloat(State->File, Draw.Transform ? Draw.Transform[Index] : Index % 5 == 0 ? 1.f : 0.f);
++	}
++	std::fprintf(State->File,
++		"],\"firstIndex\":%d,\"primitiveCount\":%d,\"indexCount\":%d,\"sourceFirstIndex\":%d,\"sourceIndexCount\":%d,"
++		"\"sourceFirstVertex\":%d,\"sourceVertexCount\":%d,\"firstVertex\":%d,\"vertexCount\":%d,"
++		"\"verticesHash\":\"%016llx\",\"indicesHash\":\"%016llx\",\"sourceIndicesHash\":\"%016llx\"}\n",
++		Draw.FirstIndex, Draw.PrimitiveCount, Draw.IndexCount, Draw.SourceFirstIndex, Draw.SourceIndexCount,
++		Draw.SourceFirstVertex, Draw.SourceVertexCount, Draw.FirstVertex, Draw.VertexCount,
++		(unsigned long long)Draw.VerticesHash, (unsigned long long)Draw.IndicesHash,
++		(unsigned long long)Draw.SourceIndicesHash);
++	return Id;
++}
++
++void RenderTrace::MaterialStage(INT Draw, INT Pass, INT Stage, const ANSICHAR* Texture,
++	INT ColorOp, INT ColorArg0, INT ColorArg1, INT ColorArg2,
++	INT AlphaOp, INT AlphaArg0, INT AlphaArg1, INT AlphaArg2,
++	INT CoordinateIndex, INT CoordinateCount, const FLOAT* Transform)
++{
++	if (!Active() || Draw == INDEX_NONE)
++		return;
++	std::fprintf(State->File, "{\"event\":\"materialStage\",\"frame\":%d,\"draw\":%d,\"pass\":%d,\"stage\":%d,\"texture\":",
++		State->Frame, Draw, Pass, Stage);
++	WriteString(State->File, Texture);
++	std::fprintf(State->File,
++		",\"colorOp\":%d,\"colorArgs\":[%d,%d,%d],\"alphaOp\":%d,\"alphaArgs\":[%d,%d,%d],"
++		"\"coordinateIndex\":%d,\"coordinateCount\":%d,\"transform\":[",
++		ColorOp, ColorArg0, ColorArg1, ColorArg2, AlphaOp, AlphaArg0, AlphaArg1, AlphaArg2,
++		CoordinateIndex, CoordinateCount);
++	for (INT Index = 0; Index < 16; ++Index)
++	{
++		if (Index)
++			std::fputc(',', State->File);
++		WriteFloat(State->File, Transform ? Transform[Index] : Index % 5 == 0 ? 1.f : 0.f);
++	}
++	std::fputs("]}\n", State->File);
++}
++
++void RenderTrace::Stream(INT Draw, INT Stream, INT Stride, const ANSICHAR* Layout, const void* Data, SIZE_T Bytes)
++{
++	if (!Active() || Draw == INDEX_NONE)
++		return;
++	std::fprintf(State->File, "{\"event\":\"stream\",\"frame\":%d,\"draw\":%d,\"stream\":%d,\"stride\":%d,\"layout\":", State->Frame, Draw, Stream, Stride);
++	WriteString(State->File, Layout);
++	std::fprintf(State->File, ",\"bytes\":%llu,\"hash\":\"%016llx\"}\n",
++		(unsigned long long)Bytes, (unsigned long long)Hash(Data, Bytes));
++}
 diff --git a/Avaris-UC2004/Engine/Src/ULoadSaveManager.cpp b/src/Engine/Src/ULoadSaveManager.cpp
 similarity index 100%
 rename from Avaris-UC2004/Engine/Src/ULoadSaveManager.cpp
@@ -23586,10 +24514,10 @@ index 0000000000000000000000000000000000000000..d68eccbcc1aaa261fcae2e68dcce8667
 +std::string ResolveMoviePath(const std::string& Filename);
 diff --git a/src/VulkanDrv/Inc/VulkanRenderInterface.h b/src/VulkanDrv/Inc/VulkanRenderInterface.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..7477f0d363ddcded5893957bfe5320798b6116e9
+index 0000000000000000000000000000000000000000..89fa87e35c05864271a61987943654c4ee3cf0d9
 --- /dev/null
 +++ b/src/VulkanDrv/Inc/VulkanRenderInterface.h
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,196 @@
 +#pragma once
 +
 +#include "UnNullRenderDevice.h"
@@ -23768,6 +24696,7 @@ index 0000000000000000000000000000000000000000..7477f0d363ddcded5893957bfe532079
 +	std::map<_WORD, FBaseTexture*> TextureIds;
 +	_WORD NextCacheId = 0;
 +	std::set<UMaterial*> ReportedMaterials;
++	std::string TraceMaterialName;
 +	bool ReportedRenderTargets = false;
 +	bool Pending = false;
 +	bool HasDefaultFrame = false;
@@ -26767,11 +27696,12 @@ index 0000000000000000000000000000000000000000..be8d10f18c51992dc17c9513d6b2ee4a
 +}
 diff --git a/src/VulkanDrv/Src/VulkanDrv.cpp b/src/VulkanDrv/Src/VulkanDrv.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..ca0ef113b1d5e548574736fc185345ec159da49d
+index 0000000000000000000000000000000000000000..4d25170dd15c56b5cee59bbae60d5ad0c2df0d98
 --- /dev/null
 +++ b/src/VulkanDrv/Src/VulkanDrv.cpp
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,235 @@
 +#include "VulkanDrv.h"
++#include "RenderTrace.h"
 +#include "SDLDrv.h"
 +
 +IMPLEMENT_PACKAGE(VulkanDrv);
@@ -26948,9 +27878,11 @@ index 0000000000000000000000000000000000000000..ca0ef113b1d5e548574736fc185345ec
 +		GetContext()->RequestReadback();
 +	if (!GetContext()->Render(Frame))
 +	{
++		RenderTrace::EndFrame();
 +		GLog->Logf(TEXT("Vulkan present failed: %s"), appFromAnsi(GetContext()->GetError()));
 +		return;
 +	}
++	RenderTrace::EndFrame();
 +	if (Capture)
 +	{
 +		std::vector<uint8_t> Pixels;
@@ -26989,6 +27921,7 @@ index 0000000000000000000000000000000000000000..ca0ef113b1d5e548574736fc185345ec
 +	RenderInterface.FlushResources();
 +	if (VulkanContext)
 +		GetContext()->Shutdown();
++	RenderTrace::Shutdown();
 +}
 +
 +void UVulkanRenderDevice::Destroy()
@@ -27404,18 +28337,35 @@ index 0000000000000000000000000000000000000000..daad88b79f85ac349cb1be1dfa96044c
 +}
 diff --git a/src/VulkanDrv/Src/VulkanRenderInterface.cpp b/src/VulkanDrv/Src/VulkanRenderInterface.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1a84cc780
+index 0000000000000000000000000000000000000000..1f2fbc2d579dbe80025ca11b6595e52d34bc659f
 --- /dev/null
 +++ b/src/VulkanDrv/Src/VulkanRenderInterface.cpp
-@@ -0,0 +1,1465 @@
+@@ -0,0 +1,1566 @@
 +#include "EnginePrivate.h"
 +#include "VulkanDrv.h"
 +#include "VulkanRenderInterface.h"
 +#include "VulkanMovie.h"
++#include "RenderTrace.h"
 +#include <SDL3/SDL.h>
 +
 +#include <algorithm>
++#include <cstdio>
 +#include <cstring>
++
++static INT VulkanTraceIndexCount(EPrimitiveType Primitive, INT NumPrimitives)
++{
++	switch (Primitive)
++	{
++	case PT_PointList: return NumPrimitives;
++	case PT_LineList: return NumPrimitives * 2;
++	case PT_LineStrip: return NumPrimitives + 1;
++	case PT_TriangleList: return NumPrimitives * 3;
++	case PT_TriangleStrip:
++	case PT_TriangleFan: return NumPrimitives + 2;
++	case PT_QuadList: return NumPrimitives * 4;
++	default: return 0;
++	}
++}
 +
 +static VkCompareOp VulkanCompareOp(ECompareFunction Compare)
 +{
@@ -27467,7 +28417,10 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +		Device->GetContext()->BeginTargetBatch();
 +	DefaultTarget = FViewportRenderTarget(InViewport);
 +	if (!Pending)
++	{
 +		BeginFrame();
++		RenderTrace::BeginFrame("Vulkan", InViewport ? InViewport->FrameCount : 0);
++	}
 +	ResetViewport();
 +}
 +
@@ -27527,6 +28480,8 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +				return 0;
 +			}
 +			RenderTargets[RenderTarget] = Target;
++			const_cast<FVulkanTexture*>(Target)->DebugName = RenderTrace::NativeTexture(
++				RenderTarget, RenderTarget->GetWidth(), RenderTarget->GetHeight(), RenderTarget->GetFormat());
 +		}
 +		BeginFrame();
 +	}
@@ -28199,6 +29154,7 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +	if (NumPasses)
 +		*NumPasses = 1;
 +	Material = FMaterialState();
++	TraceMaterialName = RenderTrace::Active() && Input ? appToAnsi(Input->GetFullName()) : "";
 +	FLOAT Time = Viewport && Viewport->Actor && Viewport->Actor->Level ? Viewport->Actor->Level->TimeSeconds : 0.f;
 +	ApplyMaterial(Input, Time);
 +	return 1;
@@ -28303,7 +29259,7 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +		if (Result)
 +		{
 +			const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
-+				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : "native texture";
++				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
 +			TextureCache[Texture] = Result;
 +		}
 +		return Result;
@@ -28353,7 +29309,7 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +		if (Result)
 +		{
 +			const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
-+				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : "native texture";
++				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
 +			TextureCache[Texture] = Result;
 +		}
 +		return Result;
@@ -28364,7 +29320,7 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +	if (Result)
 +	{
 +		const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
-+				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : "native texture";
++				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
 +		TextureCache[Texture] = Result;
 +	}
 +	return Result;
@@ -28728,7 +29684,7 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +	}
 +}
 +
-+void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT FirstIndex, INT NumPrimitives, INT, INT)
++void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT FirstIndex, INT NumPrimitives, INT MinIndex, INT MaxIndex)
 +{
 +	if (NumPrimitives <= 0)
 +		return;
@@ -28845,6 +29801,84 @@ index 0000000000000000000000000000000000000000..995bcef1b4f77982ee1ef1c18edee5b1
 +	Call.VertexCount = Frame.Vertices.size() - FirstVertex;
 +	Call.FirstVertex = Call.IndexCount ? 0 : FirstVertex;
 +	Frame.DrawCalls.push_back(Call);
++	if (RenderTrace::Active())
++	{
++		FRenderTraceDraw Trace;
++		Trace.Material = TraceMaterialName.c_str();
++		Trace.Texture = Call.Texture ? Call.Texture->DebugName.c_str() : "";
++		Trace.Textures[0] = Call.Texture2 ? Call.Texture2->DebugName.c_str() : "";
++		Trace.Textures[1] = Call.MaskTexture ? Call.MaskTexture->DebugName.c_str() : "";
++		Trace.Textures[2] = Call.LightmapTexture ? Call.LightmapTexture->DebugName.c_str() : "";
++		Trace.Textures[3] = Call.SpecularTexture ? Call.SpecularTexture->DebugName.c_str() : "";
++		Trace.Textures[4] = Call.SelfIlluminationTexture ? Call.SelfIlluminationTexture->DebugName.c_str() : "";
++		Trace.Textures[5] = Call.SpecularMaskTexture ? Call.SpecularMaskTexture->DebugName.c_str() : "";
++		Trace.Textures[6] = Call.OpacityTexture ? Call.OpacityTexture->DebugName.c_str() : "";
++		Trace.Transform = &Transform.M[0][0];
++		Trace.Primitive = PrimitiveType;
++		Trace.Shader = Call.ShaderType < 0 ? 0 : Call.ShaderType;
++		Trace.MaterialFlags = Call.MaterialFlags;
++		Trace.Blend = Call.BlendMode;
++		Trace.DepthTest = Call.DepthTest;
++		Trace.DepthWrite = Call.DepthWrite;
++		Trace.AlphaTest = Call.AlphaTest;
++		Trace.AlphaRef = Call.AlphaRef;
++		Trace.ColorWrite = Call.ColorWriteEnable;
++		Trace.CullMode = State.CullMode;
++		Trace.StencilTest = Call.StencilTest;
++		Trace.StencilCompare = Call.StencilCompare;
++		Trace.StencilReference = Call.StencilReference;
++		Trace.Layer = Call.Layer;
++		Trace.CombineOperation = Call.CombineOperation;
++		Trace.AlphaOperation = Call.AlphaOperation;
++		Trace.ProjectionCount = Call.ProjectionCount;
++		Trace.ProjectorMode = Call.ProjectorMode;
++		Trace.LightmapScale = Call.LightmapScale;
++		Trace.OpacityScale = Call.OpacityScale;
++		Trace.DistortionAmount = Call.DistortionAmount;
++		for (INT Index = 0; Index < 4; ++Index)
++		{
++			Trace.ShaderColor[Index] = Call.ShaderColor[Index];
++			Trace.Tint[Index] = Call.Tint[Index];
++			Trace.Viewport[Index] = INT(Call.Viewport[Index]);
++		}
++		Trace.FirstIndex = Call.FirstIndex;
++		Trace.PrimitiveCount = NumPrimitives;
++		Trace.IndexCount = Call.IndexCount;
++		Trace.FirstVertex = FirstVertex;
++		Trace.VertexCount = Call.VertexCount;
++		RenderTrace::SourceRange(Trace, IndexSize != 0, FirstIndex,
++			IndexSize ? BaseVertex + MinIndex : FirstIndex,
++			VulkanTraceIndexCount(PrimitiveType, NumPrimitives),
++			IndexSize ? MaxIndex - MinIndex + 1 : VulkanTraceIndexCount(PrimitiveType, NumPrimitives), 0, 0);
++		if (Call.VertexCount)
++			Trace.VerticesHash = RenderTrace::Hash(Frame.Vertices.data() + FirstVertex, Call.VertexCount * sizeof(FVulkanVertex));
++		if (Call.IndexCount)
++			Trace.IndicesHash = RenderTrace::Hash(Frame.Indices.data() + Call.FirstIndex, Call.IndexCount * sizeof(uint32_t));
++		if (!Indices.empty())
++			Trace.SourceIndicesHash = RenderTrace::Hash(Indices.data(), Indices.size());
++		static const INT SourceFactors[9] = {2, 9, 5, 2, 2, 1, 2, 1, 5};
++		static const INT DestinationFactors[9] = {1, 3, 6, 6, 2, 4, 4, 2, 2};
++		if (Call.BlendMode >= 0 && Call.BlendMode < 9)
++		{
++			Trace.SourceBlend = SourceFactors[Call.BlendMode];
++			Trace.DestinationBlend = DestinationFactors[Call.BlendMode];
++			Trace.BlendOperation = 1;
++		}
++		Trace.VertexShader = CurrentVertexShaderEnum;
++		const INT DrawId = RenderTrace::Draw(Trace);
++		for (size_t StreamIndex = 0; StreamIndex < Streams.size(); ++StreamIndex)
++		{
++			const FStreamData& Stream = Streams[StreamIndex];
++			std::string Layout;
++			for (INT Component = 0; Component < Stream.Components; ++Component)
++			{
++				char Entry[32];
++				std::snprintf(Entry, sizeof(Entry), "%d:%d;", Stream.Layout[Component].Function, Stream.Layout[Component].Type);
++				Layout += Entry;
++			}
++			RenderTrace::Stream(DrawId, INT(StreamIndex), Stream.Stride, Layout.c_str(), Stream.Bytes.data(), Stream.Bytes.size());
++		}
++	}
 +}
 +
 +void FVulkanRenderInterface::FlushResources()
@@ -32610,6 +33644,118 @@ index 0000000000000000000000000000000000000000..ed5da185716f19815b6c6fb5e247e2e8
 +end
 +disable 1
 +continue
+diff --git a/tests/RenderTraceTests.cpp b/tests/RenderTraceTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7e8fec0535e55b906b2b35053806c6348700a3f
+--- /dev/null
++++ b/tests/RenderTraceTests.cpp
+@@ -0,0 +1,106 @@
++#include "EnginePrivate.h"
++#include "RenderTrace.h"
++#include "FMallocAnsi.h"
++
++#include <cmath>
++#include <cstdio>
++#include <fstream>
++#include <iterator>
++#include <limits>
++#include <string>
++
++static FMallocAnsi Malloc;
++
++int main(int argc, char** argv)
++{
++	GMalloc = &Malloc;
++	GMalloc->Init();
++	if (argc != 2)
++		return 2;
++	RenderTrace::Start(argv[1]);
++	if (!RenderTrace::Active())
++	{
++		std::fprintf(stderr, "FAIL: render trace did not open\n");
++		return 1;
++	}
++	const char Byte = 'a';
++	const uint64_t ExpectedHash = 0xaf63dc4c8601ec8cull;
++	if (RenderTrace::Hash(&Byte, 1) != ExpectedHash)
++	{
++		std::fprintf(stderr, "FAIL: unstable trace hash %016llx\n", (unsigned long long)RenderTrace::Hash(&Byte, 1));
++		return 1;
++	}
++	FRenderTraceDraw DynamicIndexed;
++	RenderTrace::SourceRange(DynamicIndexed, 1, 112, 528, 6, 4, 512, 96);
++	FRenderTraceDraw DynamicNonindexed;
++	RenderTrace::SourceRange(DynamicNonindexed, 0, 514, 514, 0, 3, 512, 0);
++	if (DynamicIndexed.SourceFirstIndex != 16 || DynamicIndexed.SourceFirstVertex != 16 ||
++		DynamicIndexed.SourceIndexCount != 6 || DynamicIndexed.SourceVertexCount != 4 ||
++		DynamicNonindexed.SourceFirstIndex != 2 || DynamicNonindexed.SourceFirstVertex != 2 ||
++		DynamicNonindexed.SourceIndexCount != 0 || DynamicNonindexed.SourceVertexCount != 3)
++	{
++		std::fprintf(stderr, "FAIL: dynamic source-range normalization\n");
++		return 1;
++	}
++	RenderTrace::BeginFrame("test-backend", 17);
++	FRenderTraceDraw Draw;
++	Draw.Material = "Mat\"\\Name";
++	Draw.Texture = "Diffuse";
++	Draw.Primitive = 3;
++	Draw.Pass = 2;
++	Draw.Shader = 74;
++	Draw.VertexShader = 0x1234;
++	Draw.SourceBlend = 5;
++	Draw.DestinationBlend = 6;
++	Draw.BlendOperation = 1;
++	Draw.AlphaTest = 1;
++	Draw.AlphaRef = std::numeric_limits<FLOAT>::quiet_NaN();
++	Draw.VertexCount = 3;
++	Draw.IndexCount = 3;
++	RenderTrace::SourceRange(Draw, 1, 4, 7, 6, 8, 0, 0);
++	Draw.VerticesHash = ExpectedHash;
++	Draw.IndicesHash = ExpectedHash;
++	const INT DrawId = RenderTrace::Draw(Draw);
++	RenderTrace::MaterialStage(DrawId, 2, 1, "Lightmap", 4, 0, 1, 2, 5, 3, 4, 6, 1, 2, nullptr);
++	RenderTrace::Stream(DrawId, 0, 24, "0:2;1:2", &Byte, 1);
++	const std::string NativeA = RenderTrace::NativeTexture(&Byte, 64, 32, 5);
++	const std::string NativeRepeated = RenderTrace::NativeTexture(&Byte, 64, 32, 5);
++	const std::string NativeB = RenderTrace::NativeTexture(&Draw, 128, 64, 6);
++	RenderTrace::EndFrame();
++	RenderTrace::BeginFrame("test-backend", 18);
++	const std::string NativeAfterFrame = RenderTrace::NativeTexture(&Byte, 64, 32, 5);
++	const std::string NativeC = RenderTrace::NativeTexture(&DrawId, 256, 128, 7);
++	RenderTrace::EndFrame();
++	RenderTrace::Shutdown();
++	if (RenderTrace::Active())
++	{
++		std::fprintf(stderr, "FAIL: render trace remained active after shutdown\n");
++		return 1;
++	}
++	std::ifstream Input(argv[1]);
++	const std::string Text((std::istreambuf_iterator<char>(Input)), std::istreambuf_iterator<char>());
++	std::remove(argv[1]);
++	const bool Passed = DrawId == 0 &&
++		NativeA == NativeRepeated && NativeA != NativeB &&
++		NativeA == "native/0/64x32/5" && NativeB == "native/1/128x64/6" &&
++		NativeAfterFrame == NativeA && NativeC == "native/2/256x128/7" &&
++		Text.find("{\"event\":\"frame\",\"backend\":\"test-backend\",\"frame\":0,\"viewportFrame\":17}") != std::string::npos &&
++		Text.find("\"material\":\"Mat\\\"\\\\Name\"") != std::string::npos &&
++		Text.find("\"shader\":74") != std::string::npos &&
++		Text.find("\"pass\":2") != std::string::npos &&
++		Text.find("\"vertexShader\":\"0000000000001234\"") != std::string::npos &&
++		Text.find("\"sourceBlend\":5,\"destinationBlend\":6,\"blendOperation\":1") != std::string::npos &&
++		Text.find("{\"event\":\"materialStage\",\"frame\":0,\"draw\":0,\"pass\":2,\"stage\":1,\"texture\":\"Lightmap\",\"colorOp\":4,\"colorArgs\":[0,1,2],\"alphaOp\":5,\"alphaArgs\":[3,4,6],\"coordinateIndex\":1,\"coordinateCount\":2") != std::string::npos &&
++		Text.find("\"alphaRef\":null") != std::string::npos &&
++		Text.find("\"verticesHash\":\"af63dc4c8601ec8c\"") != std::string::npos &&
++		Text.find("\"sourceFirstIndex\":4,\"sourceIndexCount\":6,\"sourceFirstVertex\":7,\"sourceVertexCount\":8") != std::string::npos &&
++		Text.find("{\"event\":\"stream\",\"frame\":0,\"draw\":0,\"stream\":0,\"stride\":24") != std::string::npos &&
++		Text.find("{\"event\":\"endFrame\",\"frame\":0,\"draws\":1}") != std::string::npos;
++	if (!Passed)
++	{
++		std::fprintf(stderr, "FAIL: canonical trace output mismatch\n%s\n", Text.c_str());
++		return 1;
++	}
++	std::puts("RenderTraceTests: canonical JSONL, hashes and shutdown passed");
++	return 0;
++}
 diff --git a/tests/ShockRifleLifecycle.gdb b/tests/ShockRifleLifecycle.gdb
 new file mode 100644
 index 0000000000000000000000000000000000000000..784d2a7b17146e45063a1c58c4ca2cd06b4d090c
@@ -36732,3 +37878,370 @@ index 0000000000000000000000000000000000000000..215504c9f727ac63a530113c9a1d672a
 +	puts("XactAudioTests: parsing, decoding, and bounds checks passed");
 +	return 0;
 +}
+diff --git a/tests/compare_render_traces.py b/tests/compare_render_traces.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..40a94e94eb17908905ff794c368d7c329484955f
+--- /dev/null
++++ b/tests/compare_render_traces.py
+@@ -0,0 +1,291 @@
++#!/usr/bin/env python3
++import argparse
++import json
++import math
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++DRAW_FIELDS = (
++    "material", "primitive", "pass", "shader", "vertexShader",
++    "blend", "sourceBlend", "destinationBlend", "blendOperation",
++    "depthTest", "depthWrite", "alphaTest", "alphaRef", "colorWrite",
++    "cullMode", "stencilTest", "stencilCompare", "stencilReference",
++    "layer", "lightmapScale", "opacityScale", "distortionAmount",
++    "shaderColor", "viewport", "tint", "transform", "primitiveCount",
++    "sourceFirstIndex", "sourceIndexCount", "sourceFirstVertex", "sourceVertexCount",
++    "sourceIndicesHash",
++)
++TEXTURE_FIELDS = (
++    "texture", "texture2", "maskTexture", "lightmapTexture", "specularTexture",
++    "selfIlluminationTexture", "specularMaskTexture", "opacityTexture",
++)
++STREAM_FIELDS = ("stride", "layout", "bytes", "hash")
++
++
++def load_trace(filename, selected_frame=None):
++    frames = {}
++    with Path(filename).open(encoding="utf-8") as source:
++        for line_number, line in enumerate(source, 1):
++            try:
++                event = json.loads(line)
++            except json.JSONDecodeError as error:
++                raise ValueError(f"{filename}:{line_number}: {error}") from error
++            frame = event.get("frame")
++            if frame is None or (selected_frame is not None and frame != selected_frame):
++                continue
++            frames.setdefault(frame, []).append(event)
++    return frames
++
++
++def values_equal(reference, candidate):
++    if isinstance(reference, float) or isinstance(candidate, float):
++        if reference is None or candidate is None:
++            return reference is candidate
++        return math.isclose(reference, candidate, rel_tol=1e-6, abs_tol=1e-6)
++    if isinstance(reference, list) and isinstance(candidate, list):
++        return len(reference) == len(candidate) and all(
++            values_equal(left, right) for left, right in zip(reference, candidate)
++        )
++    return reference == candidate
++
++
++def compare_traces(reference, candidate, limit=100):
++    limit = max(1, limit)
++    differences = []
++    common_draws = 0
++
++    def report(message):
++        if len(differences) < limit:
++            differences.append(message)
++
++    frames = set(reference) | set(candidate)
++    if not frames:
++        report("no frame evidence in either trace")
++    for frame in sorted(frames):
++        if frame not in reference:
++            report(f"frame {frame}: missing from reference")
++            continue
++        if frame not in candidate:
++            report(f"frame {frame}: missing from candidate")
++            continue
++        reference_events = reference[frame]
++        candidate_events = candidate[frame]
++        reference_draws = {event["draw"]: event for event in reference_events if event.get("event") == "draw"}
++        candidate_draws = {event["draw"]: event for event in candidate_events if event.get("event") == "draw"}
++        for label, events, draws in (
++            ("reference", reference_events, reference_draws),
++            ("candidate", candidate_events, candidate_draws),
++        ):
++            starts = [event for event in events if event.get("event") == "frame"]
++            ends = [event for event in events if event.get("event") == "endFrame"]
++            if len(starts) != 1:
++                report(f"frame {frame}: {label} has {len(starts)} frame-start records")
++            if len(ends) != 1:
++                report(f"frame {frame}: {label} has {len(ends)} frame-end records")
++            elif ends[0].get("draws") != len(draws):
++                report(f"frame {frame}: {label} end count {ends[0].get('draws')} != {len(draws)} records")
++        common_draws += len(set(reference_draws) & set(candidate_draws))
++        if len(reference_draws) != len(candidate_draws):
++            report(f"frame {frame}: draw count {len(reference_draws)} != {len(candidate_draws)}")
++        for draw_id in sorted(set(reference_draws) | set(candidate_draws)):
++            if draw_id not in reference_draws:
++                report(f"frame {frame} draw {draw_id}: missing from reference")
++                continue
++            if draw_id not in candidate_draws:
++                report(f"frame {frame} draw {draw_id}: missing from candidate")
++                continue
++            reference_draw = reference_draws[draw_id]
++            candidate_draw = candidate_draws[draw_id]
++            for field in DRAW_FIELDS:
++                if not values_equal(reference_draw.get(field), candidate_draw.get(field)):
++                    report(
++                        f"frame {frame} draw {draw_id} {field}: "
++                        f"{reference_draw.get(field)!r} != {candidate_draw.get(field)!r}"
++                    )
++            reference_textures = sorted(
++                reference_draw.get(field) for field in TEXTURE_FIELDS if reference_draw.get(field)
++            )
++            candidate_textures = sorted(
++                candidate_draw.get(field) for field in TEXTURE_FIELDS if candidate_draw.get(field)
++            )
++            if reference_textures != candidate_textures:
++                report(
++                    f"frame {frame} draw {draw_id} texture set: "
++                    f"{reference_textures!r} != {candidate_textures!r}"
++                )
++        reference_streams = {
++            (event["draw"], event["stream"]): event
++            for event in reference_events if event.get("event") == "stream"
++        }
++        candidate_streams = {
++            (event["draw"], event["stream"]): event
++            for event in candidate_events if event.get("event") == "stream"
++        }
++        for key in sorted(set(reference_streams) | set(candidate_streams)):
++            if key not in reference_streams:
++                report(f"frame {frame} draw {key[0]} stream {key[1]}: missing from reference")
++                continue
++            if key not in candidate_streams:
++                report(f"frame {frame} draw {key[0]} stream {key[1]}: missing from candidate")
++                continue
++            stream = reference_streams[key]
++            other = candidate_streams[key]
++            for field in STREAM_FIELDS:
++                if stream.get(field) != other.get(field):
++                    report(
++                        f"frame {frame} draw {key[0]} stream {key[1]} {field}: "
++                        f"{stream.get(field)!r} != {other.get(field)!r}"
++                    )
++    if common_draws == 0:
++        report("no common draw evidence")
++    return differences
++
++
++def compare_files(reference, candidate, frame=None, limit=100):
++    return compare_traces(load_trace(reference, frame), load_trace(candidate, frame), limit)
++
++
++def fixture_draw():
++    values = {field: 0 for field in DRAW_FIELDS}
++    values.update({
++        "event": "draw", "frame": 0, "draw": 0, "material": "Package.Material",
++        "texture": "Package.Texture", "texture2": "Package.Secondary", "primitive": 4, "shader": 74,
++        "vertexShader": "0000000000000000", "sourceBlend": 5,
++        "destinationBlend": 6, "blendOperation": 1, "depthTest": 1,
++        "colorWrite": 1, "alphaRef": 0.25, "lightmapScale": 2.0,
++        "opacityScale": 1.0, "shaderColor": [1.0, 0.5, 0.25, 1.0],
++        "viewport": [0, 0, 1280, 720], "tint": [1.0, 1.0, 1.0, 1.0],
++        "transform": [1.0 if index % 5 == 0 else 0.0 for index in range(16)],
++        "primitiveCount": 2, "sourceIndicesHash": "0123456789abcdef",
++        "verticesHash": "backend-specific", "indicesHash": "backend-specific",
++    })
++    return values
++
++
++class CompareRenderTraceTests(unittest.TestCase):
++    def setUp(self):
++        self.start = {"event": "frame", "backend": "test", "frame": 0, "viewportFrame": 1}
++        self.end = {"event": "endFrame", "frame": 0, "draws": 1}
++        self.draw = fixture_draw()
++        self.stream = {
++            "event": "stream", "frame": 0, "draw": 0, "stream": 0,
++            "stride": 24, "layout": "0:2;", "bytes": 72,
++            "hash": "af63dc4c8601ec8c",
++        }
++        self.stage = {
++            "event": "materialStage", "frame": 0, "draw": 0, "pass": 0,
++            "stage": 0, "texture": "Package.Texture", "colorOp": 4,
++        }
++
++    def compare(self, candidate_draw=None, candidate_stream=None):
++        candidate_draw = candidate_draw or self.draw.copy()
++        candidate_stream = candidate_stream or self.stream.copy()
++        reference = {0: [self.start, self.draw, self.stream, self.stage, self.end]}
++        candidate = {0: [self.start, candidate_draw, candidate_stream, self.end]}
++        return compare_traces(reference, candidate)
++
++    def test_identical_common_records_ignore_backend_details(self):
++        self.assertEqual(self.compare(), [])
++
++    def test_float_tolerance_and_backend_hashes(self):
++        candidate = self.draw.copy()
++        candidate["transform"] = self.draw["transform"].copy()
++        candidate["transform"][0] += 1e-8
++        candidate["verticesHash"] = "different-backend-value"
++        self.assertEqual(self.compare(candidate), [])
++
++    def test_stream_hash_mismatch_is_reported(self):
++        candidate = self.stream.copy()
++        candidate["hash"] = "0000000000000000"
++        differences = self.compare(candidate_stream=candidate)
++        self.assertEqual(len(differences), 1)
++        self.assertIn("stream 0 hash", differences[0])
++
++    def test_blend_and_material_mismatches_are_reported(self):
++        candidate = self.draw.copy()
++        candidate["sourceBlend"] = 2
++        candidate["material"] = "Package.Other"
++        differences = self.compare(candidate)
++        self.assertEqual(len(differences), 2)
++        self.assertTrue(any("sourceBlend" in difference for difference in differences))
++        self.assertTrue(any("material" in difference for difference in differences))
++
++    def test_missing_frame_is_reported(self):
++        differences = compare_traces({0: [self.start, self.draw, self.end]}, {})
++        self.assertTrue(any("missing from candidate" in difference for difference in differences))
++
++    def test_empty_and_drawless_traces_fail(self):
++        self.assertIn("no frame evidence", compare_traces({}, {})[0])
++        events = [self.start, {"event": "endFrame", "frame": 0, "draws": 0}]
++        self.assertTrue(any("no common draw evidence" in difference for difference in compare_traces({0: events}, {0: events})))
++
++    def test_missing_end_record_fails(self):
++        reference = {0: [self.start, self.draw, self.stream, self.end]}
++        candidate = {0: [self.start, self.draw, self.stream]}
++        self.assertTrue(any("frame-end" in difference for difference in compare_traces(reference, candidate)))
++
++    def test_source_index_selection_mismatch_is_reported(self):
++        candidate = self.draw.copy()
++        candidate["sourceFirstIndex"] = 3
++        candidate["sourceIndexCount"] = 9
++        differences = self.compare(candidate)
++        self.assertEqual(len(differences), 2)
++        self.assertTrue(any("sourceFirstIndex" in difference for difference in differences))
++        self.assertTrue(any("sourceIndexCount" in difference for difference in differences))
++
++    def test_secondary_texture_mismatch_is_reported(self):
++        candidate = self.draw.copy()
++        candidate["texture2"] = "Package.OtherTexture"
++        differences = self.compare(candidate)
++        self.assertEqual(len(differences), 1)
++        self.assertIn("texture set", differences[0])
++
++    def test_texture_slot_reordering_uses_the_multiset(self):
++        candidate = self.draw.copy()
++        candidate["texture"], candidate["texture2"] = candidate["texture2"], candidate["texture"]
++        self.assertEqual(self.compare(candidate), [])
++
++    def test_jsonl_file_comparison(self):
++        with tempfile.TemporaryDirectory() as directory:
++            reference = Path(directory) / "reference.jsonl"
++            candidate = Path(directory) / "candidate.jsonl"
++            records = [self.start, self.draw, self.stream, self.end]
++            reference.write_text("".join(json.dumps(record) + "\n" for record in records))
++            candidate.write_text("".join(json.dumps(record) + "\n" for record in records))
++            self.assertEqual(compare_files(reference, candidate), [])
++
++
++def main():
++    parser = argparse.ArgumentParser(description="Compare canonical D3D8/Vulkan renderer JSONL traces")
++    parser.add_argument("reference", nargs="?", help="original D3D8 trace")
++    parser.add_argument("candidate", nargs="?", help="Vulkan trace")
++    parser.add_argument("--frame", type=int, help="compare only this zero-based trace frame")
++    parser.add_argument("--max-differences", type=int, default=100)
++    parser.add_argument("--self-test", action="store_true")
++    arguments = parser.parse_args()
++    if arguments.self_test:
++        suite = unittest.defaultTestLoader.loadTestsFromTestCase(CompareRenderTraceTests)
++        result = unittest.TextTestRunner(verbosity=2).run(suite)
++        return 0 if result.wasSuccessful() else 1
++    if not arguments.reference or not arguments.candidate:
++        parser.error("reference and candidate are required unless --self-test is used")
++    try:
++        differences = compare_files(
++            arguments.reference, arguments.candidate, arguments.frame, arguments.max_differences
++        )
++    except (OSError, ValueError, KeyError) as error:
++        print(f"trace comparison error: {error}", file=sys.stderr)
++        return 2
++    for difference in differences:
++        print(difference)
++    if differences:
++        print(f"FAIL: {len(differences)} reported difference(s)")
++        return 1
++    print("PASS: common draw state and original stream records match")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/compile_d3d_reference.py b/tests/compile_d3d_reference.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..43efd93f57d6aa669234255811cdaaf6a6e391bb
+--- /dev/null
++++ b/tests/compile_d3d_reference.py
+@@ -0,0 +1,64 @@
++#!/usr/bin/env python3
++import argparse
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++
++
++def main():
++    parser = argparse.ArgumentParser(description="Compile the original D3D8 renderer with clang-cl")
++    parser.add_argument("output", type=Path, help="ignored object/log output directory")
++    arguments = parser.parse_args()
++    root = Path(__file__).resolve().parent.parent
++    compiler = shutil.which("clang-cl")
++    if not compiler:
++        print("SKIP: clang-cl is unavailable")
++        return 77
++    includes = [
++        root / "src/D3DDrv/Src",
++        root / "src/Engine/Inc",
++        root / "src/Core/Inc",
++        root / "src/DirectX8/Inc",
++    ]
++    if os.name != "nt":
++        wine_includes = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
++        if not all(path.is_dir() for path in wine_includes):
++            print("SKIP: Wine Windows/MSVCRT headers are unavailable")
++            return 77
++        includes.extend(wine_includes)
++    arguments.output.mkdir(parents=True, exist_ok=True)
++    failed = False
++    for source in sorted((root / "src/D3DDrv/Src").glob("*.cpp")):
++        object_file = arguments.output / f"{source.stem}.obj"
++        log_file = arguments.output / f"{source.stem}.log"
++        command = [
++            compiler,
++            "--target=i686-pc-windows-msvc",
++            "/nologo",
++            "/c",
++            "/EHsc",
++            "/GR-",
++            "/DD3DDRV_API=DLL_EXPORT",
++            "/DGPackage=GPackageD3DDrv",
++            "/DThisPackage=D3DDrv",
++            "/D_CRT_SECURE_NO_WARNINGS",
++        ]
++        command.extend(f"/I{path}" for path in includes)
++        command.extend([f"/Fo{object_file}", str(source)])
++        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++        log_file.write_text(result.stdout, encoding="utf-8")
++        if result.returncode:
++            failed = True
++            print(f"FAIL: {source.name}", file=sys.stderr)
++            for line in result.stdout.splitlines():
++                if "error:" in line or "fatal error:" in line:
++                    print(line, file=sys.stderr)
++        else:
++            print(f"PASS: {source.name}")
++    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
