@@ -139,6 +139,19 @@ int main()
 		return 1;
 	}
 
+	VkBuffer ReusedGeometryBuffer = Context.FrameVertexBuffer.Buffer;
+	VkBuffer ReusedIndexBuffer = Context.FrameIndexBuffer.Buffer;
+	Context.RequestReadback();
+	if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) || Context.FrameVertexBuffer.Buffer != ReusedGeometryBuffer ||
+		Context.FrameIndexBuffer.Buffer != ReusedIndexBuffer)
+	{
+		fprintf(stderr, "Default-frame vertex buffer was not reused after the frame fence\n");
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
 	for (int Index = 0; Index < 3; ++Index)
 	{
 		FVulkanVertex HiddenVertex = Geometry.Vertices[Index];
@@ -175,6 +188,15 @@ int main()
 	{
 		fprintf(stderr, "Second indexed draw did not honor its indices: BGRA=%u,%u,%u,%u; expected white\n",
 			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	if (Context.FrameVertexBuffer.Capacity < Geometry.Vertices.size() * sizeof(FVulkanVertex) ||
+		Context.FrameIndexBuffer.Capacity < Geometry.Indices.size() * sizeof(uint32_t))
+	{
+		fprintf(stderr, "Persistent frame buffers did not grow for expanded geometry\n");
 		Context.Shutdown();
 		SDL_DestroyWindow(Window);
 		SDL_Quit();

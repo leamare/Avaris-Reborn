@@ -90,6 +90,12 @@ int RunTests()
 		}
 	}
 	Context.Shutdown();
+	if (Context.FrameVertexBuffer.Buffer != VK_NULL_HANDLE || Context.FrameIndexBuffer.Buffer != VK_NULL_HANDLE ||
+		Context.FrameVertexBuffer.Mapped || Context.FrameIndexBuffer.Mapped)
+	{
+		std::fprintf(stderr, "FAIL: shutdown retained persistent frame buffers or mappings\n");
+		++Failures;
+	}
 	{
 		UVulkanRenderDevice* BumpDevice = new UVulkanRenderDevice;
 		FVulkanContext* Gpu = BumpDevice->GetContext();

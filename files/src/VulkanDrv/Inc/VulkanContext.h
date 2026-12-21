@@ -155,6 +155,14 @@ struct FVulkanFrame
 	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 1.f};
 };
 
+struct FVulkanGeometryBuffer
+{
+	VkBuffer Buffer = VK_NULL_HANDLE;
+	VkDeviceMemory Memory = VK_NULL_HANDLE;
+	VkDeviceSize Capacity = 0;
+	void* Mapped = nullptr;
+};
+
 class FVulkanContext
 {
 public:
@@ -230,6 +238,8 @@ private:
 	bool RecordTargetPass(const FTargetPass& Pass, std::vector<std::pair<VkBuffer, VkDeviceMemory>>& Buffers);
 	bool UploadTextures();
 	bool CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data);
+	bool UploadFrameBuffer(FVulkanGeometryBuffer& Target, VkDeviceSize Size, VkBufferUsageFlags Usage, const void* Data);
+	void DestroyFrameBuffer(FVulkanGeometryBuffer& Target);
 	VkPipeline GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest = 1, int DepthWrite = 1, bool Scene = false, const FVulkanDrawCall* Stencil = nullptr);
 
 	SDL_Window* Window = nullptr;
@@ -272,6 +282,8 @@ private:
 	std::vector<FVulkanTexture*> PendingTextures;
 	std::vector<std::pair<VkBuffer, VkDeviceMemory>> DeferredBuffers;
 	std::vector<VkDeviceMemory> DeferredMemory;
+	FVulkanGeometryBuffer FrameVertexBuffer;
+	FVulkanGeometryBuffer FrameIndexBuffer;
 	std::vector<std::unique_ptr<FVulkanTexture>> DeferredTextures;
 	const FVulkanTexture* WhiteTexture = nullptr;
 	VkSampler LightmapSampler = VK_NULL_HANDLE;

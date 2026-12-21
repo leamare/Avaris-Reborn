@@ -930,6 +930,17 @@ VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, con
 
 bool FVulkanContext::CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data)
 {
+	Buffer = VK_NULL_HANDLE;
+	Memory = VK_NULL_HANDLE;
+	auto Cleanup = [&]()
+	{
+		if (Buffer != VK_NULL_HANDLE)
+			vkDestroyBuffer(Device, Buffer, nullptr);
+		if (Memory != VK_NULL_HANDLE)
+			vkFreeMemory(Device, Memory, nullptr);
+		Buffer = VK_NULL_HANDLE;
+		Memory = VK_NULL_HANDLE;
+	};
 	VkBufferCreateInfo BufferInfo{};
 	BufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
 	BufferInfo.size = Size;
@@ -953,24 +964,79 @@ bool FVulkanContext::CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, V
 	if (MemoryType == UINT32_MAX)
 	{
 		Error = "No host-visible coherent Vulkan memory type";
+		Cleanup();
 		return false;
 	}
 	VkMemoryAllocateInfo AllocateInfo{};
 	AllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 	AllocateInfo.allocationSize = Requirements.size;
 	AllocateInfo.memoryTypeIndex = MemoryType;
-	if (!Check(vkAllocateMemory(Device, &AllocateInfo, nullptr, &Memory), "vkAllocateMemory buffer") ||
-		!Check(vkBindBufferMemory(Device, Buffer, Memory, 0), "vkBindBufferMemory"))
+	if (!Check(vkAllocateMemory(Device, &AllocateInfo, nullptr, &Memory), "vkAllocateMemory buffer"))
+	{
+		Cleanup();
 		return false;
+	}
+	if (!Check(vkBindBufferMemory(Device, Buffer, Memory, 0), "vkBindBufferMemory"))
+	{
+		Cleanup();
+		return false;
+	}
 	if (Data && Size)
 	{
 		void* Mapped = nullptr;
 		if (!Check(vkMapMemory(Device, Memory, 0, Size, 0, &Mapped), "vkMapMemory"))
+		{
+			Cleanup();
 			return false;
+		}
 		memcpy(Mapped, Data, Size);
 		vkUnmapMemory(Device, Memory);
 	}
 	return true;
+}
+
+bool FVulkanContext::UploadFrameBuffer(FVulkanGeometryBuffer& Target, VkDeviceSize Size, VkBufferUsageFlags Usage, const void* Data)
+{
+	if (!Size)
+		return true;
+	if (!Data)
+	{
+		Error = "Missing frame geometry data";
+		return false;
+	}
+	if (Size > Target.Capacity)
+	{
+		const VkDeviceSize NewCapacity = Size + Size / 2;
+		VkBuffer Buffer = VK_NULL_HANDLE;
+		VkDeviceMemory Memory = VK_NULL_HANDLE;
+		if (!CreateBuffer(NewCapacity, Usage, Buffer, Memory, nullptr))
+			return false;
+		void* Mapped = nullptr;
+		if (!Check(vkMapMemory(Device, Memory, 0, NewCapacity, 0, &Mapped), "vkMapMemory frame geometry"))
+		{
+			vkDestroyBuffer(Device, Buffer, nullptr);
+			vkFreeMemory(Device, Memory, nullptr);
+			return false;
+		}
+		DestroyFrameBuffer(Target);
+		Target.Buffer = Buffer;
+		Target.Memory = Memory;
+		Target.Capacity = NewCapacity;
+		Target.Mapped = Mapped;
+	}
+	memcpy(Target.Mapped, Data, Size);
+	return true;
+}
+
+void FVulkanContext::DestroyFrameBuffer(FVulkanGeometryBuffer& Target)
+{
+	if (Target.Mapped)
+		vkUnmapMemory(Device, Target.Memory);
+	if (Target.Buffer != VK_NULL_HANDLE)
+		vkDestroyBuffer(Device, Target.Buffer, nullptr);
+	if (Target.Memory != VK_NULL_HANDLE)
+		vkFreeMemory(Device, Target.Memory, nullptr);
+	Target = FVulkanGeometryBuffer();
 }
 
 bool FVulkanContext::UploadTextures()
@@ -1073,6 +1139,8 @@ void FVulkanContext::DestroyTextureResources(FVulkanTexture& Texture)
 void FVulkanContext::DestroyGraphicsResources()
 {
 	DestroyDeferredTextures(true);
+	DestroyFrameBuffer(FrameVertexBuffer);
+	DestroyFrameBuffer(FrameIndexBuffer);
 	if (AntiAliasing)
 		AntiAliasing->Shutdown();
 	DestroyPipelines();
@@ -1528,10 +1596,20 @@ bool FVulkanContext::RenderToTexture(const FVulkanTexture* Target, const FVulkan
 		return false;
 	VkBuffer VertexBuffer = VK_NULL_HANDLE, IndexBuffer = VK_NULL_HANDLE;
 	VkDeviceMemory VertexMemory = VK_NULL_HANDLE, IndexMemory = VK_NULL_HANDLE;
-	if (!InFrame.Vertices.empty() && !CreateBuffer(InFrame.Vertices.size() * sizeof(FVulkanVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VertexBuffer, VertexMemory, InFrame.Vertices.data()))
-		return false;
-	if (!InFrame.Indices.empty() && !CreateBuffer(InFrame.Indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, IndexBuffer, IndexMemory, InFrame.Indices.data()))
-		return false;
+	if (!InFrame.Vertices.empty())
+	{
+		if (!CreateBuffer(InFrame.Vertices.size() * sizeof(FVulkanVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VertexBuffer, VertexMemory, InFrame.Vertices.data()))
+			return false;
+		DeferredBuffers.push_back({VertexBuffer, VkDeviceMemory(VK_NULL_HANDLE)});
+		DeferredMemory.push_back(VertexMemory);
+	}
+	if (!InFrame.Indices.empty())
+	{
+		if (!CreateBuffer(InFrame.Indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, IndexBuffer, IndexMemory, InFrame.Indices.data()))
+			return false;
+		DeferredBuffers.push_back({IndexBuffer, VkDeviceMemory(VK_NULL_HANDLE)});
+		DeferredMemory.push_back(IndexMemory);
+	}
 	VkClearValue ClearValues[2]{};
 	memcpy(ClearValues[0].color.float32, InFrame.ClearColor, sizeof(InFrame.ClearColor));
 	ClearValues[1].depthStencil.depth = 1.f;
@@ -1574,16 +1652,6 @@ bool FVulkanContext::RenderToTexture(const FVulkanTexture* Target, const FVulkan
 	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit offscreen"))
 		return false;
 	++GraphicsSubmitCount;
-	if (VertexBuffer != VK_NULL_HANDLE)
-	{
-		DeferredBuffers.push_back(std::make_pair(VertexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
-		DeferredMemory.push_back(VertexMemory);
-	}
-	if (IndexBuffer != VK_NULL_HANDLE)
-	{
-		DeferredBuffers.push_back(std::make_pair(IndexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
-		DeferredMemory.push_back(IndexMemory);
-	}
 	Frame = nullptr;
 	ActiveExtent = Extent;
 	return true;
@@ -1630,22 +1698,35 @@ bool FVulkanContext::Present()
 	const FVulkanFrame* DefaultFrame = Frame;
 	std::vector<std::pair<VkBuffer, VkDeviceMemory>> TargetBuffers;
 	for (const FTargetPass& Pass : TargetPasses)
-		if (!RecordTargetPass(Pass, TargetBuffers))
+	{
+		const bool Recorded = RecordTargetPass(Pass, TargetBuffers);
+		for (const auto& Entry : TargetBuffers)
+		{
+			DeferredBuffers.push_back({Entry.first, VkDeviceMemory(VK_NULL_HANDLE)});
+			DeferredMemory.push_back(Entry.second);
+		}
+		TargetBuffers.clear();
+		if (!Recorded)
 			return false;
+	}
 	Frame = DefaultFrame;
 	ActiveExtent = Extent;
 	VkBuffer VertexBuffer = VK_NULL_HANDLE;
-	VkDeviceMemory VertexMemory = VK_NULL_HANDLE;
 	VkBuffer IndexBuffer = VK_NULL_HANDLE;
-	VkDeviceMemory IndexMemory = VK_NULL_HANDLE;
-	if (Frame && !Frame->Vertices.empty() &&
-		!CreateBuffer(Frame->Vertices.size() * sizeof(FVulkanVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-			VertexBuffer, VertexMemory, Frame->Vertices.data()))
-		return false;
-	if (Frame && !Frame->Indices.empty() &&
-		!CreateBuffer(Frame->Indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-			IndexBuffer, IndexMemory, Frame->Indices.data()))
-		return false;
+	if (Frame && !Frame->Vertices.empty())
+	{
+		if (!UploadFrameBuffer(FrameVertexBuffer, Frame->Vertices.size() * sizeof(FVulkanVertex),
+			VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, Frame->Vertices.data()))
+			return false;
+		VertexBuffer = FrameVertexBuffer.Buffer;
+	}
+	if (Frame && !Frame->Indices.empty())
+	{
+		if (!UploadFrameBuffer(FrameIndexBuffer, Frame->Indices.size() * sizeof(uint32_t),
+			VK_BUFFER_USAGE_INDEX_BUFFER_BIT, Frame->Indices.data()))
+			return false;
+		IndexBuffer = FrameIndexBuffer.Buffer;
+	}
 	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 1.f};
 	if (Frame)
 		memcpy(ClearColor, Frame->ClearColor, sizeof(ClearColor));
@@ -1743,23 +1824,8 @@ bool FVulkanContext::Present()
 	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit"))
 		return false;
 	++GraphicsSubmitCount;
-	for (const auto& Entry : TargetBuffers)
-	{
-		DeferredBuffers.push_back({Entry.first, VkDeviceMemory(VK_NULL_HANDLE)});
-		DeferredMemory.push_back(Entry.second);
-	}
 	TargetPasses.clear();
 	TargetBatchActive = false;
-	if (VertexBuffer != VK_NULL_HANDLE)
-	{
-		DeferredBuffers.push_back(std::make_pair(VertexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
-		DeferredMemory.push_back(VertexMemory);
-	}
-	if (IndexBuffer != VK_NULL_HANDLE)
-	{
-		DeferredBuffers.push_back(std::make_pair(IndexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
-		DeferredMemory.push_back(IndexMemory);
-	}
 	VkPresentInfoKHR PresentInfo{};
 	PresentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 	PresentInfo.waitSemaphoreCount = 1;
