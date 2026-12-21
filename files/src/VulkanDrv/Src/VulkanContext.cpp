@@ -743,6 +743,8 @@ void FVulkanContext::ReleaseTexture(const FVulkanTexture* Texture)
 
 bool FVulkanContext::FrameUsesTexture(const FVulkanTexture* Texture) const
 {
+	if (PreservedTextures.find(Texture) != PreservedTextures.end())
+		return true;
 	auto UsedByFrame = [Texture](const FVulkanFrame& Candidate)
 	{
 		for (const FVulkanDrawCall& Call : Candidate.DrawCalls)
@@ -1521,7 +1523,6 @@ const FVulkanTexture* FVulkanContext::CreateRenderTarget(int Width, int Height)
 
 bool FVulkanContext::RecordTargetPass(const FTargetPass& Pass, std::vector<std::pair<VkBuffer, VkDeviceMemory>>& Buffers)
 {
-	Frame = &Pass.Frame;
 	ActiveExtent = {uint32_t(Pass.Target->Width), uint32_t(Pass.Target->Height)};
 	VkBuffer VertexBuffer = VK_NULL_HANDLE, IndexBuffer = VK_NULL_HANDLE;
 	VkDeviceMemory VertexMemory = VK_NULL_HANDLE, IndexMemory = VK_NULL_HANDLE;
@@ -1584,9 +1585,11 @@ bool FVulkanContext::RenderToTexture(const FVulkanTexture* Target, const FVulkan
 	if (TargetBatchActive)
 	{
 		TargetPasses.push_back({Target, InFrame});
+		PreserveFrame(TargetPasses.back().Frame, Target);
 		return true;
 	}
 	Frame = &InFrame;
+	PreserveFrame(InFrame, Target);
 	ActiveExtent = {uint32_t(Target->Width), uint32_t(Target->Height)};
 	if (!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences offscreen"))
 		return false;
@@ -1653,21 +1656,55 @@ bool FVulkanContext::RenderToTexture(const FVulkanTexture* Target, const FVulkan
 	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit offscreen"))
 		return false;
 	++GraphicsSubmitCount;
-	Frame = nullptr;
+	ReleaseFrame(InFrame);
 	ActiveExtent = Extent;
 	return true;
 }
 
-bool FVulkanContext::Render(const FVulkanFrame& InFrame)
+void FVulkanContext::PreserveFrame(const FVulkanFrame& InFrame, const FVulkanTexture* Target)
 {
-	Frame = &InFrame;
-	bool Result = Present();
-	Frame = nullptr;
-	return Result;
+	ReleaseFrame(InFrame);
+	auto& Retained = PendingFrames[&InFrame];
+	if (Target)
+		++Retained[Target];
+	for (const FVulkanDrawCall& Call : InFrame.DrawCalls)
+	{
+		const FVulkanTexture* TexturesToRetain[] = {Call.Texture, Call.Texture2, Call.MaskTexture, Call.LightmapTexture,
+			Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture};
+		for (const FVulkanTexture* Texture : TexturesToRetain)
+			if (Texture)
+				++Retained[Texture];
+	}
+	for (const auto& Entry : Retained)
+		PreservedTextures[Entry.first] += Entry.second;
 }
 
-bool FVulkanContext::Present()
+void FVulkanContext::ReleaseFrame(const FVulkanFrame& InFrame)
 {
+	auto Existing = PendingFrames.find(&InFrame);
+	if (Existing == PendingFrames.end())
+		return;
+	for (const auto& Entry : Existing->second)
+	{
+		auto Count = PreservedTextures.find(Entry.first);
+		if (Count != PreservedTextures.end() && (Count->second -= Entry.second) <= 0)
+			PreservedTextures.erase(Count);
+	}
+	PendingFrames.erase(Existing);
+	if (Frame == &InFrame)
+		Frame = nullptr;
+}
+
+bool FVulkanContext::Render(const FVulkanFrame& InFrame)
+{
+	return Present(&InFrame);
+}
+
+bool FVulkanContext::Present(const FVulkanFrame* InFrame)
+{
+	if (InFrame)
+		PreserveFrame(*InFrame);
+	Frame = InFrame;
 	if (Device == VK_NULL_HANDLE)
 	{
 		Error = "Vulkan is not initialized";
@@ -1684,7 +1721,7 @@ bool FVulkanContext::Present()
 	{
 		if (!Resize(static_cast<int>(Extent.width), static_cast<int>(Extent.height)))
 			return false;
-		return Present();
+		return Present(InFrame);
 	}
 	if (AcquireResult != VK_SUCCESS && AcquireResult != VK_SUBOPTIMAL_KHR)
 		return Check(AcquireResult, "vkAcquireNextImageKHR");
@@ -1696,7 +1733,7 @@ bool FVulkanContext::Present()
 		return false;
 	if (!UploadTextures())
 		return false;
-	const FVulkanFrame* DefaultFrame = Frame;
+	const FVulkanFrame* DefaultFrame = InFrame;
 	std::vector<std::pair<VkBuffer, VkDeviceMemory>> TargetBuffers;
 	for (const FTargetPass& Pass : TargetPasses)
 	{
@@ -1710,7 +1747,6 @@ bool FVulkanContext::Present()
 		if (!Recorded)
 			return false;
 	}
-	Frame = DefaultFrame;
 	ActiveExtent = Extent;
 	VkBuffer VertexBuffer = VK_NULL_HANDLE;
 	VkBuffer IndexBuffer = VK_NULL_HANDLE;
@@ -1825,6 +1861,11 @@ bool FVulkanContext::Present()
 	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit"))
 		return false;
 	++GraphicsSubmitCount;
+	Frame = DefaultFrame;
+	for (const FTargetPass& Pass : TargetPasses)
+		ReleaseFrame(Pass.Frame);
+	if (InFrame)
+		ReleaseFrame(*InFrame);
 	TargetPasses.clear();
 	TargetBatchActive = false;
 	VkPresentInfoKHR PresentInfo{};
@@ -2018,6 +2059,9 @@ void FVulkanContext::DestroyDeferredBuffers()
 void FVulkanContext::Shutdown()
 {
 	TargetPasses.clear();
+	PendingFrames.clear();
+	PreservedTextures.clear();
+	Frame = nullptr;
 	TargetBatchActive = false;
 	ReadbackRequested = false;
 	if (Device != VK_NULL_HANDLE)

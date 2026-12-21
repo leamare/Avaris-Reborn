@@ -57,6 +57,7 @@ public:
 	void FlushResource(_WORD CacheId);
 	void FlushResource(_WORD CacheId, ECacheHint Hint);
 	void FlushResources();
+	void DiscardFrame();
 
 private:
 	struct FTerrainLayerOverride

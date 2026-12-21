@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <string>
@@ -173,10 +174,18 @@ public:
 
 	bool Initialize(SDL_Window* Window);
 	bool Resize(int Width, int Height);
-	bool Present();
+	bool Present(const FVulkanFrame* Frame = nullptr);
 	bool Render(const FVulkanFrame& Frame);
+	void PreserveFrame(const FVulkanFrame& Frame, const FVulkanTexture* Target = nullptr);
+	void ReleaseFrame(const FVulkanFrame& Frame);
 	const FVulkanTexture* CreateRenderTarget(int Width, int Height);
-	void BeginTargetBatch() { TargetPasses.clear(); TargetBatchActive = true; }
+	void BeginTargetBatch()
+	{
+		for (const FTargetPass& Pass : TargetPasses)
+			ReleaseFrame(Pass.Frame);
+		TargetPasses.clear();
+		TargetBatchActive = true;
+	}
 	uint64_t GetGraphicsSubmitCount() const { return GraphicsSubmitCount; }
 	bool RenderToTexture(const FVulkanTexture* Target, const FVulkanFrame& Frame);
 	bool SetAntiAliasingMode(int Mode);
@@ -289,12 +298,14 @@ private:
 	VkSampler LightmapSampler = VK_NULL_HANDLE;
 	float DefaultLightmapBias = 0.f;
 	const FVulkanFrame* Frame = nullptr;
+	std::map<const FVulkanFrame*, std::map<const FVulkanTexture*, uint32_t>> PendingFrames;
+	std::map<const FVulkanTexture*, uint32_t> PreservedTextures;
 	const FVulkanTexture* ActiveTarget = nullptr;
 	const FVulkanTexture* SceneSnapshot = nullptr;
 	std::vector<FVulkanTexture*> SceneSnapshots;
 	uint32_t ActiveImageIndex = 0;
 	int ActivePass = 0;
-	std::vector<FTargetPass> TargetPasses;
+	std::deque<FTargetPass> TargetPasses;
 	bool TargetBatchActive = false;
 	uint64_t GraphicsSubmitCount = 0;
 	VkBuffer ReadbackBuffer = VK_NULL_HANDLE;

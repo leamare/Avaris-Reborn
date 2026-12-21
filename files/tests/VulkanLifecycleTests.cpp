@@ -236,20 +236,111 @@ int RunTests()
 		}
 		else
 		{
+			DetailDevice->RenderInterface.Locked(nullptr, nullptr, nullptr);
+			FAuxRenderTarget FlushedRenderTarget(1280, 720, TEXF_RGBA8, FRenderTarget::RT_CREATE_COLOR);
+			DetailDevice->RenderInterface.SetRenderTarget(&FlushedRenderTarget);
+			const FVulkanTexture* FlushedTarget = DetailDevice->RenderInterface.RenderTargets[&FlushedRenderTarget];
 			DetailDevice->RenderInterface.SetMaterial(Shader, nullptr, nullptr, nullptr);
 			DetailDevice->RenderInterface.SetDynamicStream(VS_FixedFunction, &Stream);
 			DetailDevice->RenderInterface.SetIndexBuffer(nullptr, 0);
 			DetailDevice->RenderInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			DetailDevice->RenderInterface.DefaultFrame = DetailDevice->RenderInterface.Frame;
+			DetailDevice->RenderInterface.HasDefaultFrame = true;
+			DetailDevice->RenderInterface.FlushResources();
+			if (!DetailDevice->RenderInterface.HasDefaultFrame || DetailDevice->RenderInterface.DefaultFrame.DrawCalls.size() != 2)
+			{
+				std::fprintf(stderr, "FAIL: resource flush discarded the saved default frame\n");
+				++Failures;
+			}
+			DetailDevice->RenderInterface.SetRenderTarget(nullptr);
+			if (DetailDevice->RenderInterface.HasDefaultFrame || DetailDevice->RenderInterface.Frame.DrawCalls.size() != 2)
+			{
+				std::fprintf(stderr, "FAIL: target switch did not restore the flushed default frame\n");
+				++Failures;
+			}
+			const FVulkanFrame PreservedDetailFrame = DetailDevice->RenderInterface.GetFrame();
+			const FVulkanDrawCall* FlushedDraw = PreservedDetailFrame.DrawCalls.empty() ? nullptr : &PreservedDetailFrame.DrawCalls.back();
+			const FVulkanTexture* DetailPass = FlushedDraw ? FlushedDraw->Texture : nullptr;
+			const bool FlushedTextureReferenced = DetailPass && DetailDevice->GetContext()->FrameUsesTexture(DetailPass);
+			const bool FlushedTextureValid = DetailPass && DetailDevice->GetContext()->GetTextureCount() > 0;
+			if (!FlushedDraw || !DetailPass || !FlushedTextureReferenced || !FlushedTextureValid)
+			{
+				std::fprintf(stderr, "FAIL: resource flush left an invalid frame texture: draw=%p referenced=%d valid=%d\n",
+					FlushedDraw, FlushedTextureReferenced, FlushedTextureValid);
+				++Failures;
+			}
+			const bool PreservedQueued = DetailDevice->GetContext()->RenderToTexture(FlushedTarget, PreservedDetailFrame);
+			const bool PreservedSubmitted = PreservedQueued && DetailDevice->GetContext()->Render(DetailDevice->RenderInterface.GetFrame());
+			std::vector<uint8_t> FlushedPixels;
+			const bool FlushedRead = PreservedSubmitted && DetailDevice->GetContext()->ReadTargetPixels(FlushedTarget, FlushedPixels);
+			const size_t FlushedCenter = ((720 / 2) * 1280 + 640) * 4;
+			if (!FlushedRead || FlushedPixels.size() < FlushedCenter + 3 || FlushedPixels[FlushedCenter] != 2 ||
+				FlushedPixels[FlushedCenter + 1] != 8 || FlushedPixels[FlushedCenter + 2] != 32)
+			{
+				std::fprintf(stderr, "FAIL: flushed frame could not render/read correctly: queued=%d read=%d size=%llu (%s)\n",
+					PreservedQueued, FlushedRead, (unsigned long long)FlushedPixels.size(), DetailDevice->GetContext()->GetError());
+				++Failures;
+			}
 			std::vector<uint8_t> Pixels;
 			const size_t Center = ((720 / 2) * 1280 + 640) * 4;
 			Gpu->RequestReadback();
-			if (DetailDevice->RenderInterface.GetFrame().DrawCalls.size() != 2 || !Gpu->Render(DetailDevice->RenderInterface.GetFrame()) ||
-				!Gpu->ReadPixels(Pixels) || Pixels[Center] != 2 || Pixels[Center + 1] != 8 || Pixels[Center + 2] != 32)
+			const bool DetailRendered = Gpu->Render(DetailDevice->RenderInterface.GetFrame());
+			const bool DetailRead = DetailRendered && Gpu->ReadPixels(Pixels);
+			if (DetailDevice->RenderInterface.GetFrame().DrawCalls.size() != 2 || !DetailRead ||
+				Pixels[Center] != 2 || Pixels[Center + 1] != 8 || Pixels[Center + 2] != 32)
 			{
 				std::fprintf(stderr, "FAIL: combiner detail GPU result: calls=%llu BGR=%u,%u,%u; expected 2,8,32 (%s)\n",
 					(unsigned long long)DetailDevice->RenderInterface.GetFrame().DrawCalls.size(),
 					Pixels.size() > Center + 2 ? Pixels[Center] : 0, Pixels.size() > Center + 1 ? Pixels[Center + 1] : 0,
 					Pixels.size() > Center + 2 ? Pixels[Center + 2] : 0, Gpu->GetError());
+				++Failures;
+			}
+			if (DetailDevice->GetContext()->FrameUsesTexture(DetailPass) || DetailDevice->GetContext()->FrameUsesTexture(FlushedTarget))
+			{
+				std::fprintf(stderr, "FAIL: submitted frames retained source=%d or target=%d references: frames=%llu textures=%llu\n",
+					DetailDevice->GetContext()->FrameUsesTexture(DetailPass), DetailDevice->GetContext()->FrameUsesTexture(FlushedTarget),
+					(unsigned long long)DetailDevice->GetContext()->PendingFrames.size(),
+					(unsigned long long)DetailDevice->GetContext()->PreservedTextures.size());
+				++Failures;
+			}
+			Gpu->RequestReadback();
+			const bool EmptyPresent = Gpu->Present();
+			std::vector<uint8_t> EmptyPixels;
+			const bool EmptyRead = EmptyPresent && Gpu->ReadPixels(EmptyPixels);
+			if (!EmptyRead || EmptyPixels.size() != 1280 * 720 * 4 ||
+				EmptyPixels[FlushedCenter] != 17 || EmptyPixels[FlushedCenter + 1] != 9 || EmptyPixels[FlushedCenter + 2] != 6)
+			{
+				std::fprintf(stderr, "FAIL: empty present reused a stale frame: queued=%d read=%d size=%llu BGR=%u,%u,%u (%s)\n",
+					EmptyPresent, EmptyRead, (unsigned long long)EmptyPixels.size(),
+					EmptyPixels.size() > FlushedCenter + 2 ? EmptyPixels[FlushedCenter] : 0,
+					EmptyPixels.size() > FlushedCenter + 2 ? EmptyPixels[FlushedCenter + 1] : 0,
+					EmptyPixels.size() > FlushedCenter + 2 ? EmptyPixels[FlushedCenter + 2] : 0, Gpu->GetError());
+				++Failures;
+			}
+			const uint8_t Pixel[] = {0, 0, 255, 255};
+			const FVulkanTexture* QueuedTextureA = Gpu->CreateTexture(1, 1, Pixel, sizeof(Pixel), 0);
+			const FVulkanTexture* QueuedTextureB = Gpu->CreateTexture(1, 1, Pixel, sizeof(Pixel), 0);
+			const FVulkanTexture* QueuedTargetA = Gpu->CreateRenderTarget(1280, 720);
+			const FVulkanTexture* QueuedTargetB = Gpu->CreateRenderTarget(1280, 720);
+			FVulkanFrame QueuedFrameA = PreservedDetailFrame, QueuedFrameB = PreservedDetailFrame;
+			for (FVulkanDrawCall& Call : QueuedFrameA.DrawCalls)
+				Call.Texture = QueuedTextureA;
+			for (FVulkanDrawCall& Call : QueuedFrameB.DrawCalls)
+				Call.Texture = QueuedTextureB;
+			Gpu->BeginTargetBatch();
+			const bool QueuedA = Gpu->RenderToTexture(QueuedTargetA, QueuedFrameA);
+			const bool QueuedB = Gpu->RenderToTexture(QueuedTargetB, QueuedFrameB);
+			const bool QueuedSubmitted = QueuedA && QueuedB && Gpu->Render(FVulkanFrame());
+			Gpu->ReleaseTexture(QueuedTextureA);
+			Gpu->ReleaseTexture(QueuedTextureB);
+			Gpu->ReleaseTexture(QueuedTargetA);
+			Gpu->ReleaseTexture(QueuedTargetB);
+			const bool CleanupPresent = QueuedSubmitted && Gpu->Present();
+			if (!CleanupPresent || Gpu->GetTextureCount() != 1 || Gpu->GetDeferredTextureCount() != 0)
+			{
+				std::fprintf(stderr, "FAIL: multiple queued target passes retained GPU textures: queued=%d,%d submitted=%d live=%llu deferred=%llu (%s)\n",
+					QueuedA, QueuedB, QueuedSubmitted, (unsigned long long)Gpu->GetTextureCount(),
+					(unsigned long long)Gpu->GetDeferredTextureCount(), Gpu->GetError());
 				++Failures;
 			}
 		}

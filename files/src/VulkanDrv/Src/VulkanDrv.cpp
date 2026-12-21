@@ -219,6 +219,7 @@ void UVulkanRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 void UVulkanRenderDevice::Exit(UViewport*)
 {
 	GLog->Logf(TEXT("Vulkan renderer shutdown: SDL video=%u"), (unsigned)SDL_WasInit(SDL_INIT_VIDEO));
+	RenderInterface.DiscardFrame();
 	RenderInterface.FlushResources();
 	if (VulkanContext)
 		GetContext()->Shutdown();

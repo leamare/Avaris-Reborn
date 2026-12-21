@@ -73,6 +73,13 @@ void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
 	if (Device)
 		Device->GetContext()->BeginTargetBatch();
 	DefaultTarget = FViewportRenderTarget(InViewport);
+	if (!Pending && HasDefaultFrame)
+	{
+		if (Device)
+			Device->GetContext()->ReleaseFrame(DefaultFrame);
+		DefaultFrame = FVulkanFrame();
+		HasDefaultFrame = false;
+	}
 	if (!Pending)
 	{
 		BeginFrame();
@@ -83,6 +90,8 @@ void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
 
 void FVulkanRenderInterface::BeginFrame()
 {
+	if (Device)
+		Device->GetContext()->ReleaseFrame(Frame);
 	Frame.Vertices.clear();
 	Frame.Indices.clear();
 	Frame.DrawCalls.clear();
@@ -146,6 +155,8 @@ UBOOL FVulkanRenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
 	}
 	else if (HasDefaultFrame)
 	{
+		if (Device)
+			Device->GetContext()->ReleaseFrame(DefaultFrame);
 		Frame = DefaultFrame;
 		Pending = true;
 		HasDefaultFrame = false;
@@ -2019,15 +2030,37 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	}
 }
 
+void FVulkanRenderInterface::DiscardFrame()
+{
+	if (Device)
+	{
+		Device->GetContext()->ReleaseFrame(Frame);
+		Device->GetContext()->ReleaseFrame(DefaultFrame);
+	}
+	Frame = FVulkanFrame();
+	DefaultFrame = FVulkanFrame();
+	HasDefaultFrame = false;
+	Pending = false;
+}
+
 void FVulkanRenderInterface::FlushResources()
 {
+	if (Device)
+	{
+		if (Pending)
+			Device->GetContext()->PreserveFrame(Frame, CurrentTarget ? RenderTargets[CurrentTarget] : nullptr);
+		if (HasDefaultFrame)
+			Device->GetContext()->PreserveFrame(DefaultFrame);
+	}
 	for (const auto& Entry : RenderTargets)
 		if (Device)
 			Device->GetContext()->ReleaseTexture(Entry.second);
+	const FVulkanTexture* ActiveTarget = Pending && CurrentTarget ? RenderTargets[CurrentTarget] : nullptr;
 	RenderTargets.clear();
-	CurrentTarget = nullptr;
-	DefaultFrame = FVulkanFrame();
-	HasDefaultFrame = false;
+	if (ActiveTarget)
+		RenderTargets[CurrentTarget] = ActiveTarget;
+	else
+		CurrentTarget = nullptr;
 	for (const auto& Entry : TextureIds)
 		Entry.second->SetCacheId(INVALID_CACHEID, nullptr);
 	for (const auto& Entry : TextureCache)
@@ -2054,6 +2087,4 @@ void FVulkanRenderInterface::FlushResources()
 	State.LightmapTexture = nullptr;
 	for (FState& Saved : StateStack)
 		Saved.LightmapTexture = nullptr;
-	Frame = FVulkanFrame();
-	Pending = false;
 }
