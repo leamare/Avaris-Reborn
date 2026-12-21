@@ -32,8 +32,8 @@ public:
 	void Exit(UViewport* Viewport);
 	FRenderInterface* Lock(UViewport* Viewport, BYTE* HitData, INT* HitSize);
 	void Flush(UViewport* Viewport) { RenderInterface.FlushResources(); }
-	void FlushResource(_WORD CacheId, ECacheHint CacheHint) { if (CacheHint == CH_Texture) RenderInterface.FlushResource(CacheId); }
-	UBOOL ResourceCached(_WORD CacheId, ECacheHint CacheHint) { return CacheHint == CH_Texture && RenderInterface.ResourceCached(CacheId); }
+	void FlushResource(_WORD CacheId, ECacheHint CacheHint) { RenderInterface.FlushResource(CacheId, CacheHint); }
+	UBOOL ResourceCached(_WORD CacheId, ECacheHint CacheHint) { return RenderInterface.ResourceCached(CacheId, CacheHint); }
 	void Present(UViewport* Viewport);
 	void ReadPixels(UViewport* Viewport, FColor* Pixels);
 };

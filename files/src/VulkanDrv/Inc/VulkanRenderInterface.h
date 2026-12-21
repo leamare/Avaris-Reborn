@@ -52,7 +52,9 @@ public:
 	INT SetDynamicIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex);
 	void DrawPrimitive(EPrimitiveType PrimitiveType, INT FirstIndex, INT NumPrimitives, INT MinIndex = INDEX_NONE, INT MaxIndex = INDEX_NONE);
 	UBOOL ResourceCached(_WORD CacheId) const { return TextureIds.find(CacheId) != TextureIds.end(); }
+	UBOOL ResourceCached(_WORD CacheId, ECacheHint Hint) const;
 	void FlushResource(_WORD CacheId);
+	void FlushResource(_WORD CacheId, ECacheHint Hint);
 	void FlushResources();
 
 private:
@@ -186,6 +188,15 @@ private:
 	std::vector<FState> StateStack;
 	std::vector<FStencilState> StencilStack;
 	std::vector<FStreamData> Streams;
+	std::vector<FVertexStream*> CachedStreamSources;
+	std::vector<INT> CachedStreamRevisions;
+	QWORD CachedStreamShader = 0;
+	bool StreamCacheValid = false;
+	FIndexBuffer* CachedIndexBuffer = nullptr;
+	INT CachedIndexRevision = 0;
+	bool IndexCacheValid = false;
+	uint64_t ReusedStreamCopies = 0;
+	uint64_t ReusedIndexCopies = 0;
 	std::vector<BYTE> Indices;
 	INT IndexSize = 0;
 	INT BaseVertex = 0;
@@ -195,6 +206,12 @@ private:
 	std::map<FRenderTarget*, const FVulkanTexture*> RenderTargets;
 	std::map<FBaseTexture*, std::vector<std::pair<FVulkanSamplerState, const FVulkanTexture*>>> TextureCache;
 	std::map<_WORD, FBaseTexture*> TextureIds;
+	std::map<_WORD, FVertexStream*> StreamResources;
+	std::map<_WORD, FIndexBuffer*> IndexResources;
+	_WORD NextStreamCacheId = 0;
+	_WORD NextIndexCacheId = 0;
+	bool RegisterStreamResources = true;
+	bool RegisterIndexResources = true;
 	_WORD NextCacheId = 0;
 	std::set<UMaterial*> ReportedMaterials;
 	std::string TraceMaterialName;
@@ -205,6 +222,8 @@ private:
 
 	void BeginFrame();
 	void TrackTexture(FBaseTexture* Texture);
+	void RegisterVertexStream(FVertexStream* Stream);
+	void RegisterIndexBuffer(FIndexBuffer* Buffer);
 	const FVulkanTexture* GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie = nullptr, FLOAT LodBias = -1000.f);
 	void ApplyMaterial(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer = nullptr);
 	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr, INT* WorldPosition = nullptr, const FTerrainLayerOverride* TerrainLayer = nullptr, FLOAT LodBias = -1000.f);

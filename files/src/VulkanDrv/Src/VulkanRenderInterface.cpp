@@ -88,7 +88,9 @@ void FVulkanRenderInterface::BeginFrame()
 	Frame.DrawCalls.clear();
 	memcpy(Frame.ClearColor, FVulkanFrame().ClearColor, sizeof(Frame.ClearColor));
 	Streams.clear();
+	StreamCacheValid = false;
 	Indices.clear();
+	IndexCacheValid = false;
 	IndexSize = 0;
 	BaseVertex = 0;
 	Pending = true;
@@ -1049,6 +1051,45 @@ void FVulkanRenderInterface::FlushResource(_WORD CacheId)
 	}
 }
 
+UBOOL FVulkanRenderInterface::ResourceCached(_WORD CacheId, ECacheHint Hint) const
+{
+	if (Hint == CH_Texture)
+		return ResourceCached(CacheId);
+	if (Hint == CH_VertexBuffer)
+		return StreamResources.find(CacheId) != StreamResources.end();
+	if (Hint == CH_IndexBuffer)
+		return IndexResources.find(CacheId) != IndexResources.end();
+	return false;
+}
+
+void FVulkanRenderInterface::FlushResource(_WORD CacheId, ECacheHint Hint)
+{
+	if (Hint == CH_Texture)
+	{
+		FlushResource(CacheId);
+		return;
+	}
+	if (Hint == CH_VertexBuffer)
+	{
+		auto Found = StreamResources.find(CacheId);
+		if (Found == StreamResources.end())
+			return;
+		Found->second->SetCacheId(INVALID_CACHEID, nullptr);
+		StreamResources.erase(Found);
+		StreamCacheValid = false;
+		return;
+	}
+	if (Hint == CH_IndexBuffer)
+	{
+		auto Found = IndexResources.find(CacheId);
+		if (Found == IndexResources.end())
+			return;
+		Found->second->SetCacheId(INVALID_CACHEID, nullptr);
+		IndexResources.erase(Found);
+		IndexCacheValid = false;
+	}
+}
+
 const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie, FLOAT LodBias)
 {
 	if (!Texture)
@@ -1192,10 +1233,86 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 	return Result;
 }
 
+void FVulkanRenderInterface::RegisterVertexStream(FVertexStream* Stream)
+{
+	if (!Device || !Stream)
+		return;
+	if (Stream->m_pRenDev && Stream->m_pRenDev != Device)
+		Stream->Flush();
+	if (Stream->m_pRenDev == Device && ResourceCached(Stream->GetCacheId(), CH_VertexBuffer))
+		return;
+	if (Stream->m_pRenDev == Device)
+		Stream->SetCacheId(INVALID_CACHEID, nullptr);
+	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
+	{
+		const _WORD Candidate = NextStreamCacheId;
+		NextStreamCacheId = (NextStreamCacheId + 1) % INVALID_CACHEID;
+		if (!ResourceCached(Candidate, CH_VertexBuffer))
+		{
+			StreamResources[Candidate] = Stream;
+			Stream->SetCacheId(Candidate, Device);
+			return;
+		}
+	}
+	GLog->Logf(TEXT("Vulkan vertex cache ID space exhausted; flushing resources"));
+	FlushResources();
+	RegisterVertexStream(Stream);
+}
+
+void FVulkanRenderInterface::RegisterIndexBuffer(FIndexBuffer* Buffer)
+{
+	if (!Device || !Buffer)
+		return;
+	if (Buffer->m_pRenDev && Buffer->m_pRenDev != Device)
+		Buffer->Flush();
+	if (Buffer->m_pRenDev == Device && ResourceCached(Buffer->GetCacheId(), CH_IndexBuffer))
+		return;
+	if (Buffer->m_pRenDev == Device)
+		Buffer->SetCacheId(INVALID_CACHEID, nullptr);
+	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
+	{
+		const _WORD Candidate = NextIndexCacheId;
+		NextIndexCacheId = (NextIndexCacheId + 1) % INVALID_CACHEID;
+		if (!ResourceCached(Candidate, CH_IndexBuffer))
+		{
+			IndexResources[Candidate] = Buffer;
+			Buffer->SetCacheId(Candidate, Device);
+			return;
+		}
+	}
+	GLog->Logf(TEXT("Vulkan index cache ID space exhausted; flushing resources"));
+	FlushResources();
+	RegisterIndexBuffer(Buffer);
+}
+
 INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStream** InputStreams, INT NumStreams)
 {
 	CurrentVertexShaderEnum = VertexShaderEnum;
+	bool Cacheable = NumStreams > 0;
+	for (INT Index = 0; Index < NumStreams; ++Index)
+		Cacheable &= InputStreams[Index] != nullptr;
+	bool Reuse = Cacheable && StreamCacheValid && CachedStreamShader == VertexShaderEnum &&
+		CachedStreamSources.size() == NumStreams && Streams.size() == NumStreams;
+	if (Reuse)
+		for (INT Index = 0; Index < NumStreams; ++Index)
+		{
+			FVertexStream* Stream = InputStreams[Index];
+			if (Stream != CachedStreamSources[Index] || Stream->GetRevision() != CachedStreamRevisions[Index] ||
+				Stream->GetStride() != Streams[Index].Stride || Stream->GetSize() != (INT)Streams[Index].Bytes.size())
+			{
+				Reuse = false;
+				break;
+			}
+		}
+	if (Reuse)
+	{
+		++ReusedStreamCopies;
+		return 0;
+	}
+	StreamCacheValid = false;
 	Streams.clear();
+	CachedStreamSources.clear();
+	CachedStreamRevisions.clear();
 	for (INT Index = 0; Index < NumStreams; ++Index)
 	{
 		FVertexStream* Stream = InputStreams[Index];
@@ -1207,32 +1324,64 @@ INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStre
 		Data.Bytes.resize(Stream->GetSize());
 		Stream->GetStreamData(Data.Bytes.data());
 		Streams.push_back(std::move(Data));
+		if (Cacheable)
+		{
+			CachedStreamSources.push_back(Stream);
+			CachedStreamRevisions.push_back(Stream->GetRevision());
+		}
 	}
+	CachedStreamShader = VertexShaderEnum;
+	StreamCacheValid = Cacheable;
+	if (Cacheable && RegisterStreamResources)
+		for (INT Index = 0; Index < NumStreams; ++Index)
+			RegisterVertexStream(InputStreams[Index]);
 	return 0;
 }
 
 INT FVulkanRenderInterface::SetDynamicStream(QWORD, FVertexStream* Stream)
 {
-	return SetVertexStreams(VS_FixedFunction, &Stream, 1);
+	StreamCacheValid = false;
+	RegisterStreamResources = false;
+	const INT Result = SetVertexStreams(VS_FixedFunction, &Stream, 1);
+	RegisterStreamResources = true;
+	StreamCacheValid = false;
+	return Result;
 }
 
 INT FVulkanRenderInterface::SetIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex)
 {
+	if (Buffer && IndexCacheValid && Buffer == CachedIndexBuffer && BaseVertexIndex == BaseVertex &&
+		Buffer->GetRevision() == CachedIndexRevision && Buffer->GetIndexSize() == IndexSize && Buffer->GetSize() == (INT)Indices.size())
+	{
+		++ReusedIndexCopies;
+		return 0;
+	}
+	IndexCacheValid = false;
 	Indices.clear();
 	BaseVertex = BaseVertexIndex;
 	IndexSize = 0;
+	CachedIndexBuffer = Buffer;
 	if (Buffer)
 	{
 		IndexSize = Buffer->GetIndexSize();
 		Indices.resize(Buffer->GetSize());
 		Buffer->GetContents(Indices.data());
+		CachedIndexRevision = Buffer->GetRevision();
+		IndexCacheValid = true;
+		if (RegisterIndexResources)
+			RegisterIndexBuffer(Buffer);
 	}
 	return 0;
 }
 
 INT FVulkanRenderInterface::SetDynamicIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex)
 {
-	return SetIndexBuffer(Buffer, BaseVertexIndex);
+	IndexCacheValid = false;
+	RegisterIndexResources = false;
+	const INT Result = SetIndexBuffer(Buffer, BaseVertexIndex);
+	RegisterIndexResources = true;
+	IndexCacheValid = false;
+	return Result;
 }
 
 INT FVulkanRenderInterface::IndexAt(const BYTE* Data, INT Index, INT Size) const
@@ -1812,7 +1961,18 @@ void FVulkanRenderInterface::FlushResources()
 	}
 	TextureIds.clear();
 	TextureCache.clear();
+	for (const auto& Entry : StreamResources)
+		Entry.second->SetCacheId(INVALID_CACHEID, nullptr);
+	for (const auto& Entry : IndexResources)
+		Entry.second->SetCacheId(INVALID_CACHEID, nullptr);
+	StreamResources.clear();
+	IndexResources.clear();
+	CachedStreamSources.clear();
+	CachedStreamRevisions.clear();
+	CachedIndexBuffer = nullptr;
 	Material = FMaterialState();
+	StreamCacheValid = false;
+	IndexCacheValid = false;
 	State.LightmapTexture = nullptr;
 	for (FState& Saved : StateStack)
 		Saved.LightmapTexture = nullptr;

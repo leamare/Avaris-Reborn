@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnShadowProjector.cpp b/src/Engine/Src/UnShadowProjector.cpp
-similarity index 92%
+similarity index 91%
 rename from Avaris-UC2004/Engine/Src/UnShadowProjector.cpp
 rename to src/Engine/Src/UnShadowProjector.cpp
-index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..c8eee38d0b52a2829c905f63342f24b38e7930d0 100644
+index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..57080ac595bdc5bdc9b4d52679a3d0a90ed670e6 100644
 --- a/Avaris-UC2004/Engine/Src/UnShadowProjector.cpp
 +++ b/src/Engine/Src/UnShadowProjector.cpp
 @@ -7,6 +7,18 @@
@@ -69,7 +69,38 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..c8eee38d0b52a2829c905f63342f24b3
  
  		FVector		SavedLocation = Viewport->Actor->Location;
  		FRotator	SavedRotation = Viewport->Actor->Rotation;
-@@ -550,7 +557,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -495,18 +502,6 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+ 		DWORD		SavedShowFlags = Viewport->Actor->ShowFlags;
+ 		UBOOL		SavedCinematics = Viewport->bRenderCinematics;
+ 
+-        AActor*		CameraActor = Viewport->Actor;
+-	    FVector		CameraLocation;
+-	    FRotator	CameraRotation;
+-        FLOAT FovBias  = 1.0f;
+-        if( CameraActor )
+-        {
+-            CameraLocation = CameraActor->Location;
+-            CameraRotation = CameraActor->Rotation;
+-            FovBias = appTan( Viewport->Actor->FovAngle*(PI/360.f) );
+-            Viewport->Actor->eventPlayerCalcView( 0.f, CameraActor, CameraLocation, CameraRotation, 0 );
+-        }
+-
+ 		USkeletalMeshInstance*	MeshInstance = (ShadowActor->IsDTMesh() && ShadowActor->Mesh) ? Cast<USkeletalMeshInstance>(ShadowActor->Mesh->MeshGetInstance(ShadowActor)) : NULL;
+ 
+ 		FVector ShadowLocation = MeshInstance ? MeshInstance->GetBoneCoords(0).Origin : ShadowActor->Location + FVector(0,0,5),
+@@ -515,6 +510,11 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+ 		// distance fade shadows
+ 		float ShadowAtten = 1.0f;
+ #if 0
++		AActor* CameraActor = Viewport->Actor;
++		FVector CameraLocation = CameraActor->Location;
++		FRotator CameraRotation = CameraActor->Rotation;
++		FLOAT FovBias = appTan(Viewport->Actor->FovAngle * (PI / 360.f));
++		Viewport->Actor->eventPlayerCalcView(0.f, CameraActor, CameraLocation, CameraRotation, 0);
+ 		if( CameraActor && CullDistance > 0.0f )
+ 		{
+ 			float effectiveDist = (ShadowLocation - CameraLocation).Size() * FovBias;
+@@ -550,7 +550,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  
  		// scion sz - only create color buffer for render target (less memory)
  		if(!TempRenderTarget)
@@ -80,7 +111,7 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..c8eee38d0b52a2829c905f63342f24b3
  
  		if(RI->SetRenderTarget(TempRenderTarget))
  		{
-@@ -588,7 +598,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -588,7 +591,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  
  			// scion sz - only create color buffer for render target (less memory)
  			if(!ShadowTexture)

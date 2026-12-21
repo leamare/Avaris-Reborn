@@ -52,7 +52,10 @@ public:
 			Layout[Index] = Components[Index];
 	}
 
-	INT GetRevision() override { return 1; }
+	INT Revision = 1;
+	INT StreamReads = 0;
+
+	INT GetRevision() override { return Revision; }
 	INT GetSize() override { return Bytes.size(); }
 	INT GetStride() override { return Stride; }
 	INT GetComponents(FVertexComponent* Components) override
@@ -61,21 +64,24 @@ public:
 			Components[Index] = Layout[Index];
 		return ComponentCount;
 	}
-	void GetStreamData(void* Dest) override { appMemcpy(Dest, Bytes.data(), Bytes.size()); }
+	void GetStreamData(void* Dest) override { ++StreamReads; appMemcpy(Dest, Bytes.data(), Bytes.size()); }
 	void GetRawStreamData(void** Dest, INT FirstVertex) override { *Dest = Bytes.data() + FirstVertex * Stride; }
 };
 
 class FTestIndexBuffer : public FIndexBuffer
 {
 public:
-	INT GetRevision() override { return 1; }
+	INT Revision = 1;
+	INT IndexReads = 0;
+	_WORD Values[3] = {0, 1, 2};
+	INT GetRevision() override { return Revision; }
 	INT GetSize() override { return 3 * sizeof(_WORD); }
 	INT GetIndexSize() override { return sizeof(_WORD); }
 	void GetContents(void* Data) override
 	{
-		((_WORD*)Data)[0] = 0;
-		((_WORD*)Data)[1] = 1;
-		((_WORD*)Data)[2] = 2;
+		++IndexReads;
+		for (INT Index = 0; Index < 3; ++Index)
+			((_WORD*)Data)[Index] = Values[Index];
 	}
 };
 
@@ -231,6 +237,101 @@ int RunTests(int argc, char** argv)
 		}
 	}
 
+	PositionStream.StreamReads = 0;
+	FVulkanRenderInterface CachedInterface(nullptr);
+	FVertexStream* CachedStreams[] = {&PositionStream};
+	CachedInterface.Locked(nullptr, nullptr, nullptr);
+	CachedInterface.SetVertexStreams(VS_FixedFunction, CachedStreams, 1);
+	CachedInterface.SetVertexStreams(VS_FixedFunction, CachedStreams, 1);
+	if (PositionStream.StreamReads != 1 || CachedInterface.ReusedStreamCopies != 1)
+	{
+		std::fprintf(stderr, "FAIL: unchanged static stream was not reused exactly once: reads=%d reuse=%llu\n",
+			PositionStream.StreamReads, (unsigned long long)CachedInterface.ReusedStreamCopies);
+		return 1;
+	}
+	PositionStream.Revision++;
+	CachedInterface.SetVertexStreams(VS_FixedFunction, CachedStreams, 1);
+	if (PositionStream.StreamReads != 2)
+	{
+		std::fprintf(stderr, "FAIL: stream revision did not invalidate cached data\n");
+		return 1;
+	}
+	CachedInterface.SetDynamicStream(VS_FixedFunction, &PositionStream);
+	const FLOAT UpdatedX = 9.5f;
+	appMemcpy(PositionStream.Bytes.data(), &UpdatedX, sizeof(UpdatedX));
+	CachedInterface.SetDynamicStream(VS_FixedFunction, &PositionStream);
+	CachedInterface.SetIndexBuffer(nullptr, 0);
+	CachedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (PositionStream.StreamReads != 4 || CachedInterface.GetFrame().Vertices.front().Position[0] != UpdatedX)
+	{
+		std::fprintf(stderr, "FAIL: dynamic stream retained stale data: reads=%d position=%f\n",
+			PositionStream.StreamReads, CachedInterface.GetFrame().Vertices.front().Position[0]);
+		return 1;
+	}
+	FTestIndexBuffer CachedIndices;
+	CachedInterface.SetIndexBuffer(&CachedIndices, 0);
+	CachedInterface.SetIndexBuffer(&CachedIndices, 0);
+	if (CachedIndices.IndexReads != 1 || CachedInterface.ReusedIndexCopies != 1)
+	{
+		std::fprintf(stderr, "FAIL: unchanged static index buffer was not reused\n");
+		return 1;
+	}
+	CachedInterface.SetDynamicIndexBuffer(&CachedIndices, 0);
+	CachedInterface.SetDynamicIndexBuffer(&CachedIndices, 0);
+	CachedIndices.Revision++;
+	CachedInterface.SetIndexBuffer(&CachedIndices, 0);
+	if (CachedIndices.IndexReads != 4)
+	{
+		std::fprintf(stderr, "FAIL: dynamic/revised index buffer was not refreshed: reads=%d\n", CachedIndices.IndexReads);
+		return 1;
+	}
+	CachedInterface.GetFrame();
+	CachedInterface.Locked(nullptr, nullptr, nullptr);
+	CachedInterface.SetVertexStreams(VS_FixedFunction, CachedStreams, 1);
+	if (PositionStream.StreamReads != 5)
+	{
+		std::fprintf(stderr, "FAIL: stream cache survived a new frame: reads=%d\n", PositionStream.StreamReads);
+		return 1;
+	}
+
+	const FPositionNormal LifetimeA[3] = {{{1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}};
+	const FPositionNormal LifetimeB[3] = {{{7.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{7.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{7.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}};
+	UVulkanRenderDevice* LifetimeDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface& LifetimeInterface = *(FVulkanRenderInterface*)LifetimeDevice->Lock(nullptr, nullptr, nullptr);
+	FTestVertexStream* FirstStream = new FTestVertexStream(LifetimeA, sizeof(LifetimeA), sizeof(FPositionNormal), PositionLayout, 2);
+	FVertexStream* LifetimeStreams[] = {FirstStream};
+	LifetimeInterface.SetVertexStreams(VS_FixedFunction, LifetimeStreams, 1);
+	FirstStream->~FTestVertexStream();
+	FTestVertexStream* SecondStream = new(FirstStream) FTestVertexStream(LifetimeB, sizeof(LifetimeB), sizeof(FPositionNormal), PositionLayout, 2);
+	LifetimeStreams[0] = SecondStream;
+	LifetimeInterface.SetVertexStreams(VS_FixedFunction, LifetimeStreams, 1);
+	LifetimeInterface.SetIndexBuffer(nullptr, 0);
+	LifetimeInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (SecondStream->StreamReads != 1 || LifetimeInterface.GetFrame().Vertices[0].Position[0] != 7.f)
+	{
+		std::fprintf(stderr, "FAIL: same-address stream replacement reused stale bytes: reads=%d position=%f expected=7\n",
+			SecondStream->StreamReads, LifetimeInterface.GetFrame().Vertices[0].Position[0]);
+		return 1;
+	}
+	SecondStream->~FTestVertexStream();
+	FTestIndexBuffer* FirstIndices = new FTestIndexBuffer;
+	LifetimeInterface.SetIndexBuffer(FirstIndices, 0);
+	FirstIndices->~FTestIndexBuffer();
+	FTestIndexBuffer* SecondIndices = new(FirstIndices) FTestIndexBuffer;
+	SecondIndices->Values[0] = 2;
+	SecondIndices->Values[1] = 1;
+	SecondIndices->Values[2] = 0;
+	LifetimeInterface.SetIndexBuffer(SecondIndices, 0);
+	const _WORD* ActualLifetimeIndices = (const _WORD*)LifetimeInterface.Indices.data();
+	if (SecondIndices->IndexReads != 1 || ActualLifetimeIndices[0] != 2 || ActualLifetimeIndices[1] != 1 || ActualLifetimeIndices[2] != 0)
+	{
+		std::fprintf(stderr, "FAIL: same-address index replacement reused stale bytes: reads=%d indices=%u,%u,%u\n",
+			SecondIndices->IndexReads, ActualLifetimeIndices[0], ActualLifetimeIndices[1], ActualLifetimeIndices[2]);
+		return 1;
+	}
+	SecondIndices->~FTestIndexBuffer();
+	LifetimeDevice->Destroy();
+
 	const ETextureFormat CompressedFormats[] = {TEXF_DXT1, TEXF_DXT3, TEXF_DXT5};
 	for (ETextureFormat Format : CompressedFormats)
 	{
@@ -245,7 +346,8 @@ int RunTests(int argc, char** argv)
 		Texture->AnimNext = nullptr;
 		Texture->bMasked = 0;
 		Texture->bAlphaTexture = 0;
-		Texture->Mips.Add(2);
+		new(Texture->Mips)FMipmap;
+		new(Texture->Mips)FMipmap;
 		FMipmap& Mipmap = Texture->Mips(0);
 		Mipmap.USize = Mipmap.VSize = 8;
 		const INT DataSize = GetBytesPerPixel(Format, 64);

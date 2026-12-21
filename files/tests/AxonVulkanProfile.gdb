@@ -63,7 +63,7 @@ if $matchframe && $presentframe == $matchframe + 30
 python
 if profile_calls is None:
     profile_calls = [ProfileCall('vkWaitForFences'), ProfileCall('vkQueueSubmit'), ProfileCall('vkQueuePresentKHR'),
-        ProfileCall('FVulkanContext::RenderToTexture'), ProfileCall('UShadowBitmapMaterial::Get')]
+        ProfileCall('FVulkanContext::RenderToTexture'), ProfileCall('UShadowBitmapMaterial::Get'), ProfileCall('APlayerController::eventPlayerCalcView')]
 end
 disable 1
 end
