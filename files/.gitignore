@@ -1,0 +1,10 @@
+build/
+dist/
+assets/
+imported/
+.reference/
+*.log
+*.iso
+*.old
+__pycache__/
+*.pyc

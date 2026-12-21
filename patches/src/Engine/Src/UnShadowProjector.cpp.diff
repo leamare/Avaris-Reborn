@@ -1,0 +1,93 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnShadowProjector.cpp b/src/Engine/Src/UnShadowProjector.cpp
+similarity index 92%
+rename from Avaris-UC2004/Engine/Src/UnShadowProjector.cpp
+rename to src/Engine/Src/UnShadowProjector.cpp
+index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..c8eee38d0b52a2829c905f63342f24b38e7930d0 100644
+--- a/Avaris-UC2004/Engine/Src/UnShadowProjector.cpp
++++ b/src/Engine/Src/UnShadowProjector.cpp
+@@ -7,6 +7,18 @@
+ 
+ IMPLEMENT_CLASS(UShadowBitmapMaterial);
+ 
++static FAuxRenderTarget* GetShadowTarget(INT Handle)
++{
++	return (FAuxRenderTarget*)appPointerFromIndex(Handle);
++}
++
++static void SetShadowTarget(INT& Handle, FAuxRenderTarget* Target)
++{
++	if (Handle)
++		appPointerClear(Handle);
++	Handle = appPointerIndex(Target);
++}
++
+ // scion sz -
+ #define NEW_SHADOW_BLEND
+ 
+@@ -18,20 +30,15 @@ void UShadowBitmapMaterial::Destroy()
+ {
+ 	guard(UShadowBitmapMaterial::Destroy);
+ 
+-	FAuxRenderTarget*&	ShadowTexture = *(FAuxRenderTarget**)&TextureInterfaces[0];
+-	FAuxRenderTarget*&	TempRenderTarget = *(FAuxRenderTarget**)&TextureInterfaces[1];
++	FAuxRenderTarget* ShadowTexture = GetShadowTarget(TextureInterfaces[0]);
++	FAuxRenderTarget* TempRenderTarget = GetShadowTarget(TextureInterfaces[1]);
+ 
++	SetShadowTarget(TextureInterfaces[0], nullptr);
++	SetShadowTarget(TextureInterfaces[1], nullptr);
+ 	if(ShadowTexture)
+-	{
+ 		delete ShadowTexture;
+-		ShadowTexture = NULL;
+-	}
+-
+ 	if(TempRenderTarget)
+-	{
+ 		delete TempRenderTarget;
+-		TempRenderTarget = NULL;
+-	}
+ 
+ 	Super::Destroy();
+ 
+@@ -49,7 +56,7 @@ FBaseTexture* UShadowBitmapMaterial::GetRenderInterface()
+ 	if(Invalid)
+ 		return &InvalidShadowTexture;
+ 	else
+-		return *(FBaseTexture**)&TextureInterfaces[0];
++		return GetShadowTarget(TextureInterfaces[0]);
+ }
+ 
+ //
+@@ -481,8 +488,8 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+ 		FLOAT SavedLastRenderTime = ShadowActor->LastRenderTime; 
+ 	    
+ 		FRenderInterface*	RI = Viewport->RI;
+-		FAuxRenderTarget*&	ShadowTexture = *(FAuxRenderTarget**)&TextureInterfaces[0];
+-		FAuxRenderTarget*&	TempRenderTarget = *(FAuxRenderTarget**)&TextureInterfaces[1];
++		FAuxRenderTarget* ShadowTexture = GetShadowTarget(TextureInterfaces[0]);
++		FAuxRenderTarget* TempRenderTarget = GetShadowTarget(TextureInterfaces[1]);
+ 
+ 		FVector		SavedLocation = Viewport->Actor->Location;
+ 		FRotator	SavedRotation = Viewport->Actor->Rotation;
+@@ -550,7 +557,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+ 
+ 		// scion sz - only create color buffer for render target (less memory)
+ 		if(!TempRenderTarget)
++		{
+ 			TempRenderTarget = NEW FAuxRenderTarget(USize,VSize,(ETextureFormat)Format,FRenderTarget::RT_CREATE_COLOR);
++			SetShadowTarget(TextureInterfaces[1], TempRenderTarget);
++		}
+ 
+ 		if(RI->SetRenderTarget(TempRenderTarget))
+ 		{
+@@ -588,7 +598,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+ 
+ 			// scion sz - only create color buffer for render target (less memory)
+ 			if(!ShadowTexture)
++			{
+ 				ShadowTexture = NEW FAuxRenderTarget(USize,VSize,(ETextureFormat)Format,FRenderTarget::RT_CREATE_COLOR);
++				SetShadowTarget(TextureInterfaces[0], ShadowTexture);
++			}
+ 
+ 			if(RI->SetRenderTarget(ShadowTexture))
+ 			{

@@ -1,0 +1,454 @@
+cmake_minimum_required(VERSION 3.26)
+project(Avaris LANGUAGES C CXX)
+
+option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
+
+set(AVARIS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set(AVARIS_SYSTEM_DIR ${CMAKE_BINARY_DIR}/System)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
+
+add_library(avaris_build_flags INTERFACE)
+target_compile_features(avaris_build_flags INTERFACE cxx_std_17)
+target_compile_definitions(avaris_build_flags INTERFACE
+  __LINUX__=1 __UNIX__=1 __FILE_NOCASE=1
+  _FILE_OFFSET_BITS=64 NO_UNICODE_OS_SUPPORT=1)
+target_compile_options(avaris_build_flags INTERFACE
+  -fshort-wchar -fsigned-char -fno-strict-aliasing -fno-delete-null-pointer-checks
+  -fpermissive -w
+  $<$<CXX_COMPILER_ID:Clang>:-fdelayed-template-parsing>)
+if(AVARIS_32BIT)
+  target_compile_definitions(avaris_build_flags INTERFACE __LINUX_X86__=1)
+  target_compile_options(avaris_build_flags INTERFACE -m32 -msse2 -mfpmath=sse)
+  target_link_options(avaris_build_flags INTERFACE -m32)
+else()
+  target_compile_definitions(avaris_build_flags INTERFACE __LINUX_X86_64__=1)
+endif()
+
+find_package(Threads REQUIRED)
+find_package(SDL3 CONFIG REQUIRED)
+find_package(Vulkan REQUIRED)
+find_package(OpenAL REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libswscale libavutil)
+find_program(GLSLANG_VALIDATOR glslangValidator REQUIRED)
+find_program(XXD xxd REQUIRED)
+set(AVARIS_SHADER_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
+file(MAKE_DIRECTORY ${AVARIS_SHADER_DIR})
+add_custom_command(
+  OUTPUT ${AVARIS_SHADER_DIR}/PrimitiveVert.h
+  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/Primitive.vert.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.vert
+  COMMAND ${XXD} -i -n PrimitiveVertSpv ${AVARIS_SHADER_DIR}/Primitive.vert.spv ${AVARIS_SHADER_DIR}/PrimitiveVert.h
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.vert)
+add_custom_command(
+  OUTPUT ${AVARIS_SHADER_DIR}/PrimitiveFrag.h
+  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/Primitive.frag.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.frag
+  COMMAND ${XXD} -i -n PrimitiveFragSpv ${AVARIS_SHADER_DIR}/Primitive.frag.spv ${AVARIS_SHADER_DIR}/PrimitiveFrag.h
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.frag)
+add_custom_command(
+  OUTPUT ${AVARIS_SHADER_DIR}/PostVert.h
+  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/Post.vert.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Post.vert
+  COMMAND ${XXD} -i -n PostVertSpv ${AVARIS_SHADER_DIR}/Post.vert.spv ${AVARIS_SHADER_DIR}/PostVert.h
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Post.vert)
+add_custom_command(
+  OUTPUT ${AVARIS_SHADER_DIR}/FXAAFrag.h
+  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/FXAA.frag.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/FXAA.frag
+  COMMAND ${XXD} -i -n FXAAFragSpv ${AVARIS_SHADER_DIR}/FXAA.frag.spv ${AVARIS_SHADER_DIR}/FXAAFrag.h
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/FXAA.frag)
+add_custom_command(
+  OUTPUT ${AVARIS_SHADER_DIR}/SSAAFrag.h
+  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/SSAA.frag.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/SSAA.frag
+  COMMAND ${XXD} -i -n SSAAFragSpv ${AVARIS_SHADER_DIR}/SSAA.frag.spv ${AVARIS_SHADER_DIR}/SSAAFrag.h
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/SSAA.frag)
+add_custom_target(avaris_shaders DEPENDS ${AVARIS_SHADER_DIR}/PrimitiveVert.h ${AVARIS_SHADER_DIR}/PrimitiveFrag.h
+  ${AVARIS_SHADER_DIR}/PostVert.h ${AVARIS_SHADER_DIR}/FXAAFrag.h ${AVARIS_SHADER_DIR}/SSAAFrag.h)
+
+add_library(avaris_ffmpeg STATIC src/VulkanDrv/Src/FFmpegLoader.cpp)
+target_include_directories(avaris_ffmpeg PUBLIC src/VulkanDrv/Inc ${FFMPEG_INCLUDE_DIRS})
+target_link_libraries(avaris_ffmpeg PRIVATE avaris_build_flags ${CMAKE_DL_LIBS})
+
+add_library(avaris_xact STATIC src/Core/Src/XactAudio.cpp src/Core/Src/XactFFmpeg.cpp src/Core/Src/XactSoundBank.cpp)
+target_include_directories(avaris_xact PUBLIC src/Core/Inc)
+target_link_libraries(avaris_xact PRIVATE avaris_build_flags PUBLIC avaris_ffmpeg)
+
+add_library(avaris_vulkan STATIC src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanAntiAliasing.cpp)
+add_dependencies(avaris_vulkan avaris_shaders)
+target_include_directories(avaris_vulkan PUBLIC src/VulkanDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
+target_link_libraries(avaris_vulkan PUBLIC SDL3::SDL3 Vulkan::Vulkan PRIVATE avaris_build_flags)
+
+add_library(avaris_movie STATIC src/VulkanDrv/Src/VulkanMovie.cpp)
+target_include_directories(avaris_movie PUBLIC src/VulkanDrv/Inc src/Core/Inc ${FFMPEG_INCLUDE_DIRS})
+target_link_libraries(avaris_movie PUBLIC avaris_build_flags avaris_ffmpeg ${CMAKE_DL_LIBS})
+
+add_library(avaris_alcuedistance STATIC src/ALAudio/Src/ALCueDistance.cpp)
+target_include_directories(avaris_alcuedistance PUBLIC src/ALAudio/Inc)
+target_link_libraries(avaris_alcuedistance PRIVATE avaris_build_flags PUBLIC avaris_xact OpenAL::OpenAL)
+
+add_library(ALAudio SHARED src/ALAudio/Src/ALAudio.cpp)
+target_include_directories(ALAudio PUBLIC src/ALAudio/Inc)
+target_compile_definitions(ALAudio PRIVATE GPackage=GPackageALAudio ThisPackage=ALAudio)
+target_link_libraries(ALAudio PRIVATE avaris_build_flags PUBLIC Engine avaris_xact avaris_alcuedistance OpenAL::OpenAL)
+set_target_properties(ALAudio PROPERTIES PREFIX "")
+
+add_library(VulkanDrv SHARED src/VulkanDrv/Src/VulkanDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp)
+target_include_directories(VulkanDrv PUBLIC src/VulkanDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
+target_compile_definitions(VulkanDrv PRIVATE GPackage=GPackageVulkanDrv ThisPackage=VulkanDrv)
+target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_movie SDL3::SDL3 Vulkan::Vulkan)
+set_target_properties(VulkanDrv PROPERTIES PREFIX "")
+
+add_library(SDLDrv SHARED
+  src/SDLDrv/Src/SDLClient.cpp
+  src/SDLDrv/Src/SDLDrv.cpp
+  src/SDLDrv/Src/SDLViewport.cpp)
+target_include_directories(SDLDrv PUBLIC src/SDLDrv/Inc)
+target_compile_definitions(SDLDrv PRIVATE GPackage=GPackageSDLDrv ThisPackage=SDLDrv)
+target_link_libraries(SDLDrv PRIVATE avaris_build_flags PUBLIC Engine SDL3::SDL3)
+set_target_properties(SDLDrv PROPERTIES PREFIX "")
+
+add_library(avaris_ogg STATIC
+  src/Vorbis/ogg/src/bitwise.c
+  src/Vorbis/ogg/src/framing.c)
+target_include_directories(avaris_ogg PUBLIC src/Vorbis/ogg/include)
+target_link_libraries(avaris_ogg PRIVATE avaris_build_flags)
+
+add_library(avaris_vorbis STATIC
+  src/Vorbis/vorbis/lib/analysis.c
+  src/Vorbis/vorbis/lib/bitrate.c
+  src/Vorbis/vorbis/lib/block.c
+  src/Vorbis/vorbis/lib/codebook.c
+  src/Vorbis/vorbis/lib/envelope.c
+  src/Vorbis/vorbis/lib/floor0.c
+  src/Vorbis/vorbis/lib/floor1.c
+  src/Vorbis/vorbis/lib/info.c
+  src/Vorbis/vorbis/lib/lpc.c
+  src/Vorbis/vorbis/lib/lsp.c
+  src/Vorbis/vorbis/lib/mapping0.c
+  src/Vorbis/vorbis/lib/mdct.c
+  src/Vorbis/vorbis/lib/psy.c
+  src/Vorbis/vorbis/lib/registry.c
+  src/Vorbis/vorbis/lib/res0.c
+  src/Vorbis/vorbis/lib/sharedbook.c
+  src/Vorbis/vorbis/lib/smallft.c
+  src/Vorbis/vorbis/lib/synthesis.c
+  src/Vorbis/vorbis/lib/time0.c
+  src/Vorbis/vorbis/lib/vorbisfile.c
+  src/Vorbis/vorbis/lib/window.c)
+target_include_directories(avaris_vorbis PUBLIC src/Vorbis/vorbis/include src/Vorbis/ogg/include
+  PRIVATE src/Vorbis/vorbis/lib)
+target_link_libraries(avaris_vorbis PUBLIC avaris_ogg PRIVATE avaris_build_flags m)
+
+add_library(avaris_zlib STATIC
+  src/zlib/adler32.c
+  src/zlib/compress.c
+  src/zlib/crc32.c
+  src/zlib/deflate.c
+  src/zlib/gzio.c
+  src/zlib/infblock.c
+  src/zlib/infcodes.c
+  src/zlib/inffast.c
+  src/zlib/inflate.c
+  src/zlib/inftrees.c
+  src/zlib/infutil.c
+  src/zlib/trees.c
+  src/zlib/uncompr.c
+  src/zlib/zutil.c)
+target_include_directories(avaris_zlib PUBLIC src/zlib)
+target_link_libraries(avaris_zlib PRIVATE avaris_build_flags)
+
+add_library(Core SHARED
+  src/Core/Src/Core.cpp
+  src/Core/Src/UExporter.cpp
+  src/Core/Src/UFactory.cpp
+  src/Core/Src/UnAnsi.cpp
+  src/Core/Src/UnBits.cpp
+  src/Core/Src/UnCache.cpp
+  src/Core/Src/UnClass.cpp
+  src/Core/Src/UnCoreNative.cpp
+  src/Core/Src/UnCoreNet.cpp
+  src/Core/Src/UnCorSc.cpp
+  src/Core/Src/UnGUID.cpp
+  src/Core/Src/UnLinker.cpp
+  src/Core/Src/UnMath.cpp
+  src/Core/Src/UnMem.cpp
+  src/Core/Src/UnMisc.cpp
+  src/Core/Src/UnName.cpp
+  src/Core/Src/UnObj.cpp
+  src/Core/Src/UnProp.cpp
+  src/Core/Src/UnUnix.cpp
+  src/Core/Src/UnThreadingUnix.cpp
+  src/Core/Src/wordwrap.cpp)
+target_include_directories(Core PUBLIC src/Core/Inc)
+target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
+target_link_libraries(Core PRIVATE avaris_build_flags avaris_vorbis avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
+set_target_properties(Core PROPERTIES PREFIX "")
+
+add_library(Engine SHARED
+  src/Engine/Src/AFileLog.cpp
+  src/Engine/Src/RenderTrace.cpp
+  src/Engine/Src/AUCComboSceneManager.cpp
+  src/Engine/Src/AxWeatherEffect.cpp
+  src/Engine/Src/Engine.cpp
+  src/Engine/Src/FContentManager.cpp
+  src/Engine/Src/LIPSincSupport.cpp
+  src/Engine/Src/NullDrv.cpp
+  src/Engine/Src/ULoadSaveManager.cpp
+  src/Engine/Src/ULodMesh.cpp
+  src/Engine/Src/UnActCol.cpp
+  src/Engine/Src/UnActor.cpp
+  src/Engine/Src/UnAudio.cpp
+  src/Engine/Src/UnBeamEmitter.cpp
+  src/Engine/Src/UnCamera.cpp
+  src/Engine/Src/UnCameraEffects.cpp
+  src/Engine/Src/UnCamMgr.cpp
+  src/Engine/Src/UnCanvas.cpp
+  src/Engine/Src/UnController.cpp
+  src/Engine/Src/UnConvexVolume.cpp
+  src/Engine/Src/UnEngine.cpp
+  src/Engine/Src/UnErrorChecking.cpp
+  src/Engine/Src/UnFluidSurface.cpp
+  src/Engine/Src/UnFont.cpp
+  src/Engine/Src/UnForceFeedbackWaveform.cpp
+  src/Engine/Src/UnFPoly.cpp
+  src/Engine/Src/UnGame.cpp
+  src/Engine/Src/UnGameUtilities.cpp
+  src/Engine/Src/UnIn.cpp
+  src/Engine/Src/UnInteraction.cpp
+  src/Engine/Src/UnInteractionMaster.cpp
+  src/Engine/Src/UnkDOP.cpp
+  src/Engine/Src/UnLevAct.cpp
+  src/Engine/Src/UnLevel.cpp
+  src/Engine/Src/UnLevTic.cpp
+  src/Engine/Src/UnLodMesh.cpp
+  src/Engine/Src/UnMaterial.cpp
+  src/Engine/Src/UnMatineeTools.cpp
+  src/Engine/Src/UnMesh.cpp
+  src/Engine/Src/UnMeshEmitter.cpp
+  src/Engine/Src/UnModel.cpp
+  src/Engine/Src/UnModelLight.cpp
+  src/Engine/Src/UnMover.cpp
+  src/Engine/Src/UnNavigationPoint.cpp
+  src/Engine/Src/UnOctree.cpp
+  src/Engine/Src/UnParams.cpp
+  src/Engine/Src/UnParticleEmitter.cpp
+  src/Engine/Src/UnParticleSystem.cpp
+  src/Engine/Src/UnPath.cpp
+  src/Engine/Src/UnPawn.cpp
+  src/Engine/Src/UnPhysic.cpp
+  src/Engine/Src/UnPixelShaderMaterial.cpp
+  src/Engine/Src/UnPlayer.cpp
+  src/Engine/Src/UnPlayerProfile.cpp
+  src/Engine/Src/UnPlayerStats.cpp
+  src/Engine/Src/UnPrim.cpp
+  src/Engine/Src/UnProjector.cpp
+  src/Engine/Src/UnReach.cpp
+  src/Engine/Src/UnRebuildTools.cpp
+  src/Engine/Src/UnRender.cpp
+  src/Engine/Src/UnRenderActorLighting.cpp
+  src/Engine/Src/UnRenderBatch.cpp
+  src/Engine/Src/UnRenderBSP.cpp
+  src/Engine/Src/UnRenderEditorActor.cpp
+  src/Engine/Src/UnRenderLight.cpp
+  src/Engine/Src/UnRenderPool.cpp
+  src/Engine/Src/UnRenderResource.cpp
+  src/Engine/Src/UnRenderStaticMesh.cpp
+  src/Engine/Src/UnRenderUtil.cpp
+  src/Engine/Src/UnRenderVisibility.cpp
+  src/Engine/Src/UnRoute.cpp
+  src/Engine/Src/UnSceneManager.cpp
+  src/Engine/Src/UnScript.cpp
+  src/Engine/Src/UnScriptPatcher.cpp
+  src/Engine/Src/UnScriptedTexture.cpp
+  src/Engine/Src/UnShadowProjector.cpp
+  src/Engine/Src/UnSkeletalMesh.cpp
+  src/Engine/Src/UnSkeletalMeshCollision.cpp
+  src/Engine/Src/UnSkeletalTools.cpp
+  src/Engine/Src/UnSparkEmitter.cpp
+  src/Engine/Src/UnSplitScreenMgr.cpp
+  src/Engine/Src/UnSpriteEmitter.cpp
+  src/Engine/Src/UnStatGraph.cpp
+  src/Engine/Src/UnStaticMesh.cpp
+  src/Engine/Src/UnStaticMeshBuild.cpp
+  src/Engine/Src/UnStaticMeshCollision.cpp
+  src/Engine/Src/UnStats.cpp
+  src/Engine/Src/UnTerrain.cpp
+  src/Engine/Src/UnTerrainTools.cpp
+  src/Engine/Src/UnTex.cpp
+  src/Engine/Src/UnTrace.cpp
+  src/Engine/Src/UnUCRibbonEmitter.cpp
+  src/Engine/Src/UnUCTrailEmitter.cpp
+  src/Engine/Src/UnURL.cpp
+  src/Engine/Src/UnVertexShaderConfigs.cpp
+  src/Engine/Src/UnVertMesh.cpp
+  src/Engine/Src/UnViewportMgr.cpp
+  src/Engine/Src/xbstrip.cpp
+  src/Engine/Src/UnBunch.cpp
+  src/Engine/Src/UnChan.cpp
+  src/Engine/Src/UnConn.cpp
+  src/Engine/Src/UnDemoPenLev.cpp
+  src/Engine/Src/UnDemoRec.cpp
+  src/Engine/Src/UnDownload.cpp
+  src/Engine/Src/UnNetDrv.cpp
+  src/Engine/Src/UnPenLev.cpp)
+target_include_directories(Engine PUBLIC src/Engine/Inc PRIVATE src/Engine/Src)
+target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
+target_link_libraries(Engine PRIVATE avaris_build_flags PUBLIC Core)
+set_target_properties(Engine PROPERTIES PREFIX "")
+
+add_library(IpDrv SHARED
+  src/IpDrv/Src/HTTPDownload.cpp
+  src/IpDrv/Src/IpDrv.cpp
+  src/IpDrv/Src/InternetLink.cpp
+  src/IpDrv/Src/TcpLink.cpp
+  src/IpDrv/Src/UdpLink.cpp
+  src/IpDrv/Src/UnSocket.cpp
+  src/IpDrv/Src/TcpNetDriver.cpp
+  src/IpDrv/Src/MasterServerClient.cpp
+  src/IpDrv/Src/MasterServerUplink.cpp
+  src/IpDrv/Src/UCompressCommandlet.cpp)
+target_include_directories(IpDrv PUBLIC src/IpDrv/Inc PRIVATE src/IpDrv/Src)
+target_compile_definitions(IpDrv PRIVATE GPackage=GPackageIpDrv ThisPackage=IpDrv)
+target_link_libraries(IpDrv PRIVATE avaris_build_flags PUBLIC Engine)
+set_target_properties(IpDrv PROPERTIES PREFIX "")
+
+add_library(UnrealGame SHARED src/UnrealGame/Src/UnrealGame.cpp)
+target_include_directories(UnrealGame PUBLIC src/UnrealGame/Inc PRIVATE src/UnrealGame/Src)
+target_compile_definitions(UnrealGame PRIVATE GPackage=GPackageUnrealGame ThisPackage=UnrealGame)
+target_link_libraries(UnrealGame PRIVATE avaris_build_flags PUBLIC Engine)
+set_target_properties(UnrealGame PROPERTIES PREFIX "")
+
+add_library(UCGameplay SHARED
+  src/UCGameplay/Src/UCCameraEffects.cpp
+  src/UCGameplay/Src/UCGameplay.cpp
+  src/UCGameplay/Src/UCHUD.cpp
+  src/UCGameplay/Src/UnContactEffectsModifier.cpp
+  src/UCGameplay/Src/UnLadderRung.cpp
+  src/UCGameplay/Src/USubActionDepthOfField.cpp)
+target_include_directories(UCGameplay PUBLIC src/UCGameplay/Inc
+  PRIVATE src/UCGameplay/Src src/UnrealGame/Inc)
+target_compile_definitions(UCGameplay PRIVATE GPackage=GPackageUCGameplay ThisPackage=UCGameplay)
+target_link_libraries(UCGameplay PRIVATE avaris_build_flags PUBLIC UnrealGame)
+set_target_properties(UCGameplay PROPERTIES PREFIX "")
+
+add_library(UCElements SHARED src/UCElements/Src/UCElements.cpp)
+target_include_directories(UCElements PUBLIC src/UCElements/Inc PRIVATE src/UCElements/Src)
+target_compile_definitions(UCElements PRIVATE GPackage=GPackageUCElements ThisPackage=UCElements)
+target_link_libraries(UCElements PRIVATE avaris_build_flags PUBLIC Engine)
+set_target_properties(UCElements PROPERTIES PREFIX "")
+
+add_library(GUI SHARED
+  src/GUI/Src/GUI.cpp
+  src/GUI/Src/UnGUI.cpp
+  src/GUI/Src/UnGUICore.cpp
+  src/GUI/Src/UnGUILists.cpp
+  src/GUI/Src/UnUIXInteraction.cpp
+  src/GUI/Src/UnXBoxLive.cpp)
+target_include_directories(GUI PUBLIC src/GUI/Inc
+  PRIVATE src/GUI/Src src/UCGameplay/Inc src/XboxLive/Inc src/IpDrv/Inc)
+target_compile_definitions(GUI PRIVATE GPackage=GPackageGUI ThisPackage=GUI)
+target_link_libraries(GUI PRIVATE avaris_build_flags PUBLIC IpDrv UCGameplay)
+set_target_properties(GUI PROPERTIES PREFIX "")
+
+add_executable(Avaris src/SDLLaunch/Src/SDLLaunch.cpp)
+target_include_directories(Avaris PRIVATE src/SDLLaunch/Src)
+target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_zlib Engine)
+set_target_properties(Avaris PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(WordWrapTests tests/WordWrapTests.cpp)
+  target_link_libraries(WordWrapTests PRIVATE avaris_build_flags Core)
+  add_test(NAME WordWrapTests COMMAND WordWrapTests)
+
+  add_executable(ThreadingTests tests/ThreadingTests.cpp)
+  target_include_directories(ThreadingTests PRIVATE src/Core/Src)
+  target_link_libraries(ThreadingTests PRIVATE avaris_build_flags Core)
+  add_test(NAME ThreadingTests COMMAND ThreadingTests)
+
+  add_executable(ThreadRaceTests tests/ThreadRaceTests.cpp)
+  target_include_directories(ThreadRaceTests PRIVATE src/Core/Src)
+  target_link_libraries(ThreadRaceTests PRIVATE avaris_build_flags Core)
+  add_test(NAME ThreadRaceTests COMMAND ThreadRaceTests)
+
+  add_executable(LayoutTests tests/LayoutTests.cpp)
+  target_include_directories(LayoutTests PRIVATE src/Engine/Src)
+  target_link_libraries(LayoutTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
+  add_test(NAME LayoutTests COMMAND LayoutTests)
+
+  add_executable(RenderTraceTests tests/RenderTraceTests.cpp)
+  target_include_directories(RenderTraceTests PRIVATE src/Engine/Src)
+  target_link_libraries(RenderTraceTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME RenderTraceTests COMMAND RenderTraceTests ${CMAKE_CURRENT_BINARY_DIR}/RenderTraceTest.jsonl)
+
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME RenderTraceCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_render_traces.py --self-test)
+  add_test(NAME D3DCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_d3d_reference.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-reference-smoke)
+  set_tests_properties(D3DCompileTests PROPERTIES SKIP_RETURN_CODE 77)
+  add_test(NAME WindowsCoreCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_windows_core.py ${CMAKE_CURRENT_BINARY_DIR}/windows-core-smoke)
+  set_tests_properties(WindowsCoreCompileTests PROPERTIES SKIP_RETURN_CODE 77)
+  add_test(NAME WindowsCoreDllTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/windows_core_dll.py ${CMAKE_CURRENT_BINARY_DIR}/windows-core-dll)
+  set_tests_properties(WindowsCoreDllTests PROPERTIES SKIP_RETURN_CODE 77)
+  add_test(NAME D3DWineTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d8_wine_probe.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-wine-probe)
+  set_tests_properties(D3DWineTests PROPERTIES SKIP_RETURN_CODE 77)
+
+  add_executable(XactAudioTests tests/XactAudioTests.cpp)
+  target_link_libraries(XactAudioTests PRIVATE avaris_build_flags avaris_xact)
+  add_test(NAME XactAudioTests COMMAND XactAudioTests)
+
+  add_executable(AudioAttenuationTests tests/AudioAttenuationTests.cpp)
+  target_link_libraries(AudioAttenuationTests PRIVATE avaris_build_flags avaris_alcuedistance avaris_xact OpenAL::OpenAL)
+  add_test(NAME AudioAttenuationTests COMMAND AudioAttenuationTests)
+
+  add_executable(ALAudioTests tests/ALAudioTests.cpp)
+  target_include_directories(ALAudioTests PRIVATE src/Engine/Src src/ALAudio/Inc)
+  target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
+  add_dependencies(ALAudioTests ALAudio)
+  add_test(NAME ALAudioTests COMMAND ALAudioTests $<TARGET_FILE:ALAudio> ${CMAKE_CURRENT_BINARY_DIR}/ALAudioFixture)
+  set_tests_properties(ALAudioTests PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")
+
+  add_executable(VulkanTests tests/VulkanTests.cpp)
+  target_link_libraries(VulkanTests PRIVATE avaris_build_flags avaris_vulkan)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_program(XVFB_RUN xvfb-run)
+    if(XVFB_RUN)
+      add_test(NAME VulkanTests COMMAND ${XVFB_RUN} -a -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:VulkanTests>)
+      add_test(NAME VulkanLifecycleTests COMMAND ${XVFB_RUN} -a -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:VulkanLifecycleTests>)
+      add_test(NAME AntiAliasingTests COMMAND ${XVFB_RUN} -a -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:AntiAliasingTests>)
+    else()
+      message(WARNING "VulkanTests and VulkanLifecycleTests are disabled because xvfb-run is unavailable")
+    endif()
+  else()
+    add_test(NAME VulkanTests COMMAND VulkanTests)
+    add_test(NAME VulkanLifecycleTests COMMAND VulkanLifecycleTests)
+  endif()
+
+  add_executable(AntiAliasingTests tests/AntiAliasingTests.cpp)
+  target_link_libraries(AntiAliasingTests PRIVATE avaris_build_flags avaris_vulkan)
+
+  add_executable(VulkanLifecycleTests tests/VulkanLifecycleTests.cpp)
+  target_include_directories(VulkanLifecycleTests PRIVATE src/Engine/Src)
+  target_link_libraries(VulkanLifecycleTests PRIVATE avaris_build_flags SDLDrv VulkanDrv avaris_vulkan)
+
+  add_executable(VulkanVertexTests tests/VulkanVertexTests.cpp)
+  target_include_directories(VulkanVertexTests PRIVATE src/Engine/Src)
+  target_link_libraries(VulkanVertexTests PRIVATE avaris_build_flags VulkanDrv)
+  add_test(NAME VulkanVertexTests COMMAND VulkanVertexTests)
+
+  add_executable(MovieTests tests/MovieTests.cpp)
+  target_include_directories(MovieTests PRIVATE src/VulkanDrv/Inc)
+  target_link_libraries(MovieTests PRIVATE avaris_build_flags avaris_movie)
+  find_program(FFMPEG_EXECUTABLE ffmpeg)
+  if(FFMPEG_EXECUTABLE)
+    add_test(NAME MovieFixtureGenerate COMMAND ${FFMPEG_EXECUTABLE} -v error -y
+      -f lavfi -i testsrc2=size=64x48:rate=5 -t 1 -c:v rawvideo -pix_fmt bgr24
+      ${CMAKE_CURRENT_BINARY_DIR}/MovieTest.avi)
+    add_test(NAME MovieTests COMMAND MovieTests ${CMAKE_CURRENT_BINARY_DIR}/MovieTest.avi)
+    set_tests_properties(MovieFixtureGenerate PROPERTIES FIXTURES_SETUP MovieFixture)
+    set_tests_properties(MovieTests PROPERTIES FIXTURES_REQUIRED MovieFixture)
+    add_executable(MovieLifecycleTests tests/MovieLifecycleTests.cpp)
+    target_include_directories(MovieLifecycleTests PRIVATE src/Engine/Src src/VulkanDrv/Inc)
+    target_link_libraries(MovieLifecycleTests PRIVATE avaris_build_flags Engine VulkanDrv avaris_vulkan avaris_movie avaris_zlib SDL3::SDL3)
+    add_test(NAME MovieLifecycleTests COMMAND MovieLifecycleTests ${CMAKE_CURRENT_BINARY_DIR}/MovieTest.avi)
+    set_tests_properties(MovieLifecycleTests PROPERTIES FIXTURES_REQUIRED MovieFixture)
+  endif()
+endif()

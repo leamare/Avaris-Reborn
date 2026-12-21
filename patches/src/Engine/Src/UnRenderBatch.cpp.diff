@@ -1,0 +1,38 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp b/src/Engine/Src/UnRenderBatch.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
+rename to src/Engine/Src/UnRenderBatch.cpp
+index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..6acd8c10a4628f97326bf70fbb69176210c9fd89 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
++++ b/src/Engine/Src/UnRenderBatch.cpp
+@@ -1192,28 +1192,10 @@ INT FStaticMeshBatch::AddElement(AActor* Actor,INT SectionIndex)
+ // FSortedStaticMeshBatchIndexBuffer
+ //
+ 
+-#if ASMLINUX
+-inline void FloatToInt(int *int_pointer, float f)
++FORCEINLINE void FloatToInt(int *int_pointer, float f)
+ {
+-    __asm__ __volatile__
+-    (
+-        "  flds    (%%eax)  \n\t"
+-        "  frndint          \n\t"
+-        "  fistp   (%%edx)  \n\t"
+-            : /* output to *int_pointer is done by fistp */
+-            : "d" (int_pointer), "a" (&f)
+-            : "cc", "memory"
+-    );
++	*int_pointer = (int)lrintf(f);
+ }
+-#else
+-__forceinline void FloatToInt(int *int_pointer, float f)
+-{
+-    __asm  fld  f
+-    __asm  mov  edx,int_pointer
+-    __asm  FRNDINT
+-    __asm  fistp dword ptr [edx];
+-}
+-#endif
+ 
+ struct FTriangleSortInfo
+ {

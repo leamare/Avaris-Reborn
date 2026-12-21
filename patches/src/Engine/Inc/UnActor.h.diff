@@ -1,0 +1,46 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnActor.h b/src/Engine/Inc/UnActor.h
+similarity index 84%
+rename from Avaris-UC2004/Engine/Inc/UnActor.h
+rename to src/Engine/Inc/UnActor.h
+index eda55feb25cf211515a565369dbe01bba1790879..52a5f5fe8be17ef1f2930dc3da43e7427c5ac335 100644
+--- a/Avaris-UC2004/Engine/Inc/UnActor.h
++++ b/src/Engine/Inc/UnActor.h
+@@ -113,12 +113,13 @@ FORCEINLINE FDynamicActor* AActor::GetActorRenderData()
+ 	check(!bDeleteMe || GIsEditor);
+ 
+ 	if(!ActorRenderData)
+-		ActorRenderData = NEW FDynamicActor(this);
++		ActorRenderData = appPointerIndex(NEW FDynamicActor(this));
+ 
+-	if(ActorRenderData->Revision != RenderRevision)
++	FDynamicActor* RenderData = (FDynamicActor*)appPointerFromIndex(ActorRenderData);
++	if(RenderData->Revision != RenderRevision)
+ 		UpdateRenderData();
+ 
+-	return ActorRenderData;
++	return RenderData;
+ 	unguardf(( TEXT("%s"), GetName() ));
+ }
+ 
+@@ -131,15 +132,16 @@ FORCEINLINE FDynamicLight* AActor::GetLightRenderData()
+ 	if(!LightRenderData)
+ 	{
+ 		if( bDynamicLight )
+-			LightRenderData = NEW FVolatileDynamicLight(this);
++			LightRenderData = appPointerIndex(NEW FVolatileDynamicLight(this));
+ 		else
+-			LightRenderData = NEW FDynamicLight(this);
++			LightRenderData = appPointerIndex(NEW FDynamicLight(this));
+ 	}
+ 
+-	if(LightRenderData->Revision != RenderRevision)
+-		LightRenderData->Update();
++	FDynamicLight* RenderData = (FDynamicLight*)appPointerFromIndex(LightRenderData);
++	if(RenderData->Revision != RenderRevision)
++		RenderData->Update();
+ 
+-	return LightRenderData;
++	return RenderData;
+ 	unguardf(( TEXT("%s"), GetName() ));
+ }
+ 

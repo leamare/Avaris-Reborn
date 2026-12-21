@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnParticleSystem.cpp b/src/Engine/Src/UnParticleSystem.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnParticleSystem.cpp
+rename to src/Engine/Src/UnParticleSystem.cpp
+index 2f994f8d31c3c06534236a9d1f215c0b90623277..88507c9c638a977fd12a3e8551a95fa784b6b21c 100644
+--- a/Avaris-UC2004/Engine/Src/UnParticleSystem.cpp
++++ b/src/Engine/Src/UnParticleSystem.cpp
+@@ -119,7 +119,7 @@ void AEmitter::Kill()
+ 				{
+ 					if (Emitters(i)->Particles(j) != NULL)
+ 					{
+-						FParticle* Particle = (FParticle*)Emitters(i)->Particles(j);
++						FParticle* Particle = Emitters(i)->GetParticle(j);
+ 						Particle->Time = Emitters(i)->FadeOutStartTime;
+ 					}
+ 				}

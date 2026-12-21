@@ -1,0 +1,23 @@
+diff --git a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h b/src/Core/Inc/FFileManagerGeneric.h
+similarity index 95%
+rename from Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
+rename to src/Core/Inc/FFileManagerGeneric.h
+index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..8fe340175bbc7b94d1d1eaa9c270c950ecb0bf5e 100644
+--- a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
++++ b/src/Core/Inc/FFileManagerGeneric.h
+@@ -277,12 +277,12 @@ public:
+ 	{
+ 		guard(FFileManagerGeneric::CompareFileTimes);
+ 
+-		struct _stat StatA, StatB;
++		struct stat StatA, StatB;
+ 
+-		if( _stat( appToAnsi( FileA ), &StatA ) != 0 )
++		if( stat( appToAnsi( FileA ), &StatA ) != 0 )
+ 			return 0;
+ 
+-		if( _stat( appToAnsi( FileB ), &StatB ) != 0 )
++		if( stat( appToAnsi( FileB ), &StatB ) != 0 )
+ 			return 0;
+ 
+ 		return( INT(StatB.st_mtime - StatA.st_mtime) );

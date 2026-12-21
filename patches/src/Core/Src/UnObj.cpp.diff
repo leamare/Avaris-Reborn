@@ -1,0 +1,174 @@
+diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
+similarity index 95%
+rename from Avaris-UC2004/Core/Src/UnObj.cpp
+rename to src/Core/Src/UnObj.cpp
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..c78b6bb0ee58b3dbd63ed1eef5cfc5631b5a57e6 100644
+--- a/Avaris-UC2004/Core/Src/UnObj.cpp
++++ b/src/Core/Src/UnObj.cpp
+@@ -114,7 +114,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
+ 
+ 	// Setup registration info, for processing now (if inited) or later (if starting up).
+ 	check(sizeof(Outer       )>=sizeof(InPackageName));
++#if SERIAL_POINTER_INDEX
++	check(sizeof(_LinkerIndex)>=sizeof(INT));
++#else
+ 	check(sizeof(_LinkerIndex)>=sizeof(GAutoRegister));
++#endif
+ 
+ #if SERIAL_POINTER_INDEX
+ 	check(sizeof(Name        )>=sizeof(INT          ));
+@@ -125,7 +129,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
+ #endif
+ 
+ 	*(const TCHAR  **)&Outer        = InPackageName;
++#if SERIAL_POINTER_INDEX
++	_LinkerIndex = SerialPointerIndexLinear(GAutoRegister);
++#else
+ 	*(UObject      **)&_LinkerIndex = GAutoRegister;
++#endif
+ 	GAutoRegister                   = this;
+ 
+ 	// Call native registration from terminal constructor.
+@@ -148,7 +156,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
+ 
+ 	// Setup registration info, for processing now (if inited) or later (if starting up).
+ 	check(sizeof(Outer       )>=sizeof(InPackageName));
++#if SERIAL_POINTER_INDEX
++	check(sizeof(_LinkerIndex)>=sizeof(INT));
++#else
+ 	check(sizeof(_LinkerIndex)>=sizeof(GAutoRegister));
++#endif
+ 
+ #if SERIAL_POINTER_INDEX
+ 	check(sizeof(Name        )>=sizeof(INT          ));
+@@ -164,7 +176,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
+ 	// If we are not initialized yet, auto register.
+ 	if (!GObjInitialized)
+ 	{
++#if SERIAL_POINTER_INDEX
++		_LinkerIndex = SerialPointerIndexLinear(GAutoRegister);
++#else
+ 		*(UObject      **)&_LinkerIndex = GAutoRegister;
++#endif
+ 		GAutoRegister                   = this;
+ 	}
+ 	unguard;
+@@ -1611,7 +1627,7 @@ UObject* UObject::StaticFindObjectFast( UClass* InClass, UObject* InOuter, FName
+ 	if (InOuter != NULL)
+ 	{
+ 		// Find in the specified package.
+-		INT iHash = GetObjectOuterHash(InName,(DWORD)InOuter);
++		INT iHash = GetObjectOuterHash(InName,(UPTRINT)InOuter);
+ 		for( UObject* Hash = GObjHashOuter[iHash]; Hash != NULL; Hash = Hash->HashOuterNext )
+ 		{
+ 			/*
+@@ -1967,7 +1983,7 @@ void UObject::Register()
+ 
+ #if SERIAL_POINTER_INDEX
+ 	INT idx = *(INT*)&Name;
+-	check(idx < GTotalSerializedPointers);
++	check(idx >= 0 && idx < GTotalSerializedPointers);
+ 	const TCHAR* InName  = (const TCHAR*) GSerializedPointers[idx];
+ #else
+ 	const TCHAR* InName  = *(const TCHAR**)&Name;
+@@ -2085,8 +2101,17 @@ void UObject::ProcessRegistrants()
+ 	if( ++GObjRegisterCount==1 )
+ 	{
+ 		// Make list of all objects to be registered.
+-		for( ; GAutoRegister; GAutoRegister=*(UObject **)&GAutoRegister->_LinkerIndex )
+-			GObjRegistrants.AddItem( GAutoRegister );
++		for( ; GAutoRegister; )
++		{
++			UObject* Object = GAutoRegister;
++#if SERIAL_POINTER_INDEX
++			check(Object->_LinkerIndex >= 0 && Object->_LinkerIndex < GTotalSerializedPointers);
++			GAutoRegister = (UObject*)GSerializedPointers[Object->_LinkerIndex];
++#else
++			GAutoRegister = *(UObject **)&Object->_LinkerIndex;
++#endif
++			GObjRegistrants.AddItem( Object );
++		}
+ 		for( INT i=0; i<GObjRegistrants.Num(); i++ )
+ 			GObjRegistrants(i)->ConditionalRegister();
+ 		GObjRegistrants.Empty();
+@@ -2644,7 +2669,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		// a pointer to member function, say '&Object::execUndefined'
+ 		#if _MSC_VER
+ 		for( INT i=0; i<EX_Max; i++ )
+-			if( GNatives[i] == &execUndefined )
++			if( GNatives[i] == &UObject::execUndefined )
+ 				debugf( TEXT("Native index %i is available"), i );
+ 		#endif
+ 		return 1;
+@@ -3262,7 +3287,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		if (Parse(Str,TEXT("EVENT="),EventName))
+ 		{
+ 			FName(*EventName).SetFlags(RF_Suppress);
+-			debugf(TEXT("Suppressed event %s"),EventName);
++			debugf(TEXT("Suppressed event %s"),*EventName);
+ 		}
+ 		else
+ 		{
+@@ -3276,7 +3301,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		if (Parse(Str,TEXT("EVENT="),EventName))
+ 		{
+ 			FName(*EventName).ClearFlags(RF_Suppress);
+-			debugf(TEXT("Unsuppressed event %s"),EventName);
++			debugf(TEXT("Unsuppressed event %s"),*EventName);
+ 		}
+ 		else
+ 		{
+@@ -4555,7 +4580,7 @@ void UObject::HashObject()
+ 	GObjHash[iHash] = this;
+ 
+ 	//jg -- Add to hash with the outer
+-	iHash			= GetObjectOuterHash(Name,(DWORD)Outer);
++	iHash			= GetObjectOuterHash(Name,(UPTRINT)Outer);
+ 	HashOuterNext	= GObjHashOuter[iHash];
+ 	GObjHashOuter[iHash] = this;
+ 
+@@ -4586,7 +4611,7 @@ void UObject::UnhashObject( INT OuterIndex )
+ 	check(Removed!=0);
+ 	check(Removed==1);
+ 	//jg -- Remove from the outer hash
+-	iHash   = GetObjectOuterHash(Name,(DWORD)Outer);
++	iHash   = GetObjectOuterHash(Name,(UPTRINT)Outer);
+ 	Hash    = &GObjHashOuter[iHash];
+ 	Removed = 0;
+ 	while( *Hash != NULL )
+@@ -4983,7 +5008,7 @@ private:
+ 		// Object could be a misaligned pointer.
+ 		// Copy the contents of the pointer into a temporary and work on that.
+ 		UObject* Obj;
+-		appMemcpy(&Obj, &Object, sizeof(INT));
++		appMemcpy(&Obj, &Object, sizeof(Obj));
+ 		
+ #if DO_GUARD_SLOW
+ 		guard(CheckValid);
+@@ -5034,7 +5059,7 @@ private:
+ 
+ 		// Contents of pointer might have been modified.
+ 		// Copy the results back into the misaligned pointer.
+-		appMemcpy(&Object, &Obj, sizeof(INT));
++		appMemcpy(&Object, &Obj, sizeof(Obj));
+ 		return *this;
+ 		unguardSlow;
+ 	}
+@@ -5344,7 +5369,7 @@ void UObject::ParseParms( const TCHAR* Parms )
+ void UObject::CacheDrivers( UBOOL ForceRefresh )
+ {
+ 	guard(UObject::CacheDrivers);
+-	const BUFF_SIZE = 32 * 1024;
++	const INT BUFF_SIZE = 32 * 1024;
+ 	//jg -- This is a bit weak, but it keeps the stack small
+ 	TCHAR* Buffer = NEW TCHAR[BUFF_SIZE];
+ 	// Auto delete the pointer on scope change
+@@ -6069,7 +6094,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+ // Singleton object pool
+ FObjectPool UObject::GObjPool;
+ // Singleton list node pool
+-FObjList::TPoolInstance<UObject*> FObjList::PoolInstance;
++template<> TPooledList<UObject*>::TPoolInstance<UObject*> TPooledList<UObject*>::PoolInstance = {};
+ 
+ /* scion ======================================================================
+  * UObject::operator delete

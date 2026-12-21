@@ -1,0 +1,89 @@
+diff --git a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp b/src/SDLLaunch/Src/SDLLaunch.cpp
+similarity index 95%
+rename from Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
+rename to src/SDLLaunch/Src/SDLLaunch.cpp
+index 8300eaca9062bfb569967937ddbe5131eb6197fe..87a56002dee5dd0e952f7599eb666c1c80b10d35 100644
+--- a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
++++ b/src/SDLLaunch/Src/SDLLaunch.cpp
+@@ -52,7 +52,9 @@ FFileManagerLinux FileManager;
+ // note that this is really Unix specific, and not really SDL specific,
+ //  except the splash screen.  --ryan.
+ // (Actually, most of this code isn't Unix specific, either.)
++#ifdef AVARIS_USE_SDL_SPLASH
+ #define USE_SDL_SPLASH
++#endif
+ 
+ #if (!defined USE_SDL_SPLASH)
+ 
+@@ -135,6 +137,7 @@ private:
+ 
+ 	// Movie recording.
+ 	UBOOL			RecordingMovie;
++	INT				ExitFrames;
+ 
+ };
+ 
+@@ -182,6 +185,8 @@ inline CMainLoop::CMainLoop( UEngine* InEngine, UBOOL InIncludeMessaging )
+ 
+ 	// Movie recording.
+ 	RecordingMovie	= ParseParam(appCmdLine(),TEXT("RECORDMOVIE"));
++	ExitFrames = 0;
++	Parse(appCmdLine(), TEXT("EXITFRAMES="), ExitFrames);
+ 		
+ 	unguard;
+ }
+@@ -253,7 +258,7 @@ inline void	CMainLoop::RunLoop(void)
+ 	}
+ 	unguard;
+ 
+-	if( IncludeMessaging ) 
++	if( IncludeMessaging && Engine->Client && Engine->Client->Viewports.Num() )
+ 	{
+ 		// Handle all incoming messages.
+ 		guard(MessagePump);
+@@ -312,6 +317,8 @@ inline void	CMainLoop::RunLoop(void)
+ 			BMFrameTimes( BMStringsIndex - 1 ) = GStats.DWORDStats( GEngineStats.STATS_Frame_TotalCycles ) * GSecondsPerCycle * 1000.f;
+ 		}
+ 	}
++	if( ExitFrames > 0 && --ExitFrames == 0 )
++		appRequestExit(0);
+ }
+ 
+ inline CMainLoop::~CMainLoop(void)
+@@ -585,6 +592,7 @@ static UEngine* InitEngine()
+ 		EngineClass = UObject::StaticLoadClass( UEngine::StaticClass(), NULL, TEXT("ini:Engine.Engine.EditorEngine"), NULL, LOAD_NoFail, NULL );
+ 	}
+ 	UEngine* Engine = ConstructObject<UEngine>( EngineClass );
++	UEngine::GEngine = Engine;
+ 	Engine->Init();
+ 	debugf( TEXT("Startup time: %f seconds"), appSeconds()-LoadTime );
+ 
+@@ -612,6 +620,8 @@ int main(int argc, char **argv)
+     	}
+     }
+ 
++	const UBOOL DedicatedServer = ParseParam(CmdLine, TEXT("SERVER"));
++
+ 	// Remember instance.
+ 	INT ErrorLevel = 0;
+ 	GIsStarted     = 1;
+@@ -627,7 +637,9 @@ int main(int argc, char **argv)
+ #endif
+ 
+ 		// Init core.
+-		GIsClient = GIsGuarded = 1;
++		GIsGuarded = 1;
++		GIsServer = DedicatedServer;
++		GIsClient = !DedicatedServer;
+ 		appInit( GPackage, CmdLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
+ 
+ 		// Launch the bug report monitor.
+@@ -644,7 +656,7 @@ int main(int argc, char **argv)
+ 
+ 		// Init mode.
+ 		GIsServer     = 1;
+-		GIsClient     = !ParseParam(appCmdLine(),TEXT("SERVER"));
++		GIsClient     = !DedicatedServer;
+ 		GIsEditor     = 0;
+ 		GIsScriptable = 1;
+ 		GLazyLoad     = !GIsClient || ParseParam(appCmdLine(),TEXT("LAZY"));

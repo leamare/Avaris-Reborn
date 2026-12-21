@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnPlayerStats.h b/src/Engine/Inc/UnPlayerStats.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/UnPlayerStats.h
+rename to src/Engine/Inc/UnPlayerStats.h
+index 4402a16f03c7a062ea39268ecaddccd6a4a6a10f..49544c2d8d6751d9f84eb2d979264196fa146baa 100644
+--- a/Avaris-UC2004/Engine/Inc/UnPlayerStats.h
++++ b/src/Engine/Inc/UnPlayerStats.h
+@@ -287,7 +287,7 @@ public:
+ 	template<EStatType Type>
+ 	UBOOL ReverseMap( INT CacheIndex, INT& StatTableIndex, INT& StatTableSlot, FName& DataName, INT& NameIndex, INT& IntStatIndex, INT& FloatStatIndex );
+ 
+-	void UPlayerStats::DebugDump();
++	void DebugDump();
+ 
+ 	INT GetIntStatByCombo(const FName& ComboName, INT StatIndex) const;
+ 	void SetIntStatByCombo(const FName& ComboName, INT StatIndex, FLOAT IntValue, UBOOL bAdditive);

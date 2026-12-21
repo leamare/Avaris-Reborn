@@ -1,0 +1,88 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp b/src/Engine/Src/UnBeamEmitter.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
+rename to src/Engine/Src/UnBeamEmitter.cpp
+index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..d87b9dadb03dcba86e23ec63b62f8c2563a8937b 100644
+--- a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
++++ b/src/Engine/Src/UnBeamEmitter.cpp
+@@ -136,7 +136,7 @@ void UBeamEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT Spa
+ 	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );
+ 
+ 	check(Particles(Index) != NULL && "Failed to spawn particle");
+-	FParticle& Particle = *(FParticle*)Particles(Index);
++	FParticle& Particle = *GetParticle(Index);
+ 
+ 	FVector	Direction = FVector(0,0,0);
+ 	FVector	EndPoint  = FVector(0,0,0);
+@@ -388,7 +388,7 @@ void UBeamEmitter::SetHighLowFrequencyPoints( INT Index, FLOAT SpawnTime, FParti
+ 						// Let particles die at the same time.
+ 						if ( LinkupLifetime )
+ 						{
+-							FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(OtherEmitter->ParticleIndex);
++							FParticle* OtherParticle = OtherEmitter->GetParticle(OtherEmitter->ParticleIndex);
+ 							OtherParticle->Time = Particle.Time;
+ 							OtherParticle->MaxLifetime = Particle.MaxLifetime;
+ 						}
+@@ -442,7 +442,7 @@ INT UBeamEmitter::UpdateParticles( FLOAT DeltaTime )
+ 			if( (i < HitActors.Num()) && HitActors(i) )
+ 			{
+ 				INT Index = i%Particles.Num();
+-				FParticle* Particle = (FParticle*)Particles(Index);
++				FParticle* Particle = GetParticle(Index);
+ 				check(Particle && "Attempt to update NULL particle");
+ 				Particle->Location = StartLocationOffset + Owner->Location;
+ 				Particle->RevolutionCenter += Owner->Location;
+@@ -475,7 +475,7 @@ INT UBeamEmitter::UpdateParticles( FLOAT DeltaTime )
+ 	//!! TODO simply add start/ end and expand by noise
+ 	for (INT Index=0; Index<ActiveParticles; Index++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 		if ( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 			continue;
+ 			
+@@ -600,7 +600,7 @@ public:
+ 		INT RenderedParticles = 0;
+ 		for(INT ParticleIndex = 0;ParticleIndex < NumParticles;ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Emitter->Particles(ParticleIndex);
++			FParticle*	Particle = Emitter->GetParticle(ParticleIndex);
+ 
+ 			if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+@@ -632,7 +632,7 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT SheetInde
+ 	guard(UBeamEmitter::FillVertexBuffer);	
+ 
+ 	FBeamVertex* Vertex = (FBeamVertex*) *pVertices;
+-	FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++	FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 	check(Particle && (Particle->Flags & PTF_Active));
+ 
+@@ -773,7 +773,7 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT NumPartic
+ 	INT RenderedParticles = 0;
+ 	for (INT Index=0; Index<NumParticles; Index++)
+ 	{	
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 		if (Particle == NULL || !(Particle->Flags & PTF_Active))
+ 			continue;
+ 
+@@ -868,7 +868,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+ 		// Calculate the number of active particles.
+ 		for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle*	Particle = GetParticle(ParticleIndex);
+ 
+ 			if(Particle != NULL && Particle->Flags & PTF_Active)
+ 				RenderedParticles++;
+@@ -928,7 +928,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+ 		DWORD dwParticleSize, dwSizeNeeded, *pdwPushBuffer;
+ 		for(INT ParticleIndex = 0;ParticleIndex < RenderedParticles;ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle*	Particle = GetParticle(ParticleIndex);
+ 			if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+ 

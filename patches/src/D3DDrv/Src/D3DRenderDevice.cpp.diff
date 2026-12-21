@@ -1,0 +1,99 @@
+diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRenderDevice.cpp
+similarity index 96%
+rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
+rename to src/D3DDrv/Src/D3DRenderDevice.cpp
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..290cd7f643700661ab252bfe82cc524ade303862 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
++++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
+@@ -7,6 +7,8 @@
+ =============================================================================*/
+ 
+ #include "D3DDrv.h"
++#include "D3DReadback.h"
++#include "RenderTrace.h"
+ 
+ #ifdef _XBOX
+ #define LOAD_PIXEL_SHADERS_HEADERS
+@@ -875,6 +877,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+ 		ReleaseDC(hWnd,hDC);
+ 
+ #endif
++	RenderTrace::Shutdown();
+ 	unguard;
+ }
+ 
+@@ -2027,6 +2030,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+ 		}
+ 	}
+ 
++	RenderTrace::EndFrame();
+ 	STAT_INC(GStats.DWORDStats(D3DStats.STATS_PresentCalls));
+ 	unguard;
+ }
+@@ -2039,7 +2043,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+ 	guard(UD3DRenderDevice::ReadPixels);
+ 
+ 	// Retrieve the last back buffer.
+-	IDirect3DSurface8*	BackBuffer;
++	IDirect3DSurface8* BackBuffer = NULL;
++	IDirect3DSurface8* ReadbackSurface = NULL;
++	struct FSurfaceReference
++	{
++		IDirect3DSurface8*& Surface;
++		explicit FSurfaceReference(IDirect3DSurface8*& InSurface) : Surface(InSurface) {}
++		~FSurfaceReference() { if (Surface) Surface->Release(); }
++	};
++	FSurfaceReference BackBufferReference(BackBuffer);
++	FSurfaceReference ReadbackReference(ReadbackSurface);
+ 
+ 	HRESULT	Result = Direct3DDevice8->GetBackBuffer(0,D3DBACKBUFFER_TYPE_MONO,&BackBuffer);
+ 
+@@ -2054,25 +2067,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+ 	if( FAILED(Result) )
+ 		appErrorf(TEXT("GetDesc failed: %s"),*D3DError(Result));
+ 
+-	// Lock the back buffer.
++	// Lock the back buffer or a system-memory copy when direct locking is unavailable.
+ 	D3DLOCKED_RECT LockedRect;
+-
+-	if( Viewport && Pixels )
+-	{	
+-		Result = BackBuffer->LockRect(&LockedRect,NULL,D3DLOCK_READONLY);
+-	}
+-	else
++	RECT DestRect;
++	RECT* LockRect = NULL;
++	if( !Viewport || !Pixels )
+ 	{
+-		RECT DestRect;
+ 		DestRect.top	= 0;
+ 		DestRect.left	= 0;
+ 		DestRect.bottom = 1;
+ 		DestRect.right  = 1;
+-		Result = BackBuffer->LockRect(&LockedRect,&DestRect,D3DLOCK_READONLY);
++		LockRect = &DestRect;
+ 	}
+-
++	Result = D3DLockReadbackSurface(Direct3DDevice8,BackBuffer,SurfaceDesc,LockRect,&ReadbackSurface,&LockedRect);
+ 	if( FAILED(Result) )
+-		appErrorf(TEXT("LockRect failed: %s"),*D3DError(Result));
++		appErrorf(TEXT("Readback failed: %s"),*D3DError(Result));
++	if( ReadbackSurface != BackBuffer )
++		debugf(NAME_DevD3D,TEXT("Using CopyRects readback for the back buffer."));
+ 
+ #ifndef _XBOX
+ 	if( Viewport && Pixels )
+@@ -2109,11 +2120,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+ 	}
+ #endif
+ 
+-	// Unlock the back buffer.
+-	BackBuffer->UnlockRect();
+-
+-	// Release the back buffer.
+-	BackBuffer->Release();
++	// Unlock the readback surface.
++	ReadbackSurface->UnlockRect();
+ 
+ 	unguard;
+ }

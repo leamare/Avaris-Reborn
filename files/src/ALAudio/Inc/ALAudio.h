@@ -1,0 +1,76 @@
+#pragma once
+
+#include "Engine.h"
+#include "XactSoundBank.h"
+#include "ALCueDistance.h"
+#include <AL/al.h>
+#include <AL/alc.h>
+#include <map>
+#include <vector>
+
+#ifndef ALAUDIO_API
+#define ALAUDIO_API DLL_IMPORT
+#endif
+
+class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
+{
+	DECLARE_CLASS(UALAudioSubsystem,UAudioSubsystem,CLASS_Config,ALAudio)
+
+	ALCdevice* Device = nullptr;
+	ALCcontext* Context = nullptr;
+	UViewport* Viewport = nullptr;
+	ALuint MusicBuffer = 0;
+	ALuint MusicSource = 0;
+	INT NextMusicHandle = 1;
+	INT CurrentMusicHandle = 0;
+	FString CurrentMusicSong;
+	FLOAT CategoryVolumes[VOLUME_Max] = {1.f, 1.f, 1.f, 1.f};
+	UBOOL MusicPaused = 0;
+	UBOOL GamePaused = 0;
+	std::vector<ALshort> MusicPCM;
+	struct FCueBank
+	{
+		std::vector<FXactCue> Cues;
+		FXactWaveBank Waves;
+		std::map<int, ALuint> Buffers;
+	};
+	struct FEffect
+	{
+		ALuint Source = 0;
+		AActor* Actor = nullptr;
+		FName Cue = NAME_None;
+		UBOOL Positional = 0;
+		UBOOL Ambient = 0;
+		UBOOL ResumeOnUnpause = 0;
+		FLOAT Gain = 1.f;
+		FLOAT Volume = 1.f;
+		FXactCue Distance;
+	};
+	std::map<std::string, FCueBank> Banks;
+	std::vector<FEffect> Effects;
+	size_t NextEffectEviction = 0;
+	FCueBank* GetBank(const std::string& Name);
+
+	UALAudioSubsystem() = default;
+	void StaticConstructor();
+	void Destroy();
+	UBOOL Init();
+	void SetViewport(UViewport* InViewport) { Viewport = InViewport; }
+	UViewport* GetViewport() { return Viewport; }
+	UBOOL Exec(const TCHAR* Cmd, FOutputDevice& Ar=*GLog);
+	void Update();
+	INT PlayMusic(FString Song, FLOAT FadeInTime);
+	UBOOL StopMusic(INT SongHandle, FLOAT FadeOutTime);
+	INT StopAllMusic(FLOAT FadeOutTime);
+	void NoteDestroy(AActor* Actor);
+	void CleanUp();
+	void NotifyLevelChange();
+	void PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAmbient = 0, FLOAT Volume = 0.f);
+	void StopSoundCue(AActor* SrcActor, FName SoundCue);
+	void StopSoundCues(AActor* SrcActor);
+	FLOAT GetSoundCueDuration(FName SoundCue);
+	FLOAT GetSoundCueRadius(FName SoundCue);
+	void NotifyPauseChange(UBOOL bNowPaused);
+	FLOAT GetCategoryVolume(EVolumeCategory Category);
+	void SetCategoryVolume(EVolumeCategory Category, FLOAT NewVolume);
+};

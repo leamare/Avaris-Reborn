@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnLevel.h b/src/Engine/Inc/UnLevel.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/UnLevel.h
+rename to src/Engine/Inc/UnLevel.h
+index 1074cb0531a925f19053f6a7571c35de17415920..c3c0668ef9aba7ba1f0f0abc30486f6d67b65f35 100644
+--- a/Avaris-UC2004/Engine/Inc/UnLevel.h
++++ b/src/Engine/Inc/UnLevel.h
+@@ -418,7 +418,7 @@ class ENGINE_API ULevel : public ULevelBase
+ 	INT TickDemoRecord( FLOAT DeltaSeconds );
+ 	INT TickDemoPlayback( FLOAT DeltaSeconds );
+ 	void UpdateTime( ALevelInfo* Info );
+-	FORCEINLINE UBOOL IsPaused();
++	UBOOL IsPaused();
+ 	// !! PSX2 has a problem with the TCHAR typedef.
+ 	#if UNICODE
+ 	void WelcomePlayer( UNetConnection* Connection, TCHAR* Optional=TEXT("") );

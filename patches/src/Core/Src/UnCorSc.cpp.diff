@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Core/Src/UnCorSc.cpp b/src/Core/Src/UnCorSc.cpp
+similarity index 95%
+rename from Avaris-UC2004/Core/Src/UnCorSc.cpp
+rename to src/Core/Src/UnCorSc.cpp
+index 07c194dc4d21a21045677ef481fec89191dfd7cc..76ceb0346a36b9ddcbff8419bfcc56e15eb75818 100644
+--- a/Avaris-UC2004/Core/Src/UnCorSc.cpp
++++ b/src/Core/Src/UnCorSc.cpp
+@@ -5637,7 +5637,7 @@ void UObject::execGetDelegateInfo(FFrame &Stack,RESULT_DECL)
+ 		// get the current function name
+ 		*FuncName =	Delegate->FunctionName;
+ 		// and get the current function object
+-		*FuncObject = Delegate->Object != NULL ? Delegate->Object : this;
++		*FuncObject = Delegate->Object != NULL ? Delegate->Object.Get() : this;
+ 	}
+ 	unguardexec;
+ }

@@ -1,0 +1,73 @@
+#pragma once
+
+#include "Core.h"
+#include <cstddef>
+#include <cstdint>
+
+struct FRenderTraceDraw
+{
+	const ANSICHAR* Material = nullptr;
+	const ANSICHAR* Texture = nullptr;
+	const ANSICHAR* Textures[7] = {};
+	const FLOAT* Transform = nullptr;
+	INT Primitive = 0;
+	INT Pass = 0;
+	INT Shader = -1;
+	uint64_t VertexShader = 0;
+	INT MaterialFlags = 0;
+	INT Blend = 0;
+	INT SourceBlend = -1;
+	INT DestinationBlend = -1;
+	INT BlendOperation = -1;
+	INT DepthTest = 1;
+	INT DepthWrite = 1;
+	INT AlphaTest = 0;
+	FLOAT AlphaRef = 0.f;
+	INT ColorWrite = 1;
+	INT CullMode = 0;
+	INT StencilTest = 0;
+	INT StencilCompare = 0;
+	INT StencilReference = 0;
+	INT Layer = 0;
+	INT CombineOperation = -1;
+	INT AlphaOperation = 0;
+	INT ProjectionCount = 0;
+	INT ProjectorMode = 0;
+	FLOAT LightmapScale = 1.f;
+	FLOAT OpacityScale = 1.f;
+	FLOAT DistortionAmount = 0.f;
+	FLOAT ShaderColor[4] = {1.f, 1.f, 1.f, 1.f};
+	INT Viewport[4] = {};
+	FLOAT Tint[4] = {1.f, 1.f, 1.f, 1.f};
+	INT FirstIndex = 0;
+	INT PrimitiveCount = 0;
+	INT IndexCount = 0;
+	INT SourceFirstIndex = 0;
+	INT SourceIndexCount = 0;
+	INT SourceFirstVertex = 0;
+	INT SourceVertexCount = 0;
+	INT FirstVertex = 0;
+	INT VertexCount = 0;
+	uint64_t VerticesHash = 0;
+	uint64_t IndicesHash = 0;
+	uint64_t SourceIndicesHash = 0;
+};
+
+namespace RenderTrace
+{
+	bool Active();
+	void Start(const ANSICHAR* Filename);
+	void Shutdown();
+	uint64_t Hash(const void* Data, SIZE_T Bytes);
+	const ANSICHAR* NativeTexture(const void* Resource, INT Width, INT Height, INT Format);
+	void SourceRange(FRenderTraceDraw& Draw, UBOOL Indexed, INT FirstIndex, INT FirstVertex,
+		INT IndexCount, INT VertexCount, INT VertexPoolOffset, INT IndexPoolOffset);
+	void BeginFrame(const ANSICHAR* Backend, INT ViewportFrame);
+	void EndFrame();
+	INT Draw(const FRenderTraceDraw& Draw);
+	void MaterialStage(INT Draw, INT Pass, INT Stage, const ANSICHAR* Texture,
+		INT ColorOp, INT ColorArg0, INT ColorArg1, INT ColorArg2,
+		INT AlphaOp, INT AlphaArg0, INT AlphaArg1, INT AlphaArg2,
+		INT CoordinateIndex, INT CoordinateCount, const FLOAT* Transform);
+	void Stream(INT Draw, INT Stream, INT Stride, const ANSICHAR* Layout, const void* Data, SIZE_T Bytes);
+}

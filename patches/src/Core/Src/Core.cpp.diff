@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Core/Src/Core.cpp b/src/Core/Src/Core.cpp
+similarity index 97%
+rename from Avaris-UC2004/Core/Src/Core.cpp
+rename to src/Core/Src/Core.cpp
+index e67128b0fcef5f1c6d569971a00e4ce1fd925009..fcdc8285d191df81f1291a261298114e7f74ae2a 100644
+--- a/Avaris-UC2004/Core/Src/Core.cpp
++++ b/src/Core/Src/Core.cpp
+@@ -254,6 +254,8 @@ CORE_API UBOOL GUnicodeOS=0;
+ // System identification.
+ #if __INTEL__
+ #ifndef _XBOX
++CORE_API UBOOL GIsPentiumPro=0;
++CORE_API UBOOL GIsMMX=0;
+ CORE_API UBOOL GIsSSE=0;
+ #endif
+ #endif

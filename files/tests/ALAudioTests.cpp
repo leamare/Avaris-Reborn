@@ -1,0 +1,268 @@
+#include "EnginePrivate.h"
+#include "ALAudio.h"
+#include "SDLDrv.h"
+#include "FMallocAnsi.h"
+#include "FConfigCacheIni.h"
+#include "FFileManagerLinux.h"
+
+#include <AL/al.h>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <new>
+#include <vector>
+
+static FMallocAnsi Malloc;
+static FFileManagerLinux FileManager;
+
+static void Put16(std::vector<uint8_t>& Data, size_t Offset, uint16_t Value)
+{
+	Data[Offset] = uint8_t(Value);
+	Data[Offset + 1] = uint8_t(Value >> 8);
+}
+
+static void Put32(std::vector<uint8_t>& Data, size_t Offset, uint32_t Value)
+{
+	for (int Index = 0; Index < 4; ++Index)
+		Data[Offset + Index] = uint8_t(Value >> (Index * 8));
+}
+
+static bool WriteMusicFixture(const std::filesystem::path& Filename)
+{
+	std::vector<uint8_t> Data(2048 + 144, 0);
+	Data[0] = 'W'; Data[1] = 'B'; Data[2] = 'N'; Data[3] = 'D';
+	Put32(Data, 4, 3);
+	Put32(Data, 8, 40);
+	Put32(Data, 16, 80);
+	Put32(Data, 32, 2048);
+	Put32(Data, 36, 144);
+	Put32(Data, 40, 0x00020001);
+	Put32(Data, 44, 1);
+	Put32(Data, 64, 4);
+	Put32(Data, 68, 64);
+	Put32(Data, 72, 0x800);
+	for (int Block = 0; Block < 2; ++Block)
+	{
+		const size_t Offset = 2048 + Block * 72;
+		Put16(Data, Offset, uint16_t(100 + Block));
+		Put16(Data, Offset + 4, uint16_t(-100 - Block));
+	}
+	FILE* File = std::fopen(Filename.string().c_str(), "wb");
+	const bool Written = File && std::fwrite(Data.data(), 1, Data.size(), File) == Data.size();
+	if (File)
+		std::fclose(File);
+	return Written;
+}
+
+static bool WriteSoundFixtures(const std::filesystem::path& Root)
+{
+	std::vector<uint8_t> Sound(0x80, 0);
+	Sound[0] = 'S'; Sound[1] = 'D'; Sound[2] = 'B'; Sound[3] = 'K';
+	Put16(Sound, 4, 11);
+	Put32(Sound, 8, 0x70);
+	Put16(Sound, 0x1c, 1);
+	Put16(Sound, 0x1e, 1);
+	Put16(Sound, 0x22, 1);
+	Put16(Sound, 0x38 + 2, 0);
+	Put32(Sound, 0x38 + 4, 0x60);
+	const char* CueName = "A_Probe\\Ping";
+	std::memcpy(Sound.data() + 0x60, CueName, std::strlen(CueName) + 1);
+	const char* BankName = "A_Probe";
+	std::memcpy(Sound.data() + 0x70, BankName, std::strlen(BankName) + 1);
+	Put16(Sound, 0x4c, 0);
+	Put16(Sound, 0x4c + 2, 0);
+	Put16(Sound, 0x4c + 4, uint16_t(-512));
+	Sound[0x4c + 11] = 0x08;
+	Sound[0x4c + 14] = 100;
+	Sound[0x4c + 15] = 1;
+	std::vector<uint8_t> Waves(2048 + 256, 0);
+	Waves[0] = 'W'; Waves[1] = 'B'; Waves[2] = 'N'; Waves[3] = 'D';
+	Put32(Waves, 4, 3);
+	Put32(Waves, 8, 40);
+	Put32(Waves, 16, 80);
+	Put32(Waves, 32, 2048);
+	Put32(Waves, 36, 256);
+	Put32(Waves, 40, 1);
+	Put32(Waves, 44, 1);
+	Put32(Waves, 64, 24);
+	Put32(Waves, 72, 512);
+	Put32(Waves, 80 + 4, 0x80000000u | (22050u << 5) | 4u);
+	Put32(Waves, 80 + 8, 0);
+	Put32(Waves, 80 + 12, 256);
+	bool Written = false;
+	FILE* SoundFile = std::fopen((Root / "Sounds" / "A_Probe.xsb").string().c_str(), "wb");
+	FILE* WaveFile = std::fopen((Root / "Sounds" / "A_Probe.xwb").string().c_str(), "wb");
+	Written = SoundFile && WaveFile &&
+		std::fwrite(Sound.data(), 1, Sound.size(), SoundFile) == Sound.size() &&
+		std::fwrite(Waves.data(), 1, Waves.size(), WaveFile) == Waves.size();
+	if (SoundFile)
+		std::fclose(SoundFile);
+	if (WaveFile)
+		std::fclose(WaveFile);
+	return Written;
+}
+
+
+int main(int argc, char** argv)
+{
+	GMalloc = &Malloc;
+	GMalloc->Init();
+	GFileManager = &FileManager;
+	GLog = GNull;
+	FName::StaticInit();
+	GConfig = new FConfigCacheIni;
+	GConfig->Init(TEXT("Default.ini"), TEXT("User.ini"), 0);
+	GConfig->SetString(TEXT("Engine.Engine"), TEXT("Canvas"), TEXT("Engine.Canvas"));
+	GConfig->SetString(TEXT("Engine.Engine"), TEXT("Input"), TEXT("Engine.Input"));
+	UObject::StaticInit();
+	GSys = new USystem;
+	GSys->AddToRoot();
+	GEngineStats.Init();
+	void* OpenAL = appGetDllHandle(TEXT("libopenal.so.1"));
+	void* Module = argc >= 2 ? appGetDllHandle(appFromAnsi(argv[1])) : nullptr;
+	if (Module)
+		UObject::ProcessRegistrants();
+	UClass* AudioClass = Module ? FindObject<UClass>(ANY_PACKAGE, TEXT("ALAudioSubsystem")) : nullptr;
+	UAudioSubsystem* Base = AudioClass ? (UAudioSubsystem*)UObject::StaticConstructObject(AudioClass) : nullptr;
+	UALAudioSubsystem* Audio = (UALAudioSubsystem*)Base;
+	auto BufferData = OpenAL ? (decltype(&alBufferData))appGetDllExport(OpenAL, TEXT("alBufferData")) : nullptr;
+	auto Sourcei = OpenAL ? (decltype(&alSourcei))appGetDllExport(OpenAL, TEXT("alSourcei")) : nullptr;
+	auto SourcePlay = OpenAL ? (decltype(&alSourcePlay))appGetDllExport(OpenAL, TEXT("alSourcePlay")) : nullptr;
+	auto SourceStop = OpenAL ? (decltype(&alSourceStop))appGetDllExport(OpenAL, TEXT("alSourceStop")) : nullptr;
+	auto GenSources = OpenAL ? (decltype(&alGenSources))appGetDllExport(OpenAL, TEXT("alGenSources")) : nullptr;
+	auto GetSourcei = OpenAL ? (decltype(&alGetSourcei))appGetDllExport(OpenAL, TEXT("alGetSourcei")) : nullptr;
+	auto GetSourcef = OpenAL ? (decltype(&alGetSourcef))appGetDllExport(OpenAL, TEXT("alGetSourcef")) : nullptr;
+	auto GetSource3f = OpenAL ? (decltype(&alGetSource3f))appGetDllExport(OpenAL, TEXT("alGetSource3f")) : nullptr;
+	auto GetListener3f = OpenAL ? (decltype(&alGetListener3f))appGetDllExport(OpenAL, TEXT("alGetListener3f")) : nullptr;
+	auto GetListenerfv = OpenAL ? (decltype(&alGetListenerfv))appGetDllExport(OpenAL, TEXT("alGetListenerfv")) : nullptr;
+	if (!Audio || !BufferData || !Sourcei || !SourcePlay || !SourceStop || !GenSources || !GetSourcei || !GetSourcef || !GetSource3f || !GetListener3f || !GetListenerfv || !Base->Init())
+	{
+		std::fprintf(stderr, "FAIL: deferred OpenAL subsystem initialization failed: module=%p class=%p audio=%p\n", Module, AudioClass, Audio);
+		UObject::StaticExit();
+		FName::StaticExit();
+		return 1;
+	}
+	ALshort Wave[64] = {};
+	BufferData(Audio->MusicBuffer, AL_FORMAT_MONO16, Wave, sizeof(Wave), 22050);
+	Sourcei(Audio->MusicSource, AL_BUFFER, Audio->MusicBuffer);
+	SourcePlay(Audio->MusicSource);
+	const UBOOL Stopped = Base->StopMusic(999, 0.f);
+	ALint State = AL_INITIAL;
+	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &State);
+	const bool StalePreserved = !Stopped && State == AL_PLAYING;
+	if (!StalePreserved)
+		std::fprintf(stderr, "FAIL: stale music handle stopped unrelated playback: returned=%d state=%d expected=%d\n", Stopped, State, AL_PLAYING);
+	Audio->CurrentMusicHandle = 1;
+	Audio->CurrentMusicSong = TEXT("Probe");
+	const INT RepeatedHandle = Base->PlayMusic(TEXT("Probe"), 0.f);
+	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &State);
+	const bool RepeatedPreserved = RepeatedHandle == 1 && State == AL_PLAYING;
+	if (!RepeatedPreserved)
+		std::fprintf(stderr, "FAIL: repeated song restarted playback: handle=%d state=%d\n", RepeatedHandle, State);
+	const UBOOL ValidStopped = Base->StopMusic(1, 0.f);
+	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &State);
+	Base->Update();
+	ALint UpdatedState = AL_INITIAL;
+	GetSourcei(Audio->MusicSource, AL_SOURCE_STATE, &UpdatedState);
+	const bool StopPersisted = ValidStopped && State == AL_STOPPED && UpdatedState == AL_STOPPED && Audio->CurrentMusicHandle == 0;
+	if (!StopPersisted)
+		std::fprintf(stderr, "FAIL: valid stop did not persist: returned=%d state=%d updated=%d handle=%d\n", ValidStopped, State, UpdatedState, Audio->CurrentMusicHandle);
+	USDLClient* Client = new USDLClient;
+	Client->Engine = (UEngine*)UObject::StaticConstructObject(UGameEngine::StaticClass());
+	const UBOOL WasEditor = GIsEditor;
+	GIsEditor = 1;
+	USDLViewport* View = new(Client) USDLViewport;
+	GIsEditor = WasEditor;
+	APlayerController* Controller = ConstructObject<APlayerController>(APlayerController::StaticClass());
+	AActor* Listener = ConstructObject<AActor>(AActor::StaticClass());
+	AActor* Emitter = ConstructObject<AActor>(AActor::StaticClass());
+	Listener->Location = FVector(10.f, 20.f, 30.f);
+	Emitter->Location = FVector(40.f, 50.f, 60.f);
+	Controller->ViewTarget = Listener;
+	View->Actor = Controller;
+	Base->SetViewport(View);
+	UALAudioSubsystem::FEffect Effect;
+	GenSources(1, &Effect.Source);
+	Sourcei(Effect.Source, AL_BUFFER, Audio->MusicBuffer);
+	Effect.Actor = Emitter;
+	Effect.Positional = 1;
+	Audio->Effects.push_back(Effect);
+	Base->Update();
+	float Position[3] = {}, ListenerPosition[3] = {}, Orientation[6] = {};
+	GetSource3f(Effect.Source, AL_POSITION, &Position[0], &Position[1], &Position[2]);
+	GetListener3f(AL_POSITION, &ListenerPosition[0], &ListenerPosition[1], &ListenerPosition[2]);
+	GetListenerfv(AL_ORIENTATION, Orientation);
+	const bool SpatialMatches = Position[0] == 50.f && Position[1] == 60.f && Position[2] == -40.f &&
+		ListenerPosition[0] == 20.f && ListenerPosition[1] == 30.f && ListenerPosition[2] == -10.f &&
+		Orientation[0] == 0.f && Orientation[1] == 0.f && Orientation[2] == -1.f;
+	if (!SpatialMatches)
+		std::fprintf(stderr, "FAIL: Unreal/OpenAL coordinates differ: source=%f,%f,%f listener=%f,%f,%f forward=%f,%f,%f\n",
+			Position[0], Position[1], Position[2], ListenerPosition[0], ListenerPosition[1], ListenerPosition[2], Orientation[0], Orientation[1], Orientation[2]);
+	SourcePlay(Effect.Source);
+	SourceStop(Effect.Source);
+	Base->NotifyPauseChange(1);
+	Base->NotifyPauseChange(0);
+	GetSourcei(Effect.Source, AL_SOURCE_STATE, &State);
+	const bool PausePreserved = State == AL_STOPPED;
+	if (!PausePreserved)
+		std::fprintf(stderr, "FAIL: unpausing restarted an already-stopped effect: state=%d\n", State);
+	const std::filesystem::path OriginalDirectory = std::filesystem::current_path();
+	const std::filesystem::path FixtureRoot = argc >= 3 ? std::filesystem::path(argv[2]) : std::filesystem::path();
+	const bool FixtureReady = !FixtureRoot.empty() && (std::filesystem::create_directories(FixtureRoot / "Sounds"),
+		std::filesystem::create_directories(FixtureRoot / "System"),
+		WriteMusicFixture(FixtureRoot / "Sounds" / "M_Probe.xwb") && WriteSoundFixtures(FixtureRoot));
+	if (FixtureReady)
+		std::filesystem::current_path(FixtureRoot / "System");
+	Base->CleanUp();
+	const FName ExistingCue(TEXT("Existing"));
+	std::vector<ALuint> OriginalSources;
+	for (INT Index = 0; Index < 32; ++Index)
+	{
+		UALAudioSubsystem::FEffect Active;
+		GenSources(1, &Active.Source);
+		Sourcei(Active.Source, AL_BUFFER, Audio->MusicBuffer);
+		SourcePlay(Active.Source);
+		Active.Cue = ExistingCue;
+		Audio->Effects.push_back(Active);
+		OriginalSources.push_back(Active.Source);
+	}
+	const FName ProbeCue(TEXT("A_Probe.Ping"));
+	Base->PlaySoundCue(nullptr, ProbeCue, 0, 0.f);
+	const bool VictimReplaced = Audio->Effects.size() == 32 && Audio->Effects.front().Cue == ProbeCue &&
+		Audio->Effects.front().Source == OriginalSources[0] && Audio->Effects[1].Source == OriginalSources[1];
+	bool SequentialReplacement = true;
+	for (INT Index = 1; Index < 4; ++Index)
+	{
+		Base->PlaySoundCue(nullptr, ProbeCue, 0, 0.f);
+		SequentialReplacement = SequentialReplacement && Audio->Effects.size() == 32 &&
+			Audio->Effects[Index].Cue == ProbeCue && Audio->Effects[Index].Source == OriginalSources[Index];
+	}
+	const bool ConcurrencyMatches = VictimReplaced && SequentialReplacement;
+	if (!ConcurrencyMatches)
+		std::fprintf(stderr, "FAIL: overflow cues did not reuse fixed slots in order: count=%llu first=%d sequential=%d\n",
+			(unsigned long long)Audio->Effects.size(), VictimReplaced, SequentialReplacement);
+	Base->NotifyLevelChange();
+	const bool LevelCleaned = Audio->Effects.empty() && Audio->Viewport == nullptr;
+	if (!LevelCleaned)
+		std::fprintf(stderr, "FAIL: level change retained %llu effects and viewport=%p\n", (unsigned long long)Audio->Effects.size(), Audio->Viewport);
+	const INT FadeHandle = FixtureReady ? Base->PlayMusic(TEXT("Probe"), 2.f) : 0;
+	float FadeGain = -1.f;
+	if (FadeHandle)
+		GetSourcef(Audio->MusicSource, AL_GAIN, &FadeGain);
+	const bool FadeMatches = FadeHandle > 0 && std::fabs(FadeGain - Audio->CategoryVolumes[UAudioSubsystem::VOLUME_Music]) < 0.0001f;
+	if (!FadeMatches)
+		std::fprintf(stderr, "FAIL: original ignored fade-in did not retain category gain: handle=%d gain=%f expected=%f\n",
+			FadeHandle, FadeGain, Audio->CategoryVolumes[UAudioSubsystem::VOLUME_Music]);
+	Base->StopAllMusic(0.f);
+	if (FixtureReady)
+		std::filesystem::current_path(OriginalDirectory);
+	UObject::StaticExit();
+	FName::StaticExit();
+	if (FixtureReady)
+		std::filesystem::remove_all(FixtureRoot);
+	const bool Passed = StalePreserved && RepeatedPreserved && StopPersisted && SpatialMatches && PausePreserved && ConcurrencyMatches && LevelCleaned && FadeMatches;
+	if (Passed)
+		std::puts("ALAudioTests: reference lifecycle, spatial, fade and concurrency checks passed");
+	return Passed ? 0 : 1;
+}

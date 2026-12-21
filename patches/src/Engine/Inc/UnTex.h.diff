@@ -1,0 +1,56 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnTex.h b/src/Engine/Inc/UnTex.h
+similarity index 93%
+rename from Avaris-UC2004/Engine/Inc/UnTex.h
+rename to src/Engine/Inc/UnTex.h
+index d02d7eee6e1bf5e377b821ab969692b49a350839..df3550b4bb5cdfbfa7cf7e74106e38eff08a547b 100644
+--- a/Avaris-UC2004/Engine/Inc/UnTex.h
++++ b/src/Engine/Inc/UnTex.h
+@@ -271,7 +271,12 @@ class ENGINE_API UTexture : public UBitmapMaterial
+ 	BYTE		PS2NumMips;					// using part of the pad space
+ 
+ 	// SL: Made this a pointer because the QWORD in the RenderInterface was screwing up alignment on the PS2 somethin' fierce
+-	FStaticTexture*	RenderInterface;		// The interface used to render this texture.
++	INT	RenderInterface;		// The interface used to render this texture.
++#if __PSX2_EE__ || __GCN__
++	INT	__LastUpdateTime[2];
++#else
++	DOUBLE	__LastUpdateTime GCC_PACK(4);
++#endif
+ 	//scion jg -- For tracking memory consumption
+ 	INT MemUsage;
+ 
+@@ -392,7 +397,7 @@ class ENGINE_API UTexture : public UBitmapMaterial
+ 	UBOOL ConvertFormat( INT FormatToUse = TEXF_RGBA8 );
+ 
+ 	// UBitmapMaterial interface.
+-	virtual FBaseTexture* GetRenderInterface() { return RenderInterface; }
++	virtual FBaseTexture* GetRenderInterface() { return (FBaseTexture*)appPointerFromIndex(RenderInterface); }
+ 	virtual UBitmapMaterial* Get( FTime Time, UViewport* Viewport )
+ 	{
+ 		Update( Time );
+@@ -416,7 +421,6 @@ class ENGINE_API UTexture : public UBitmapMaterial
+ 	FTime GetLastUpdateTime() {FTime T; appMemcpy(&T,&__LastUpdateTime,sizeof(FTime)); return T;}
+ 	void SetLastUpdateTime(FTime T) {appMemcpy(&__LastUpdateTime,&T,sizeof(FTime));}
+ #else
+-	DOUBLE		__LastUpdateTime GCC_PACK(4);		// Last time texture was locked for rendering.
+ 	DOUBLE GetLastUpdateTime() { return __LastUpdateTime; }
+ 	void SetLastUpdateTime(DOUBLE T) { __LastUpdateTime = T; }
+ #endif
+@@ -462,7 +466,7 @@ class ENGINE_API UCubemap : public UTexture
+ 	}
+ 
+ 	// The interface used to render this texture.
+-	FStaticCubemap* CubemapRenderInterface;
++	INT CubemapRenderInterface;
+ 
+ 	virtual FBaseTexture* GetRenderInterface();
+ };
+@@ -545,7 +549,7 @@ class ENGINE_API UFont : public UObject
+ 		return CharCode;
+ 	}
+ 
+-	FORCEINLINE void GetCharSize(TCHAR InCh, FLOAT& Width, FLOAT& Height);
++	void GetCharSize(TCHAR InCh, FLOAT& Width, FLOAT& Height);
+ 	void StrLen(const TCHAR* Text, FLOAT& XL, FLOAT& YL, FLOAT ScaleX = 1.0, FLOAT ScaleY = 1.0, INT SpaceX = 0 );
+ };
+ 

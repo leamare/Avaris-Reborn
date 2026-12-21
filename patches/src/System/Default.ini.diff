@@ -1,0 +1,71 @@
+diff --git a/Avaris-UC2004/System/Default.ini b/src/System/Default.ini
+similarity index 91%
+rename from Avaris-UC2004/System/Default.ini
+rename to src/System/Default.ini
+index 2efd38d2f647d1384e074002f85f28e564668d50..3cbbe495e79bbc8ac9c5d73bbaad94a79a33849f 100644
+--- a/Avaris-UC2004/System/Default.ini
++++ b/src/System/Default.ini
+@@ -9,17 +9,17 @@ Portal=
+ MapExt=unr
+ EXEName=avaris.exe
+ SaveExt=usa
+-Port=1000
++Port=7777
+ Class=UCCharacters.UCPawn_Nakhti_Selket
+ 
+ [FirstRun]
+ FirstRun=0
+ 
+ [Engine.Engine]
+-RenderDevice=D3DDrv.D3DRenderDevice
++RenderDevice=VulkanDrv.VulkanRenderDevice
+ ;RenderDevice=Engine.NullRenderDevice
+ ;RenderDevice=OpenGLDrv.OpenGLRenderDevice
+-AudioDevice=Engine.NullAudioDevice
++AudioDevice=ALAudio.ALAudioSubsystem
+ NetworkDevice=IpDrv.TcpNetDriver
+ DemoRecordingDevice=Engine.DemoRecDriver
+ Console=Engine.Console
+@@ -30,7 +30,7 @@ EditorEngine=Editor.EditorEngine
+ GUIController=GUI.GUIController
+ DefaultGame=UCGameplay.UCDeathmatch
+ DefaultServerGame=UCGameplay.UCDeathmatch
+-ViewportManager=WinDrv.WindowsClient
++ViewportManager=SDLDrv.SDLClient
+ Render=Render.Render
+ Input=Engine.Input
+ Canvas=Engine.Canvas
+@@ -132,10 +132,10 @@ NoFractalAnim=False
+ ScaleHUDX=0.0
+ 
+ [SDLDrv.SDLClient]
+-WindowedViewportX=640
+-WindowedViewportY=480
+-FullscreenViewportX=800
+-FullscreenViewportY=600
++WindowedViewportX=1280
++WindowedViewportY=720
++FullscreenViewportX=0
++FullscreenViewportY=0
+ MenuViewportX=640
+ MenuViewportY=480
+ Brightness=0.800000
+@@ -164,6 +164,7 @@ TextureDetailWorld=Normal
+ TextureDetailRenderMap=Normal
+ TextureDetailLightmap=UltraHigh
+ NoFractalAnim=False
++MaxDistortion=35.0
+ 
+ [Engine.Player]
+ ConfiguredInternetSpeed=10000
+@@ -271,6 +272,10 @@ UseNPatches=False
+ TesselationFactor=1.0
+ CheckForOverflow=False
+ 
++[VulkanDrv.VulkanRenderDevice]
++AntiAliasing=1
++UseStencil=True
++
+ [OpenGLDrv.OpenGLRenderDevice]
+ DetailTextures=True
+ HighDetailActors=True

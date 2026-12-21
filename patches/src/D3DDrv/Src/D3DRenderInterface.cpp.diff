@@ -1,0 +1,285 @@
+diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp b/src/D3DDrv/Src/D3DRenderInterface.cpp
+similarity index 91%
+rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
+rename to src/D3DDrv/Src/D3DRenderInterface.cpp
+index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..03748236db8d632025c3d28229034a317d97e449 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
++++ b/src/D3DDrv/Src/D3DRenderInterface.cpp
+@@ -7,6 +7,55 @@
+ =============================================================================*/
+ 
+ #include "D3DDrv.h"
++#include "RenderTrace.h"
++
++#include <cstdio>
++#include <string>
++#include <vector>
++
++static INT D3DTraceBlend(const FD3DMaterialState* State)
++{
++	if (!State->AlphaBlending || (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_ZERO))
++		return FB_Overwrite;
++	if (State->SrcBlend == D3DBLEND_DESTCOLOR && State->DestBlend == D3DBLEND_SRCCOLOR) return FB_Modulate;
++	if (State->SrcBlend == D3DBLEND_SRCALPHA && State->DestBlend == D3DBLEND_INVSRCALPHA) return FB_AlphaBlend;
++	if (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_INVSRCALPHA) return FB_AlphaModulate_MightNotFogCorrectly;
++	if (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_ONE) return FB_Translucent;
++	if (State->SrcBlend == D3DBLEND_ZERO && State->DestBlend == D3DBLEND_INVSRCCOLOR) return FB_Darken;
++	if (State->SrcBlend == D3DBLEND_ONE && State->DestBlend == D3DBLEND_INVSRCCOLOR) return FB_Brighten;
++	if (State->SrcBlend == D3DBLEND_ZERO && State->DestBlend == D3DBLEND_ONE) return FB_Invisible;
++	if (State->SrcBlend == D3DBLEND_SRCALPHA && State->DestBlend == D3DBLEND_ONE) return FB_ShadowBlend;
++	return -1;
++}
++
++static std::string D3DTraceTextureName(const FD3DTexture* Texture)
++{
++	if (!Texture)
++		return "";
++	FBaseTexture* Base = Texture->RenderResource ? Texture->RenderResource->GetBaseTextureInterface() : NULL;
++	FTexture* Source = Base ? Base->GetTextureInterface() : NULL;
++	if (Source && Source->GetUTexture())
++		return appToAnsi(Source->GetUTexture()->GetFullName());
++	return RenderTrace::NativeTexture(Base ? (const void*)Base : (const void*)Texture,
++		Base ? Base->GetWidth() : Texture->CachedWidth,
++		Base ? Base->GetHeight() : Texture->CachedHeight,
++		Base ? Base->GetFormat() : Texture->CachedFormat);
++}
++
++static INT D3DTraceIndexCount(EPrimitiveType Primitive, INT NumPrimitives)
++{
++	switch (Primitive)
++	{
++	case PT_PointList: return NumPrimitives;
++	case PT_LineList: return NumPrimitives * 2;
++	case PT_LineStrip: return NumPrimitives + 1;
++	case PT_TriangleList: return NumPrimitives * 3;
++	case PT_TriangleStrip:
++	case PT_TriangleFan: return NumPrimitives + 2;
++	case PT_QuadList: return NumPrimitives * 4;
++	default: return 0;
++	}
++}
+ 
+ //
+ //	FD3DRenderInterface::FD3DSavedState::FD3DSavedState
+@@ -26,12 +75,16 @@ FD3DRenderInterface::FD3DSavedState::FD3DSavedState()
+ 
+ 	VertexShader		= NULL;
+ 	appMemzero(Streams,sizeof(Streams));
++	appMemzero(SourceStreams,sizeof(SourceStreams));
+ 	appMemzero(StreamStrides,sizeof(StreamStrides));
+ 
+ 	NumStreams			= 0;
+ 	
+ 	IndexBuffer			= NULL;
++	SourceIndexBuffer	= NULL;
+ 	IndexBufferBase		= 0;
++	SourceVertexOffset	= 0;
++	SourceIndexOffset	= 0;
+ 
+ 	CullMode			= D3DCULL_NONE;
+ 
+@@ -93,6 +146,8 @@ FD3DRenderInterface::FD3DRenderInterface(UD3DRenderDevice* InRenDev)
+ 	// scion sz - default pass none
+ 	PostProcessStage = PP_STAGE_NONE;
+ 
++	TraceStencilEnabled = 0;
++
+ 	unguard;
+ }
+ 
+@@ -115,6 +170,7 @@ void FD3DRenderInterface::Locked( UViewport* InViewport, BYTE* InHitData,INT* In
+ 	guard(FD3DRenderInterface::Locked)
+ 
+ 	Viewport = InViewport;
++	RenderTrace::BeginFrame("D3D8", InViewport ? InViewport->FrameCount : 0);
+ #ifndef _XBOX //scion jg -- Not used on xbox
+ 	HitCount = 0;
+ 	HitData = InHitData;
+@@ -298,7 +354,7 @@ void FD3DRenderInterface::PopState()
+  *
+  * ============================================================================
+  */
+-FORCEINLINE SetRenderTargetFast(IDirect3DSurface8* pRenderTarget,
++FORCEINLINE HRESULT SetRenderTargetFast(IDirect3DSurface8* pRenderTarget,
+ 	IDirect3DSurface8* pNewZStencil,IDirect3DSurface8* pOldTarget,
+ 	UD3DRenderDevice* RenDev)
+ {
+@@ -1490,6 +1546,7 @@ void FD3DRenderInterface::EnableStencil(UBOOL bEnable)
+ {
+ 	guard(FD3DRenderInterface::EnableStencil);
+ 	// Mark it as dirty so it gets updated in commit
++	TraceStencilEnabled = bEnable;
+ 	RenDev->DeferredState.SetRenderState(RS_STENCILENABLE,bEnable);
+ 	RenDev->DeferredState.SetStencilDirty();
+ 	unguard;
+@@ -1915,6 +1972,7 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
+ 		if(CurrentState->Streams[StreamIndex] != NULL)
+ 		{
+ 			CurrentState->Streams[StreamIndex] = NULL;
++			CurrentState->SourceStreams[StreamIndex] = NULL;
+ 			RenDev->DeferredState.SetStreamSource(StreamIndex,NULL,0);
+ 		}
+ 	}
+@@ -1978,10 +2036,12 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
+ 
+ 		RenDev->DeferredState.SetStreamSource(StreamIndex,D3DVertexStream->Direct3DVertexBuffer8,Stride);
+ 		CurrentState->Streams[StreamIndex]		= D3DVertexStream;
++		CurrentState->SourceStreams[StreamIndex]	= Streams[StreamIndex];
+ 		CurrentState->StreamStrides[StreamIndex] = Stride;
+ 	}
+ 
+ 	CurrentState->NumStreams = NumStreams;
++	CurrentState->SourceVertexOffset = 0;
+ 
+ #ifndef FINAL_RELEASE
+ 	GStats.DWORDStats(RenDev->D3DStats.STATS_SetVertexStreamsCalls)++;
+@@ -2011,16 +2071,19 @@ INT FD3DRenderInterface::SetDynamicStream(QWORD VertexShaderEnum,FVertexStream*
+ 	// Set the dynamic vertex stream.
+ 	RenDev->DeferredState.SetStreamSource(0,RenDev->DynamicVertexStream->Direct3DVertexBuffer8,Stride);
+ 	CurrentState->Streams[0] = RenDev->DynamicVertexStream;
++	CurrentState->SourceStreams[0] = Stream;
+ 	CurrentState->StreamStrides[0] = Stride;
+ 
+ 	// Unset any additional old streams.
+ 	for(INT StreamIndex = 1;StreamIndex < CurrentState->NumStreams;StreamIndex++)
+ 	{
+ 		CurrentState->Streams[StreamIndex] = NULL;
++		CurrentState->SourceStreams[StreamIndex] = NULL;
+ 		RenDev->DeferredState.SetStreamSource(StreamIndex,NULL,0);
+ 	}
+ 
+ 	CurrentState->NumStreams = 1;
++	CurrentState->SourceVertexOffset = BaseVertexIndex;
+ 
+ 	// Find or create an appropriate vertex shader.
+ 	FShaderDeclaration	ShaderDeclaration;
+@@ -2109,6 +2172,9 @@ INT FD3DRenderInterface::SetIndexBuffer(FIndexBuffer* IndexBuffer,INT BaseVertex
+ 		}
+ 	}
+ 
++	CurrentState->SourceIndexBuffer = IndexBuffer;
++	CurrentState->SourceIndexOffset = 0;
++
+ #ifndef FINAL_RELEASE
+ 	GStats.DWORDStats(RenDev->D3DStats.STATS_SetIndexBufferCalls)++;
+ #endif
+@@ -2147,6 +2213,8 @@ INT FD3DRenderInterface::SetDynamicIndexBuffer(FIndexBuffer* IndexBuffer,INT Bas
+ 	// Set the dynamic index buffer.
+ 	CurrentState->IndexBuffer = DynamicIndexBuffer;
+ 	CurrentState->IndexBufferBase = BaseVertexIndex;
++	CurrentState->SourceIndexBuffer = IndexBuffer;
++	CurrentState->SourceIndexOffset = BaseIndex;
+ 	RenDev->DeferredState.SetIndices(DynamicIndexBuffer->Direct3DIndexBuffer8,BaseVertexIndex);
+ 
+ #ifndef FINAL_RELEASE
+@@ -2203,6 +2271,10 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
+ 				CurrentState->VertexShaderEnum | CurrentState->MaterialPasses[pass]->MaterialVertexShaderEnum);
+ 		}
+ 
++		const bool TraceActive = RenderTrace::Active();
++		FLOAT TracePixelShaderColor[4] = {1.f, 1.f, 1.f, 1.f};
++		if (TraceActive && CurrentState->CurrentMaterialState && CurrentState->CurrentMaterialState->PixelShader != PS_None)
++			RenDev->DeferredState.GetPixelShaderConstant(0, TracePixelShaderColor);
+ 		RenDev->DeferredState.Commit();		
+ 
+ #define VALIDATE_DEVICE 0
+@@ -2247,6 +2319,99 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
+ 			debugf(NAME_DevD3D,TEXT("INSERT BREAKPOINT HERE"));
+ #endif
+ 
++		if (TraceActive)
++		{
++			FD3DMaterialState* MaterialState = CurrentState->CurrentMaterialState;
++			std::string MaterialName = CurrentState->LastMaterial ? appToAnsi(CurrentState->LastMaterial->GetFullName()) : "";
++			std::vector<std::string> StageNames(MaterialState->StagesUsed);
++			for (INT StageIndex = 0; StageIndex < MaterialState->StagesUsed; ++StageIndex)
++				StageNames[StageIndex] = D3DTraceTextureName(MaterialState->Stages[StageIndex].Texture);
++
++			FRenderTraceDraw Trace;
++			Trace.Material = MaterialName.c_str();
++			if (!StageNames.empty())
++				Trace.Texture = StageNames[0].c_str();
++			for (INT StageIndex = 1; StageIndex < (INT)StageNames.size() && StageIndex < 8; ++StageIndex)
++				Trace.Textures[StageIndex - 1] = StageNames[StageIndex].c_str();
++			FMatrix TraceTransform = CurrentState->LocalToWorld * CurrentState->WorldToCamera * CurrentState->CameraToScreen;
++			Trace.Transform = &TraceTransform.M[0][0];
++			Trace.Primitive = PrimitiveType;
++			Trace.Pass = pass;
++			Trace.Shader = MaterialState->PixelShader;
++			Trace.VertexShader = CurrentState->VertexShaderEnum | MaterialState->MaterialVertexShaderEnum;
++			Trace.Blend = D3DTraceBlend(MaterialState);
++			Trace.SourceBlend = MaterialState->SrcBlend;
++			Trace.DestinationBlend = MaterialState->DestBlend;
++			Trace.BlendOperation = MaterialState->BlendOp;
++			Trace.DepthTest = MaterialState->ZTest;
++			Trace.DepthWrite = MaterialState->ZWrite;
++			Trace.AlphaTest = MaterialState->AlphaTest;
++			Trace.AlphaRef = MaterialState->AlphaRef / 255.f;
++			Trace.ColorWrite = (CurrentState->ColorWriteMask & MaterialState->ColorWriteMask & CWM_COLORWRITEENABLE_COLORONLY) != 0;
++			Trace.CullMode = MaterialState->TwoSided || CurrentState->CullMode == D3DCULL_NONE ? CM_None :
++				CurrentState->CullMode == D3DCULL_CW ? CM_CW : CM_CCW;
++			FD3DStencilState* Stencil = SavedStencilState.GetCurrentState();
++			Trace.StencilTest = TraceStencilEnabled;
++			Trace.StencilCompare = Max<INT>(0, (INT)Stencil->StencilTest - 1);
++			Trace.StencilReference = Stencil->StencilRef;
++			Trace.Layer = CurrentState->CameraToScreen.M[2][3] == 0.f ? 1 : 0;
++			Trace.LightmapScale = CurrentState->LightingModulate2X && !CurrentState->UseStaticLighting ? 2.f : 1.f;
++			FColor Factor(MaterialState->TFactorColor);
++			for (INT Index = 0; Index < 4; ++Index)
++				Trace.ShaderColor[Index] = TracePixelShaderColor[Index];
++			Trace.Tint[0] = Factor.R / 255.f;
++			Trace.Tint[1] = Factor.G / 255.f;
++			Trace.Tint[2] = Factor.B / 255.f;
++			Trace.Tint[3] = Factor.A / 255.f;
++			GetViewport(&Trace.Viewport[0], &Trace.Viewport[1], &Trace.Viewport[2], &Trace.Viewport[3]);
++			Trace.FirstIndex = FirstIndex;
++			Trace.PrimitiveCount = NumPrimitives;
++			Trace.IndexCount = CurrentState->IndexBuffer ? D3DTraceIndexCount(PrimitiveType, NumPrimitives) : 0;
++			Trace.FirstVertex = CurrentState->IndexBuffer ? CurrentState->IndexBufferBase + MinIndex : FirstIndex;
++			Trace.VertexCount = CurrentState->IndexBuffer ? MaxIndex - MinIndex + 1 : D3DTraceIndexCount(PrimitiveType, NumPrimitives);
++			RenderTrace::SourceRange(Trace, CurrentState->IndexBuffer != NULL, FirstIndex, Trace.FirstVertex,
++				Trace.IndexCount, Trace.VertexCount, CurrentState->SourceVertexOffset, CurrentState->SourceIndexOffset);
++
++			FIndexBuffer* SourceIndices = CurrentState->SourceIndexBuffer;
++			std::vector<BYTE> IndexData;
++			if (SourceIndices && SourceIndices->GetSize() > 0)
++			{
++				IndexData.resize(SourceIndices->GetSize());
++				SourceIndices->GetContents(IndexData.data());
++				Trace.SourceIndicesHash = RenderTrace::Hash(IndexData.data(), IndexData.size());
++			}
++			const INT DrawId = RenderTrace::Draw(Trace);
++			for (INT StageIndex = 0; StageIndex < MaterialState->StagesUsed; ++StageIndex)
++			{
++				const FD3DMaterialStateStage& Stage = MaterialState->Stages[StageIndex];
++				RenderTrace::MaterialStage(DrawId, pass, StageIndex, StageNames[StageIndex].c_str(),
++					Stage.ColorOp, Stage.ColorArg0, Stage.ColorArg1, Stage.ColorArg2,
++					Stage.AlphaOp, Stage.AlphaArg0, Stage.AlphaArg1, Stage.AlphaArg2,
++					Stage.TexCoordIndex, Stage.TexCoordCount, &Stage.TextureTransformMatrix._11);
++			}
++			for (INT StreamIndex = 0; StreamIndex < CurrentState->NumStreams; ++StreamIndex)
++			{
++				FVertexStream* Source = CurrentState->SourceStreams[StreamIndex];
++				if (!Source)
++					continue;
++				const INT Size = Abs(Source->GetSize());
++				if (!Size)
++					continue;
++				std::vector<BYTE> Data(Size);
++				Source->GetStreamData(Data.data());
++				FVertexComponent Components[MAX_VERTEX_COMPONENTS];
++				const INT ComponentCount = Source->GetComponents(Components);
++				std::string Layout;
++				for (INT Component = 0; Component < ComponentCount; ++Component)
++				{
++					char Entry[32];
++					std::snprintf(Entry, sizeof(Entry), "%d:%d;", Components[Component].Function, Components[Component].Type);
++					Layout += Entry;
++				}
++				RenderTrace::Stream(DrawId, StreamIndex, Source->GetStride(), Layout.c_str(), Data.data(), Data.size());
++			}
++		}
++
+ 		guard(DrawPrim);
+ 		FUNC_CLOCK(DPCyc,GStats.DWORDStats(RenDev->D3DStats.STATS_DrawPrimitiveCycles));
+ 		//scion jg -- Removed all the if/else ifs and made the primitive

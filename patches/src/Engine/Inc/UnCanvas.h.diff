@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnCanvas.h b/src/Engine/Inc/UnCanvas.h
+similarity index 94%
+rename from Avaris-UC2004/Engine/Inc/UnCanvas.h
+rename to src/Engine/Inc/UnCanvas.h
+index ee4792fc6358e80bfcefbc35eb0e211ec83a2830..d88f0734ee4f3ef8e30a9dbe484751b4457955bf 100644
+--- a/Avaris-UC2004/Engine/Inc/UnCanvas.h
++++ b/src/Engine/Inc/UnCanvas.h
+@@ -36,7 +36,9 @@ public:
+ 	FStringNoInit	XBoxButtonFontName;
+ 	UFont*			XBoxButtonFont;
+ 	UViewport*		Viewport;
+-    FCanvasUtil*    pCanvasUtil; // shared canvas util for batching successive canvas rendering funcs
++    INT pCanvasUtil; // shared canvas util for batching successive canvas rendering funcs
++	FCanvasUtil* GetCanvasUtil() { return (FCanvasUtil*)appPointerFromIndex(pCanvasUtil); }
++	void Destroy();
+ 
+ 	// UCanvas interface.
+ 	virtual void Init( UViewport* InViewport );

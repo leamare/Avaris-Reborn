@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp b/src/Engine/Src/UnSparkEmitter.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp
+rename to src/Engine/Src/UnSparkEmitter.cpp
+index c9a4c675c1b71e152c032ab4e1e587c782093da0..3d027c1e661b710e8a22f71eca59a1f4025b4537 100644
+--- a/Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp
++++ b/src/Engine/Src/UnSparkEmitter.cpp
+@@ -62,7 +62,7 @@ void USparkEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT Sp
+ 	guard(USparkEmitter::SpawnParticle);
+ 	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );
+ 	// Get the particle that was just spawned
+-	FParticle* Particle = (FParticle*)Particles(Index);
++	FParticle* Particle = GetParticle(Index);
+ 	check(Particle && "Failed to spawn particle");
+ 	// Now update the corresponding spark data
+ 	SparkData(Index).TimeBeforeVisible	 = TimeBeforeVisibleRange.GetRand();
+@@ -145,7 +145,7 @@ INT USparkEmitter::FillVertexBuffer( FSparkVertex** pVertices, INT NumParticles
+ 
+ 	for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 	{
+-		FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++		FParticle*	Particle = GetParticle(ParticleIndex);
+ 
+ 		if(Particle == NULL || !(Particle->Flags & PTF_Active))
+ 			continue;
+@@ -233,7 +233,7 @@ INT USparkEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scen
+ 		// Calculate the number of active particles.
+ 		for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 		{
+-			FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 			if(Particle != NULL && Particle->Flags & PTF_Active)
+ 				RenderedParticles++;

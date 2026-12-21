@@ -1,0 +1,139 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
+similarity index 92%
+rename from Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
+rename to src/Engine/Src/UnRenderUtil.cpp
+index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..8e2f5eab012bd7dc79d4cd39214a6dbc70e31700 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
++++ b/src/Engine/Src/UnRenderUtil.cpp
+@@ -38,6 +38,7 @@ FConvexVolume::FConvexVolume()
+ 
+ //scion jg -- Pass by ref not value
+ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
++#if __HAS_SSE__
+ {
+ 	BYTE ClippingFlags	= CF_Inside;
+ 
+@@ -139,8 +140,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+ 
+ 	return ClippingFlags;
+ }
+-//WD: Don't compile original code...  I left this code here for Andrew's (or another developer's) convenience.
+-#if 0
++#else
+ {
+ 	BYTE ClippingFlags	= CF_Inside;
+ 
+@@ -174,6 +174,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+ 
+ //scion jg -- Pass by ref not value
+ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
++#if __HAS_SSE__
+ {
+ 	// scion sz - box check stats
+ 	FUNC_CLOCK(BoxTestCycles,GStats.DWORDStats( GEngineStats.STATS_Visibility_BoxTestCycles ));
+@@ -302,8 +303,7 @@ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
+ 
+ 	return ClippingFlags;
+ }
+-//WD: Don't compile original code...  I left this code here for Andrew's (or another developer's) convenience.
+-#if 0
++#else
+ {
+ 	BYTE ClippingFlags	= CF_Inside;
+ 
+@@ -779,7 +779,12 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
+ //
+ 
+ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+-	bZTest(0)
++	bZTest(0),
++	VirtualScale(0.f),
++	VirtualOffsetX(0.f),
++	VirtualOffsetY(0.f),
++	bScaledCanvas(0),
++	bMouseInitialized(0)
+ {
+ 	RI = InRI;
+ 
+@@ -794,6 +799,81 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+ 	ScreenToCanvas = CanvasToScreen.Inverse();
+ }
+ 
++void FCanvasUtil::BeginScaledCanvas(UCanvas* Canvas, INT Width, INT Height)
++{
++	if (bScaledCanvas || !Canvas || Width <= 0 || Height <= 0 || Canvas->SizeX <= 0 || Canvas->SizeY <= 0)
++		return;
++
++	SavedCanvasToScreen = CanvasToScreen;
++	SavedScreenToCanvas = ScreenToCanvas;
++	SavedSizeX = Canvas->SizeX;
++	SavedSizeY = Canvas->SizeY;
++	SavedClipX = Canvas->ClipX;
++	SavedClipY = Canvas->ClipY;
++	SavedOrgX = Canvas->OrgX;
++	SavedOrgY = Canvas->OrgY;
++	SavedCurX = Canvas->CurX;
++	SavedCurY = Canvas->CurY;
++	VirtualScale = Min<FLOAT>(SavedSizeX / FLOAT(Width), SavedSizeY / FLOAT(Height));
++	VirtualOffsetX = (SavedSizeX - Width * VirtualScale) * 0.5f;
++	VirtualOffsetY = (SavedSizeY - Height * VirtualScale) * 0.5f;
++
++	Canvas->SizeX = Width;
++	Canvas->SizeY = Height;
++	Canvas->ClipX = Width;
++	Canvas->ClipY = Height;
++	Canvas->OrgX = Canvas->OrgY = Canvas->CurX = Canvas->CurY = 0.f;
++	CanvasToScreen = FScaleMatrix(FVector(VirtualScale, VirtualScale, 1.f)) *
++		FTranslationMatrix(FVector(VirtualOffsetX, VirtualOffsetY, 0.f)) * SavedCanvasToScreen;
++	ScreenToCanvas = CanvasToScreen.Inverse();
++	bScaledCanvas = 1;
++}
++
++void FCanvasUtil::EndScaledCanvas(UCanvas* Canvas)
++{
++	if (!bScaledCanvas || !Canvas)
++		return;
++
++	CanvasToScreen = SavedCanvasToScreen;
++	ScreenToCanvas = SavedScreenToCanvas;
++	Canvas->SizeX = SavedSizeX;
++	Canvas->SizeY = SavedSizeY;
++	Canvas->ClipX = SavedClipX;
++	Canvas->ClipY = SavedClipY;
++	Canvas->OrgX = SavedOrgX;
++	Canvas->OrgY = SavedOrgY;
++	Canvas->CurX = SavedCurX;
++	Canvas->CurY = SavedCurY;
++	bScaledCanvas = 0;
++}
++
++void FCanvasUtil::MapToLogical(FLOAT& X, FLOAT& Y) const
++{
++	if (VirtualScale > 0.f)
++	{
++		X = (X - VirtualOffsetX) / VirtualScale;
++		Y = (Y - VirtualOffsetY) / VirtualScale;
++	}
++}
++
++void FCanvasUtil::MapToPhysical(FLOAT& X, FLOAT& Y) const
++{
++	if (VirtualScale > 0.f)
++	{
++		X = X * VirtualScale + VirtualOffsetX;
++		Y = Y * VirtualScale + VirtualOffsetY;
++	}
++}
++
++void FCanvasUtil::ScaleLogicalDelta(FLOAT& X, FLOAT& Y) const
++{
++	if (VirtualScale > 0.f)
++	{
++		X /= VirtualScale;
++		Y /= VirtualScale;
++	}
++}
++
+ //
+ //  FCanvasUtil::~FCanvasUtil
+ //

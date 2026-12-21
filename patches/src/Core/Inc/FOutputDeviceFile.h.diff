@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Core/Inc/FOutputDeviceFile.h b/src/Core/Inc/FOutputDeviceFile.h
+similarity index 95%
+rename from Avaris-UC2004/Core/Inc/FOutputDeviceFile.h
+rename to src/Core/Inc/FOutputDeviceFile.h
+index cb549f31a2f5eff9b15625ce1d3f99a8847ec064..b6ab86b79381d16f17399c46cde803f3dce8edbd 100644
+--- a/Avaris-UC2004/Core/Inc/FOutputDeviceFile.h
++++ b/src/Core/Inc/FOutputDeviceFile.h
+@@ -49,7 +49,7 @@ public:
+ 					// Make log filename.
+ 					if( !Filename[0] )
+ 					{
+-                        #if WIN32
++                        #ifdef _WIN32
+                         // Unix systems handle this in FFileManager* classes. --ryan.
+ 						appStrcpy( Filename, appBaseDir() );
+                         #endif

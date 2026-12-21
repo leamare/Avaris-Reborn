@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h b/src/D3DDrv/Src/D3DRenderInterface.h
+similarity index 96%
+rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h
+rename to src/D3DDrv/Src/D3DRenderInterface.h
+index d1b9046df30666ee4aa738d942c19475d24f61bb..7c24759416c1668bf7dba4ae2ddadd8ad9758566 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h
++++ b/src/D3DDrv/Src/D3DRenderInterface.h
+@@ -460,13 +460,17 @@ public:
+ 		FD3DVertexShader*	VertexShader;
+ 		
+ 		FD3DVertexStream*	Streams[16];
++		FVertexStream*		SourceStreams[16];
+ 		INT					StreamStrides[16];
+ 		BYTE				NumStreams;
+ 
+ 		BYTE				ForceDefSphereMap;
+ 
+ 		FD3DIndexBuffer*	IndexBuffer;
++		FIndexBuffer*		SourceIndexBuffer;
+ 		INT					IndexBufferBase;
++		INT					SourceVertexOffset;
++		INT					SourceIndexOffset;
+ 
+ 		D3DCULL				CullMode;
+ 
+@@ -535,6 +539,8 @@ public:
+ 	// scion sz - current step in rendering distortion objects
+ 	EPostProcessStage		PostProcessStage;
+ 
++	UBOOL					TraceStencilEnabled;
++
+ 	// Constructor.
+ 	FD3DRenderInterface(UD3DRenderDevice* InRenDev);
+ 	~FD3DRenderInterface();

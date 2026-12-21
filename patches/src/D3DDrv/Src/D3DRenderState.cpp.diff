@@ -1,0 +1,40 @@
+diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp b/src/D3DDrv/Src/D3DRenderState.cpp
+similarity index 95%
+rename from Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp
+rename to src/D3DDrv/Src/D3DRenderState.cpp
+index 6e6fd15f67c300497e29e933d98d28d20edf7fa3..b6a2ea1291366e0bcea0c58ea5239dab8e297430 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderState.cpp
++++ b/src/D3DDrv/Src/D3DRenderState.cpp
+@@ -89,6 +89,8 @@ void FD3DDeferredState::Init( UD3DRenderDevice*	InRenDev )
+ {
+ 	guard(FD3DDeferredState::Init);
+ 	RenDev = InRenDev;
++	HasPixelShaderColor = 0;
++	RenDev->RenderInterface.TraceStencilEnabled = (RenDev->UseStencil || GIsEditor);
+ 	
+ 	FLOAT	Dummy0 = 0.f,
+ 			Dummy1 = 1.0f;
+@@ -718,6 +720,11 @@ void FD3DDeferredState::Commit()
+ 		HRESULT hr = RenDev->Direct3DDevice8->SetPixelShaderConstant(0,
+ 			WantedState.PixelShaderConstants, WantedState.NumPixelShaderConstantsUsed);
+ 		check(SUCCEEDED(hr) && "SetPixelShaderConstantFailed");
++		LastPixelShaderColor[0] = WantedState.PixelShaderConstants[0].X;
++		LastPixelShaderColor[1] = WantedState.PixelShaderConstants[0].Y;
++		LastPixelShaderColor[2] = WantedState.PixelShaderConstants[0].Z;
++		LastPixelShaderColor[3] = WantedState.PixelShaderConstants[0].W;
++		HasPixelShaderColor = 1;
+ 		WantedState.NumPixelShaderConstantsUsed = 0;
+ 	}
+ #else
+@@ -733,6 +740,11 @@ void FD3DDeferredState::Commit()
+ 		{
+ 			appErrorf( NAME_Error, TEXT("SetPixelShaderConstant Failed"));
+ 		}
++		LastPixelShaderColor[0] = WantedState.PixelShaderConstants[0].X;
++		LastPixelShaderColor[1] = WantedState.PixelShaderConstants[0].Y;
++		LastPixelShaderColor[2] = WantedState.PixelShaderConstants[0].Z;
++		LastPixelShaderColor[3] = WantedState.PixelShaderConstants[0].W;
++		HasPixelShaderColor = 1;
+ 		WantedState.NumPixelShaderConstantsUsed=0;
+ 	}
+ #endif

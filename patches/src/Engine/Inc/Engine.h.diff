@@ -1,0 +1,78 @@
+diff --git a/Avaris-UC2004/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
+similarity index 94%
+rename from Avaris-UC2004/Engine/Inc/Engine.h
+rename to src/Engine/Inc/Engine.h
+index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..8cca36076b5c2b90f47a47b9478d107f776ac6d1 100644
+--- a/Avaris-UC2004/Engine/Inc/Engine.h
++++ b/src/Engine/Inc/Engine.h
+@@ -268,11 +268,14 @@ enum ECamOrientation
+ 
+ // Struct for storing Matinee camera orientations (this is mirrored in MatObject.uc and SceneManager.uc - keep all definitions in sync!)
+ class UMatSubAction;
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (push,4)
++#endif
+ struct ENGINE_API FOrientation
+ {
+ 	// Exposed in editor
+ 
+-	INT	CamOrientation;
++	BYTE CamOrientation;
+ 	AActor* LookAt;
+ 	FLOAT EaseInTime;
+ 	INT bReversePitch;
+@@ -285,7 +288,7 @@ struct ENGINE_API FOrientation
+ 	FName	LookAtTag;
+ 
+ 	// Work varibles
+-	UMatSubAction* MA;		// Used entirely for comparison purposes (this is the subaction this orientation belongs to)
++	INT MA;		// Used entirely for comparison purposes (this is the subaction this orientation belongs to)
+ 	FLOAT PctInStart, PctInEnd, PctInDuration;
+ 	FRotator StartingRotation;		// The original rotation we were at when the change started
+ 
+@@ -323,6 +326,9 @@ struct ENGINE_API FOrientation
+ 		return (MA != Other.MA);
+ 	}
+ };
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (pop)
++#endif
+ 
+ // Ease In and Ease Out Interpolation is done by calculating the
+ // acceleration which will cover exactly half the distance in half
+@@ -455,10 +461,11 @@ public:
+ 	}
+ };
+ 
+-typedef class FDynamicActor* FActorRenderDataPtr;
+-typedef class FDynamicLight* FLightRenderDataPtr;
++typedef INT FActorRenderDataPtr;
++typedef INT FLightRenderDataPtr;
+ 
+-typedef struct FProjectorRenderInfo* FProjectorRenderInfoPtr;
++struct FProjectorRenderInfo;
++typedef TPointerHandle<FProjectorRenderInfo> FProjectorRenderInfoPtr;
+ typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
+ 
+ struct FParticleProjectorInfo
+@@ -490,6 +497,9 @@ struct ENGINE_API FPlayerNameInfo
+ /*-----------------------------------------------------------------------------
+ 	Engine public includes.
+ -----------------------------------------------------------------------------*/
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (push,4)
++#endif
+ 
+ #include "UnRebuildTools.h"		// Tools used by UnrealEd for rebuilding the level.
+ #include "Bezier.h"				// Class for computing bezier curves
+@@ -539,6 +549,10 @@ struct ENGINE_API FPlayerNameInfo
+ #include "UnFluidSurface.h"		// Fluid Surface
+ #include "UnStatGraph.h"		// Stat drawing utility.
+ 
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (pop)
++#endif
++
+ /*-----------------------------------------------------------------------------
+ 	Hit proxies.
+ -----------------------------------------------------------------------------*/

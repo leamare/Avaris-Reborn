@@ -1,0 +1,19 @@
+diff --git a/Avaris-UC2004/Engine/Inc/xbstrip.h b/src/Engine/Inc/xbstrip.h
+similarity index 94%
+rename from Avaris-UC2004/Engine/Inc/xbstrip.h
+rename to src/Engine/Inc/xbstrip.h
+index e908fc2d1328b9c99dc3a77c5c7d1cd777891e03..72c8d555eade5b7becde3445f283dc98cbb1b829 100644
+--- a/Avaris-UC2004/Engine/Inc/xbstrip.h
++++ b/src/Engine/Inc/xbstrip.h
+@@ -10,6 +10,11 @@
+ //-----------------------------------------------------------------------------
+ 
+ //jg -- Added to make unreal happy
++#if !defined(_WIN32) && !defined(_XBOX)
++#include "Core.h"
++typedef UBOOL BOOL;
++#define VOID void
++#endif
+ typedef unsigned short WORD;
+ 
+ 

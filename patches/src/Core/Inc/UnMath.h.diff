@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnMath.h b/src/Core/Inc/UnMath.h
+similarity index 96%
+rename from Avaris-UC2004/Core/Inc/UnMath.h
+rename to src/Core/Inc/UnMath.h
+index f0ae0ea0c7157500f501de2d7d9f994f39b059c0..15a1cc947f2f2772f3027995404897801522bdee 100644
+--- a/Avaris-UC2004/Core/Inc/UnMath.h
++++ b/src/Core/Inc/UnMath.h
+@@ -1094,7 +1094,7 @@ public:
+ 	FVector TransformVectorByTranspose( const FCoords& Coords ) const;
+ 
+ 	//scion jg -- Faster version for xbox
+-	FORCEINLINE FVector FVector::SafeNormal() const
++	FORCEINLINE FVector SafeNormal() const
+ 	{
+ 		FLOAT SquareSum = X*X + Y*Y + Z*Z;
+ 		if( SquareSum < SMALL_NUMBER )

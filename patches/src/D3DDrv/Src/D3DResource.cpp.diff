@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/D3DDrv/Src/D3DResource.cpp b/src/D3DDrv/Src/D3DResource.cpp
+similarity index 96%
+rename from Avaris-UC2004/D3DDrv/Src/D3DResource.cpp
+rename to src/D3DDrv/Src/D3DResource.cpp
+index b74ddbe2b27f12d310af5b0b1238f5e0556100c1..68e9b59acd1b3baf48a14d3b3e0ab065ab61f855 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DResource.cpp
++++ b/src/D3DDrv/Src/D3DResource.cpp
+@@ -284,7 +284,7 @@ UBOOL FD3DTexture::Cache(FBaseTexture* SourceTexture)
+ 				RenderTarget->GetWidth(),
+ 				RenderTarget->GetHeight(),
+ 				RenderTarget->GetNumMips(),
+-				UTexture::GetFormatDesc( RenderTarget->GetFormat() )
++				*UTexture::GetFormatDesc( RenderTarget->GetFormat() )
+ 				); 
+ 		}
+ 		else if( CompositeTexture )
+@@ -294,7 +294,7 @@ UBOOL FD3DTexture::Cache(FBaseTexture* SourceTexture)
+ 				CompositeTexture->GetWidth(), 
+ 				CompositeTexture->GetHeight(),
+ 				CompositeTexture->GetNumMips(),
+-				UTexture::GetFormatDesc( CompositeTexture->GetFormat() )
++				*UTexture::GetFormatDesc( CompositeTexture->GetFormat() )
+ 				);
+ 		}
+ 		else if( Cubemap )
+@@ -309,7 +309,7 @@ UBOOL FD3DTexture::Cache(FBaseTexture* SourceTexture)
+ 				Texture->GetWidth(),
+ 				Texture->GetHeight(),
+ 				Texture->GetNumMips(),
+-				UTexture::GetFormatDesc( Texture->GetFormat() )
++				*UTexture::GetFormatDesc( Texture->GetFormat() )
+ 				);
+ 		}
+ 	}

@@ -1,0 +1,35 @@
+#pragma once
+
+#include "XactAudio.h"
+
+struct FXactCue
+{
+	std::string Name;
+	int WaveBank = 0;
+	int Wave = 0;
+	float MinDistance = 100.f;
+	float Rolloff = 1.f;
+	float AuthoredGain = 1.f;
+	std::string WaveBankName;
+};
+
+struct FXactWave
+{
+	size_t Offset = 0;
+	size_t Size = 0;
+	uint32_t Format = 0;
+	uint32_t LoopStart = 0;
+	uint32_t LoopLength = 0;
+	uint32_t Flags = 0;
+};
+
+struct FXactWaveBank
+{
+	std::vector<FXactWave> Waves;
+	std::vector<uint8_t> Data;
+	uint32_t Format = 0;
+};
+
+bool LoadXactSoundCues(const char* Filename, std::vector<FXactCue>& Output, std::string& Error);
+bool LoadXactWaveBank(const char* Filename, FXactWaveBank& Output, std::string& Error);
+bool DecodeXactEffect(const FXactWaveBank& Bank, int Wave, FXactMusic& Output, std::string& Error);

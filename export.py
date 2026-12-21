@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 
@@ -12,6 +14,42 @@ def git(repository, *arguments):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     ).stdout
+
+
+def relative_path(value):
+    path = Path(value)
+    if not value or path.is_absolute() or ".." in path.parts or ".git" in path.parts:
+        raise RuntimeError(f"unsafe repository path: {value!r}")
+    return path
+
+
+def changes(repository, revision):
+    tokens = git(
+        repository,
+        "diff",
+        "--raw",
+        "-z",
+        "--no-abbrev",
+        "--find-renames",
+        "-l10000",
+        revision,
+    ).split(b"\0")
+    index = 0
+    while index < len(tokens) and tokens[index]:
+        metadata = tokens[index].decode("ascii").split()
+        index += 1
+        if not metadata[0].startswith(":") or len(metadata) < 5:
+            raise RuntimeError(f"unexpected git raw record: {metadata!r}")
+        old_mode, new_mode, status = metadata[0][1:], metadata[1], metadata[-1]
+        if status.startswith("R"):
+            old_path = tokens[index].decode("utf-8", errors="surrogateescape")
+            new_path = tokens[index + 1].decode("utf-8", errors="surrogateescape")
+            index += 2
+            yield status, old_path, new_path, old_mode, new_mode
+        else:
+            path = tokens[index].decode("utf-8", errors="surrogateescape")
+            index += 1
+            yield status, path, path, old_mode, new_mode
 
 
 def main():
@@ -28,6 +66,13 @@ def main():
         check=True,
     )
 
+    patches_root = root / "patches"
+    files_root = root / "files"
+    for generated in (patches_root, files_root):
+        if generated.exists():
+            shutil.rmtree(generated)
+        generated.mkdir(parents=True)
+
     common = [
         "git",
         "-c",
@@ -41,28 +86,117 @@ def main():
         "--full-index",
         "--find-renames",
         "-l10000",
+        "--diff-filter=AMR",
     ]
     revision = f"{baseline}..HEAD"
-    with (root / "patches" / "avaris-modern.patch").open("wb") as patch:
-        subprocess.run(
-            [*common, "--diff-filter=AMR", revision],
-            check=True,
-            stdout=patch,
-        )
+    all_changes = list(changes(modern, revision))
+    deleted_originals = {
+        old_value for status, old_value, _, _, _ in all_changes if status == "D"
+    }
+    moved_originals = {}
+    for status, _, new_value, _, _ in all_changes:
+        if status != "A" or not new_value.startswith("src/"):
+            continue
+        original = "Avaris-UC2004/" + new_value.removeprefix("src/")
+        if original in deleted_originals:
+            moved_originals[new_value] = original
+    def write_diff(old_value, new_value):
+        destination = patches_root / new_value
+        destination = destination.with_name(destination.name + ".diff")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open("wb") as output:
+            subprocess.run(
+                [*common, revision, "--", old_value, new_value],
+                check=True,
+                stdout=output,
+            )
+        if destination.stat().st_size == 0:
+            raise RuntimeError(f"empty per-file diff for {new_value}")
 
-    deleted = git(modern, "diff", "--diff-filter=D", "--name-only", "-z", revision)
-    paths = sorted(
-        path.decode("utf-8", errors="surrogateescape")
-        for path in deleted.split(b"\0")
-        if path
+    def write_content_diff(old_value, new_value):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            for prefix, content, revision, path_value in (
+                ("a", git(modern, "show", f"{baseline}:{old_value}"), baseline, old_value),
+                ("b", (modern / new_value).read_bytes(), "HEAD", new_value),
+            ):
+                path = temporary / prefix / new_value
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+                mode = git(modern, "ls-tree", "-r", "--full-tree", revision, "--", path_value).decode("ascii").split()[0]
+                path.chmod(int(mode, 8))
+            result = subprocess.run(
+                ["git", "diff", "--no-index", "--binary", "--full-index", f"a/{new_value}", f"b/{new_value}"],
+                cwd=temporary,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        if result.returncode not in (0, 1):
+            raise RuntimeError(result.stderr.decode("utf-8", errors="replace"))
+        if result.returncode == 0:
+            raise RuntimeError(f"empty moved-original diff for {new_value}")
+        lines = result.stdout.splitlines(keepends=True)
+        lines[0] = f"diff --git a/{new_value} b/{new_value}\n".encode()
+        for index, line in enumerate(lines):
+            if line.startswith(b"@@ "):
+                break
+            if line.startswith(b"--- "):
+                lines[index] = f"--- a/{new_value}\n".encode()
+            elif line.startswith(b"+++ "):
+                lines[index] = f"+++ b/{new_value}\n".encode()
+        destination = patches_root / new_value
+        destination = destination.with_name(destination.name + ".diff")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(b"".join(lines))
+
+    renamed = []
+    deleted = []
+    patch_count = 0
+    added_count = 0
+    for status, old_value, new_value, old_mode, new_mode in all_changes:
+        old_path = relative_path(old_value)
+        new_path = relative_path(new_value)
+        if status == "D":
+            if old_value not in moved_originals.values():
+                deleted.append(old_value)
+            continue
+        if status == "A" and new_value in moved_originals:
+            renamed.append({"from": moved_originals[new_value], "to": new_value})
+            write_content_diff(moved_originals[new_value], new_value)
+            patch_count += 1
+            continue
+        if status == "A":
+            source = modern / new_path
+            if source.is_symlink() or not source.is_file():
+                raise RuntimeError(f"new repository entries must be regular files: {new_value}")
+            destination = files_root / new_path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+            added_count += 1
+            continue
+        if status == "R100" and old_mode == new_mode:
+            renamed.append({"from": old_value, "to": new_value})
+            continue
+        if status.startswith("R") or status in ("M", "T"):
+            write_diff(old_value, new_value)
+            patch_count += 1
+            continue
+        raise RuntimeError(f"unsupported change status {status} for {new_value}")
+
+    renamed.sort(key=lambda entry: (entry["from"], entry["to"]))
+    deleted.sort()
+    (root / "RENAMED_FILES.json").write_text(
+        json.dumps(renamed, ensure_ascii=True, indent=2) + "\n", encoding="utf-8"
     )
     (root / "DELETED_FILES.json").write_text(
-        json.dumps(paths, ensure_ascii=True, indent=2) + "\n",
-        encoding="utf-8",
+        json.dumps(deleted, ensure_ascii=True, indent=2) + "\n", encoding="utf-8"
     )
     tree = git(modern, "rev-parse", "HEAD^{tree}").decode("ascii").strip()
     (root / "MODERN_TREE").write_text(tree + "\n", encoding="ascii")
-    print(f"Exported {tree}: {len(paths)} deleted paths")
+    print(
+        f"Exported {tree}: {patch_count} per-file diffs, {added_count} complete files, "
+        f"{len(renamed)} pure renames, {len(deleted)} deleted paths"
+    )
 
 
 if __name__ == "__main__":

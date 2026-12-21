@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UReachSpec.h b/src/Engine/Inc/UReachSpec.h
+similarity index 86%
+rename from Avaris-UC2004/Engine/Inc/UReachSpec.h
+rename to src/Engine/Inc/UReachSpec.h
+index bb3853cbd77aa00850ebce20a30d4a0f986a3a6b..fd1e382b36c389e6367b1d423e5b416a24218198 100644
+--- a/Avaris-UC2004/Engine/Inc/UReachSpec.h
++++ b/src/Engine/Inc/UReachSpec.h
+@@ -10,7 +10,7 @@
+ supports() -
+  returns true if it supports the requirements of aPawn.  Distance is not considered.
+ */
+-inline const UBOOL supports (INT iRadius, INT iHeight, INT moveFlags, INT iMaxFallVelocity) const;
++const UBOOL supports (INT iRadius, INT iHeight, INT moveFlags, INT iMaxFallVelocity) const;
+ const UBOOL IsForced() const;
+ 
+ UReachSpec* operator+ (const UReachSpec &Spec) const;

@@ -1,0 +1,219 @@
+#include "XactAudio.h"
+#include "XactSoundBank.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+static void Put16(std::vector<uint8_t>& Data, size_t Offset, uint16_t Value)
+{
+	Data[Offset] = uint8_t(Value);
+	Data[Offset + 1] = uint8_t(Value >> 8);
+}
+
+static void Put32(std::vector<uint8_t>& Data, size_t Offset, uint32_t Value)
+{
+	for (int Index = 0; Index < 4; ++Index)
+		Data[Offset + Index] = uint8_t(Value >> (Index * 8));
+}
+
+static std::vector<uint8_t> MusicFixture()
+{
+	std::vector<uint8_t> Data(2048 + 144, 0);
+	Data[0] = 'W'; Data[1] = 'B'; Data[2] = 'N'; Data[3] = 'D';
+	Put32(Data, 4, 3);
+	Put32(Data, 8, 40);
+	Put32(Data, 16, 80);
+	Put32(Data, 32, 2048);
+	Put32(Data, 36, 144);
+	Put32(Data, 40, 0x00020001);
+	Put32(Data, 44, 1);
+	Put32(Data, 64, 4);
+	Put32(Data, 68, 64);
+	Put32(Data, 72, 0x800);
+	for (int Block = 0; Block < 2; ++Block)
+	{
+		const size_t Offset = 2048 + Block * 72;
+		Data[Offset] = 4;
+		Put16(Data, Offset, uint16_t(100 + Block));
+		Put16(Data, Offset + 4, uint16_t(-100 - Block));
+	}
+	return Data;
+}
+
+int main(int argc, char** argv)
+{
+	FXactMusic Music;
+	std::string Error;
+	const std::vector<uint8_t> Fixture = MusicFixture();
+	if (!DecodeXactMusic(Fixture.data(), Fixture.size(), Music, Error) ||
+		Music.Channels != 2 || Music.SampleRate != 44100 || Music.Samples.size() != 256 ||
+		Music.Samples[0] != 100 || Music.Samples[1] != -100 ||
+		Music.Samples[128] != 101 || Music.Samples[129] != -101)
+	{
+		fprintf(stderr, "XACT music fixture failed: %s samples=%llu channels=%d rate=%d values=%d,%d\n",
+			Error.c_str(), (unsigned long long)Music.Samples.size(), Music.Channels, Music.SampleRate,
+			Music.Samples.size() > 1 ? Music.Samples[0] : 0, Music.Samples.size() > 1 ? Music.Samples[1] : 0);
+		return 1;
+	}
+	for (size_t Size : {size_t(0), size_t(40), size_t(80), size_t(2048)})
+		if (DecodeXactMusic(Fixture.data(), Size, Music, Error))
+		{
+			fprintf(stderr, "Truncated XACT bank was accepted at %llu bytes\n", (unsigned long long)Size);
+			return 1;
+		}
+	std::vector<uint8_t> Invalid = Fixture;
+	Invalid[2050] = 89;
+	if (DecodeXactMusic(Invalid.data(), Invalid.size(), Music, Error))
+	{
+		fprintf(stderr, "Invalid ADPCM step index was accepted\n");
+		return 1;
+	}
+	Invalid = Fixture;
+	Invalid.back() = 1;
+	Put32(Invalid, 36, 143);
+	if (!DecodeXactMusic(Invalid.data(), Invalid.size(), Music, Error) || Music.Samples.size() != 128)
+	{
+		fprintf(stderr, "Incomplete trailing ADPCM block was not discarded safely: %s samples=%llu\n", Error.c_str(), (unsigned long long)Music.Samples.size());
+		return 1;
+	}
+	if (argc >= 2 && strstr(argv[1], ".xwb"))
+	{
+		const char* Basename = strrchr(argv[1], '/');
+		Basename = Basename ? Basename + 1 : argv[1];
+		if (!strncmp(Basename, "M_", 2))
+		{
+			FXactMusic Retail;
+			if (!LoadXactMusic(argv[1], Retail, Error) || Retail.Samples.empty())
+			{
+				fprintf(stderr, "Real XACT music failed: %s\n", Error.c_str());
+				return 1;
+			}
+			printf("Real XACT music: %d channels, %d Hz, %llu samples\n", Retail.Channels, Retail.SampleRate,
+				(unsigned long long)(Retail.Samples.size() / Retail.Channels));
+			if (strstr(argv[1], "Adoratrice") && (Retail.Channels != 2 || Retail.SampleRate != 44100 || Retail.Samples.size() / Retail.Channels < 5000000))
+			{
+				fprintf(stderr, "Unexpected WMA music format or duration\n");
+				return 1;
+			}
+			if (argc == 3)
+			{
+				FILE* Output = fopen(argv[2], "wb");
+				if (!Output || fwrite(Retail.Samples.data(), sizeof(int16_t), Retail.Samples.size(), Output) != Retail.Samples.size())
+				{
+					fprintf(stderr, "Unable to write decoded PCM comparison\n");
+					return 1;
+				}
+				fclose(Output);
+			}
+		}
+		else
+		{
+			FXactWaveBank Bank;
+			FXactMusic Effect;
+			if (!LoadXactWaveBank(argv[1], Bank, Error) || Bank.Waves.empty() ||
+				!DecodeXactEffect(Bank, 0, Effect, Error) || Effect.Samples.empty())
+			{
+				fprintf(stderr, "Real XACT effect bank failed: %s\n", Error.c_str());
+				return 1;
+			}
+			for (size_t Wave = 1; Wave < Bank.Waves.size(); ++Wave)
+			{
+				FXactMusic Additional;
+				if (!DecodeXactEffect(Bank, int(Wave), Additional, Error) || Additional.Samples.empty())
+				{
+					fprintf(stderr, "Real XACT effect wave %llu failed: %s\n", (unsigned long long)Wave, Error.c_str());
+					return 1;
+				}
+			}
+			if (!strcmp(Basename, "A_Weapon.xwb") &&
+				(Effect.Channels != 1 || Effect.SampleRate != 22050 || Effect.Samples.size() != 22208))
+			{
+				fprintf(stderr, "Full Xbox ADPCM weapon wave decoded incorrectly: channels=%d rate=%d samples=%llu; expected 1/22050/22208\n",
+					Effect.Channels, Effect.SampleRate, (unsigned long long)Effect.Samples.size());
+				return 1;
+			}
+			if (argc == 3)
+			{
+				FILE* Output = fopen(argv[2], "wb");
+				if (!Output || fwrite(Effect.Samples.data(), sizeof(int16_t), Effect.Samples.size(), Output) != Effect.Samples.size())
+				{
+					fprintf(stderr, "Unable to write decoded effect PCM comparison\n");
+					return 1;
+				}
+				fclose(Output);
+			}
+			printf("Real XACT effect wave: %d channels, %d Hz, %llu samples\n", Effect.Channels, Effect.SampleRate,
+				(unsigned long long)(Effect.Samples.size() / Effect.Channels));
+		}
+	}
+	if (argc >= 2 && strstr(argv[1], "A_Gameplay.xsb"))
+	{
+		std::vector<FXactCue> Cues;
+		if (!LoadXactSoundCues(argv[1], Cues, Error))
+		{
+			fprintf(stderr, "Legacy cue parsing failed: %s\n", Error.c_str());
+			return 1;
+		}
+		const auto LockOff = std::find_if(Cues.begin(), Cues.end(), [](const FXactCue& Cue) { return Cue.Name == "A_Gameplay\\LockOff"; });
+		const auto Compound = std::find_if(Cues.begin(), Cues.end(), [](const FXactCue& Cue) { return Cue.Name == "A_Gameplay\\Gameplay_JumpPad_NK_Ambient"; });
+		if (Cues.size() < 41 || Compound == Cues.end())
+		{
+			fprintf(stderr, "Compound legacy cues were not resolved: count=%llu\n", (unsigned long long)Cues.size());
+			return 1;
+		}
+		std::string WaveFilename = argv[1];
+		WaveFilename.replace(WaveFilename.size() - 4, 4, ".xwb");
+		FXactWaveBank Bank;
+		FXactMusic Effect;
+		if (LockOff == Cues.end() || !LoadXactWaveBank(WaveFilename.c_str(), Bank, Error) ||
+			!DecodeXactEffect(Bank, LockOff->Wave, Effect, Error) || Effect.Channels != 1 || Effect.SampleRate != 22050 || Effect.Samples.empty() ||
+			LockOff->MinDistance != 100.f || LockOff->Rolloff != 1.f ||
+			std::fabs(LockOff->AuthoredGain - 0.3981071705534972f) > 0.000001f)
+		{
+			fprintf(stderr, "Real LockOff cue failed: %s min=%f rolloff=%f wave=%d gain=%f expected=%f channels=%d rate=%d samples=%llu\n", Error.c_str(),
+				LockOff == Cues.end() ? -1.f : LockOff->MinDistance, LockOff == Cues.end() ? -1.f : LockOff->Rolloff,
+				LockOff == Cues.end() ? -1 : LockOff->Wave, LockOff == Cues.end() ? -1.f : LockOff->AuthoredGain, 0.3981071705534972, Effect.Channels, Effect.SampleRate, (unsigned long long)Effect.Samples.size());
+			return 1;
+		}
+		if ((Bank.Waves[LockOff->Wave].Format & 3) != 1 || Effect.Samples.size() != 4672)
+		{
+			fprintf(stderr, "LockOff did not use its encoded Xbox ADPCM format: format=%08x samples=%llu; expected tag 1 and 4672\n",
+				Bank.Waves[LockOff->Wave].Format, (unsigned long long)Effect.Samples.size());
+			return 1;
+		}
+		const int16_t Predictor = int16_t(uint16_t(Bank.Data[Bank.Waves[LockOff->Wave].Offset]) |
+			uint16_t(Bank.Data[Bank.Waves[LockOff->Wave].Offset + 1]) << 8);
+		if (Effect.Samples[0] != Predictor)
+		{
+			fprintf(stderr, "Xbox ADPCM predictor mismatch: got %d expected %d\n", Effect.Samples[0], Predictor);
+			return 1;
+		}
+		printf("Real LockOff cue: wave %d, %llu PCM samples\n", LockOff->Wave, (unsigned long long)Effect.Samples.size());
+	}
+	if (argc >= 2 && strstr(argv[1], "A_Weapon.xsb"))
+	{
+		std::vector<FXactCue> Cues;
+		if (!LoadXactSoundCues(argv[1], Cues, Error))
+		{
+			fprintf(stderr, "Weapon cue parsing failed: %s\n", Error.c_str());
+			return 1;
+		}
+		const float ExpectedGain = std::pow(10.f, -496.f / 2000.f);
+		for (const char* Name : {"A_Weapon\\ST_FireLoop", "A_Weapon\\SR_Fire"})
+		{
+			const auto Cue = std::find_if(Cues.begin(), Cues.end(), [Name](const FXactCue& Candidate) { return Candidate.Name == Name; });
+			if (Cue == Cues.end() || std::fabs(Cue->AuthoredGain - ExpectedGain) > 0.000001f)
+			{
+				fprintf(stderr, "Weapon cue %s ignored authored gain: got %f expected %f\n", Name,
+					Cue == Cues.end() ? -1.f : Cue->AuthoredGain, ExpectedGain);
+				return 1;
+			}
+		}
+		printf("Real weapon cues retain -496 centibel authored gain %.9f\n", ExpectedGain);
+	}
+	puts("XactAudioTests: parsing, decoding, and bounds checks passed");
+	return 0;
+}

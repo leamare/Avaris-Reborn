@@ -1,0 +1,27 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnCameraEffects.h b/src/Engine/Inc/UnCameraEffects.h
+similarity index 83%
+rename from Avaris-UC2004/Engine/Inc/UnCameraEffects.h
+rename to src/Engine/Inc/UnCameraEffects.h
+index 2a669abd835141fbde84dee1f9b4dd1996fb4df6..719ffbb7f03b14b5b39c2aa7f7c1ba7eb46b2ed6 100644
+--- a/Avaris-UC2004/Engine/Inc/UnCameraEffects.h
++++ b/src/Engine/Inc/UnCameraEffects.h
+@@ -17,8 +17,9 @@ class ENGINE_API UMotionBlur : public UCameraEffect
+ public:
+ 
+     BYTE				BlurAlpha;
+-	FAuxRenderTarget*	RenderTargets[2];
++	INT				RenderTargets[2];
+ 	FLOAT				LastFrameTime;
++	FAuxRenderTarget* GetMotionBlurTarget(INT Index) { return (FAuxRenderTarget*)appPointerFromIndex(RenderTargets[Index]); }
+ 
+ 	// UObject interface.
+ 
+@@ -44,7 +45,7 @@ public:
+ 	FLOAT			StartAlpha,
+ 					EndAlpha;
+ 	BITFIELD		DisableAfterDuration : 1 GCC_PACK(4);
+-	BITFIELD		AllowDuplicate : 1 GCC_PACK(4);
++	BITFIELD		AllowDuplicate : 1;
+ 
+ 	// UMatSubAction interface.
+ 

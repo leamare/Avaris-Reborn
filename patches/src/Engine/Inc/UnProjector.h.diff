@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnProjector.h b/src/Engine/Inc/UnProjector.h
+similarity index 95%
+rename from Avaris-UC2004/Engine/Inc/UnProjector.h
+rename to src/Engine/Inc/UnProjector.h
+index 55ea310cae1d2c0a0aca1e4ffc48795f355aea3a..b33eb5233831d84c0da8dd912575d5066fe8da33 100644
+--- a/Avaris-UC2004/Engine/Inc/UnProjector.h
++++ b/src/Engine/Inc/UnProjector.h
+@@ -58,7 +58,10 @@ struct ENGINE_API FProjectorRenderInfo
+ 	FORCEINLINE void RemoveReference()
+ 	{
+ 		if( --ReferenceCount == 0 )
++		{
++			appPointerClear(appPointerIndex(this));
+ 			delete this;
++		}
+ 	}
+ 	FORCEINLINE UBOOL Render( DOUBLE Now )
+ 	{

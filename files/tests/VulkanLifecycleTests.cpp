@@ -1,0 +1,417 @@
+#include "EnginePrivate.h"
+#include "FMallocAnsi.h"
+#include "FConfigCacheIni.h"
+#define private public
+#include "VulkanDrv.h"
+#undef private
+
+#include <SDL3/SDL.h>
+#include <cstdio>
+
+static FMallocAnsi Malloc;
+
+int RunTests()
+{
+	if (!SDL_Init(SDL_INIT_VIDEO))
+	{
+		std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+		return 1;
+	}
+	SDL_Window* Window = SDL_CreateWindow("Avaris Vulkan lifecycle test", 1280, 720, SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN);
+	FVulkanContext Context;
+	INT Failures = 0;
+	if (!Window || !Context.Initialize(Window))
+	{
+		std::fprintf(stderr, "Vulkan lifecycle initialization failed: %s\n", Context.GetError());
+		++Failures;
+	}
+	else
+	{
+		const uint8_t Red[] = {0, 0, 255, 255};
+		const FVulkanTexture* Texture = Context.CreateTexture(1, 1, Red, sizeof(Red), 0);
+		Context.Present();
+		Context.GetDescriptor(Texture, nullptr, nullptr);
+		Context.RequestReadback();
+		Context.Shutdown();
+		if (!Context.MaterialDescriptors.empty() || Context.ReadbackRequested)
+		{
+			std::fprintf(stderr, "FAIL: shutdown retained %llu descriptors and readback-requested=%d\n",
+				(unsigned long long)Context.MaterialDescriptors.size(), Context.ReadbackRequested);
+			++Failures;
+		}
+		else if (!Context.Initialize(Window))
+		{
+			std::fprintf(stderr, "Second Vulkan initialization failed: %s\n", Context.GetError());
+			++Failures;
+		}
+		else
+		{
+			FVulkanFrame Geometry;
+			Geometry.Vertices = {
+				{{-1.f, 1.f, 0.f, 1.f}, 0xffffffffU, {0.f, 0.f}},
+				{{3.f, 1.f, 0.f, 1.f}, 0xffffffffU, {0.f, 0.f}},
+				{{-1.f, -3.f, 0.f, 1.f}, 0xffffffffU, {0.f, 0.f}},
+			};
+			Geometry.Indices = {0, 1, 2};
+			Geometry.DrawCalls.push_back(FVulkanDrawCall());
+			Geometry.DrawCalls.back().IndexCount = 3;
+			Geometry.DrawCalls.back().Texture = Context.CreateTexture(1, 1, Red, sizeof(Red), 0);
+			Context.RequestReadback();
+			std::vector<uint8_t> Pixels;
+			const size_t Center = ((720 / 2) * 1280 + 640) * 4;
+			if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) || Pixels.size() != 1280 * 720 * 4 ||
+				Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 255 || Pixels[Center + 3] != 255)
+			{
+				std::fprintf(stderr, "FAIL: second Vulkan initialization could not render/read a red pixel: %s\n", Context.GetError());
+				++Failures;
+			}
+		}
+	}
+	Context.Shutdown();
+	{
+		UVulkanRenderDevice* BumpDevice = new UVulkanRenderDevice;
+		FVulkanContext* Gpu = BumpDevice->GetContext();
+		UTexture* BumpTexture = ConstructObject<UTexture>(UTexture::StaticClass());
+		BumpTexture->Format = TEXF_V8U8;
+		BumpTexture->USize = 2;
+		BumpTexture->VSize = 1;
+		BumpTexture->UBits = 1;
+		BumpTexture->VBits = 0;
+		BumpTexture->bParametric = 1;
+		BumpTexture->FilterMode = TF_NEAREST;
+		BumpTexture->UClampMode = TC_Clamp;
+		BumpTexture->VClampMode = TC_Clamp;
+		new(BumpTexture->Mips)FMipmap(1, 0, 4);
+		BumpTexture->Mips(0).DataArray.Load();
+		const BYTE BumpBytes[] = {128, 128, 128, 0};
+		appMemcpy(&BumpTexture->Mips(0).DataArray(0), BumpBytes, sizeof(BumpBytes));
+		FStaticTexture StaticBump(BumpTexture);
+		const FVulkanTexture* DistortionTexture = Gpu->Initialize(Window) ? BumpDevice->RenderInterface.GetTexture(&StaticBump) : nullptr;
+		const uint8_t ScenePixels[] = {64, 0, 0, 255, 32, 128, 255, 255};
+		FVulkanSamplerState PointClamped;
+		PointClamped.Filter = VK_FILTER_NEAREST;
+		PointClamped.AddressU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		PointClamped.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		const FVulkanTexture* SceneTexture = Gpu->CreateTexture(2, 1, ScenePixels, sizeof(ScenePixels), 0, PointClamped);
+		const uint8_t WhitePixel[] = {255, 255, 255, 255};
+		const FVulkanTexture* Mask = Gpu->CreateTexture(1, 1, WhitePixel, sizeof(WhitePixel), 0);
+		FVulkanFrame Frame;
+		Frame.Vertices = {
+			{{-1.f, 1.f, 0.f, 1.f}, 0xffffffffU, {0.f, 0.f}},
+			{{1.f, 1.f, 0.f, 1.f}, 0xffffffffU, {1.f, 0.f}},
+			{{-1.f, -1.f, 0.f, 1.f}, 0xffffffffU, {0.f, 1.f}},
+			{{1.f, -1.f, 0.f, 1.f}, 0xffffffffU, {1.f, 1.f}},
+		};
+		Frame.Indices = {0, 1, 2, 2, 1, 3};
+		Frame.DrawCalls.push_back(FVulkanDrawCall());
+		Frame.DrawCalls.back().IndexCount = 6;
+		Frame.DrawCalls.back().Texture = SceneTexture;
+		Frame.DrawCalls.push_back(Frame.DrawCalls.back());
+		FVulkanDrawCall& Distort = Frame.DrawCalls.back();
+		Distort.Texture = DistortionTexture;
+		Distort.MaskTexture = Mask;
+		Distort.ShaderType = PS_Distortion;
+		Distort.DistortionAmount = 1280.f / 4.f + 32.f;
+		Distort.AlphaTest = true;
+		Distort.AlphaRef = 0.f;
+		Distort.DepthTest = 0;
+		Distort.DepthWrite = 0;
+		Gpu->RequestReadback();
+		std::vector<uint8_t> Output;
+		const size_t Sample = ((720 / 2) * 1280 + 960) * 4;
+		if (!DistortionTexture || !Gpu->Render(Frame) || !Gpu->ReadPixels(Output) ||
+			Output[Sample] != 64 || Output[Sample + 1] != 0 || Output[Sample + 2] != 0)
+		{
+			std::fprintf(stderr, "FAIL: real V8U8 texture did not displace the sampled scene: %s\n", Gpu->GetError());
+			++Failures;
+		}
+		BumpDevice->RenderInterface.FlushResources();
+		Gpu->Shutdown();
+		BumpDevice->Destroy();
+	}
+	FSolidColorTexture White(FColor(255, 255, 255, 255));
+	UProxyBitmapMaterial* Material = new UProxyBitmapMaterial;
+	Material->SetTextureInterface(&White);
+	UVulkanRenderDevice* RenderDevice = new UVulkanRenderDevice;
+	RenderDevice->RenderInterface.SetMaterial(Material, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.EnableLighting(0, 0, 1, &White, 0);
+	RenderDevice->RenderInterface.PushState();
+	RenderDevice->RenderInterface.Locked(nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	UMaterialSequence* Sequence = new UMaterialSequence;
+	Sequence->SequenceItems.AddZeroed();
+	Sequence->SequenceItems(0).Material = Material;
+	Sequence->SequenceItems(0).Time = 1.f;
+	Sequence->SequenceItems(0).Action = MSA_ShowMaterial;
+	Sequence->TotalTime = 1.f;
+	RenderDevice->RenderInterface.SetMaterial(Sequence, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.empty() || !RenderDevice->RenderInterface.Frame.DrawCalls.back().Texture)
+	{
+		std::fprintf(stderr, "FAIL: material sequence did not select its texture\n");
+		++Failures;
+	}
+	FSolidColorTexture ProjectedColor(FColor(255, 0, 0, 128));
+	UProxyBitmapMaterial* ProjectedMaterial = new UProxyBitmapMaterial;
+	ProjectedMaterial->SetTextureInterface(&ProjectedColor);
+	RenderDevice->RenderInterface.SetMaterial(ProjectedMaterial, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanTexture* ExpectedProjectedTexture = RenderDevice->RenderInterface.Frame.DrawCalls.back().Texture;
+	UTexture* AlphaTexture = ConstructObject<UTexture>(UTexture::StaticClass());
+	AlphaTexture->bAlphaTexture = 1;
+	AlphaTexture->RenderInterface = appPointerIndex(&ProjectedColor);
+	Sequence->SequenceItems(0).Material = AlphaTexture;
+	RenderDevice->RenderInterface.SetMaterial(Sequence, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.back().BlendMode != FB_AlphaBlend)
+	{
+		std::fprintf(stderr, "FAIL: alpha-enabled sequence uses overwrite blending\n");
+		++Failures;
+	}
+	UTexture* MaskedTexture = ConstructObject<UTexture>(UTexture::StaticClass());
+	MaskedTexture->bMasked = 1;
+	MaskedTexture->RenderInterface = appPointerIndex(&ProjectedColor);
+	UFinalBlend* FontBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	FontBlend->Material = MaskedTexture;
+	FontBlend->FrameBufferBlending = FB_AlphaBlend;
+	FontBlend->AlphaTest = 1;
+	FontBlend->AlphaRef = 0;
+	FontBlend->ZTest = 0;
+	FontBlend->ZWrite = 0;
+	RenderDevice->RenderInterface.SetMaterial(FontBlend, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.back().BlendMode != FB_AlphaBlend ||
+		!RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaTest ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaRef != 0.f ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().DepthTest ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().DepthWrite)
+	{
+		std::fprintf(stderr, "FAIL: masked canvas font discarded its explicit alpha blend\n");
+		++Failures;
+	}
+	UFinalBlend* AdditiveBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	AdditiveBlend->Material = AlphaTexture;
+	AdditiveBlend->FrameBufferBlending = FB_Brighten;
+	AdditiveBlend->AlphaTest = 1;
+	AdditiveBlend->AlphaRef = 0;
+	RenderDevice->RenderInterface.SetMaterial(AdditiveBlend, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.back().BlendMode != FB_Brighten)
+	{
+		std::fprintf(stderr, "FAIL: alpha texture overrode an explicit additive blend\n");
+		++Failures;
+	}
+	RenderDevice->RenderInterface.SetMaterial(MaskedTexture, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.back().BlendMode != FB_Overwrite ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaRef < 0.49f ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaRef > 0.51f)
+	{
+		std::fprintf(stderr, "FAIL: standalone masked texture lost its alpha test\n");
+		++Failures;
+	}
+	UProjectorMaterial* Projector = ConstructObject<UProjectorMaterial>(UProjectorMaterial::StaticClass());
+	Projector->Projected = ProjectedMaterial;
+	Projector->BaseMaterial = Material;
+	Projector->BaseMaterialBlending = PB_AlphaBlend;
+	Projector->FrameBufferBlending = PB_AlphaBlend;
+	RenderDevice->RenderInterface.SetMaterial(Projector, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.empty() || RenderDevice->RenderInterface.Frame.DrawCalls.back().CombineOperation != 5 ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().DepthWrite || !RenderDevice->RenderInterface.Frame.DrawCalls.back().Texture2 ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().Texture2 != ExpectedProjectedTexture ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().Texture == ExpectedProjectedTexture)
+	{
+		std::fprintf(stderr, "FAIL: projector alpha composition was not retained\n");
+		++Failures;
+	}
+	AProjector* ProjectorOwner = ConstructObject<AProjector>(AProjector::StaticClass());
+	FProjectorRenderInfo FirstEntry(ProjectorOwner), SecondEntry(ProjectorOwner), ThirdEntry(ProjectorOwner);
+	FirstEntry.Material = ProjectedMaterial;
+	SecondEntry.Material = AlphaTexture;
+	ThirdEntry.Material = Material;
+	FirstEntry.MaterialBlendingOp = SecondEntry.MaterialBlendingOp = ThirdEntry.MaterialBlendingOp = PB_AlphaBlend;
+	FirstEntry.FrameBufferBlendingOp = SecondEntry.FrameBufferBlendingOp = ThirdEntry.FrameBufferBlendingOp = PB_AlphaBlend;
+	UProjectorMultiMaterial* Multi = ConstructObject<UProjectorMultiMaterial>(UProjectorMultiMaterial::StaticClass());
+	Multi->BaseMaterial = Material;
+	Multi->FrameBufferBlending = PB_AlphaBlend;
+	Multi->RenderEntries.Add(3);
+	Multi->RenderEntries(0) = &FirstEntry;
+	Multi->RenderEntries(1) = &SecondEntry;
+	Multi->RenderEntries(2) = &ThirdEntry;
+	RenderDevice->RenderInterface.SetMaterial(Multi, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.back().ShaderType != 90 ||
+		!RenderDevice->RenderInterface.Frame.DrawCalls.back().Texture2 ||
+		!RenderDevice->RenderInterface.Frame.DrawCalls.back().MaskTexture ||
+		!RenderDevice->RenderInterface.Frame.DrawCalls.back().LightmapTexture)
+	{
+		std::fprintf(stderr, "FAIL: multi-projector discarded later entries: shader=%d texture2=%p mask=%p lightmap=%p entries=%d\n",
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().ShaderType,
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().Texture2,
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().MaskTexture,
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().LightmapTexture,
+			Multi->RenderEntries.Num());
+		++Failures;
+	}
+	UShader* OpacityShader = ConstructObject<UShader>(UShader::StaticClass());
+	OpacityShader->Diffuse = Material;
+	OpacityShader->Opacity = AlphaTexture;
+	RenderDevice->RenderInterface.SetMaterial(OpacityShader, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (!RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaTest ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaRef != 0.f)
+	{
+		std::fprintf(stderr, "FAIL: normal shader opacity used non-original cutoff: enabled=%d ref=%f\n",
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaTest, RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaRef);
+		++Failures;
+	}
+	UFinalBlend* DisabledOpacity = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	DisabledOpacity->Material = OpacityShader;
+	DisabledOpacity->FrameBufferBlending = FB_AlphaBlend;
+	DisabledOpacity->AlphaTest = 0;
+	RenderDevice->RenderInterface.SetMaterial(DisabledOpacity, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaTest ||
+		RenderDevice->RenderInterface.Frame.DrawCalls.back().BlendMode != FB_AlphaBlend)
+	{
+		std::fprintf(stderr, "FAIL: nested shader overrode outer final blend alpha state: enabled=%d ref=%f blend=%d material=%d,%d,%f\n",
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaTest,
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().AlphaRef,
+			RenderDevice->RenderInterface.Frame.DrawCalls.back().BlendMode,
+			RenderDevice->RenderInterface.Material.AlphaTest,
+			RenderDevice->RenderInterface.Material.BlendMode,
+			RenderDevice->RenderInterface.Material.AlphaRef);
+		++Failures;
+	}
+	UPSTeamSkinShaderOpacity* TeamOpacity = ConstructObject<UPSTeamSkinShaderOpacity>(UPSTeamSkinShaderOpacity::StaticClass());
+	TeamOpacity->TextureStage0 = Material;
+	TeamOpacity->Diffuse = Material;
+	TeamOpacity->PixelShaderType = PS_TeamSkinShaderOpacity;
+	TeamOpacity->Opacity = AlphaTexture;
+	RenderDevice->RenderInterface.SetMaterial(TeamOpacity, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& TeamOpacityCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (!TeamOpacityCall.AlphaTest || TeamOpacityCall.AlphaRef < 0.49f || TeamOpacityCall.AlphaRef > 0.51f ||
+		!TeamOpacityCall.MaskTexture)
+	{
+		std::fprintf(stderr, "FAIL: team skin opacity lost its mask/cutoff: enabled=%d ref=%f mask=%p\n",
+			TeamOpacityCall.AlphaTest, TeamOpacityCall.AlphaRef, TeamOpacityCall.MaskTexture);
+		++Failures;
+	}
+	UFinalBlend* TeamOpacityBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	TeamOpacityBlend->Material = TeamOpacity;
+	TeamOpacityBlend->FrameBufferBlending = FB_AlphaBlend;
+	TeamOpacityBlend->AlphaTest = 0;
+	TeamOpacityBlend->AlphaRef = 0;
+	RenderDevice->RenderInterface.SetMaterial(TeamOpacityBlend, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& NestedTeamOpacityCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (NestedTeamOpacityCall.AlphaTest || NestedTeamOpacityCall.AlphaRef != 0.f || NestedTeamOpacityCall.BlendMode != FB_AlphaBlend)
+	{
+		std::fprintf(stderr, "FAIL: skin opacity overwrote the outer final blend: enabled=%d ref=%f blend=%d\n",
+			NestedTeamOpacityCall.AlphaTest, NestedTeamOpacityCall.AlphaRef, NestedTeamOpacityCall.BlendMode);
+		++Failures;
+	}
+	UPSEmissiveSpecular* EmissiveSpecial = ConstructObject<UPSEmissiveSpecular>(UPSEmissiveSpecular::StaticClass());
+	EmissiveSpecial->Diffuse = Material;
+	EmissiveSpecial->Specular = ProjectedMaterial;
+	EmissiveSpecial->EmissiveMask = AlphaTexture;
+	EmissiveSpecial->PixelShaderType = PS_EmissiveSpecular;
+	RenderDevice->RenderInterface.SetMaterial(EmissiveSpecial, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& EmissiveSpecialCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (EmissiveSpecialCall.ShaderType != PS_EmissiveSpecular || !EmissiveSpecialCall.SpecularTexture || !EmissiveSpecialCall.SpecularMaskTexture)
+	{
+		std::fprintf(stderr, "FAIL: emissive-specular material discarded specular or mask inputs\n");
+		++Failures;
+	}
+	UPSDiffuseOpacity* SimpleGlass = ConstructObject<UPSDiffuseOpacity>(UPSDiffuseOpacity::StaticClass());
+	SimpleGlass->Diffuse = Material;
+	SimpleGlass->Opacity = AlphaTexture;
+	SimpleGlass->PixelShaderType = PS_DiffuseOpacity;
+	RenderDevice->RenderInterface.SetMaterial(SimpleGlass, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& SimpleGlassCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (SimpleGlassCall.ShaderType != PS_DiffuseOpacity || SimpleGlassCall.BlendMode != FB_AlphaBlend ||
+		!SimpleGlassCall.AlphaTest || !SimpleGlassCall.OpacityTexture)
+	{
+		std::fprintf(stderr, "FAIL: diffuse-opacity material lost its blend or opacity stage\n");
+		++Failures;
+	}
+	UPSDiffuseOpacitySpecularMask* MaskedGlass = ConstructObject<UPSDiffuseOpacitySpecularMask>(UPSDiffuseOpacitySpecularMask::StaticClass());
+	MaskedGlass->Diffuse = Material;
+	MaskedGlass->Specular = ProjectedMaterial;
+	MaskedGlass->SpecMask = AlphaTexture;
+	RenderDevice->RenderInterface.SetMaterial(MaskedGlass, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& MaskedGlassCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (MaskedGlassCall.ShaderType != PS_DiffuseOpacitySpecularMask2 || MaskedGlassCall.BlendMode != FB_AlphaBlend ||
+		MaskedGlassCall.AlphaTest || !MaskedGlassCall.SpecularTexture || !MaskedGlassCall.MaskTexture)
+	{
+		std::fprintf(stderr, "FAIL: glass specular-mask material lost its inputs: shader=%d blend=%d specular=%p mask=%p\n",
+			MaskedGlassCall.ShaderType, MaskedGlassCall.BlendMode, MaskedGlassCall.SpecularTexture, MaskedGlassCall.MaskTexture);
+		++Failures;
+	}
+	UPSDistortionMaterial* Distortion = ConstructObject<UPSDistortionMaterial>(UPSDistortionMaterial::StaticClass());
+	Distortion->DistortionMaterial = Material;
+	Distortion->Mask = AlphaTexture;
+	Distortion->DistortionAmount = 100.f;
+	Distortion->PixelShaderType = PS_Distortion;
+	RenderDevice->RenderInterface.SetMaterial(Distortion, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& DistortionCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (DistortionCall.ShaderType != PS_Distortion || !DistortionCall.MaskTexture || !DistortionCall.AlphaTest ||
+		DistortionCall.AlphaRef != 0.f || !DistortionCall.DepthTest || DistortionCall.DepthWrite ||
+		DistortionCall.BlendMode != FB_Overwrite || DistortionCall.DistortionAmount != 20.f)
+	{
+		std::fprintf(stderr, "FAIL: real distortion material lost its mask, depth, or amount state: shader=%d mask=%p alpha=%d ref=%f depth=%d,%d blend=%d amount=%f\n",
+			DistortionCall.ShaderType, DistortionCall.MaskTexture, DistortionCall.AlphaTest, DistortionCall.AlphaRef,
+			DistortionCall.DepthTest, DistortionCall.DepthWrite, DistortionCall.BlendMode, DistortionCall.DistortionAmount);
+		++Failures;
+	}
+	RenderDevice->Exit(nullptr);
+	Distortion->Mask = nullptr;
+	SimpleGlass->Opacity = nullptr;
+	MaskedGlass->SpecMask = nullptr;
+	TeamOpacity->Opacity = nullptr;
+	Multi->RenderEntries(0) = nullptr;
+	Multi->RenderEntries(1) = nullptr;
+	Multi->RenderEntries(2) = nullptr;
+	AlphaTexture->RenderInterface = 0;
+	MaskedTexture->RenderInterface = 0;
+	bool StaleLightmap = RenderDevice->RenderInterface.State.LightmapTexture != nullptr;
+	for (const auto& Saved : RenderDevice->RenderInterface.StateStack)
+		StaleLightmap = StaleLightmap || Saved.LightmapTexture != nullptr;
+	if (!RenderDevice->RenderInterface.TextureCache.empty() || StaleLightmap || RenderDevice->RenderInterface.Pending || !RenderDevice->RenderInterface.Frame.DrawCalls.empty())
+	{
+		std::fprintf(stderr, "FAIL: renderer Exit retained %llu cached textures, stale lightmap=%d, pending=%d, draw calls=%llu\n",
+			(unsigned long long)RenderDevice->RenderInterface.TextureCache.size(), StaleLightmap,
+			RenderDevice->RenderInterface.Pending, (unsigned long long)RenderDevice->RenderInterface.Frame.DrawCalls.size());
+		++Failures;
+	}
+	RenderDevice->Destroy();
+	if (Window)
+		SDL_DestroyWindow(Window);
+	SDL_Quit();
+	if (!Failures)
+		std::puts("VulkanLifecycleTests: Vulkan shutdown and reinitialization are clean");
+	return Failures;
+}
+
+int main()
+{
+	GMalloc = &Malloc;
+	GMalloc->Init();
+	GLog = GNull;
+	FName::StaticInit();
+	GConfig = new FConfigCacheIni;
+	GConfig->Init(TEXT("Default.ini"), TEXT("User.ini"), 0);
+	UObject::StaticInit();
+	const INT Result = RunTests();
+	UObject::StaticExit();
+	FName::StaticExit();
+	if (SDL_WasInit(SDL_INIT_VIDEO))
+		SDL_Quit();
+	return Result;
+}

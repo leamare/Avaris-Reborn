@@ -1,0 +1,60 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnFile.h b/src/Core/Inc/UnFile.h
+similarity index 95%
+rename from Avaris-UC2004/Core/Inc/UnFile.h
+rename to src/Core/Inc/UnFile.h
+index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..e062daac56bb0e42a34c5d97e16fd6b289284875 100644
+--- a/Avaris-UC2004/Core/Inc/UnFile.h
++++ b/src/Core/Inc/UnFile.h
+@@ -309,7 +309,7 @@ CORE_API DWORD appCycles();
+ #endif
+ 
+ #if !DEFINED_appCycles64
+-CORE_API DWORD appCycles64();
++CORE_API SQWORD appCycles64();
+ #endif
+ 
+ #if !DEFINED_appSeconds
+@@ -462,10 +462,9 @@ CORE_API TCHAR* appI64toa( const SQWORD Num );
+ #if _MSC_VER
+ 	CORE_API INT appGetVarArgs( TCHAR* Dest, INT Count, const TCHAR*& Fmt );
+ 	CORE_API INT appGetVarArgsAnsi( ANSICHAR* Dest, INT Count, const ANSICHAR*& Fmt );
+-#else
+-	#include <stdio.h>
+-	#include <stdarg.h>
+ #endif
++#include <stdio.h>
++#include <stdarg.h>
+ 
+ typedef int QSORT_RETURN;
+ typedef QSORT_RETURN(CDECL* QSORT_COMPARE)( const void* A, const void* B );
+@@ -713,13 +712,20 @@ inline void* operator new( size_t Size )
+ 	unguardSlow;
+ }
+ 
+-inline void operator delete( void* Ptr )
++inline void operator delete( void* Ptr ) noexcept
+ {
+ 	guardSlow(delete);
+ 	appFree( Ptr );
+ 	unguardSlow;
+ }
+ 
++inline void* operator new[]( size_t Size, const ANSICHAR* File, INT Line = __LINE__ )
++{
++	guardSlow(new[]);
++	return appMalloc( Size, File, Line );
++	unguardSlow;
++}
++
+ #if PLATFORM_NEEDS_ARRAY_NEW
+ inline void* operator new[]( size_t Size )
+ {
+@@ -728,7 +734,7 @@ inline void* operator new[]( size_t Size )
+ 	unguardSlow;
+ }
+ 
+-inline void operator delete[]( void* Ptr )
++inline void operator delete[]( void* Ptr ) noexcept
+ {
+ 	guardSlow(delete);
+ 	appFree( Ptr );

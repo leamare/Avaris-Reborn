@@ -1,0 +1,1918 @@
+#include "VulkanContext.h"
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
+#include <algorithm>
+#include <cstring>
+
+#include "PrimitiveVert.h"
+#include "PrimitiveFrag.h"
+
+bool VulkanSaveBMP(const char* Filename, int Width, int Height, const void* Pixels)
+{
+	if (!Filename || Width <= 0 || Height <= 0 || !Pixels)
+		return false;
+	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRA32, const_cast<void*>(Pixels), Width * 4);
+	if (!Surface)
+		return false;
+	const bool Result = SDL_SaveBMP(Surface, Filename);
+	SDL_DestroySurface(Surface);
+	return Result;
+}
+
+FVulkanContext::~FVulkanContext()
+{
+	Shutdown();
+}
+
+bool FVulkanContext::Check(VkResult Result, const char* Stage)
+{
+	if (Result == VK_SUCCESS)
+		return true;
+	Error = std::string(Stage) + " failed with VkResult " + std::to_string(Result);
+	return false;
+}
+
+bool FVulkanContext::CreateInstance()
+{
+	uint32_t ExtensionCount = 0;
+	const char* const* Extensions = SDL_Vulkan_GetInstanceExtensions(&ExtensionCount);
+	if (!Extensions)
+	{
+		Error = SDL_GetError();
+		return false;
+	}
+	VkApplicationInfo ApplicationInfo{};
+	ApplicationInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+	ApplicationInfo.pApplicationName = "Avaris";
+	ApplicationInfo.applicationVersion = 1;
+	ApplicationInfo.pEngineName = "Avaris";
+	ApplicationInfo.engineVersion = 1;
+	ApplicationInfo.apiVersion = VK_API_VERSION_1_0;
+	VkInstanceCreateInfo CreateInfo{};
+	CreateInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+	CreateInfo.pApplicationInfo = &ApplicationInfo;
+	CreateInfo.enabledExtensionCount = ExtensionCount;
+	CreateInfo.ppEnabledExtensionNames = Extensions;
+	return Check(vkCreateInstance(&CreateInfo, nullptr, &Instance), "vkCreateInstance");
+}
+
+bool FVulkanContext::SelectDevice()
+{
+	uint32_t DeviceCount = 0;
+	if (!Check(vkEnumeratePhysicalDevices(Instance, &DeviceCount, nullptr), "vkEnumeratePhysicalDevices"))
+		return false;
+	if (!DeviceCount)
+	{
+		Error = "No Vulkan physical devices found";
+		return false;
+	}
+	std::vector<VkPhysicalDevice> Devices(DeviceCount);
+	if (!Check(vkEnumeratePhysicalDevices(Instance, &DeviceCount, Devices.data()), "vkEnumeratePhysicalDevices"))
+		return false;
+	int BestScore = -1;
+	for (VkPhysicalDevice Candidate : Devices)
+	{
+		uint32_t FamilyCount = 0;
+		vkGetPhysicalDeviceQueueFamilyProperties(Candidate, &FamilyCount, nullptr);
+		std::vector<VkQueueFamilyProperties> Families(FamilyCount);
+		vkGetPhysicalDeviceQueueFamilyProperties(Candidate, &FamilyCount, Families.data());
+		for (uint32_t Family = 0; Family < FamilyCount; ++Family)
+		{
+			if (!(Families[Family].queueFlags & VK_QUEUE_GRAPHICS_BIT))
+				continue;
+			VkBool32 PresentSupport = VK_FALSE;
+			if (!Check(vkGetPhysicalDeviceSurfaceSupportKHR(Candidate, Family, Surface, &PresentSupport),
+				"vkGetPhysicalDeviceSurfaceSupportKHR"))
+				return false;
+			if (!PresentSupport)
+				continue;
+			VkPhysicalDeviceFeatures Features{};
+			vkGetPhysicalDeviceFeatures(Candidate, &Features);
+			if (!Features.textureCompressionBC)
+				continue;
+			VkPhysicalDeviceProperties Properties{};
+			vkGetPhysicalDeviceProperties(Candidate, &Properties);
+			int Score = Properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 100 : 1;
+			if (Score > BestScore)
+			{
+				BestScore = Score;
+				PhysicalDevice = Candidate;
+				QueueFamily = Family;
+				DeviceName = Properties.deviceName;
+			}
+		}
+	}
+	if (PhysicalDevice == VK_NULL_HANDLE)
+	{
+		Error = "No graphics queue supports the SDL presentation surface";
+		return false;
+	}
+	float Priority = 1.0f;
+	VkDeviceQueueCreateInfo QueueInfo{};
+	QueueInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+	QueueInfo.queueFamilyIndex = QueueFamily;
+	QueueInfo.queueCount = 1;
+	QueueInfo.pQueuePriorities = &Priority;
+	const char* Extension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+	VkDeviceCreateInfo CreateInfo{};
+	CreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+	CreateInfo.queueCreateInfoCount = 1;
+	CreateInfo.pQueueCreateInfos = &QueueInfo;
+	CreateInfo.enabledExtensionCount = 1;
+	CreateInfo.ppEnabledExtensionNames = &Extension;
+	if (!Check(vkCreateDevice(PhysicalDevice, &CreateInfo, nullptr, &Device), "vkCreateDevice"))
+		return false;
+	vkGetDeviceQueue(Device, QueueFamily, 0, &Queue);
+	return true;
+}
+
+bool FVulkanContext::CreateSwapchain()
+{
+	VkSurfaceCapabilitiesKHR Capabilities{};
+	if (!Check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(PhysicalDevice, Surface, &Capabilities),
+		"vkGetPhysicalDeviceSurfaceCapabilitiesKHR"))
+		return false;
+	uint32_t FormatCount = 0;
+	if (!Check(vkGetPhysicalDeviceSurfaceFormatsKHR(PhysicalDevice, Surface, &FormatCount, nullptr),
+		"vkGetPhysicalDeviceSurfaceFormatsKHR"))
+		return false;
+	if (!FormatCount)
+	{
+		Error = "The presentation surface has no supported formats";
+		return false;
+	}
+	std::vector<VkSurfaceFormatKHR> Formats(FormatCount);
+	if (!Check(vkGetPhysicalDeviceSurfaceFormatsKHR(PhysicalDevice, Surface, &FormatCount, Formats.data()),
+		"vkGetPhysicalDeviceSurfaceFormatsKHR"))
+		return false;
+	VkSurfaceFormatKHR Selected = Formats[0];
+	for (const VkSurfaceFormatKHR& Candidate : Formats)
+		if (Candidate.format == VK_FORMAT_B8G8R8A8_UNORM)
+		{
+			Selected = Candidate;
+			break;
+		}
+	Format = Selected.format;
+	if (Capabilities.currentExtent.width != UINT32_MAX)
+		Extent = Capabilities.currentExtent;
+	else
+	{
+		int Width = 0, Height = 0;
+		SDL_GetWindowSizeInPixels(Window, &Width, &Height);
+		Extent.width = std::clamp(static_cast<uint32_t>(Width), Capabilities.minImageExtent.width, Capabilities.maxImageExtent.width);
+		Extent.height = std::clamp(static_cast<uint32_t>(Height), Capabilities.minImageExtent.height, Capabilities.maxImageExtent.height);
+	}
+	uint32_t ImageCount = Capabilities.minImageCount + 1;
+	if (Capabilities.maxImageCount)
+		ImageCount = std::min(ImageCount, Capabilities.maxImageCount);
+	VkSwapchainCreateInfoKHR CreateInfo{};
+	CreateInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+	CreateInfo.surface = Surface;
+	CreateInfo.minImageCount = ImageCount;
+	CreateInfo.imageFormat = Format;
+	CreateInfo.imageColorSpace = Selected.colorSpace;
+	CreateInfo.imageExtent = Extent;
+	CreateInfo.imageArrayLayers = 1;
+	CreateInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+	CreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+	CreateInfo.preTransform = Capabilities.currentTransform;
+	CreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+	CreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+	CreateInfo.clipped = VK_TRUE;
+	if (!Check(vkCreateSwapchainKHR(Device, &CreateInfo, nullptr, &Swapchain), "vkCreateSwapchainKHR"))
+		return false;
+	uint32_t ActualImageCount = 0;
+	if (!Check(vkGetSwapchainImagesKHR(Device, Swapchain, &ActualImageCount, nullptr), "vkGetSwapchainImagesKHR"))
+		return false;
+	Images.resize(ActualImageCount);
+	if (!Check(vkGetSwapchainImagesKHR(Device, Swapchain, &ActualImageCount, Images.data()), "vkGetSwapchainImagesKHR"))
+		return false;
+	ImageViews.clear();
+	ImageViews.reserve(Images.size());
+	for (VkImage Image : Images)
+	{
+		VkImageViewCreateInfo ViewInfo{};
+		ViewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+		ViewInfo.image = Image;
+		ViewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+		ViewInfo.format = Format;
+		ViewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		ViewInfo.subresourceRange.levelCount = 1;
+		ViewInfo.subresourceRange.layerCount = 1;
+		VkImageView View = VK_NULL_HANDLE;
+		if (!Check(vkCreateImageView(Device, &ViewInfo, nullptr, &View), "vkCreateImageView"))
+			return false;
+		ImageViews.push_back(View);
+	}
+	return CreateDepthResources();
+}
+
+bool FVulkanContext::CreateDepthResources()
+{
+	VkFormatProperties Properties{};
+	vkGetPhysicalDeviceFormatProperties(PhysicalDevice, DepthFormat, &Properties);
+	if (!(Properties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT))
+	{
+		DepthFormat = VK_FORMAT_D32_SFLOAT_S8_UINT;
+		vkGetPhysicalDeviceFormatProperties(PhysicalDevice, DepthFormat, &Properties);
+		if (!(Properties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT))
+		{
+			Error = "The Vulkan device has no depth/stencil format for sky masking";
+			return false;
+		}
+	}
+	DepthImages.resize(Images.size());
+	DepthMemories.resize(Images.size());
+	DepthViews.resize(Images.size());
+	VkPhysicalDeviceMemoryProperties MemoryProperties{};
+	vkGetPhysicalDeviceMemoryProperties(PhysicalDevice, &MemoryProperties);
+	for (size_t Index = 0; Index < Images.size(); ++Index)
+	{
+		VkImageCreateInfo ImageInfo{};
+		ImageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+		ImageInfo.imageType = VK_IMAGE_TYPE_2D;
+		ImageInfo.format = DepthFormat;
+		ImageInfo.extent = {Extent.width, Extent.height, 1};
+		ImageInfo.mipLevels = 1;
+		ImageInfo.arrayLayers = 1;
+		ImageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
+		ImageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+		ImageInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+		ImageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+		if (!Check(vkCreateImage(Device, &ImageInfo, nullptr, &DepthImages[Index]), "vkCreateImage depth"))
+			return false;
+		VkMemoryRequirements Requirements{};
+		vkGetImageMemoryRequirements(Device, DepthImages[Index], &Requirements);
+		uint32_t MemoryType = UINT32_MAX;
+		for (uint32_t Type = 0; Type < MemoryProperties.memoryTypeCount; ++Type)
+			if ((Requirements.memoryTypeBits & (1u << Type)) && (MemoryProperties.memoryTypes[Type].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT))
+			{
+				MemoryType = Type;
+				break;
+			}
+		if (MemoryType == UINT32_MAX)
+		{
+			Error = "No device-local depth memory";
+			return false;
+		}
+		VkMemoryAllocateInfo AllocateInfo{};
+		AllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+		AllocateInfo.allocationSize = Requirements.size;
+		AllocateInfo.memoryTypeIndex = MemoryType;
+		if (!Check(vkAllocateMemory(Device, &AllocateInfo, nullptr, &DepthMemories[Index]), "vkAllocateMemory depth") ||
+			!Check(vkBindImageMemory(Device, DepthImages[Index], DepthMemories[Index], 0), "vkBindImageMemory depth"))
+			return false;
+		VkImageViewCreateInfo ViewInfo{};
+		ViewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+		ViewInfo.image = DepthImages[Index];
+		ViewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+		ViewInfo.format = DepthFormat;
+		ViewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT |
+			(VulkanDepthHasStencil(DepthFormat) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
+		ViewInfo.subresourceRange.levelCount = 1;
+		ViewInfo.subresourceRange.layerCount = 1;
+		if (!Check(vkCreateImageView(Device, &ViewInfo, nullptr, &DepthViews[Index]), "vkCreateImageView depth"))
+			return false;
+	}
+	return true;
+}
+
+bool FVulkanContext::CreateRenderPass()
+{
+	VkAttachmentDescription Attachment{};
+	Attachment.format = Format;
+	Attachment.samples = VK_SAMPLE_COUNT_1_BIT;
+	Attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+	Attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+	Attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+	Attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+	Attachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+	Attachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	VkAttachmentDescription DepthAttachment{};
+	DepthAttachment.format = DepthFormat;
+	DepthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+	DepthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+	DepthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+	DepthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+	DepthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
+	DepthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+	DepthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+	VkAttachmentDescription Attachments[2] = {Attachment, DepthAttachment};
+	VkAttachmentReference ColorReference{};
+	ColorReference.attachment = 0;
+	ColorReference.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+	VkAttachmentReference DepthReference{};
+	DepthReference.attachment = 1;
+	DepthReference.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+	VkSubpassDescription Subpass{};
+	Subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+	Subpass.colorAttachmentCount = 1;
+	Subpass.pColorAttachments = &ColorReference;
+	Subpass.pDepthStencilAttachment = &DepthReference;
+	VkSubpassDependency Dependency{};
+	Dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+	Dependency.dstSubpass = 0;
+	Dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+	Dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+	Dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+	VkRenderPassCreateInfo CreateInfo{};
+	CreateInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+	CreateInfo.attachmentCount = 2;
+	CreateInfo.pAttachments = Attachments;
+	CreateInfo.subpassCount = 1;
+	CreateInfo.pSubpasses = &Subpass;
+	CreateInfo.dependencyCount = 1;
+	CreateInfo.pDependencies = &Dependency;
+	if (!Check(vkCreateRenderPass(Device, &CreateInfo, nullptr, &RenderPass), "vkCreateRenderPass"))
+		return false;
+	Attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+	Attachment.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	DepthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+	DepthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+	DepthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+	Attachments[0] = Attachment;
+	Attachments[1] = DepthAttachment;
+	return Check(vkCreateRenderPass(Device, &CreateInfo, nullptr, &ContinueRenderPass), "vkCreateRenderPass continuation");
+}
+
+bool FVulkanContext::CreateFramebuffers()
+{
+	Framebuffers.clear();
+	Framebuffers.reserve(ImageViews.size());
+	for (size_t Index = 0; Index < ImageViews.size(); ++Index)
+	{
+		VkImageView Attachments[2] = {ImageViews[Index], DepthViews[Index]};
+		VkFramebufferCreateInfo CreateInfo{};
+		CreateInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+		CreateInfo.renderPass = RenderPass;
+		CreateInfo.attachmentCount = 2;
+		CreateInfo.pAttachments = Attachments;
+		CreateInfo.width = Extent.width;
+		CreateInfo.height = Extent.height;
+		CreateInfo.layers = 1;
+		VkFramebuffer Framebuffer = VK_NULL_HANDLE;
+		if (!Check(vkCreateFramebuffer(Device, &CreateInfo, nullptr, &Framebuffer), "vkCreateFramebuffer"))
+			return false;
+		Framebuffers.push_back(Framebuffer);
+	}
+	return true;
+}
+
+bool FVulkanContext::CreateGraphicsResources()
+{
+	VkDescriptorSetLayoutBinding Binding{};
+	Binding.binding = 0;
+	Binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	Binding.descriptorCount = 1;
+	Binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+	VkDescriptorSetLayoutBinding Bindings[8] = {Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding};
+	for (int Index = 1; Index < 8; ++Index)
+		Bindings[Index].binding = Index;
+	VkDescriptorSetLayoutCreateInfo LayoutInfo{};
+	LayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+	LayoutInfo.bindingCount = 8;
+	LayoutInfo.pBindings = Bindings;
+	if (!Check(vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &DescriptorLayout), "vkCreateDescriptorSetLayout"))
+		return false;
+	VkDescriptorPoolSize PoolSize{};
+	PoolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	PoolSize.descriptorCount = 4096 * 8;
+	VkDescriptorPoolCreateInfo PoolInfo{};
+	PoolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+	PoolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+	PoolInfo.maxSets = 4096;
+	PoolInfo.poolSizeCount = 1;
+	PoolInfo.pPoolSizes = &PoolSize;
+	if (!Check(vkCreateDescriptorPool(Device, &PoolInfo, nullptr, &DescriptorPool), "vkCreateDescriptorPool"))
+		return false;
+	VkQueryPoolCreateInfo QueryInfo{};
+	QueryInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+	QueryInfo.queryType = VK_QUERY_TYPE_OCCLUSION;
+	QueryInfo.queryCount = 4096;
+	if (!Check(vkCreateQueryPool(Device, &QueryInfo, nullptr, &OcclusionPool), "vkCreateQueryPool occlusion"))
+		return false;
+	OcclusionNeedsReset.fill(true);
+	VkPushConstantRange PushRange{};
+	PushRange.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+	PushRange.size = 128;
+	VkPipelineLayoutCreateInfo PipelineInfo{};
+	PipelineInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+	PipelineInfo.setLayoutCount = 1;
+	PipelineInfo.pSetLayouts = &DescriptorLayout;
+	PipelineInfo.pushConstantRangeCount = 1;
+	PipelineInfo.pPushConstantRanges = &PushRange;
+	if (!Check(vkCreatePipelineLayout(Device, &PipelineInfo, nullptr, &PipelineLayout), "vkCreatePipelineLayout"))
+		return false;
+	const uint8_t White[] = {255, 255, 255, 255};
+	WhiteTexture = CreateTexture(1, 1, White, sizeof(White), 0);
+	VkSamplerCreateInfo LightmapSamplerInfo{};
+	LightmapSamplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+	LightmapSamplerInfo.magFilter = VK_FILTER_LINEAR;
+	LightmapSamplerInfo.minFilter = VK_FILTER_LINEAR;
+	LightmapSamplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	LightmapSamplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	LightmapSamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	return WhiteTexture != nullptr && Check(vkCreateSampler(Device, &LightmapSamplerInfo, nullptr, &LightmapSampler), "vkCreateSampler lightmap");
+}
+
+bool FVulkanContext::CreateSceneResources()
+{
+	if (!AntiAliasing)
+		AntiAliasing.reset(new FVulkanAntiAliasing);
+	return AntiAliasing->Initialize(Device, PhysicalDevice, DescriptorPool, Format, DepthFormat, Extent, DepthViews, Framebuffers, AntiAliasingMode);
+}
+
+bool FVulkanContext::CreatePipelines()
+{
+	return GetPipeline(0, 0, 1) != VK_NULL_HANDLE;
+}
+
+VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest, int DepthWrite, bool Scene, const FVulkanDrawCall* Stencil)
+{
+	const int StencilTest = Stencil && VulkanDepthHasStencil(DepthFormat) ? Stencil->StencilTest != 0 : 0;
+	const VkCompareOp StencilCompare = Stencil ? Stencil->StencilCompare : VK_COMPARE_OP_ALWAYS;
+	const VkStencilOp StencilFail = Stencil ? Stencil->StencilFail : VK_STENCIL_OP_KEEP;
+	const VkStencilOp StencilDepthFail = Stencil ? Stencil->StencilDepthFail : VK_STENCIL_OP_KEEP;
+	const VkStencilOp StencilPass = Stencil ? Stencil->StencilPass : VK_STENCIL_OP_KEEP;
+	uint64_t Key = (uint64_t(BlendMode) << 4) | ((Topology != 0) << 3) | ((ColorWriteEnable != 0) << 2) |
+		((DepthTest != 0) << 1) | (DepthWrite != 0) | (uint64_t(Scene ? 1 : 0) << 8) | (uint64_t(AntiAliasingMode != 0 && !Scene ? 1 : 0) << 9) |
+		(uint64_t(StencilTest) << 10) | (uint64_t(StencilCompare) << 11) | (uint64_t(StencilFail) << 14) |
+		(uint64_t(StencilDepthFail) << 17) | (uint64_t(StencilPass) << 20);
+	auto Existing = Pipelines.find(Key);
+	if (Existing != Pipelines.end())
+		return Existing->second;
+	VkShaderModuleCreateInfo ShaderInfo{};
+	ShaderInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+	ShaderInfo.codeSize = PrimitiveVertSpv_len;
+	ShaderInfo.pCode = (const uint32_t*)PrimitiveVertSpv;
+	VkShaderModule VertexShader = VK_NULL_HANDLE;
+	if (!Check(vkCreateShaderModule(Device, &ShaderInfo, nullptr, &VertexShader), "vkCreateShaderModule vertex"))
+		return VK_NULL_HANDLE;
+	ShaderInfo.codeSize = PrimitiveFragSpv_len;
+	ShaderInfo.pCode = (const uint32_t*)PrimitiveFragSpv;
+	VkShaderModule FragmentShader = VK_NULL_HANDLE;
+	if (!Check(vkCreateShaderModule(Device, &ShaderInfo, nullptr, &FragmentShader), "vkCreateShaderModule fragment"))
+		return VK_NULL_HANDLE;
+	VkPipelineShaderStageCreateInfo Stages[2]{};
+	Stages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+	Stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+	Stages[0].module = VertexShader;
+	Stages[0].pName = "main";
+	Stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+	Stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+	Stages[1].module = FragmentShader;
+	Stages[1].pName = "main";
+	VkVertexInputBindingDescription Binding{};
+	Binding.stride = sizeof(FVulkanVertex);
+	Binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+	VkVertexInputAttributeDescription Attributes[11]{};
+	Attributes[0].location = 0;
+	Attributes[0].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+	Attributes[1].location = 1;
+	Attributes[1].format = VK_FORMAT_B8G8R8A8_UNORM;
+	Attributes[1].offset = offsetof(FVulkanVertex, Color);
+	Attributes[2].location = 2;
+	Attributes[2].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[2].offset = offsetof(FVulkanVertex, UV);
+	Attributes[3].location = 3;
+	Attributes[3].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[3].offset = offsetof(FVulkanVertex, UV2);
+	Attributes[4].location = 4;
+	Attributes[4].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[4].offset = offsetof(FVulkanVertex, UV3);
+	Attributes[5].location = 5;
+	Attributes[5].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[5].offset = offsetof(FVulkanVertex, UV4);
+	Attributes[6].location = 6;
+	Attributes[6].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[6].offset = offsetof(FVulkanVertex, UV5);
+	Attributes[7].location = 7;
+	Attributes[7].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[7].offset = offsetof(FVulkanVertex, UV6);
+	Attributes[8].location = 8;
+	Attributes[8].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[8].offset = offsetof(FVulkanVertex, UV7);
+	Attributes[9].location = 10;
+	Attributes[9].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+	Attributes[9].offset = offsetof(FVulkanVertex, ProjectorAttenuation);
+	Attributes[10].location = 9;
+	Attributes[10].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[10].offset = offsetof(FVulkanVertex, UV8);
+	VkPipelineVertexInputStateCreateInfo VertexInput{};
+	VertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+	VertexInput.vertexBindingDescriptionCount = 1;
+	VertexInput.pVertexBindingDescriptions = &Binding;
+	VertexInput.vertexAttributeDescriptionCount = 11;
+	VertexInput.pVertexAttributeDescriptions = Attributes;
+	VkPipelineInputAssemblyStateCreateInfo Assembly{};
+	Assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+	Assembly.topology = Topology ? VK_PRIMITIVE_TOPOLOGY_LINE_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+	VkPipelineViewportStateCreateInfo Viewport{};
+	Viewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+	Viewport.viewportCount = 1;
+	Viewport.scissorCount = 1;
+	VkPipelineRasterizationStateCreateInfo Raster{};
+	Raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+	Raster.polygonMode = VK_POLYGON_MODE_FILL;
+	Raster.cullMode = VK_CULL_MODE_NONE;
+	Raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+	Raster.lineWidth = 1.f;
+	VkPipelineMultisampleStateCreateInfo Multisample{};
+	Multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+	Multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+	VkPipelineColorBlendAttachmentState Blend{};
+	Blend.colorWriteMask = ColorWriteEnable
+		? VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT
+		: 0;
+	Blend.blendEnable = BlendMode != 0;
+	Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+	Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ZERO;
+	Blend.colorBlendOp = VK_BLEND_OP_ADD;
+	Blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+	Blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+	Blend.alphaBlendOp = VK_BLEND_OP_ADD;
+	switch (BlendMode)
+	{
+	case 1:
+		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_DST_COLOR;
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_SRC_COLOR;
+		break;
+	case 2:
+		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		break;
+	case 3:
+		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		break;
+	case 4:
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		break;
+	case 5:
+		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ZERO;
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
+		break;
+	case 6:
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
+		break;
+	case 7:
+		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ZERO;
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		break;
+	case 8:
+		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		Blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+		Blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+		break;
+	}
+	VkPipelineColorBlendStateCreateInfo BlendState{};
+	BlendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+	BlendState.attachmentCount = 1;
+	BlendState.pAttachments = &Blend;
+	VkPipelineDepthStencilStateCreateInfo DepthState{};
+	DepthState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+	DepthState.depthTestEnable = DepthTest != 0;
+	DepthState.depthWriteEnable = DepthTest && DepthWrite;
+	DepthState.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
+	DepthState.stencilTestEnable = StencilTest;
+	VkStencilOpState StencilOperation{};
+	StencilOperation.failOp = StencilFail;
+	StencilOperation.passOp = StencilPass;
+	StencilOperation.depthFailOp = StencilDepthFail;
+	StencilOperation.compareOp = StencilCompare;
+	DepthState.front = StencilOperation;
+	DepthState.back = StencilOperation;
+	VkDynamicState DynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR,
+		VK_DYNAMIC_STATE_STENCIL_REFERENCE, VK_DYNAMIC_STATE_STENCIL_COMPARE_MASK, VK_DYNAMIC_STATE_STENCIL_WRITE_MASK};
+	VkPipelineDynamicStateCreateInfo Dynamic{};
+	Dynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+	Dynamic.dynamicStateCount = 5;
+	Dynamic.pDynamicStates = DynamicStates;
+	VkGraphicsPipelineCreateInfo Info{};
+	Info.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+	Info.stageCount = 2;
+	Info.pStages = Stages;
+	Info.pVertexInputState = &VertexInput;
+	Info.pInputAssemblyState = &Assembly;
+	Info.pViewportState = &Viewport;
+	Info.pRasterizationState = &Raster;
+	Info.pMultisampleState = &Multisample;
+	Info.pDepthStencilState = &DepthState;
+	Info.pColorBlendState = &BlendState;
+	Info.pDynamicState = &Dynamic;
+	Info.layout = PipelineLayout;
+	Info.renderPass = Scene ? AntiAliasing->GetSceneRenderPass() : (AntiAliasingMode != 0 ? AntiAliasing->GetOverlayRenderPass() : RenderPass);
+	VkPipeline Pipeline = VK_NULL_HANDLE;
+	Check(vkCreateGraphicsPipelines(Device, VK_NULL_HANDLE, 1, &Info, nullptr, &Pipeline), "vkCreateGraphicsPipelines");
+	vkDestroyShaderModule(Device, VertexShader, nullptr);
+	vkDestroyShaderModule(Device, FragmentShader, nullptr);
+	if (Pipeline != VK_NULL_HANDLE)
+		Pipelines[Key] = Pipeline;
+	return Pipeline;
+}
+
+const FVulkanTexture* FVulkanContext::CreateCompressedTexture(int Width, int Height, VkFormat Format, const void* Pixels, size_t Size, int Revision, const FVulkanSamplerState& SamplerState)
+{
+	if (Format != VK_FORMAT_BC1_RGB_UNORM_BLOCK && Format != VK_FORMAT_BC1_RGBA_UNORM_BLOCK && Format != VK_FORMAT_BC2_UNORM_BLOCK && Format != VK_FORMAT_BC3_UNORM_BLOCK)
+	{
+		Error = "Unsupported compressed texture format";
+		return nullptr;
+	}
+	size_t Expected = size_t((Width + 3) / 4) * ((Height + 3) / 4) * ((Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK || Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK) ? 8 : 16);
+	if (Width <= 0 || Height <= 0 || !Pixels || Size != Expected)
+	{
+		Error = "Invalid compressed texture upload dimensions";
+		return nullptr;
+	}
+	const FVulkanTexture* Result = CreateTexture(Width, Height, Pixels, Size, Revision, SamplerState);
+	if (Result)
+		const_cast<FVulkanTexture*>(Result)->Format = Format;
+	return Result;
+}
+
+const FVulkanTexture* FVulkanContext::CreateTexture(int Width, int Height, const void* Pixels, size_t Size, int Revision, const FVulkanSamplerState& SamplerState)
+{
+	size_t Blocks = size_t((Width + 3) / 4) * ((Height + 3) / 4);
+	if (Width <= 0 || Height <= 0 || !Pixels ||
+		(Size != size_t(Width) * Height * 4 && Size != Blocks * 8 && Size != Blocks * 16))
+	{
+		Error = "Invalid texture upload dimensions";
+		return nullptr;
+	}
+	std::unique_ptr<FVulkanTexture> Texture(new FVulkanTexture);
+	Texture->Width = Width;
+	Texture->Height = Height;
+	Texture->Revision = Revision;
+	Texture->SamplerState = SamplerState;
+	Texture->Pixels.resize(Size);
+	memcpy(Texture->Pixels.data(), Pixels, Size);
+	FVulkanTexture* Result = Texture.get();
+	Textures.push_back(std::move(Texture));
+	PendingTextures.push_back(Result);
+	return Result;
+}
+
+bool FVulkanContext::UpdateTexture(const FVulkanTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision)
+{
+	if (!Texture || Width <= 0 || Height <= 0 || !Pixels || Size != size_t(Width) * Height * 4 ||
+		Texture->Width != Width || Texture->Height != Height || Texture->Format != VK_FORMAT_B8G8R8A8_UNORM)
+	{
+		Error = "Invalid streaming texture update";
+		return false;
+	}
+	FVulkanTexture* Updated = const_cast<FVulkanTexture*>(Texture);
+	Updated->Pixels.assign(static_cast<const uint8_t*>(Pixels), static_cast<const uint8_t*>(Pixels) + Size);
+	Updated->Revision = Revision;
+	if (std::find(PendingTextures.begin(), PendingTextures.end(), Updated) == PendingTextures.end())
+		PendingTextures.push_back(Updated);
+	return true;
+}
+
+void FVulkanContext::ReleaseTexture(const FVulkanTexture* Texture)
+{
+	if (!Texture)
+		return;
+	if (!FrameUsesTexture(Texture))
+		PendingTextures.erase(std::remove(PendingTextures.begin(), PendingTextures.end(), Texture), PendingTextures.end());
+	auto Existing = std::find_if(Textures.begin(), Textures.end(), [Texture](const std::unique_ptr<FVulkanTexture>& Candidate) { return Candidate.get() == Texture; });
+	if (Existing == Textures.end())
+		return;
+	if (Device == VK_NULL_HANDLE)
+		Textures.erase(Existing);
+	else
+	{
+		DeferredTextures.push_back(std::move(*Existing));
+		Textures.erase(Existing);
+	}
+}
+
+bool FVulkanContext::FrameUsesTexture(const FVulkanTexture* Texture) const
+{
+	auto UsedByFrame = [Texture](const FVulkanFrame& Candidate)
+	{
+		for (const FVulkanDrawCall& Call : Candidate.DrawCalls)
+			if (Call.Texture == Texture || Call.Texture2 == Texture || Call.MaskTexture == Texture || Call.LightmapTexture == Texture ||
+				Call.SpecularTexture == Texture || Call.SelfIlluminationTexture == Texture || Call.SpecularMaskTexture == Texture || Call.OpacityTexture == Texture)
+				return true;
+		return false;
+	};
+	if (Frame && UsedByFrame(*Frame))
+		return true;
+	for (const FTargetPass& Pass : TargetPasses)
+		if (Pass.Target == Texture || UsedByFrame(Pass.Frame))
+			return true;
+	return false;
+}
+
+bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
+{
+	if (Texture.Image != VK_NULL_HANDLE)
+		return true;
+	VkImageCreateInfo ImageInfo{};
+	ImageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+	ImageInfo.imageType = VK_IMAGE_TYPE_2D;
+	ImageInfo.format = Texture.Format;
+	ImageInfo.extent = {uint32_t(Texture.Width), uint32_t(Texture.Height), 1};
+	ImageInfo.mipLevels = 1;
+	ImageInfo.arrayLayers = 1;
+	ImageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
+	ImageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+	ImageInfo.usage = (Texture.RenderTarget
+		? VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
+		: VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT) |
+		(Texture.TransferSource ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0);
+	ImageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+	Texture.Usage = ImageInfo.usage;
+	if (!Check(vkCreateImage(Device, &ImageInfo, nullptr, &Texture.Image), "vkCreateImage"))
+		return false;
+	VkMemoryRequirements Requirements{};
+	vkGetImageMemoryRequirements(Device, Texture.Image, &Requirements);
+	VkPhysicalDeviceMemoryProperties MemoryProperties{};
+	vkGetPhysicalDeviceMemoryProperties(PhysicalDevice, &MemoryProperties);
+	uint32_t MemoryType = UINT32_MAX;
+	for (uint32_t Index = 0; Index < MemoryProperties.memoryTypeCount; ++Index)
+		if ((Requirements.memoryTypeBits & (1u << Index)) && (MemoryProperties.memoryTypes[Index].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT))
+		{
+			MemoryType = Index;
+			break;
+		}
+	if (MemoryType == UINT32_MAX)
+	{
+		Error = "No device-local texture memory";
+		return false;
+	}
+	VkMemoryAllocateInfo AllocateInfo{};
+	AllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+	AllocateInfo.allocationSize = Requirements.size;
+	AllocateInfo.memoryTypeIndex = MemoryType;
+	if (!Check(vkAllocateMemory(Device, &AllocateInfo, nullptr, &Texture.Memory), "vkAllocateMemory texture") ||
+		!Check(vkBindImageMemory(Device, Texture.Image, Texture.Memory, 0), "vkBindImageMemory"))
+		return false;
+	VkImageViewCreateInfo ViewInfo{};
+	ViewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+	ViewInfo.image = Texture.Image;
+	ViewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+	ViewInfo.format = Texture.Format;
+	ViewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	ViewInfo.subresourceRange.levelCount = 1;
+	ViewInfo.subresourceRange.layerCount = 1;
+	if (!Check(vkCreateImageView(Device, &ViewInfo, nullptr, &Texture.View), "vkCreateImageView texture"))
+		return false;
+	VkSamplerCreateInfo SamplerInfo{};
+	SamplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+	SamplerInfo.magFilter = Texture.SamplerState.Filter;
+	SamplerInfo.minFilter = Texture.SamplerState.Filter;
+	SamplerInfo.mipmapMode = Texture.SamplerState.MipmapMode;
+	SamplerInfo.addressModeU = Texture.SamplerState.AddressU;
+	SamplerInfo.addressModeV = Texture.SamplerState.AddressV;
+	SamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+	if (!Check(vkCreateSampler(Device, &SamplerInfo, nullptr, &Texture.Sampler), "vkCreateSampler"))
+		return false;
+	VkDescriptorSetAllocateInfo SetInfo{};
+	SetInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+	SetInfo.descriptorPool = DescriptorPool;
+	SetInfo.descriptorSetCount = 1;
+	SetInfo.pSetLayouts = &DescriptorLayout;
+	if (!Check(vkAllocateDescriptorSets(Device, &SetInfo, &Texture.Descriptor), "vkAllocateDescriptorSets"))
+		return false;
+	VkDescriptorImageInfo ImageInfoDescriptor{};
+	ImageInfoDescriptor.sampler = Texture.Sampler;
+	ImageInfoDescriptor.imageView = Texture.View;
+	ImageInfoDescriptor.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	VkWriteDescriptorSet Write{};
+	Write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+	Write.dstSet = Texture.Descriptor;
+	Write.dstBinding = 0;
+	Write.descriptorCount = 1;
+	Write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	Write.pImageInfo = &ImageInfoDescriptor;
+	vkUpdateDescriptorSets(Device, 1, &Write, 0, nullptr);
+	if (Texture.RenderTarget)
+	{
+		VkImageCreateInfo DepthInfo{};
+		DepthInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+		DepthInfo.imageType = VK_IMAGE_TYPE_2D;
+		DepthInfo.format = DepthFormat;
+		DepthInfo.extent = {uint32_t(Texture.Width), uint32_t(Texture.Height), 1};
+		DepthInfo.mipLevels = 1;
+		DepthInfo.arrayLayers = 1;
+		DepthInfo.samples = VK_SAMPLE_COUNT_1_BIT;
+		DepthInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+		DepthInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+		if (!Check(vkCreateImage(Device, &DepthInfo, nullptr, &Texture.DepthImage), "vkCreateImage render-target depth"))
+			return false;
+		VkMemoryRequirements DepthRequirements{};
+		vkGetImageMemoryRequirements(Device, Texture.DepthImage, &DepthRequirements);
+		VkMemoryAllocateInfo DepthAllocate{};
+		DepthAllocate.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+		DepthAllocate.allocationSize = DepthRequirements.size;
+		DepthAllocate.memoryTypeIndex = MemoryType;
+		if (!Check(vkAllocateMemory(Device, &DepthAllocate, nullptr, &Texture.DepthMemory), "vkAllocateMemory render-target depth") ||
+			!Check(vkBindImageMemory(Device, Texture.DepthImage, Texture.DepthMemory, 0), "vkBindImageMemory render-target depth"))
+			return false;
+		VkImageViewCreateInfo DepthViewInfo{};
+		DepthViewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+		DepthViewInfo.image = Texture.DepthImage;
+		DepthViewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+		DepthViewInfo.format = DepthFormat;
+		DepthViewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT | (VulkanDepthHasStencil(DepthFormat) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
+		DepthViewInfo.subresourceRange.levelCount = 1;
+		DepthViewInfo.subresourceRange.layerCount = 1;
+		if (!Check(vkCreateImageView(Device, &DepthViewInfo, nullptr, &Texture.DepthView), "vkCreateImageView render-target depth"))
+			return false;
+		VkImageView Attachments[] = {Texture.View, Texture.DepthView};
+		VkFramebufferCreateInfo FramebufferInfo{};
+		FramebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+		FramebufferInfo.renderPass = RenderPass;
+		FramebufferInfo.attachmentCount = 2;
+		FramebufferInfo.pAttachments = Attachments;
+		FramebufferInfo.width = Texture.Width;
+		FramebufferInfo.height = Texture.Height;
+		FramebufferInfo.layers = 1;
+		if (!Check(vkCreateFramebuffer(Device, &FramebufferInfo, nullptr, &Texture.Framebuffer), "vkCreateFramebuffer render target"))
+			return false;
+	}
+	return true;
+}
+
+VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture, const FVulkanTexture* SpecularTexture, const FVulkanTexture* SelfIlluminationTexture, const FVulkanTexture* SpecularMaskTexture, const FVulkanTexture* OpacityTexture)
+{
+	std::array<const FVulkanTexture*, 8> Key = {Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture, SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture};
+	auto Existing = MaterialDescriptors.find(Key);
+	if (Existing != MaterialDescriptors.end())
+		return Existing->second;
+	VkDescriptorSetAllocateInfo AllocateInfo{};
+	AllocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+	AllocateInfo.descriptorPool = DescriptorPool;
+	AllocateInfo.descriptorSetCount = 1;
+	AllocateInfo.pSetLayouts = &DescriptorLayout;
+	VkDescriptorSet Set = VK_NULL_HANDLE;
+	if (!Check(vkAllocateDescriptorSets(Device, &AllocateInfo, &Set), "vkAllocateDescriptorSets material"))
+		return VK_NULL_HANDLE;
+	VkDescriptorImageInfo ImageInfo[8]{};
+	const FVulkanTexture* Textures[8] = {Texture ? Texture : WhiteTexture, Texture2 ? Texture2 : WhiteTexture,
+		MaskTexture ? MaskTexture : WhiteTexture, LightmapTexture ? LightmapTexture : WhiteTexture,
+		SpecularTexture ? SpecularTexture : WhiteTexture, SelfIlluminationTexture ? SelfIlluminationTexture : WhiteTexture,
+		SpecularMaskTexture ? SpecularMaskTexture : WhiteTexture, OpacityTexture ? OpacityTexture : WhiteTexture};
+	VkWriteDescriptorSet Writes[8]{};
+	for (int Index = 0; Index < 8; ++Index)
+	{
+		ImageInfo[Index].sampler = Index == 3 && LightmapTexture ? LightmapSampler : Textures[Index]->Sampler;
+		ImageInfo[Index].imageView = Textures[Index]->View;
+		ImageInfo[Index].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		Writes[Index].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		Writes[Index].dstSet = Set;
+		Writes[Index].dstBinding = Index;
+		Writes[Index].descriptorCount = 1;
+		Writes[Index].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+		Writes[Index].pImageInfo = &ImageInfo[Index];
+	}
+	vkUpdateDescriptorSets(Device, 8, Writes, 0, nullptr);
+	MaterialDescriptors[Key] = Set;
+	return Set;
+}
+
+bool FVulkanContext::CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data)
+{
+	VkBufferCreateInfo BufferInfo{};
+	BufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+	BufferInfo.size = Size;
+	BufferInfo.usage = Usage;
+	BufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+	if (!Check(vkCreateBuffer(Device, &BufferInfo, nullptr, &Buffer), "vkCreateBuffer"))
+		return false;
+	VkMemoryRequirements Requirements{};
+	vkGetBufferMemoryRequirements(Device, Buffer, &Requirements);
+	VkPhysicalDeviceMemoryProperties MemoryProperties{};
+	vkGetPhysicalDeviceMemoryProperties(PhysicalDevice, &MemoryProperties);
+	uint32_t MemoryType = UINT32_MAX;
+	for (uint32_t Index = 0; Index < MemoryProperties.memoryTypeCount; ++Index)
+		if ((Requirements.memoryTypeBits & (1u << Index)) &&
+			(MemoryProperties.memoryTypes[Index].propertyFlags & (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) ==
+			(VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT))
+		{
+			MemoryType = Index;
+			break;
+		}
+	if (MemoryType == UINT32_MAX)
+	{
+		Error = "No host-visible coherent Vulkan memory type";
+		return false;
+	}
+	VkMemoryAllocateInfo AllocateInfo{};
+	AllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+	AllocateInfo.allocationSize = Requirements.size;
+	AllocateInfo.memoryTypeIndex = MemoryType;
+	if (!Check(vkAllocateMemory(Device, &AllocateInfo, nullptr, &Memory), "vkAllocateMemory buffer") ||
+		!Check(vkBindBufferMemory(Device, Buffer, Memory, 0), "vkBindBufferMemory"))
+		return false;
+	if (Data && Size)
+	{
+		void* Mapped = nullptr;
+		if (!Check(vkMapMemory(Device, Memory, 0, Size, 0, &Mapped), "vkMapMemory"))
+			return false;
+		memcpy(Mapped, Data, Size);
+		vkUnmapMemory(Device, Memory);
+	}
+	return true;
+}
+
+bool FVulkanContext::UploadTextures()
+{
+	for (FVulkanTexture* Texture : PendingTextures)
+	{
+		if (!CreateTextureResources(*Texture))
+			return false;
+		if (Texture->RenderTarget)
+			continue;
+		VkBuffer Buffer = VK_NULL_HANDLE;
+		VkDeviceMemory Memory = VK_NULL_HANDLE;
+		if (!CreateBuffer(Texture->Pixels.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, Buffer, Memory, Texture->Pixels.data()))
+			return false;
+		VkImageMemoryBarrier Barrier{};
+		Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+		Barrier.srcAccessMask = Texture->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_ACCESS_SHADER_READ_BIT : 0;
+		Barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+		Barrier.oldLayout = Texture->Layout;
+		Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+		Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		Barrier.image = Texture->Image;
+		Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		Barrier.subresourceRange.levelCount = 1;
+		Barrier.subresourceRange.layerCount = 1;
+		vkCmdPipelineBarrier(CommandBuffer, Texture->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+			0, 0, nullptr, 0, nullptr, 1, &Barrier);
+		VkBufferImageCopy Copy{};
+		Copy.bufferRowLength = Texture->Width;
+		Copy.bufferImageHeight = Texture->Height;
+		Copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		Copy.imageSubresource.layerCount = 1;
+		Copy.imageExtent = {uint32_t(Texture->Width), uint32_t(Texture->Height), 1};
+		vkCmdCopyBufferToImage(CommandBuffer, Buffer, Texture->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Copy);
+		Barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+		Barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+		Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+		Barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+			0, 0, nullptr, 0, nullptr, 1, &Barrier);
+		Texture->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		Texture->Pixels.clear();
+		DeferredBuffers.push_back(std::make_pair(Buffer, Memory));
+	}
+	PendingTextures.clear();
+	return true;
+}
+
+void FVulkanContext::DestroyPipelines()
+{
+	for (auto& Entry : Pipelines)
+		vkDestroyPipeline(Device, Entry.second, nullptr);
+	Pipelines.clear();
+}
+
+void FVulkanContext::DestroyTextureResources(FVulkanTexture& Texture)
+{
+	if (Texture.Framebuffer != VK_NULL_HANDLE)
+		vkDestroyFramebuffer(Device, Texture.Framebuffer, nullptr);
+	if (Texture.DepthView != VK_NULL_HANDLE)
+		vkDestroyImageView(Device, Texture.DepthView, nullptr);
+	if (Texture.DepthImage != VK_NULL_HANDLE)
+		vkDestroyImage(Device, Texture.DepthImage, nullptr);
+	if (Texture.DepthMemory != VK_NULL_HANDLE)
+		vkFreeMemory(Device, Texture.DepthMemory, nullptr);
+	Texture.Framebuffer = VK_NULL_HANDLE;
+	Texture.DepthView = VK_NULL_HANDLE;
+	Texture.DepthImage = VK_NULL_HANDLE;
+	Texture.DepthMemory = VK_NULL_HANDLE;
+	if (Texture.Sampler != VK_NULL_HANDLE)
+		vkDestroySampler(Device, Texture.Sampler, nullptr);
+	if (Texture.View != VK_NULL_HANDLE)
+		vkDestroyImageView(Device, Texture.View, nullptr);
+	if (Texture.Image != VK_NULL_HANDLE)
+		vkDestroyImage(Device, Texture.Image, nullptr);
+	if (Texture.Memory != VK_NULL_HANDLE)
+		vkFreeMemory(Device, Texture.Memory, nullptr);
+	Texture.Sampler = VK_NULL_HANDLE;
+	Texture.View = VK_NULL_HANDLE;
+	Texture.Image = VK_NULL_HANDLE;
+	Texture.Memory = VK_NULL_HANDLE;
+}
+
+void FVulkanContext::DestroyGraphicsResources()
+{
+	DestroyDeferredTextures(true);
+	if (AntiAliasing)
+		AntiAliasing->Shutdown();
+	DestroyPipelines();
+	for (auto& Texture : Textures)
+		DestroyTextureResources(*Texture);
+	Textures.clear();
+	SceneSnapshots.clear();
+	SceneSnapshot = nullptr;
+	PendingTextures.clear();
+	MaterialDescriptors.clear();
+	WhiteTexture = nullptr;
+	if (LightmapSampler != VK_NULL_HANDLE)
+		vkDestroySampler(Device, LightmapSampler, nullptr);
+	LightmapSampler = VK_NULL_HANDLE;
+	if (OcclusionPool != VK_NULL_HANDLE)
+		vkDestroyQueryPool(Device, OcclusionPool, nullptr);
+	OcclusionPool = VK_NULL_HANDLE;
+	if (DescriptorPool != VK_NULL_HANDLE)
+		vkDestroyDescriptorPool(Device, DescriptorPool, nullptr);
+	DescriptorPool = VK_NULL_HANDLE;
+	if (PipelineLayout != VK_NULL_HANDLE)
+		vkDestroyPipelineLayout(Device, PipelineLayout, nullptr);
+	PipelineLayout = VK_NULL_HANDLE;
+	if (DescriptorLayout != VK_NULL_HANDLE)
+		vkDestroyDescriptorSetLayout(Device, DescriptorLayout, nullptr);
+	DescriptorLayout = VK_NULL_HANDLE;
+}
+
+void FVulkanContext::DestroySwapchain()
+{
+	ReadbackReady = false;
+	ReadbackBytes = 0;
+	if (ReadbackBuffer != VK_NULL_HANDLE)
+		vkDestroyBuffer(Device, ReadbackBuffer, nullptr);
+	if (ReadbackMemory != VK_NULL_HANDLE)
+		vkFreeMemory(Device, ReadbackMemory, nullptr);
+	ReadbackBuffer = VK_NULL_HANDLE;
+	ReadbackMemory = VK_NULL_HANDLE;
+	DestroyPipelines();
+	Images.clear();
+	for (VkFramebuffer Framebuffer : Framebuffers)
+		vkDestroyFramebuffer(Device, Framebuffer, nullptr);
+	Framebuffers.clear();
+	for (VkImageView View : DepthViews)
+		vkDestroyImageView(Device, View, nullptr);
+	DepthViews.clear();
+	for (VkImage Image : DepthImages)
+		vkDestroyImage(Device, Image, nullptr);
+	DepthImages.clear();
+	for (VkDeviceMemory Memory : DepthMemories)
+		vkFreeMemory(Device, Memory, nullptr);
+	DepthMemories.clear();
+	for (VkImageView View : ImageViews)
+		vkDestroyImageView(Device, View, nullptr);
+	ImageViews.clear();
+	if (Swapchain != VK_NULL_HANDLE)
+		vkDestroySwapchainKHR(Device, Swapchain, nullptr);
+	Swapchain = VK_NULL_HANDLE;
+	if (RenderPass != VK_NULL_HANDLE)
+		vkDestroyRenderPass(Device, RenderPass, nullptr);
+	RenderPass = VK_NULL_HANDLE;
+	if (ContinueRenderPass != VK_NULL_HANDLE)
+		vkDestroyRenderPass(Device, ContinueRenderPass, nullptr);
+	ContinueRenderPass = VK_NULL_HANDLE;
+}
+
+bool FVulkanContext::Initialize(SDL_Window* InWindow)
+{
+	Shutdown();
+	Window = InWindow;
+	if (!Window)
+	{
+		Error = "An SDL window is required";
+		return false;
+	}
+	if (!CreateInstance())
+		goto fail;
+	if (!SDL_Vulkan_CreateSurface(Window, Instance, nullptr, &Surface))
+	{
+		Error = SDL_GetError();
+		goto fail;
+	}
+	if (!SelectDevice() || !CreateSwapchain() || !CreateRenderPass() || !CreateFramebuffers() || !CreateGraphicsResources() || !CreateSceneResources())
+		goto fail;
+	{
+		VkCommandPoolCreateInfo PoolInfo{};
+		PoolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+		PoolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+		PoolInfo.queueFamilyIndex = QueueFamily;
+		if (!Check(vkCreateCommandPool(Device, &PoolInfo, nullptr, &CommandPool), "vkCreateCommandPool"))
+			goto fail;
+		VkCommandBufferAllocateInfo AllocateInfo{};
+		AllocateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+		AllocateInfo.commandPool = CommandPool;
+		AllocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+		AllocateInfo.commandBufferCount = 1;
+		if (!Check(vkAllocateCommandBuffers(Device, &AllocateInfo, &CommandBuffer), "vkAllocateCommandBuffers"))
+			goto fail;
+		VkSemaphoreCreateInfo SemaphoreInfo{};
+		SemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+		if (!Check(vkCreateSemaphore(Device, &SemaphoreInfo, nullptr, &AcquireSemaphore), "vkCreateSemaphore") ||
+			!Check(vkCreateSemaphore(Device, &SemaphoreInfo, nullptr, &RenderSemaphore), "vkCreateSemaphore"))
+			goto fail;
+		VkFenceCreateInfo FenceInfo{};
+		FenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+		FenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+		if (!Check(vkCreateFence(Device, &FenceInfo, nullptr, &FrameFence), "vkCreateFence"))
+			goto fail;
+	}
+	return true;
+fail:
+	Shutdown();
+	return false;
+}
+
+bool FVulkanContext::Resize(int Width, int Height)
+{
+	if (Device == VK_NULL_HANDLE)
+	{
+		Error = "Vulkan is not initialized";
+		return false;
+	}
+	if (Width <= 0 || Height <= 0)
+	{
+		Error = "Invalid Vulkan viewport dimensions";
+		return false;
+	}
+	if (Window && (Extent.width != uint32_t(Width) || Extent.height != uint32_t(Height)))
+	{
+		if (!SDL_SetWindowSize(Window, Width, Height) || !SDL_SyncWindow(Window))
+		{
+			Error = SDL_GetError();
+			return false;
+		}
+	}
+	if (!Check(vkDeviceWaitIdle(Device), "vkDeviceWaitIdle"))
+		return false;
+	for (FVulkanTexture* Texture : SceneSnapshots)
+		ReleaseTexture(Texture);
+	SceneSnapshots.clear();
+	SceneSnapshot = nullptr;
+	DestroyDeferredTextures(true);
+	DestroySwapchain();
+	return CreateSwapchain() && CreateRenderPass() && CreateFramebuffers() && CreateSceneResources() && CreatePipelines();
+}
+
+bool FVulkanContext::SetAntiAliasingMode(int Mode)
+{
+	if (Mode < 0 || Mode > 2)
+	{
+		Error = "Unsupported anti-aliasing mode";
+		return false;
+	}
+	if (Mode == AntiAliasingMode)
+		return true;
+	const int Previous = AntiAliasingMode;
+	AntiAliasingMode = Mode;
+	if (Device != VK_NULL_HANDLE && !Resize(static_cast<int>(Extent.width), static_cast<int>(Extent.height)))
+	{
+		AntiAliasingMode = Previous;
+		return false;
+	}
+	return true;
+}
+
+const FVulkanTexture* FVulkanContext::GetSceneSnapshot(int Width, int Height)
+{
+	for (FVulkanTexture* Texture : SceneSnapshots)
+		if (Texture->Width == Width && Texture->Height == Height)
+			return Texture;
+	if (Width <= 0 || Height <= 0)
+	{
+		Error = "Invalid scene snapshot dimensions";
+		return nullptr;
+	}
+	std::unique_ptr<FVulkanTexture> Texture(new FVulkanTexture);
+	Texture->Width = Width;
+	Texture->Height = Height;
+	Texture->Format = Format;
+	Texture->SamplerState.Filter = VK_FILTER_NEAREST;
+	Texture->SamplerState.AddressU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	Texture->SamplerState.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	Texture->TransferSource = true;
+	Texture->DebugName = "scene distortion snapshot";
+	FVulkanTexture* Result = Texture.get();
+	Textures.push_back(std::move(Texture));
+	SceneSnapshots.push_back(Result);
+	if (!CreateTextureResources(*Result))
+		return nullptr;
+	return Result;
+}
+
+bool FVulkanContext::ResumeRenderPass()
+{
+	if (ActivePass == 1)
+		AntiAliasing->ResumeScene(CommandBuffer, ActiveImageIndex);
+	else if (ActivePass == 2)
+		AntiAliasing->ResumeOverlay(CommandBuffer, ActiveImageIndex);
+	else
+	{
+		VkRenderPassBeginInfo Info{};
+		Info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+		Info.renderPass = ContinueRenderPass;
+		Info.framebuffer = ActiveTarget ? ActiveTarget->Framebuffer : Framebuffers[ActiveImageIndex];
+		Info.renderArea.extent = ActiveExtent;
+		vkCmdBeginRenderPass(CommandBuffer, &Info, VK_SUBPASS_CONTENTS_INLINE);
+	}
+	return true;
+}
+
+bool FVulkanContext::CaptureScene()
+{
+	const bool Scene = ActivePass == 1 && AntiAliasingMode != 0;
+	if (!Scene && ActivePass != 0 && ActivePass != 2)
+	{
+		Error = "Invalid render pass for scene distortion";
+		return false;
+	}
+	SceneSnapshot = GetSceneSnapshot(ActiveExtent.width, ActiveExtent.height);
+	if (!SceneSnapshot)
+		return false;
+	vkCmdEndRenderPass(CommandBuffer);
+	VkImage Source = ActiveTarget ? ActiveTarget->Image : Scene ? AntiAliasing->GetSceneImage() : Images[ActiveImageIndex];
+	const VkImageLayout SourceLayout = Scene ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	VkImageMemoryBarrier Barrier{};
+	Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	Barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	Barrier.oldLayout = SourceLayout;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.image = Source;
+	Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	Barrier.subresourceRange.levelCount = 1;
+	Barrier.subresourceRange.layerCount = 1;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+		0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	Barrier.srcAccessMask = SceneSnapshot->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_ACCESS_SHADER_READ_BIT : 0;
+	Barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	Barrier.oldLayout = SceneSnapshot->Layout;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	Barrier.image = SceneSnapshot->Image;
+	vkCmdPipelineBarrier(CommandBuffer, SceneSnapshot->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+		VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	VkImageCopy Copy{};
+	Copy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	Copy.srcSubresource.layerCount = 1;
+	Copy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	Copy.dstSubresource.layerCount = 1;
+	Copy.extent = {ActiveExtent.width, ActiveExtent.height, 1};
+	vkCmdCopyImage(CommandBuffer, Source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+		SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Copy);
+	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Barrier.image = SceneSnapshot->Image;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+		0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	const_cast<FVulkanTexture*>(SceneSnapshot)->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	Barrier.newLayout = SourceLayout;
+	Barrier.image = Source;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+		0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	return ResumeRenderPass();
+}
+
+bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, bool Scene, VkBuffer VertexBuffer, VkBuffer IndexBuffer)
+{
+	ActivePass = Scene ? 1 : AntiAliasingMode != 0 && !ActiveTarget ? 2 : 0;
+	ActiveExtent = Scene ? AntiAliasing->GetSceneExtent() : ActiveTarget ? VkExtent2D{uint32_t(ActiveTarget->Width), uint32_t(ActiveTarget->Height)} : Extent;
+	if (!Frame || Frame->Vertices.empty())
+		return true;
+	VkDeviceSize Offset = 0;
+	vkCmdBindVertexBuffers(CommandBuffer, 0, 1, &VertexBuffer, &Offset);
+	if (IndexBuffer != VK_NULL_HANDLE)
+		vkCmdBindIndexBuffer(CommandBuffer, IndexBuffer, 0, VK_INDEX_TYPE_UINT32);
+	for (const FVulkanDrawCall& Call : Calls)
+	{
+		if (Call.ShaderType == 13 && !CaptureScene())
+			return false;
+		if (Call.ClearDepth || Call.ClearStencil)
+		{
+			VkClearAttachment Attachment{};
+			Attachment.aspectMask = (Call.ClearDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : 0) |
+				(Call.ClearStencil && VulkanDepthHasStencil(DepthFormat) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
+			Attachment.clearValue.depthStencil.depth = Call.ClearDepthValue;
+			Attachment.clearValue.depthStencil.stencil = Call.ClearStencilValue;
+			const float Scale = Scene ? AntiAliasing->GetSceneScale() : 1.f;
+			const VkExtent2D TargetExtent = Scene ? AntiAliasing->GetSceneExtent() : ActiveExtent;
+			VkClearRect Rect{};
+			Rect.rect.offset.x = int(Call.Viewport[0] * Scale);
+			Rect.rect.offset.y = int(Call.Viewport[1] * Scale);
+			Rect.rect.extent.width = Call.Viewport[2] > 0.f ? uint32_t(Call.Viewport[2] * Scale) : TargetExtent.width;
+			Rect.rect.extent.height = Call.Viewport[3] > 0.f ? uint32_t(Call.Viewport[3] * Scale) : TargetExtent.height;
+			Rect.baseArrayLayer = 0;
+			Rect.layerCount = 1;
+			vkCmdClearAttachments(CommandBuffer, 1, &Attachment, 1, &Rect);
+			continue;
+		}
+		if (Call.OcclusionQuery >= 0)
+			vkCmdBeginQuery(CommandBuffer, OcclusionPool, Call.OcclusionQuery, 0);
+		VkPipeline Pipeline = GetPipeline(Call.BlendMode, Call.Topology, Call.ColorWriteEnable, Call.DepthTest, Call.DepthWrite, Scene, &Call);
+		if (Pipeline == VK_NULL_HANDLE)
+			return false;
+		vkCmdBindPipeline(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
+		vkCmdSetStencilReference(CommandBuffer, VK_STENCIL_FACE_FRONT_AND_BACK, Call.StencilReference);
+		vkCmdSetStencilCompareMask(CommandBuffer, VK_STENCIL_FACE_FRONT_AND_BACK, Call.StencilCompareMask);
+		vkCmdSetStencilWriteMask(CommandBuffer, VK_STENCIL_FACE_FRONT_AND_BACK, Call.StencilWriteMask);
+		const float Scale = Scene ? AntiAliasing->GetSceneScale() : 1.f;
+		const VkExtent2D TargetExtent = Scene ? AntiAliasing->GetSceneExtent() : ActiveExtent;
+		VkViewport Viewport{};
+		if (Call.Viewport[2] > 0.f && Call.Viewport[3] > 0.f)
+		{
+			Viewport.x = Call.Viewport[0] * Scale;
+			Viewport.y = Call.Viewport[1] * Scale;
+			Viewport.width = Call.Viewport[2] * Scale;
+			Viewport.height = Call.Viewport[3] * Scale;
+		}
+		else
+		{
+			Viewport.width = float(TargetExtent.width);
+			Viewport.height = float(TargetExtent.height);
+		}
+		Viewport.minDepth = 0.f;
+		Viewport.maxDepth = 1.f;
+		vkCmdSetViewport(CommandBuffer, 0, 1, &Viewport);
+		VkRect2D Scissor{};
+		Scissor.extent = TargetExtent;
+		vkCmdSetScissor(CommandBuffer, 0, 1, &Scissor);
+		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, Call.ShaderType == 13 ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture);
+		vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &Descriptor, 0, nullptr);
+		float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3], Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f,
+			float(Call.CombineOperation), Call.ModulateScale, float(Call.AlphaOperation), 0.f, Call.MaskTexture ? 1.f : 0.f, Call.InvertMask ? 1.f : 0.f,
+			Call.LightmapTexture ? 1.f : 0.f, Call.LightmapScale, Call.LightingOnly ? 1.f : 0.f, float(Call.ShaderType),
+			Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
+			float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
+			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, 0.f, 0.f,
+			Call.DistortionAmount * Scale, 1.f / TargetExtent.width, 1.f / TargetExtent.height, 0.f};
+		vkCmdPushConstants(CommandBuffer, PipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Constants), Constants);
+		if (Call.IndexCount)
+			vkCmdDrawIndexed(CommandBuffer, Call.IndexCount, 1, Call.FirstIndex, Call.FirstVertex, 0);
+		else if (Call.VertexCount)
+			vkCmdDraw(CommandBuffer, Call.VertexCount, 1, Call.FirstVertex, 0);
+		if (Call.OcclusionQuery >= 0)
+			vkCmdEndQuery(CommandBuffer, OcclusionPool, Call.OcclusionQuery);
+	}
+	return true;
+}
+
+const FVulkanTexture* FVulkanContext::CreateRenderTarget(int Width, int Height)
+{
+	if (Width <= 0 || Height <= 0)
+	{
+		Error = "Invalid render-target dimensions";
+		return nullptr;
+	}
+	std::unique_ptr<FVulkanTexture> Texture(new FVulkanTexture);
+	Texture->Width = Width;
+	Texture->Height = Height;
+	Texture->RenderTarget = true;
+	Texture->SamplerState.AddressU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	Texture->SamplerState.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	FVulkanTexture* Result = Texture.get();
+	Textures.push_back(std::move(Texture));
+	PendingTextures.push_back(Result);
+	return Result;
+}
+
+bool FVulkanContext::RecordTargetPass(const FTargetPass& Pass, std::vector<std::pair<VkBuffer, VkDeviceMemory>>& Buffers)
+{
+	Frame = &Pass.Frame;
+	ActiveExtent = {uint32_t(Pass.Target->Width), uint32_t(Pass.Target->Height)};
+	VkBuffer VertexBuffer = VK_NULL_HANDLE, IndexBuffer = VK_NULL_HANDLE;
+	VkDeviceMemory VertexMemory = VK_NULL_HANDLE, IndexMemory = VK_NULL_HANDLE;
+	if (!Pass.Frame.Vertices.empty())
+	{
+		if (!CreateBuffer(Pass.Frame.Vertices.size() * sizeof(FVulkanVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+			VertexBuffer, VertexMemory, Pass.Frame.Vertices.data()))
+			return false;
+		Buffers.push_back({VertexBuffer, VertexMemory});
+	}
+	if (!Pass.Frame.Indices.empty())
+	{
+		if (!CreateBuffer(Pass.Frame.Indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+			IndexBuffer, IndexMemory, Pass.Frame.Indices.data()))
+			return false;
+		Buffers.push_back({IndexBuffer, IndexMemory});
+	}
+	VkClearValue ClearValues[2]{};
+	memcpy(ClearValues[0].color.float32, Pass.Frame.ClearColor, sizeof(Pass.Frame.ClearColor));
+	ClearValues[1].depthStencil.depth = 1.f;
+	ClearValues[1].depthStencil.stencil = 0;
+	VkRenderPassBeginInfo RenderPassInfo{};
+	RenderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+	RenderPassInfo.renderPass = RenderPass;
+	RenderPassInfo.framebuffer = Pass.Target->Framebuffer;
+	RenderPassInfo.renderArea.extent = ActiveExtent;
+	RenderPassInfo.clearValueCount = 2;
+	RenderPassInfo.pClearValues = ClearValues;
+	vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+	ActiveTarget = Pass.Target;
+	if (!RecordDrawCalls(Pass.Frame.DrawCalls, false, VertexBuffer, IndexBuffer))
+		return false;
+	vkCmdEndRenderPass(CommandBuffer);
+	ActiveTarget = nullptr;
+	VkImageMemoryBarrier Barrier{};
+	Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	Barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.image = Pass.Target->Image;
+	Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	Barrier.subresourceRange.levelCount = 1;
+	Barrier.subresourceRange.layerCount = 1;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+		0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	const_cast<FVulkanTexture*>(Pass.Target)->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	return true;
+}
+
+bool FVulkanContext::RenderToTexture(const FVulkanTexture* Target, const FVulkanFrame& InFrame)
+{
+	if (!Target || !Target->RenderTarget)
+	{
+		Error = "Invalid offscreen render target";
+		return false;
+	}
+	if (TargetBatchActive)
+	{
+		TargetPasses.push_back({Target, InFrame});
+		return true;
+	}
+	Frame = &InFrame;
+	ActiveExtent = {uint32_t(Target->Width), uint32_t(Target->Height)};
+	if (!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences offscreen"))
+		return false;
+	VkCommandBufferBeginInfo BeginInfo{};
+	BeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+	BeginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer offscreen") || !UploadTextures())
+		return false;
+	VkBuffer VertexBuffer = VK_NULL_HANDLE, IndexBuffer = VK_NULL_HANDLE;
+	VkDeviceMemory VertexMemory = VK_NULL_HANDLE, IndexMemory = VK_NULL_HANDLE;
+	if (!InFrame.Vertices.empty() && !CreateBuffer(InFrame.Vertices.size() * sizeof(FVulkanVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VertexBuffer, VertexMemory, InFrame.Vertices.data()))
+		return false;
+	if (!InFrame.Indices.empty() && !CreateBuffer(InFrame.Indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, IndexBuffer, IndexMemory, InFrame.Indices.data()))
+		return false;
+	VkClearValue ClearValues[2]{};
+	memcpy(ClearValues[0].color.float32, InFrame.ClearColor, sizeof(InFrame.ClearColor));
+	ClearValues[1].depthStencil.depth = 1.f;
+	ClearValues[1].depthStencil.stencil = 0;
+	VkRenderPassBeginInfo RenderPassInfo{};
+	RenderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+	RenderPassInfo.renderPass = RenderPass;
+	RenderPassInfo.framebuffer = Target->Framebuffer;
+	RenderPassInfo.renderArea.extent = ActiveExtent;
+	RenderPassInfo.clearValueCount = 2;
+	RenderPassInfo.pClearValues = ClearValues;
+	vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+	ActiveTarget = Target;
+	if (!RecordDrawCalls(InFrame.DrawCalls, false, VertexBuffer, IndexBuffer))
+		return false;
+	vkCmdEndRenderPass(CommandBuffer);
+	ActiveTarget = nullptr;
+	VkImageMemoryBarrier Barrier{};
+	Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	Barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.image = Target->Image;
+	Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	Barrier.subresourceRange.levelCount = 1;
+	Barrier.subresourceRange.layerCount = 1;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+		0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	const_cast<FVulkanTexture*>(Target)->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	if (!Check(vkEndCommandBuffer(CommandBuffer), "vkEndCommandBuffer offscreen") ||
+		!Check(vkResetFences(Device, 1, &FrameFence), "vkResetFences offscreen"))
+		return false;
+	VkSubmitInfo SubmitInfo{};
+	SubmitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+	SubmitInfo.commandBufferCount = 1;
+	SubmitInfo.pCommandBuffers = &CommandBuffer;
+	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit offscreen"))
+		return false;
+	++GraphicsSubmitCount;
+	if (VertexBuffer != VK_NULL_HANDLE)
+	{
+		DeferredBuffers.push_back(std::make_pair(VertexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
+		DeferredMemory.push_back(VertexMemory);
+	}
+	if (IndexBuffer != VK_NULL_HANDLE)
+	{
+		DeferredBuffers.push_back(std::make_pair(IndexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
+		DeferredMemory.push_back(IndexMemory);
+	}
+	Frame = nullptr;
+	ActiveExtent = Extent;
+	return true;
+}
+
+bool FVulkanContext::Render(const FVulkanFrame& InFrame)
+{
+	Frame = &InFrame;
+	bool Result = Present();
+	Frame = nullptr;
+	return Result;
+}
+
+bool FVulkanContext::Present()
+{
+	if (Device == VK_NULL_HANDLE)
+	{
+		Error = "Vulkan is not initialized";
+		return false;
+	}
+	ActiveExtent = Extent;
+	if (!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences"))
+		return false;
+	DestroyDeferredBuffers();
+	DestroyDeferredTextures();
+	uint32_t ImageIndex = 0;
+	VkResult AcquireResult = vkAcquireNextImageKHR(Device, Swapchain, UINT64_MAX, AcquireSemaphore, VK_NULL_HANDLE, &ImageIndex);
+	if (AcquireResult == VK_ERROR_OUT_OF_DATE_KHR)
+	{
+		if (!Resize(static_cast<int>(Extent.width), static_cast<int>(Extent.height)))
+			return false;
+		return Present();
+	}
+	if (AcquireResult != VK_SUCCESS && AcquireResult != VK_SUBOPTIMAL_KHR)
+		return Check(AcquireResult, "vkAcquireNextImageKHR");
+	ActiveImageIndex = ImageIndex;
+	VkCommandBufferBeginInfo BeginInfo{};
+	BeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+	BeginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer"))
+		return false;
+	if (!UploadTextures())
+		return false;
+	const FVulkanFrame* DefaultFrame = Frame;
+	std::vector<std::pair<VkBuffer, VkDeviceMemory>> TargetBuffers;
+	for (const FTargetPass& Pass : TargetPasses)
+		if (!RecordTargetPass(Pass, TargetBuffers))
+			return false;
+	Frame = DefaultFrame;
+	ActiveExtent = Extent;
+	VkBuffer VertexBuffer = VK_NULL_HANDLE;
+	VkDeviceMemory VertexMemory = VK_NULL_HANDLE;
+	VkBuffer IndexBuffer = VK_NULL_HANDLE;
+	VkDeviceMemory IndexMemory = VK_NULL_HANDLE;
+	if (Frame && !Frame->Vertices.empty() &&
+		!CreateBuffer(Frame->Vertices.size() * sizeof(FVulkanVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+			VertexBuffer, VertexMemory, Frame->Vertices.data()))
+		return false;
+	if (Frame && !Frame->Indices.empty() &&
+		!CreateBuffer(Frame->Indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+			IndexBuffer, IndexMemory, Frame->Indices.data()))
+		return false;
+	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 1.f};
+	if (Frame)
+		memcpy(ClearColor, Frame->ClearColor, sizeof(ClearColor));
+	VkClearValue ClearValues[2]{};
+	memcpy(ClearValues[0].color.float32, ClearColor, sizeof(ClearColor));
+	ClearValues[1].depthStencil.depth = 1.f;
+	ClearValues[1].depthStencil.stencil = 0;
+	if (AntiAliasingMode != 0)
+	{
+		if (!AntiAliasing)
+		{
+			Error = "Anti-aliasing is not initialized";
+			return false;
+		}
+		std::vector<FVulkanDrawCall> Scene, Overlay;
+		if (Frame)
+			for (const FVulkanDrawCall& Call : Frame->DrawCalls)
+				(Call.Layer == 0 ? Scene : Overlay).push_back(Call);
+		AntiAliasing->BeginScene(CommandBuffer, ImageIndex, ClearColor);
+		if (!RecordDrawCalls(Scene, true, VertexBuffer, IndexBuffer))
+			return false;
+		AntiAliasing->Resolve(CommandBuffer, ImageIndex);
+		if (!RecordDrawCalls(Overlay, false, VertexBuffer, IndexBuffer))
+			return false;
+	}
+	else
+	{
+		VkRenderPassBeginInfo RenderPassInfo{};
+		RenderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+		RenderPassInfo.renderPass = RenderPass;
+		RenderPassInfo.framebuffer = Framebuffers[ImageIndex];
+		RenderPassInfo.renderArea.extent = Extent;
+		RenderPassInfo.clearValueCount = 2;
+		RenderPassInfo.pClearValues = ClearValues;
+		vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+		if (Frame && !RecordDrawCalls(Frame->DrawCalls, false, VertexBuffer, IndexBuffer))
+			return false;
+	}
+	vkCmdEndRenderPass(CommandBuffer);
+	if (ReadbackRequested)
+	{
+		ReadbackRequested = false;
+		ReadbackReady = false;
+		ReadbackBytes = VkDeviceSize(Extent.width) * Extent.height * 4;
+		if (ReadbackBuffer != VK_NULL_HANDLE)
+			vkDestroyBuffer(Device, ReadbackBuffer, nullptr);
+		if (ReadbackMemory != VK_NULL_HANDLE)
+			vkFreeMemory(Device, ReadbackMemory, nullptr);
+		ReadbackBuffer = VK_NULL_HANDLE;
+		ReadbackMemory = VK_NULL_HANDLE;
+		if (!CreateBuffer(ReadbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, ReadbackBuffer, ReadbackMemory, nullptr))
+			return false;
+		VkImageMemoryBarrier Barrier{};
+		Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+		Barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+		Barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+		Barrier.oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+		Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+		Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		Barrier.image = Images[ImageIndex];
+		Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		Barrier.subresourceRange.levelCount = 1;
+		Barrier.subresourceRange.layerCount = 1;
+		vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+			0, 0, nullptr, 0, nullptr, 1, &Barrier);
+		VkBufferImageCopy Copy{};
+		Copy.bufferRowLength = Extent.width;
+		Copy.bufferImageHeight = Extent.height;
+		Copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		Copy.imageSubresource.layerCount = 1;
+		Copy.imageExtent = {Extent.width, Extent.height, 1};
+		vkCmdCopyImageToBuffer(CommandBuffer, Images[ImageIndex], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ReadbackBuffer, 1, &Copy);
+		Barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+		Barrier.dstAccessMask = 0;
+		Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+		Barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+		vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+			0, 0, nullptr, 0, nullptr, 1, &Barrier);
+		ReadbackReady = true;
+	}
+	if (!Check(vkEndCommandBuffer(CommandBuffer), "vkEndCommandBuffer") ||
+		!Check(vkResetFences(Device, 1, &FrameFence), "vkResetFences"))
+		return false;
+	VkPipelineStageFlags WaitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+	VkSubmitInfo SubmitInfo{};
+	SubmitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+	SubmitInfo.waitSemaphoreCount = 1;
+	SubmitInfo.pWaitSemaphores = &AcquireSemaphore;
+	SubmitInfo.pWaitDstStageMask = &WaitStage;
+	SubmitInfo.commandBufferCount = 1;
+	SubmitInfo.pCommandBuffers = &CommandBuffer;
+	SubmitInfo.signalSemaphoreCount = 1;
+	SubmitInfo.pSignalSemaphores = &RenderSemaphore;
+	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit"))
+		return false;
+	++GraphicsSubmitCount;
+	for (const auto& Entry : TargetBuffers)
+	{
+		DeferredBuffers.push_back({Entry.first, VkDeviceMemory(VK_NULL_HANDLE)});
+		DeferredMemory.push_back(Entry.second);
+	}
+	TargetPasses.clear();
+	TargetBatchActive = false;
+	if (VertexBuffer != VK_NULL_HANDLE)
+	{
+		DeferredBuffers.push_back(std::make_pair(VertexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
+		DeferredMemory.push_back(VertexMemory);
+	}
+	if (IndexBuffer != VK_NULL_HANDLE)
+	{
+		DeferredBuffers.push_back(std::make_pair(IndexBuffer, VkDeviceMemory(VK_NULL_HANDLE)));
+		DeferredMemory.push_back(IndexMemory);
+	}
+	VkPresentInfoKHR PresentInfo{};
+	PresentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+	PresentInfo.waitSemaphoreCount = 1;
+	PresentInfo.pWaitSemaphores = &RenderSemaphore;
+	PresentInfo.swapchainCount = 1;
+	PresentInfo.pSwapchains = &Swapchain;
+	PresentInfo.pImageIndices = &ImageIndex;
+	VkResult PresentResult = vkQueuePresentKHR(Queue, &PresentInfo);
+	if (PresentResult == VK_ERROR_OUT_OF_DATE_KHR)
+		return Resize(static_cast<int>(Extent.width), static_cast<int>(Extent.height));
+	if (PresentResult != VK_SUCCESS && PresentResult != VK_SUBOPTIMAL_KHR)
+		return Check(PresentResult, "vkQueuePresentKHR");
+	++FrameCount;
+	return true;
+}
+
+bool FVulkanContext::BeginOcclusionQuery(uint32_t Query)
+{
+	if (Query >= OcclusionNeedsReset.size() || OcclusionPool == VK_NULL_HANDLE)
+		return false;
+	if (OcclusionNeedsReset[Query])
+	{
+		vkResetQueryPool(Device, OcclusionPool, Query, 1);
+		OcclusionNeedsReset[Query] = false;
+	}
+	return true;
+}
+
+bool FVulkanContext::GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels)
+{
+	if (Query >= OcclusionNeedsReset.size() || OcclusionPool == VK_NULL_HANDLE || OcclusionNeedsReset[Query])
+		return false;
+	const VkResult Result = vkGetQueryPoolResults(Device, OcclusionPool, Query, 1, sizeof(Pixels), &Pixels, sizeof(Pixels), VK_QUERY_RESULT_64_BIT);
+	if (Result == VK_NOT_READY)
+		return false;
+	if (!Check(Result, "vkGetQueryPoolResults occlusion"))
+		return false;
+	OcclusionNeedsReset[Query] = true;
+	return true;
+}
+
+bool FVulkanContext::ReadTargetPixels(const FVulkanTexture* Target, std::vector<uint8_t>& Output)
+{
+	Output.clear();
+	if (!Target || (!Target->RenderTarget && Target != SceneSnapshot) || (Target == SceneSnapshot && !Target->TransferSource))
+	{
+		Error = "Invalid target readback";
+		return false;
+	}
+	if (!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences target readback") ||
+		!Check(vkResetFences(Device, 1, &FrameFence), "vkResetFences target readback"))
+		return false;
+	ReadbackBytes = VkDeviceSize(Target->Width) * Target->Height * 4;
+	if (ReadbackBuffer != VK_NULL_HANDLE)
+		vkDestroyBuffer(Device, ReadbackBuffer, nullptr);
+	if (ReadbackMemory != VK_NULL_HANDLE)
+		vkFreeMemory(Device, ReadbackMemory, nullptr);
+	ReadbackBuffer = VK_NULL_HANDLE;
+	ReadbackMemory = VK_NULL_HANDLE;
+	if (!CreateBuffer(ReadbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, ReadbackBuffer, ReadbackMemory, nullptr))
+		return false;
+	VkCommandBufferBeginInfo BeginInfo{};
+	BeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+	BeginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer target readback"))
+		return false;
+	VkImageMemoryBarrier Barrier{};
+	Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	Barrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.image = Target->Image;
+	Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	Barrier.subresourceRange.levelCount = 1;
+	Barrier.subresourceRange.layerCount = 1;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+		0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	VkBufferImageCopy Copy{};
+	Copy.bufferRowLength = Target->Width;
+	Copy.bufferImageHeight = Target->Height;
+	Copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	Copy.imageSubresource.layerCount = 1;
+	Copy.imageExtent = {uint32_t(Target->Width), uint32_t(Target->Height), 1};
+	vkCmdCopyImageToBuffer(CommandBuffer, Target->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ReadbackBuffer, 1, &Copy);
+	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+		0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	if (!Check(vkEndCommandBuffer(CommandBuffer), "vkEndCommandBuffer target readback"))
+		return false;
+	VkSubmitInfo SubmitInfo{};
+	SubmitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+	SubmitInfo.commandBufferCount = 1;
+	SubmitInfo.pCommandBuffers = &CommandBuffer;
+	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit target readback") ||
+		!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences target pixels"))
+		return false;
+	void* Mapped = nullptr;
+	if (!Check(vkMapMemory(Device, ReadbackMemory, 0, ReadbackBytes, 0, &Mapped), "vkMapMemory target pixels"))
+		return false;
+	Output.resize(ReadbackBytes);
+	memcpy(Output.data(), Mapped, ReadbackBytes);
+	vkUnmapMemory(Device, ReadbackMemory);
+	return true;
+}
+
+bool FVulkanContext::ReadPixels(std::vector<uint8_t>& Output)
+{
+	Output.clear();
+	if (!ReadbackReady || ReadbackBuffer == VK_NULL_HANDLE || ReadbackMemory == VK_NULL_HANDLE)
+	{
+		Error = "Readback must be requested before rendering a frame";
+		return false;
+	}
+	if (!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences readback"))
+		return false;
+	void* Mapped = nullptr;
+	if (!Check(vkMapMemory(Device, ReadbackMemory, 0, ReadbackBytes, 0, &Mapped), "vkMapMemory readback"))
+		return false;
+	Output.resize(ReadbackBytes);
+	memcpy(Output.data(), Mapped, ReadbackBytes);
+	vkUnmapMemory(Device, ReadbackMemory);
+	return true;
+}
+
+void FVulkanContext::DestroyDeferredTextures(bool Force)
+{
+	std::vector<FVulkanTexture*> Retired;
+	for (const auto& Texture : DeferredTextures)
+	{
+		if (!Force && FrameUsesTexture(Texture.get()))
+			continue;
+		PendingTextures.erase(std::remove(PendingTextures.begin(), PendingTextures.end(), Texture.get()), PendingTextures.end());
+		Retired.push_back(Texture.get());
+	}
+	for (auto It = MaterialDescriptors.begin(); It != MaterialDescriptors.end();)
+	{
+		bool Removed = false;
+		for (const FVulkanTexture* Texture : Retired)
+			for (const FVulkanTexture* Candidate : It->first)
+				if (Candidate == Texture)
+					Removed = true;
+		if (Removed)
+		{
+			if (Device != VK_NULL_HANDLE && DescriptorPool != VK_NULL_HANDLE && It->second != VK_NULL_HANDLE)
+				Check(vkFreeDescriptorSets(Device, DescriptorPool, 1, &It->second), "vkFreeDescriptorSets material");
+			It = MaterialDescriptors.erase(It);
+		}
+		else
+		{
+			++It;
+		}
+	}
+	for (auto It = DeferredTextures.begin(); It != DeferredTextures.end();)
+	{
+		if (std::find(Retired.begin(), Retired.end(), It->get()) == Retired.end())
+		{
+			++It;
+			continue;
+		}
+		FVulkanTexture& Texture = **It;
+		if (Device != VK_NULL_HANDLE && DescriptorPool != VK_NULL_HANDLE && Texture.Descriptor != VK_NULL_HANDLE)
+			Check(vkFreeDescriptorSets(Device, DescriptorPool, 1, &Texture.Descriptor), "vkFreeDescriptorSets texture");
+		Texture.Descriptor = VK_NULL_HANDLE;
+		DestroyTextureResources(Texture);
+		It = DeferredTextures.erase(It);
+	}
+}
+
+void FVulkanContext::DestroyDeferredBuffers()
+{
+	for (const auto& Entry : DeferredBuffers)
+	{
+		vkDestroyBuffer(Device, Entry.first, nullptr);
+		if (Entry.second != VK_NULL_HANDLE)
+			vkFreeMemory(Device, Entry.second, nullptr);
+	}
+	DeferredBuffers.clear();
+	for (VkDeviceMemory Memory : DeferredMemory)
+		vkFreeMemory(Device, Memory, nullptr);
+	DeferredMemory.clear();
+}
+
+void FVulkanContext::Shutdown()
+{
+	TargetPasses.clear();
+	TargetBatchActive = false;
+	ReadbackRequested = false;
+	if (Device != VK_NULL_HANDLE)
+	{
+		vkDeviceWaitIdle(Device);
+		DestroyDeferredBuffers();
+		DestroyGraphicsResources();
+		DestroySwapchain();
+		if (CommandPool != VK_NULL_HANDLE)
+			vkDestroyCommandPool(Device, CommandPool, nullptr);
+		if (AcquireSemaphore != VK_NULL_HANDLE)
+			vkDestroySemaphore(Device, AcquireSemaphore, nullptr);
+		if (RenderSemaphore != VK_NULL_HANDLE)
+			vkDestroySemaphore(Device, RenderSemaphore, nullptr);
+		if (FrameFence != VK_NULL_HANDLE)
+			vkDestroyFence(Device, FrameFence, nullptr);
+		vkDestroyDevice(Device, nullptr);
+	}
+	CommandPool = VK_NULL_HANDLE;
+	CommandBuffer = VK_NULL_HANDLE;
+	AcquireSemaphore = VK_NULL_HANDLE;
+	RenderSemaphore = VK_NULL_HANDLE;
+	FrameFence = VK_NULL_HANDLE;
+	Device = VK_NULL_HANDLE;
+	PhysicalDevice = VK_NULL_HANDLE;
+	Queue = VK_NULL_HANDLE;
+	if (Surface != VK_NULL_HANDLE)
+		SDL_Vulkan_DestroySurface(Instance, Surface, nullptr);
+	Surface = VK_NULL_HANDLE;
+	if (Instance != VK_NULL_HANDLE)
+		vkDestroyInstance(Instance, nullptr);
+	Instance = VK_NULL_HANDLE;
+	Window = nullptr;
+	Extent = {};
+	FrameCount = 0;
+	GraphicsSubmitCount = 0;
+	Format = VK_FORMAT_UNDEFINED;
+}

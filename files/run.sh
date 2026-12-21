@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+build_dir="${AVARIS_BUILD_DIR:-$root/build/linux}"
+runtime_dir="${AVARIS_RUNTIME_DIR:-$root/build/runtime64}"
+assets_dir="${AVARIS_ASSETS_DIR:-$root/../Avaris-UC2004}"
+build=0
+
+usage() {
+	cat <<'EOF'
+Usage: ./run.sh [--build] [--assets PATH] [--runtime PATH] [-- GAME_ARGS...]
+
+  --build         Build the native 64-bit game before launching.
+  --assets PATH   Asset root containing System and optional asset directories.
+  --runtime PATH  Runtime directory to populate (default: build/runtime64).
+  --help          Show this help.
+
+Environment overrides: AVARIS_BUILD_DIR, AVARIS_RUNTIME_DIR, AVARIS_ASSETS_DIR,
+SDL_VIDEODRIVER, CC, CXX, AVARIS_JOBS.
+EOF
+}
+
+while (($#)); do
+	case "$1" in
+		--build)
+			build=1
+			shift
+			;;
+		--assets)
+			(($# >= 2)) || { printf '%s\n' '--assets requires a path' >&2; exit 2; }
+			assets_dir="$2"
+			shift 2
+			;;
+		--runtime)
+			(($# >= 2)) || { printf '%s\n' '--runtime requires a path' >&2; exit 2; }
+			runtime_dir="$2"
+			shift 2
+			;;
+		--help|-h)
+			usage
+			exit 0
+			;;
+		--)
+			shift
+			break
+			;;
+		*)
+			break
+			;;
+	esac
+done
+
+if [[ -f "$assets_dir/Engine.u" && ! -d "$assets_dir/System" ]]; then
+	assets_dir="$(dirname -- "$assets_dir")"
+fi
+if [[ ! -f "$assets_dir/System/Engine.u" ]]; then
+	printf 'No assets found at %s/System/Engine.u\n' "$assets_dir" >&2
+	exit 1
+fi
+if ((build)) || [[ ! -x "$build_dir/System/Avaris" ]]; then
+	CC="${CC:-clang}" CXX="${CXX:-clang++}" "$root/build.sh"
+fi
+
+mkdir -p "$runtime_dir/System"
+for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so ALAudio.so; do
+	if [[ ! -f "$build_dir/System/$name" ]]; then
+		printf 'Missing native output: %s\n' "$build_dir/System/$name" >&2
+		exit 1
+	fi
+	cp -f "$build_dir/System/$name" "$runtime_dir/System/$name"
+done
+if [[ ! -f "$runtime_dir/System/Default.ini" ]]; then
+	cp "$root/src/System/Default.ini" "$runtime_dir/System/Default.ini"
+fi
+
+python3 - "$assets_dir" "$runtime_dir" <<'PY'
+import os
+import shutil
+import sys
+from pathlib import Path
+
+source = Path(sys.argv[1])
+destination = Path(sys.argv[2])
+asset_directories = ("System", "Animations", "Maps", "Movies", "Music", "Sounds", "StaticMeshes", "Textures", "TestMaps")
+ignored_directories = {".git", "EditorRes", "OriginalScript"}
+ignored_suffixes = {".a", ".bat", ".bmp", ".dll", ".exe", ".exp", ".ilk", ".lib", ".log", ".obj", ".pdb", ".pl", ".so", ".xbe"}
+ignored_files = {"Avaris", "LayoutDump", "LayoutTests", "ThreadingTests", "VulkanTests", "VulkanVertexTests", "WordWrapTests"}
+
+for directory in asset_directories:
+	base = source / directory
+	if not base.is_dir():
+		continue
+	for current, directories, files in os.walk(base):
+		directories[:] = [name for name in directories if name not in ignored_directories]
+		for filename in files:
+			source_file = Path(current) / filename
+			if source_file.suffix.lower() in ignored_suffixes or filename in ignored_files:
+				continue
+			relative = source_file.relative_to(source)
+			target = destination / relative
+			if target.exists():
+				continue
+			target.parent.mkdir(parents=True, exist_ok=True)
+			shutil.copy2(source_file, target)
+PY
+
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
+export LD_LIBRARY_PATH="$runtime_dir/System${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+cd "$runtime_dir/System"
+exec ./Avaris -INI=Default.ini -USERINI=User.ini -windowed -nosplash -nohomedir "$@"

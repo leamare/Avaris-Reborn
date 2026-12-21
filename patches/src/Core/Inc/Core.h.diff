@@ -1,0 +1,44 @@
+diff --git a/Avaris-UC2004/Core/Inc/Core.h b/src/Core/Inc/Core.h
+similarity index 96%
+rename from Avaris-UC2004/Core/Inc/Core.h
+rename to src/Core/Inc/Core.h
+index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..6c7ca09aa01d2d6408beb8a83863c8e5fe86fe8a 100644
+--- a/Avaris-UC2004/Core/Inc/Core.h
++++ b/src/Core/Inc/Core.h
+@@ -90,6 +90,8 @@ public:
+ #endif
+ 
+ // Compiler specific include.
++#include "MoviePlayer.h"
++
+ #if __GCN__
+ 	#ifdef EMU
+ 		typedef char TCHAR;
+@@ -128,7 +130,7 @@ public:
+ 
+ 
+ // CPU specific include.
+-#if ((__INTEL__) && (!defined __GNUC__))
++#if ((__INTEL__) && (!defined __GNUC__) && (!defined __clang__))
+ #define __HAS_SSE__ 1
+ #include <xmmintrin.h>
+ #endif
+@@ -708,6 +710,9 @@ public:
+ #endif
+ 
+ // Normal includes.
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (push,4)
++#endif
+ #include "UnFile.h"			// Low level utility code.
+ #include "UnObjVer.h"		// Object version info.
+ #include "UnArc.h"			// Archive class.
+@@ -937,5 +942,8 @@ CORE_API extern FFileStream*			GFileStream;
+ /*-----------------------------------------------------------------------------
+ 	The End.
+ -----------------------------------------------------------------------------*/
++#if SUPPORTS_PRAGMA_PACK
++#pragma pack (pop)
++#endif
+ #endif
+ 

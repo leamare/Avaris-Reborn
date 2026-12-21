@@ -1,0 +1,93 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnScript.cpp
+rename to src/Engine/Src/UnScript.cpp
+index 0b1c1d63a36847506eebea4f16025fd88e30d946..9b87da846e2d60b5bbc4cef37902f3f290de8560 100644
+--- a/Avaris-UC2004/Engine/Src/UnScript.cpp
++++ b/src/Engine/Src/UnScript.cpp
+@@ -4385,17 +4385,23 @@ void AActor::AttachProjector( AProjector* Projector )
+ 	// Remove old projectors.
+ 
+ 	for(INT ProjectorIndex = 0;ProjectorIndex < Projectors.Num();ProjectorIndex++)
+-		if(!Projectors(ProjectorIndex)->Render( Level->TimeSeconds ))
++	{
++		FProjectorRenderInfo* Handle = Projectors(ProjectorIndex);
++		if(!Handle->Render( Level->TimeSeconds ))
++		{
+ 			Projectors.Remove(ProjectorIndex--);
++		}
++	}
+ 
+ 	// Add the new projector.
+ 
+-	Projectors.AddUniqueItem( Projector->RenderInfo->AddReference() );
++	Projector->GetRenderInfo()->AddReference();
++	Projectors.AddUniqueItem( Projector->RenderInfo );
+ }
+ 
+ void AActor::DetachProjector( AProjector* Projector )
+ {
+-	Projector->RenderInfo->RemoveReference();
++	Projector->GetRenderInfo()->RemoveReference();
+ 	Projectors.RemoveItem( Projector->RenderInfo );
+ }
+ 
+@@ -4776,9 +4782,9 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+ 	{
+ 		// gather the current state info
+ 		FStateInfo StateInfo;
+-		StateInfo.Node		= (INT)GetStateFrame()->Node;
+-		StateInfo.StateNode = (INT)GetStateFrame()->StateNode;
+-		StateInfo.Code		= (INT)GetStateFrame()->Code;
++		StateInfo.Node		= appPointerIndex(GetStateFrame()->Node);
++		StateInfo.StateNode = appPointerIndex(GetStateFrame()->StateNode);
++		StateInfo.Code		= appPointerIndex(GetStateFrame()->Code);
+ 		StateInfo.StateName = GetStateFrame()->StateNode ? GetStateFrame()->StateNode->GetFName() : FName(NAME_None);
+ 
+ 		// and do a normal transition to the new state, skipping notification
+@@ -4786,10 +4792,10 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+ 		if (StateResult != GOTOSTATE_Success)
+ 		{
+ 			// if we failed to transition, pop back to the last state
+-			UState *StateNode = (UState*)StateInfo.StateNode;
+-			GetStateFrame()->Node = (UStruct*)StateInfo.Node;
++			UState *StateNode = (UState*)appPointerFromIndex(StateInfo.StateNode);
++			GetStateFrame()->Node = (UStruct*)appPointerFromIndex(StateInfo.Node);
+ 			GetStateFrame()->StateNode = StateNode;
+-			GetStateFrame()->Code = (BYTE*)StateInfo.Code;
++			GetStateFrame()->Code = (BYTE*)appPointerFromIndex(StateInfo.Code);
+ 			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
+ 		}
+ 		else
+@@ -4842,10 +4848,10 @@ void AAIController::execPopState(FFrame &Stack, RESULT_DECL)
+ #endif
+ 
+ 			FStateInfo& StateInfo = StateStack(Idx);
+-			UState *StateNode = (UState*)StateInfo.StateNode;
+-			GetStateFrame()->Node = (UStruct*)StateInfo.Node;
++			UState *StateNode = (UState*)appPointerFromIndex(StateInfo.StateNode);
++			GetStateFrame()->Node = (UStruct*)appPointerFromIndex(StateInfo.Node);
+ 			GetStateFrame()->StateNode = StateNode;
+-			GetStateFrame()->Code = (BYTE*)StateInfo.Code;
++			GetStateFrame()->Code = (BYTE*)appPointerFromIndex(StateInfo.Code);
+ 			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
+ 			GetStateFrame()->LatentAction = 0;
+ 			// and remove up to and including the state we just popped from the stack
+@@ -4913,7 +4919,7 @@ void AAIController::execIsInState(FFrame &Stack,RESULT_DECL)
+ 	// check the state stack first
+ 	for (INT i = 0; bResult == 0 && i < StateStack.Num(); i++)
+ 	{
+-		bResult = IsInState((UState*)(StateStack(i).StateNode),StateName);
++		bResult = IsInState((UState*)appPointerFromIndex(StateStack(i).StateNode),StateName);
+ 	}
+ 	// if no luck, try our current state
+ 	if (bResult == 0 &&
+@@ -5128,7 +5134,7 @@ void ALevelInfo::execSetPauser(FFrame& Stack, RESULT_DECL)
+ 	unguard;
+ }
+ 
+-FORCEINLINE void ALevelInfo::NotifyPauseChange(UBOOL bNowPaused)
++void ALevelInfo::NotifyPauseChange(UBOOL bNowPaused)
+ {
+ 	guard(ALevelInfo::NotifyPauseChange);
+ 	//jg -- Check the audio device before making calls on it

@@ -1,0 +1,272 @@
+#version 450
+layout(set = 0, binding = 0) uniform sampler2D Texture;
+layout(set = 0, binding = 1) uniform sampler2D Texture2;
+layout(set = 0, binding = 2) uniform sampler2D MaskTexture;
+layout(set = 0, binding = 3) uniform sampler2D LightmapTexture;
+layout(set = 0, binding = 4) uniform sampler2D SpecularTexture;
+layout(set = 0, binding = 5) uniform sampler2D SelfIlluminationTexture;
+layout(set = 0, binding = 6) uniform sampler2D SpecularMaskTexture;
+layout(set = 0, binding = 7) uniform sampler2D OpacityTexture;
+layout(push_constant) uniform Material
+{
+    vec4 Tint;
+    vec4 Options;
+    vec4 Options2;
+    vec4 Options3;
+    vec4 Options4;
+    vec4 Options5;
+    vec4 Options6;
+    vec4 Options7;
+};
+layout(location = 0) in vec4 VertexColor;
+layout(location = 1) in vec2 TextureUV;
+layout(location = 2) in vec2 TextureUV2;
+layout(location = 3) in vec2 TextureUV3;
+layout(location = 4) in vec2 TextureUV4;
+layout(location = 5) in vec2 TextureUV5;
+layout(location = 6) in vec2 TextureUV6;
+layout(location = 7) in vec2 TextureUV7;
+layout(location = 8) in vec2 TextureUV8;
+layout(location = 9) in vec4 ProjectorAtten;
+layout(location = 0) out vec4 OutputColor;
+void main()
+{
+    vec4 Base = VertexColor * Tint;
+    int SkinShader = int(Options3.w + 0.5);
+    if (SkinShader == 13)
+    {
+        vec2 Distort = (texture(Texture, TextureUV).rg * 2.0 - 1.0) * Options7.x * VertexColor.a;
+        vec2 ScreenUV = gl_FragCoord.xy * Options7.yz;
+        Base = texture(Texture2, ScreenUV + Distort * Options7.yz);
+        Base.a = texture(MaskTexture, TextureUV3).a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (SkinShader == 90)
+    {
+        vec4 Opacity = texture(Texture, TextureUV);
+        vec4 First = texture(Texture2, TextureUV2);
+        vec4 Second = texture(MaskTexture, TextureUV3);
+        vec4 Third = texture(LightmapTexture, TextureUV4);
+        int Count = int(Options5.z + 0.5);
+        vec3 Attenuation = ProjectorAtten.xyz;
+        if (Count < 2)
+            Attenuation.y = 0.0;
+        if (Count < 3)
+            Attenuation.z = 0.0;
+        float FirstAlpha = First.a * Attenuation.x;
+        float SecondAlpha = Second.a * Attenuation.y;
+        float ThirdAlpha = Third.a * Attenuation.z;
+        int Mode = int(Options5.w + 0.5);
+        if (Mode == 3)
+        {
+            Base.rgb = (First.rgb * Attenuation.x + Second.rgb * Attenuation.y + Third.rgb * Attenuation.z) * Opacity.a;
+            Base.a = clamp(FirstAlpha + SecondAlpha + ThirdAlpha, 0.0, 1.0);
+        }
+        else if (Mode == 1)
+        {
+            vec3 Midpoint = vec3(127.0 / 255.0);
+            vec3 FirstColor = (First.rgb * Attenuation.x + Midpoint * (1.0 - Attenuation.x)) * 2.0;
+            vec3 SecondColor = Count >= 2 ? (Second.rgb * Attenuation.y + Midpoint * (1.0 - Attenuation.y)) * 2.0 : vec3(1.0);
+            vec3 ThirdColor = Count >= 3 ? Third.rgb * Attenuation.z + Midpoint * (1.0 - Attenuation.z) : vec3(1.0);
+            Base.rgb = FirstColor * SecondColor * ThirdColor;
+            Base.a = Opacity.a;
+        }
+        else
+        {
+            Base.rgb = First.rgb * FirstAlpha + Second.rgb * SecondAlpha + Third.rgb * ThirdAlpha;
+            Base.a = clamp(FirstAlpha + SecondAlpha + ThirdAlpha, 0.0, 1.0) * Opacity.a;
+        }
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (SkinShader >= 63 && SkinShader <= 66)
+    {
+        vec4 Diffuse = texture(Texture, TextureUV);
+        vec3 Specular = texture(SpecularTexture, TextureUV5).rgb;
+        if (SkinShader >= 65)
+            Specular *= texture(MaskTexture, TextureUV3).a;
+        if ((SkinShader & 1) == 0)
+            Base.rgb = (Diffuse.rgb + Specular) * Base.rgb * 2.0;
+        else
+            Base.rgb = Diffuse.rgb * Base.rgb * 2.0 + Specular;
+        Base.a = Diffuse.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (SkinShader == 94)
+    {
+        vec4 Diffuse = texture(Texture, TextureUV);
+        Base.rgb = Diffuse.rgb * Base.rgb * 2.0;
+        Base.a = texture(OpacityTexture, TextureUV8).a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (SkinShader >= 18 && SkinShader <= 26)
+    {
+        vec4 Diffuse = texture(Texture, TextureUV);
+        vec4 Specular = texture(SpecularTexture, TextureUV5).rgba * Diffuse.a;
+        vec4 Rim = texture(SelfIlluminationTexture, TextureUV6);
+        vec4 TeamMask = texture(SpecularMaskTexture, TextureUV7);
+        bool SpecularLighting = SkinShader == 19 || SkinShader == 21 || SkinShader == 22 || SkinShader == 24 || SkinShader == 26;
+        if (SkinShader == 18 || SkinShader == 23)
+            Base = Diffuse * Base * 2.0 * Options4 + Specular + Rim;
+        else if (SkinShader == 19 || SkinShader == 24)
+            Base = (Diffuse + Specular + Rim) * Base * 2.0 * Options4;
+        else if (SkinShader == 20)
+            Base = (Diffuse * Base * 2.0 + Specular + Rim) * (1.0 + Options4 * TeamMask.a);
+        else if (SkinShader == 21 || SkinShader == 22)
+            Base = (Diffuse + Specular) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
+        else if (SpecularLighting)
+            Base = (Diffuse + Specular) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
+        else
+            Base = (Diffuse * Base * 2.0 + Specular) * (1.0 + Options4 * TeamMask.a);
+        if (SkinShader >= 23)
+            Base.a = texture(MaskTexture, TextureUV3).a + Options4.a * 0.5 - 0.5;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (SkinShader >= 27 && SkinShader <= 30)
+    {
+        vec4 Diffuse = texture(Texture, TextureUV);
+        vec4 Specular = texture(SpecularTexture, TextureUV5).rgba * texture(SelfIlluminationTexture, TextureUV6).a;
+        float TeamMask = texture(SpecularMaskTexture, TextureUV7).a;
+        if (SkinShader == 27)
+            Base = Diffuse * Base * 2.0 + Specular;
+        else if (SkinShader == 28)
+            Base = (Diffuse + Specular) * Base * 2.0;
+        else if (SkinShader == 29)
+            Base = Diffuse * Base * 2.0;
+        else
+            Base = Diffuse;
+        Base = mix(Base, Options4 * Base, TeamMask);
+        if (SkinShader == 30)
+            Base.rgb *= texture(LightmapTexture, clamp(TextureUV4, vec2(0.0), vec2(1.0))).rgb;
+        Base.a = Options4.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (SkinShader == 74)
+    {
+        vec4 Diffuse = texture(Texture, TextureUV);
+        vec3 Specular = texture(SpecularTexture, TextureUV5).rgb * Options4.rgb;
+        float EmissiveMask = texture(SpecularMaskTexture, TextureUV7).a;
+        float Blend = clamp(EmissiveMask * 16.0, 0.0, 1.0);
+        Base.rgb = mix(Diffuse.rgb * Base.rgb * 2.0, Specular, Blend);
+        Base.a = EmissiveMask * Options4.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if ((SkinShader >= 68 && SkinShader <= 70) || SkinShader == 72 || SkinShader == 73)
+    {
+        vec4 Diffuse = texture(Texture, TextureUV);
+        vec4 Specular = texture(SpecularTexture, TextureUV5).rgba * texture(SelfIlluminationTexture, TextureUV6).a;
+        vec4 Emissive = Diffuse * Options4;
+        float EmissiveMask = texture(SpecularMaskTexture, TextureUV7).a;
+        float Blend = clamp(EmissiveMask * 64.0, 0.0, 1.0);
+        Blend = clamp(Blend * Blend * 4.0, 0.0, 1.0);
+        if (SkinShader == 69 || SkinShader == 70 || SkinShader == 73)
+            Base = (Diffuse + Specular) * Base * 2.0;
+        else
+            Base = Diffuse * Base * 2.0 + Specular;
+        Base.rgb = mix(Base.rgb, Emissive.rgb, Blend);
+        Base.a = EmissiveMask * Options4.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (Options.y > 0.5)
+        Base *= texture(Texture, TextureUV);
+    if (Options3.x > 0.5 && (Options3.w < 70.5 || Options3.w > 71.5))
+    {
+        if (Options3.z > 0.5)
+            Base = vec4(1.0);
+        Base.rgb *= texture(LightmapTexture, clamp(TextureUV4, vec2(0.0), vec2(1.0))).rgb * Options3.y;
+    }
+    if (Options3.w > 70.5 && Options3.w < 71.5)
+    {
+        float EmissiveMask = texture(MaskTexture, TextureUV3).a;
+        float Blend = clamp(EmissiveMask * 64.0, 0.0, 1.0);
+        Blend = clamp(Blend * Blend * 4.0, 0.0, 1.0);
+        vec3 Diffuse = Options.y > 0.5 ? texture(Texture, TextureUV).rgb : vec3(1.0);
+        Base.rgb = mix(Base.rgb * 2.0, Diffuse * Options4.rgb, Blend);
+        Base.a = EmissiveMask * Options4.a;
+    }
+    int Flags = int(Options5.x + 0.5);
+    if ((Flags & 64) != 0)
+    {
+        float Mask = texture(MaskTexture, TextureUV3).a;
+        Base.rgb = mix(Base.rgb, texture(SelfIlluminationTexture, TextureUV6).rgb, Mask);
+        Base.a = Mask;
+    }
+    if ((Flags & 2) != 0)
+    {
+        float SpecularMask = 1.0;
+        if ((Flags & 4) != 0)
+            SpecularMask = Base.a;
+        else if ((Flags & 8) != 0)
+            SpecularMask = texture(SpecularMaskTexture, TextureUV7).a;
+        else if ((Flags & 32) != 0)
+            SpecularMask = Options5.y;
+        vec3 SpecularTerm = (Flags & 128) != 0 ? VertexColor.rgb : vec3(SpecularMask);
+        Base.rgb += texture(SpecularTexture, TextureUV5).rgb * SpecularTerm;
+    }
+    vec4 Second = texture(Texture2, TextureUV2);
+    vec4 Mask = texture(MaskTexture, TextureUV3);
+    float MaskAlpha = Options2.z > 0.5 ? Mask.a : Second.a;
+    if (Options2.w > 0.5)
+        MaskAlpha = 1.0 - MaskAlpha;
+    int Operation = int(Options.z + 0.5);
+    vec3 Color = Base.rgb;
+    if (Operation == 0)
+        Color = Base.rgb;
+    else if (Operation == 1)
+        Color = Second.rgb;
+    else if (Operation == 2)
+        Color = Base.rgb * Second.rgb * Options.w;
+    else if (Operation == 3)
+        Color = Base.rgb + Second.rgb;
+    else if (Operation == 4)
+        Color = Base.rgb - Second.rgb;
+    else if (Operation == 5)
+        Color = mix(Base.rgb, Second.rgb, MaskAlpha);
+    else if (Operation == 6)
+        Color = Base.rgb + Second.rgb * MaskAlpha;
+    else if (Operation == 7)
+        Color = Options2.z > 0.5 ? Mask.rgb : Second.rgb;
+    float Alpha = Base.a;
+    int AlphaOperation = int(Options2.x + 0.5);
+    if (AlphaOperation == 0 && Options2.z > 0.5 && Options3.w < 70.5)
+        Alpha = MaskAlpha;
+    else if (AlphaOperation == 1)
+        Alpha = Base.a * MaskAlpha;
+    else if (AlphaOperation == 2)
+        Alpha = Base.a + MaskAlpha;
+    else if (AlphaOperation == 4)
+        Alpha = Second.a;
+    if (Options6.x > 0.5)
+    {
+        float Opacity = Options6.y;
+        if (Options6.x < 1.5)
+            Opacity *= texture(OpacityTexture, TextureUV8).a;
+        Alpha *= Opacity;
+    }
+    if (Options.x >= 0.0 && Alpha <= Options.x)
+        discard;
+    OutputColor = vec4(Color, Alpha);
+}

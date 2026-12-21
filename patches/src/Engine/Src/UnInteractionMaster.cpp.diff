@@ -1,0 +1,38 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp b/src/Engine/Src/UnInteractionMaster.cpp
+similarity index 91%
+rename from Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp
+rename to src/Engine/Src/UnInteractionMaster.cpp
+index 7ecffa0bf8cfa08ed72d7badeb8a0e9f8848a588..3af4ee656799132f9d4d2ae556c3103b2d11b33a 100644
+--- a/Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp
++++ b/src/Engine/Src/UnInteractionMaster.cpp
+@@ -205,6 +205,8 @@ void UInteractionMaster::MasterProcessPreRender(UViewport* Viewport)
+ 		return;
+ 
+ 	UCanvas* Canvas = Viewport->Canvas;
++	if (Canvas->GetCanvasUtil())
++		Canvas->GetCanvasUtil()->BeginScaledCanvas(Canvas, 640, 480);
+ 		
+ 	// only need to process the currently active viewport 
+ 	eventProcess_PreRender( Viewport->LocalInteractions, Canvas  );
+@@ -237,6 +239,8 @@ void UInteractionMaster::MasterProcessPostRender(UViewport* Viewport)
+ 		return;
+ 	
+ 	UCanvas* Canvas = Viewport->Canvas;
++	if (Canvas->GetCanvasUtil())
++		Canvas->GetCanvasUtil()->BeginScaledCanvas(Canvas, 640, 480);
+ 
+ 	// Do all Natives
+ 
+@@ -257,6 +261,12 @@ void UInteractionMaster::MasterProcessPostRender(UViewport* Viewport)
+ 	// only need to process the currently active viewport 
+ 	eventProcess_PostRender( Viewport->LocalInteractions, Canvas  );
+ 
++	if (Canvas->GetCanvasUtil())
++	{
++		Canvas->GetCanvasUtil()->Flush();
++		Canvas->GetCanvasUtil()->EndScaledCanvas(Canvas);
++	}
++
+ 	unguard;	
+ } // MasterProcessPostRender
+ 

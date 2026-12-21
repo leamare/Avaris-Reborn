@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +19,22 @@ def git(repository, *arguments):
         stderr=subprocess.PIPE,
     )
     return result.stdout.strip()
+
+
+def validate_path(value):
+    if not isinstance(value, str):
+        raise RuntimeError("manifest paths must be strings")
+    path = Path(value)
+    if not value or path.is_absolute() or ".." in path.parts or ".git" in path.parts:
+        raise RuntimeError(f"unsafe manifest path: {value!r}")
+    return path
+
+
+def read_manifest(root, name):
+    value = json.loads((root / name).read_text(encoding="utf-8"))
+    if not isinstance(value, list):
+        raise RuntimeError(f"{name} must contain a list")
+    return value
 
 
 def parse_arguments():
@@ -42,27 +59,24 @@ def main():
     root = Path(__file__).resolve().parent
     baseline = (root / "BASE_COMMIT").read_text(encoding="ascii").strip()
     expected_tree = (root / "MODERN_TREE").read_text(encoding="ascii").strip()
-    patches = sorted((root / "patches").glob("*.patch"))
-    if len(patches) != 1:
-        raise RuntimeError("expected one cumulative patch in patches/")
+    patches = sorted(path for path in (root / "patches").rglob("*.diff") if path.is_file())
+    files_root = root / "files"
+    complete_files = sorted(path for path in files_root.rglob("*") if path.is_file()) if files_root.exists() else []
+    if not patches and not complete_files:
+        raise RuntimeError("no per-file diffs or complete files are present")
     for value, name in ((baseline, "BASE_COMMIT"), (expected_tree, "MODERN_TREE")):
         if not re.fullmatch(r"[0-9a-f]{40}", value):
             raise RuntimeError(f"invalid {name}")
 
-    deleted_paths = json.loads((root / "DELETED_FILES.json").read_text(encoding="utf-8"))
-    if not isinstance(deleted_paths, list):
-        raise RuntimeError("DELETED_FILES.json must contain a list")
-    for deleted_path in deleted_paths:
-        if not isinstance(deleted_path, str):
-            raise RuntimeError("DELETED_FILES.json paths must be strings")
-        path = Path(deleted_path)
-        if (
-            not deleted_path
-            or path.is_absolute()
-            or ".." in path.parts
-            or ".git" in path.parts
-        ):
-            raise RuntimeError("unsafe path in DELETED_FILES.json")
+    deleted_paths = read_manifest(root, "DELETED_FILES.json")
+    for value in deleted_paths:
+        validate_path(value)
+    renamed_paths = read_manifest(root, "RENAMED_FILES.json")
+    renames = []
+    for entry in renamed_paths:
+        if not isinstance(entry, dict) or set(entry) != {"from", "to"}:
+            raise RuntimeError("RENAMED_FILES.json entries must contain only from/to")
+        renames.append((validate_path(entry["from"]), validate_path(entry["to"])))
 
     source = arguments.source.resolve(strict=True)
     if git(source, "rev-parse", "HEAD") != baseline:
@@ -80,8 +94,30 @@ def main():
             raise RuntimeError("output must be outside the source repository")
         run(["git", "clone", "--no-local", "--quiet", "--", str(source), str(target)])
 
-    run(["git", "-C", str(target), "apply", "--check", "--index", str(patches[0])])
-    run(["git", "-C", str(target), "apply", "--index", str(patches[0])])
+    for old_path, new_path in renames:
+        old_value, new_value = old_path.as_posix(), new_path.as_posix()
+        if not (target / old_path).is_file():
+            raise RuntimeError(f"rename source is missing: {old_value}")
+        if (target / new_path).exists():
+            raise RuntimeError(f"rename destination already exists: {new_value}")
+        (target / new_path).parent.mkdir(parents=True, exist_ok=True)
+        run(["git", "-C", str(target), "mv", "--", old_value, new_value])
+
+    for patch in patches:
+        run(["git", "-C", str(target), "apply", "--check", "--index", str(patch)])
+    for patch in patches:
+        run(["git", "-C", str(target), "apply", "--index", str(patch)])
+
+    for source_file in complete_files:
+        relative = source_file.relative_to(files_root)
+        validate_path(relative.as_posix())
+        destination = target / relative
+        if destination.exists():
+            raise RuntimeError(f"complete-file destination already exists: {relative.as_posix()}")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_file, destination)
+        run(["git", "-C", str(target), "add", "--", relative.as_posix()])
+
     if deleted_paths:
         run(["git", "-C", str(target), "rm", "--quiet", "--", *deleted_paths])
     actual_tree = git(target, "write-tree")
@@ -89,6 +125,10 @@ def main():
         raise RuntimeError(f"patched tree {actual_tree} does not match Avaris-Modern {expected_tree}")
 
     print(f"Patched source: {target}")
+    print(
+        f"Applied {len(patches)} independent diffs, {len(complete_files)} complete files, "
+        f"and {len(renames)} pure renames"
+    )
     print(f"Verified Avaris-Modern tree: {actual_tree}")
 
 

@@ -1,0 +1,1566 @@
+#include "EnginePrivate.h"
+#include "VulkanDrv.h"
+#include "VulkanRenderInterface.h"
+#include "VulkanMovie.h"
+#include "RenderTrace.h"
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+
+static INT VulkanTraceIndexCount(EPrimitiveType Primitive, INT NumPrimitives)
+{
+	switch (Primitive)
+	{
+	case PT_PointList: return NumPrimitives;
+	case PT_LineList: return NumPrimitives * 2;
+	case PT_LineStrip: return NumPrimitives + 1;
+	case PT_TriangleList: return NumPrimitives * 3;
+	case PT_TriangleStrip:
+	case PT_TriangleFan: return NumPrimitives + 2;
+	case PT_QuadList: return NumPrimitives * 4;
+	default: return 0;
+	}
+}
+
+static VkCompareOp VulkanCompareOp(ECompareFunction Compare)
+{
+	switch (Compare)
+	{
+	case CF_Never: return VK_COMPARE_OP_NEVER;
+	case CF_Less: return VK_COMPARE_OP_LESS;
+	case CF_Equal: return VK_COMPARE_OP_EQUAL;
+	case CF_LessEqual: return VK_COMPARE_OP_LESS_OR_EQUAL;
+	case CF_Greater: return VK_COMPARE_OP_GREATER;
+	case CF_NotEqual: return VK_COMPARE_OP_NOT_EQUAL;
+	case CF_GreaterEqual: return VK_COMPARE_OP_GREATER_OR_EQUAL;
+	default: return VK_COMPARE_OP_ALWAYS;
+	}
+}
+
+static VkStencilOp VulkanStencilOp(EStencilOp Op)
+{
+	switch (Op)
+	{
+	case SO_Zero: return VK_STENCIL_OP_ZERO;
+	case SO_Replace: return VK_STENCIL_OP_REPLACE;
+	case SO_IncrementSat: return VK_STENCIL_OP_INCREMENT_AND_CLAMP;
+	case SO_DecrementSat: return VK_STENCIL_OP_DECREMENT_AND_CLAMP;
+	case SO_Invert: return VK_STENCIL_OP_INVERT;
+	case SO_Increment: return VK_STENCIL_OP_INCREMENT_AND_WRAP;
+	case SO_Decrement: return VK_STENCIL_OP_DECREMENT_AND_WRAP;
+	default: return VK_STENCIL_OP_KEEP;
+	}
+}
+
+static bool MovieBackgroundLoaded(UMovieMaterial* Movie)
+{
+	if (!Movie->ThreadSynch)
+		return Movie->bDoneBackgroundLoading != 0;
+	FScopeLock Lock((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
+	return Movie->bDoneBackgroundLoading != 0;
+}
+
+FVulkanRenderInterface::FVulkanRenderInterface(UVulkanRenderDevice* InDevice)
+	: FNullRenderInterface(InDevice), Device(InDevice), DefaultTarget(nullptr)
+{
+}
+
+void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
+{
+	Viewport = InViewport;
+	if (Device)
+		Device->GetContext()->BeginTargetBatch();
+	DefaultTarget = FViewportRenderTarget(InViewport);
+	if (!Pending)
+	{
+		BeginFrame();
+		RenderTrace::BeginFrame("Vulkan", InViewport ? InViewport->FrameCount : 0);
+	}
+	ResetViewport();
+}
+
+void FVulkanRenderInterface::BeginFrame()
+{
+	Frame.Vertices.clear();
+	Frame.Indices.clear();
+	Frame.DrawCalls.clear();
+	memcpy(Frame.ClearColor, FVulkanFrame().ClearColor, sizeof(Frame.ClearColor));
+	Streams.clear();
+	Indices.clear();
+	IndexSize = 0;
+	BaseVertex = 0;
+	Pending = true;
+	State.Stencil = FStencilState();
+	StencilStack.clear();
+}
+
+void FVulkanRenderInterface::PushState()
+{
+	StateStack.push_back(State);
+}
+
+void FVulkanRenderInterface::PopState()
+{
+	if (!StateStack.empty())
+	{
+		State = StateStack.back();
+		StateStack.pop_back();
+	}
+}
+
+UBOOL FVulkanRenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
+{
+	if (CurrentTarget == RenderTarget)
+		return 1;
+	if (CurrentTarget)
+	{
+		const FVulkanTexture* Target = RenderTargets[CurrentTarget];
+		if (Pending && !Frame.Vertices.empty() && !Device->GetContext()->RenderToTexture(Target, Frame))
+			return 0;
+	}
+	else if (Pending)
+	{
+		DefaultFrame = Frame;
+		HasDefaultFrame = true;
+	}
+	CurrentTarget = RenderTarget;
+	if (RenderTarget)
+	{
+		if (!RenderTargets.count(RenderTarget))
+		{
+			const FVulkanTexture* Target = Device->GetContext()->CreateRenderTarget(RenderTarget->GetWidth(), RenderTarget->GetHeight());
+			if (!Target)
+			{
+				CurrentTarget = nullptr;
+				return 0;
+			}
+			RenderTargets[RenderTarget] = Target;
+			const_cast<FVulkanTexture*>(Target)->DebugName = RenderTrace::NativeTexture(
+				RenderTarget, RenderTarget->GetWidth(), RenderTarget->GetHeight(), RenderTarget->GetFormat());
+		}
+		BeginFrame();
+	}
+	else if (HasDefaultFrame)
+	{
+		Frame = DefaultFrame;
+		Pending = true;
+		HasDefaultFrame = false;
+	}
+	else
+		BeginFrame();
+	return 1;
+}
+
+void FVulkanRenderInterface::ResetRenderTarget()
+{
+	SetRenderTarget(nullptr);
+}
+
+UBOOL FVulkanRenderInterface::EndOcclusionQuery(DWORD Query)
+{
+	if (Query >= 4096 || Frame.DrawCalls.empty())
+		return 0;
+	Frame.DrawCalls.back().OcclusionQuery = Query;
+	return Device->GetContext()->BeginOcclusionQuery(Query);
+}
+
+UBOOL FVulkanRenderInterface::GetOcclusionQueryResults(DWORD Query, DWORD& Pixels)
+{
+	uint64_t Result = 0;
+	if (!Device->GetContext()->GetOcclusionQueryResults(Query, Result))
+		return 0;
+	Pixels = Result > MAXDWORD ? MAXDWORD : DWORD(Result);
+	return 1;
+}
+
+FRenderTarget* FVulkanRenderInterface::GetRenderTarget()
+{
+	return CurrentTarget ? CurrentTarget : &DefaultTarget;
+}
+
+UBOOL FVulkanRenderInterface::IsDefaultRenderTarget()
+{
+	return CurrentTarget == nullptr;
+}
+
+void FVulkanRenderInterface::SetViewport(INT X, INT Y, INT Width, INT Height)
+{
+	State.ViewportX = X;
+	State.ViewportY = Y;
+	State.ViewportWidth = Width;
+	State.ViewportHeight = Height;
+}
+
+void FVulkanRenderInterface::SetScreenSpaceOffset(FLOAT OffsetX, FLOAT OffsetY)
+{
+	State.OffsetX = OffsetX;
+	State.OffsetY = OffsetY;
+}
+
+void FVulkanRenderInterface::ResetViewport()
+{
+	SetViewport(0, 0, Viewport ? Viewport->SizeX : 0, Viewport ? Viewport->SizeY : 0);
+}
+
+void FVulkanRenderInterface::GetViewport(INT* X, INT* Y, INT* Width, INT* Height)
+{
+	if (X) *X = State.ViewportX;
+	if (Y) *Y = State.ViewportY;
+	if (Width) *Width = State.ViewportWidth;
+	if (Height) *Height = State.ViewportHeight;
+}
+
+void FVulkanRenderInterface::Clear(UBOOL UseColor, FColor Color, UBOOL UseDepth, FLOAT Depth, UBOOL UseStencil, DWORD Stencil)
+{
+	if (UseColor)
+	{
+		Frame.ClearColor[0] = Color.R / 255.f;
+		Frame.ClearColor[1] = Color.G / 255.f;
+		Frame.ClearColor[2] = Color.B / 255.f;
+		Frame.ClearColor[3] = Color.A / 255.f;
+	}
+	if (UseDepth || UseStencil)
+	{
+		FVulkanDrawCall Call;
+		Call.Viewport[0] = State.ViewportX;
+		Call.Viewport[1] = State.ViewportY;
+		Call.Viewport[2] = State.ViewportWidth;
+		Call.Viewport[3] = State.ViewportHeight;
+		Call.ClearDepth = UseDepth != 0;
+		Call.ClearDepthValue = Depth;
+		Call.ClearStencil = UseStencil != 0;
+		Call.ClearStencilValue = Stencil;
+		Call.ColorWriteEnable = 0;
+		Call.DepthTest = 0;
+		Call.DepthWrite = 1;
+		Frame.DrawCalls.push_back(Call);
+	}
+}
+
+void FVulkanRenderInterface::SetStencilOp(ECompareFunction Test, DWORD Ref, DWORD Mask, EStencilOp FailOp, EStencilOp ZFailOp, EStencilOp PassOp, DWORD WriteMask)
+{
+	StencilStack.push_back(State.Stencil);
+	State.Stencil.Test = 1;
+	State.Stencil.Compare = Test;
+	State.Stencil.Reference = Ref & 0xff;
+	State.Stencil.Mask = Mask & 0xff;
+	State.Stencil.FailOp = FailOp;
+	State.Stencil.ZFailOp = ZFailOp;
+	State.Stencil.PassOp = PassOp;
+	State.Stencil.WriteMask = WriteMask & 0xff;
+}
+
+void FVulkanRenderInterface::ResetStencilOp()
+{
+	if (!StencilStack.empty())
+	{
+		State.Stencil = StencilStack.back();
+		StencilStack.pop_back();
+	}
+	else
+		State.Stencil = FStencilState();
+}
+
+void FVulkanRenderInterface::EnableStencil(UBOOL Enable)
+{
+	State.Stencil.Test = Enable != 0;
+}
+
+void FVulkanRenderInterface::SetLight(INT LightIndex, FDynamicLight* Light, FLOAT Scale)
+{
+	if (Light && Light->LightEffect == LE_Ambient)
+	{
+		State.Ambient = State.Ambient + FColor(Light->Color * (Light->Alpha * 0.5f * Scale));
+		return;
+	}
+	if (LightIndex == 0)
+		State.NumLights = 0;
+	if (LightIndex < 0 || LightIndex >= ARRAY_COUNT(State.Lights))
+		return;
+	if (State.LightingModulate2X)
+		Scale *= 0.5f;
+	State.Lights[LightIndex].Light = Light;
+	State.Lights[LightIndex].Scale = Scale;
+	if (Light)
+		State.NumLights = Max(State.NumLights, LightIndex + 1);
+}
+
+void FVulkanRenderInterface::EnableLighting(UBOOL UseDynamic, UBOOL UseStatic, UBOOL Modulate2X, FBaseTexture* Lightmap, UBOOL LightingOnly, const FSphere& LitSphere)
+{
+	State.LightmapTexture = Lightmap ? GetTexture(Lightmap) : nullptr;
+	State.UseDynamicLighting = UseDynamic;
+	State.UseStaticLighting = UseStatic;
+	State.LightingModulate2X = Modulate2X;
+	State.LightingOnly = LightingOnly;
+	State.LitSphere = LitSphere;
+}
+
+void FVulkanRenderInterface::SetTransform(ETransformType Type, const FMatrix& Matrix)
+{
+	if (Type == TT_LocalToWorld)
+		State.Local = Matrix;
+	else if (Type == TT_WorldToCamera)
+		State.Camera = Matrix;
+	else if (Type == TT_CameraToScreen)
+		State.Projection = Matrix;
+}
+
+void FVulkanRenderInterface::ApplyTint(FColor Color)
+{
+	Material.MaterialColor.R = Clamp<INT>(Material.MaterialColor.R * Color.R / 255, 0, 255);
+	Material.MaterialColor.G = Clamp<INT>(Material.MaterialColor.G * Color.G / 255, 0, 255);
+	Material.MaterialColor.B = Clamp<INT>(Material.MaterialColor.B * Color.B / 255, 0, 255);
+	Material.MaterialColor.A = Clamp<INT>(Material.MaterialColor.A * Color.A / 255, 0, 255);
+}
+
+void FVulkanRenderInterface::SetBlend(INT Blend)
+{
+	Material.BlendMode = Blend;
+	Material.BlendExplicit = true;
+}
+
+static UMaterial* ProjectorOpacity(UMaterial* Current)
+{
+	for (INT Depth = 0; Current && Depth < 12; ++Depth)
+	{
+		if (UShader* Shader = Cast<UShader>(Current))
+			Current = Shader->Opacity;
+		else if (UTexture* Texture = Cast<UTexture>(Current))
+			return Texture->bMasked || Texture->bAlphaTexture ? Texture : nullptr;
+		else if (UColorModifier* Modifier = Cast<UColorModifier>(Current))
+			Current = Modifier->Material;
+		else if (UTexModifier* Modifier = Cast<UTexModifier>(Current))
+			Current = Modifier->Material;
+		else if (UFinalBlend* FinalBlend = Cast<UFinalBlend>(Current))
+			Current = FinalBlend->Material;
+		else
+			return nullptr;
+	}
+	return nullptr;
+}
+
+FMatrix FVulkanRenderInterface::SphereMapTransform(const FMatrix& Modifier)
+{
+	FMatrix Transform = FMatrix::Identity;
+	if (Viewport && Viewport->LodSceneNode && Viewport->LodSceneNode->GetCameraSceneNode())
+	{
+		FCameraSceneNode* Camera = Viewport->LodSceneNode->GetCameraSceneNode();
+		FVector ObjectPos(State.Local.M[3][0], State.Local.M[3][1], State.Local.M[3][2]);
+		if (State.LitSphere != GMath.ZeroSphere)
+			ObjectPos = State.LitSphere;
+		const FVector CameraPos(Camera->CameraToWorld.M[3][0], Camera->CameraToWorld.M[3][1], Camera->CameraToWorld.M[3][2]);
+		FVector ViewObjDir = ObjectPos - CameraPos;
+		ViewObjDir.Normalize();
+		FCoords ViewObjDirCoords = GMath.UnitCoords / ViewObjDir.Rotation();
+		ViewObjDirCoords.ZAxis = -ViewObjDirCoords.ZAxis;
+		FMatrix ViewObjectMatrix = FMatrix::Identity;
+		ViewObjectMatrix.M[0][0] = ViewObjDirCoords.YAxis.X;
+		ViewObjectMatrix.M[1][0] = ViewObjDirCoords.YAxis.Y;
+		ViewObjectMatrix.M[2][0] = ViewObjDirCoords.YAxis.Z;
+		ViewObjectMatrix.M[3][0] = -(ViewObjDirCoords.YAxis | CameraPos);
+		ViewObjectMatrix.M[0][1] = ViewObjDirCoords.ZAxis.X;
+		ViewObjectMatrix.M[1][1] = ViewObjDirCoords.ZAxis.Y;
+		ViewObjectMatrix.M[2][1] = ViewObjDirCoords.ZAxis.Z;
+		ViewObjectMatrix.M[3][1] = -(ViewObjDirCoords.ZAxis | CameraPos);
+		ViewObjectMatrix.M[0][2] = ViewObjDirCoords.XAxis.X;
+		ViewObjectMatrix.M[1][2] = ViewObjDirCoords.XAxis.Y;
+		ViewObjectMatrix.M[2][2] = ViewObjDirCoords.XAxis.Z;
+		ViewObjectMatrix.M[3][2] = -(ViewObjDirCoords.XAxis | CameraPos);
+		Transform = Camera->CameraToWorld * ViewObjectMatrix;
+	}
+	return Transform * Modifier;
+}
+
+void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time)
+{
+	UMaterial* Current = Input;
+	for (INT Depth = 0; Current && Depth < 12; ++Depth)
+	{
+		Current->PreSetMaterial(Time);
+		if (UMaterialSequence* Sequence = Cast<UMaterialSequence>(Current))
+		{
+			Current = Sequence->Material;
+			continue;
+		}
+		if (UMaterialSwitch* Switch = Cast<UMaterialSwitch>(Current))
+		{
+			Current = Switch->Materials.IsValidIndex(Switch->Current) ? Switch->Materials(Switch->Current) : nullptr;
+			continue;
+		}
+		if (UFinalBlend* FinalBlend = Cast<UFinalBlend>(Current))
+		{
+			SetBlend(FinalBlend->FrameBufferBlending);
+			Material.ColorWriteEnable = FinalBlend->ColorWriteEnable != 0;
+			Material.ZTest = FinalBlend->ZTest != 0;
+			Material.ZWrite = FinalBlend->ZWrite != 0;
+			Material.AlphaTest = FinalBlend->AlphaTest != 0;
+			Material.AlphaRef = FinalBlend->AlphaRef / 255.f;
+			Current = FinalBlend->Material;
+			continue;
+		}
+		if (UColorModifier* ColorModifier = Cast<UColorModifier>(Current))
+		{
+			ApplyTint(ColorModifier->Color);
+			Current = ColorModifier->Material;
+			continue;
+		}
+		if (UTexModifier* TexModifier = Cast<UTexModifier>(Current))
+		{
+			if (UTexEnvMap* Environment = Cast<UTexEnvMap>(Current); Environment && Environment->EnvMapType == EM_SphereMap)
+			{
+				Material.TextureEnvMap = EM_SphereMap;
+				if (FMatrix* Matrix = Environment->GetMatrix(Time))
+					Material.TextureTransform = SphereMapTransform(*Matrix);
+			}
+			else if (FMatrix* Matrix = TexModifier->GetMatrix(Time))
+				Material.TextureTransform = *Matrix;
+			Current = TexModifier->Material;
+			continue;
+		}
+		if (UPixelShaderMaterial* PixelShader = Cast<UPixelShaderMaterial>(Current))
+		{
+			if (PixelShader->IsPostProcess() == POSTPROCESS_NONE)
+			{
+				PixelShader->PreRender(this);
+				const bool ExplicitBlend = Material.BlendExplicit;
+				const INT ExplicitBlendMode = Material.BlendMode;
+				const bool ExplicitAlphaTest = Material.AlphaTest;
+				const FLOAT ExplicitAlphaRef = Material.AlphaRef;
+				Material.ShaderType = PixelShader->PixelShaderType;
+				if (UPSDistortionMaterial* Distortion = Cast<UPSDistortionMaterial>(Current); Distortion && Material.ShaderType == PS_Distortion)
+				{
+					ApplyMaterialTexture(Distortion->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+					const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
+					Material.DistortionAmount = Min<FLOAT>(Distortion->DistortionAmount, DistortionLimit);
+					SetBlend(FB_Overwrite);
+					Material.AlphaTest = true;
+					Material.AlphaRef = 0.f;
+					Material.ZTest = 1;
+					Material.ZWrite = 0;
+				}
+				if (UPSDiffuseOpacitySpecularMask* Glass = Cast<UPSDiffuseOpacitySpecularMask>(Current))
+				{
+					ApplyMaterialTexture(Glass->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+					ApplyMaterialTexture(Glass->SpecMask, Time, Material.MaskTexture, Material.MaskTextureTransform);
+					SetBlend(FB_AlphaBlend);
+					Material.AlphaTest = false;
+				}
+				if (UPSDiffuseOpacity* Glass = Cast<UPSDiffuseOpacity>(Current))
+				{
+					ApplyMaterialTexture(Glass->Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform);
+					SetBlend(FB_AlphaBlend);
+					Material.AlphaTest = true;
+					Material.AlphaRef = 0.f;
+				}
+				if (UPSTeamShader* Team = Cast<UPSTeamShader>(Current))
+				{
+					Material.ShaderType = Team->PixelShaderType;
+					Material.ShaderColor = Team->Color;
+					ApplyMaterialTexture(Team->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+					ApplyMaterialTexture(Team->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
+					ApplyMaterialTexture(Team->TeamMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+					SetBlend(Team->bIsTranslucent ? FB_AlphaBlend : FB_Overwrite);
+				}
+				if (UPSSkinShader* Skin = Cast<UPSSkinShader>(Current))
+				{
+					Material.ShaderType = Skin->BaseShaderType + (Skin->bUseLightingForSpecular ? 1 : 0);
+					Material.ShaderColor = Skin->Color;
+					ApplyMaterialTexture(Skin->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+					ApplyMaterialTexture(Skin->RimLight, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
+					if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
+						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+					else if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current))
+						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+					if (UPSSkinShaderOpacity* Opacity = Cast<UPSSkinShaderOpacity>(Current))
+					{
+						ApplyMaterialTexture(Opacity->Opacity, Time, Material.MaskTexture, Material.MaskTextureTransform);
+						if (!ExplicitBlend)
+						{
+							Material.AlphaTest = true;
+							Material.AlphaRef = 127.f / 255.f;
+						}
+					}
+					SetBlend(Skin->Color.A == 255 ? FB_Overwrite : FB_AlphaBlend);
+					if (ExplicitBlend)
+					{
+						Material.BlendMode = ExplicitBlendMode;
+						Material.AlphaTest = ExplicitAlphaTest;
+						Material.AlphaRef = ExplicitAlphaRef;
+					}
+					if (UPSEmissiveSkinShader* EmissiveSkin = Cast<UPSEmissiveSkinShader>(Current))
+						ApplyMaterialTexture(EmissiveSkin->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+				}
+				if (UPSEmissiveShader* Emissive = Cast<UPSEmissiveShader>(Current))
+				{
+					Material.ShaderColor = Emissive->EmissiveColor;
+					ApplyMaterialTexture(Emissive->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
+					ApplyMaterialTexture(Emissive->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+					if (UPSEmissiveSpecular* EmissiveSpecular = Cast<UPSEmissiveSpecular>(Current))
+						ApplyMaterialTexture(EmissiveSpecular->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+					switch (Emissive->EmissiveBlendMode)
+					{
+					case EBM_Additive: SetBlend(FB_Brighten); break;
+					case EBM_Subtractive: SetBlend(FB_Darken); break;
+					case EBM_Modulate: SetBlend(FB_Modulate); break;
+					default: SetBlend(FB_Overwrite); break;
+					}
+				}
+				UMaterial* EmissiveMask = PixelShader->TextureStage1 ? PixelShader->TextureStage1 :
+					PixelShader->TextureStage2 ? PixelShader->TextureStage2 : PixelShader->TextureStage3;
+				if (Material.ShaderType == PS_EmissiveShaderDiffuseOnly && EmissiveMask)
+				{
+					const FMaterialState Saved = Material;
+					Material.Texture = nullptr;
+					Material.TextureTransform = FMatrix::Identity;
+					ApplyMaterial(EmissiveMask, Time);
+					const FVulkanTexture* ResolvedMask = Material.Texture;
+					const FMatrix ResolvedMaskTransform = Material.TextureTransform;
+					Material = Saved;
+					Material.MaskTexture = ResolvedMask;
+					Material.MaskTextureTransform = ResolvedMaskTransform;
+				}
+				if (Material.ShaderType != PS_Distortion && Material.ShaderType != PS_EmissiveSpecular && ReportedMaterials.insert(Current).second)
+					GLog->Logf(TEXT("Vulkan pixel shader approximation: %s"), Current->GetFullName());
+				Current = PixelShader->TextureStage0;
+				continue;
+			}
+			if (ReportedMaterials.insert(Current).second)
+				GLog->Logf(TEXT("Vulkan postprocess material fallback: %s"), Current->GetFullName());
+			return;
+		}
+		if (UShader* Shader = Cast<UShader>(Current))
+		{
+			static const INT BlendModes[] = {FB_Overwrite, FB_Overwrite, FB_Modulate, FB_Translucent, FB_Invisible, FB_Brighten, FB_Darken};
+			if (!Material.BlendExplicit)
+			{
+				if (Shader->OutputBlending < ARRAY_COUNT(BlendModes))
+					SetBlend(BlendModes[Shader->OutputBlending]);
+				Material.AlphaTest = Shader->Opacity != 0 || Shader->OutputBlending == OB_Masked;
+				Material.AlphaRef = Shader->OutputBlending == OB_Masked ? 127.f / 255.f : 0.f;
+			}
+			UMaterial* Diffuse = Shader->Diffuse;
+			if (Shader->Opacity && Shader->Opacity != Diffuse && !Cast<UVertexColor>(Shader->Opacity))
+			{
+				ApplyMaterialTexture(Shader->Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform);
+				if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Shader->Opacity))
+					Material.OpacityScale = Constant->GetColor(Time).A / 255.f;
+			}
+			if (Shader->SelfIllumination && !Shader->SelfIlluminationMask)
+			{
+				Material.MaterialFlags |= VMF_Unlit;
+				Diffuse = Shader->SelfIllumination;
+			}
+			if (Shader->SelfIllumination && Shader->SelfIlluminationMask)
+			{
+				Material.MaterialFlags |= VMF_SelfIlluminationMask;
+				ApplyMaterialTexture(Shader->SelfIllumination, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
+				ApplyMaterialTexture(Shader->SelfIlluminationMask, Time, Material.MaskTexture, Material.MaskTextureTransform);
+			}
+			if (Shader->Specular)
+			{
+				Material.MaterialFlags |= VMF_Specular;
+				ApplyMaterialTexture(Shader->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform);
+				if (Shader->SpecularityMask == Shader->Diffuse)
+					Material.MaterialFlags |= VMF_SpecularMaskDiffuse;
+				else if (!Shader->SpecularityMask)
+					Material.MaterialFlags |= VMF_SpecularUnmasked;
+				else if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Shader->SpecularityMask))
+				{
+					Material.MaterialFlags |= VMF_SpecularMaskConstant;
+					Material.Specularity = Constant->GetColor(Time).A / 255.f;
+				}
+				else
+				{
+					Material.MaterialFlags |= VMF_SpecularMaskTexture;
+					ApplyMaterialTexture(Shader->SpecularityMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+				}
+				if (Shader->PerformLightingOnSpecularPass && !State.UseStaticLighting && !State.UseDynamicLighting)
+					Material.MaterialFlags |= VMF_SpecularLighting;
+			}
+			Current = Diffuse;
+			continue;
+		}
+		if (UProjectorMultiMaterial* Projector = Cast<UProjectorMultiMaterial>(Current))
+		{
+			if (!Projector->RenderEntries.Num() || !Projector->RenderEntries(0).Get())
+				return;
+			UMaterial* Opacity = ProjectorOpacity(Projector->BaseMaterial);
+			ApplyMaterialTexture(Opacity ? Opacity : Projector->DefaultOpacity, Time, Material.Texture, Material.TextureTransform);
+			Material.ShaderType = 90;
+			Material.ProjectionCount = Min(3, Projector->RenderEntries.Num());
+			Material.ProjectorMode = Projector->FrameBufferBlending;
+			for (INT Index = 0; Index < Material.ProjectionCount; ++Index)
+			{
+				FProjectorRenderInfo* Entry = Projector->RenderEntries(Index).Get();
+				if (!Entry)
+					continue;
+				Material.ProjectorEntries[Index] = Entry;
+				if (Index == 0)
+					ApplyMaterialTexture(Entry->Material, Time, Material.Texture2, Material.Texture2Transform);
+				else if (Index == 1)
+					ApplyMaterialTexture(Entry->Material, Time, Material.MaskTexture, Material.MaskTextureTransform);
+				else
+					ApplyMaterialTexture(Entry->Material, Time, Material.ProjectedTexture, Material.ProjectedTextureTransform);
+			}
+			Material.ZWrite = 0;
+			SetBlend(Projector->FrameBufferBlending == PB_Add ? FB_Brighten : Projector->FrameBufferBlending == PB_AlphaBlend ? FB_AlphaBlend : Projector->FrameBufferBlending == PB_Modulate ? FB_Modulate : FB_Overwrite);
+			return;
+		}
+		if (UProjectorMaterial* Projector = Cast<UProjectorMaterial>(Current))
+		{
+			Material.SingleProjector = !Projector->bStaticProjector;
+			Material.SingleProjectorStatic = Projector->bStaticProjector != 0;
+			Material.SingleProjectorMatrix = Projector->Matrix;
+			Material.SingleProjectorPerspective = Projector->bProjected;
+			UMaterial* BaseDiffuse = Projector->BaseMaterial;
+			if (UShader* BaseShader = Cast<UShader>(BaseDiffuse))
+				BaseDiffuse = BaseShader->Diffuse;
+			Material.SingleProjectorHasBase = Projector->BaseMaterialBlending != PB_None && BaseDiffuse;
+			if (Projector->BaseMaterialBlending != PB_None && BaseDiffuse)
+				ApplyMaterialTexture(BaseDiffuse, Time, Material.Texture, Material.TextureTransform);
+			else
+				ApplyMaterialTexture(Projector->Projected, Time, Material.Texture, Material.TextureTransform);
+			if (Projector->BaseMaterialBlending != PB_None && BaseDiffuse)
+			{
+				ApplyMaterialTexture(Projector->Projected, Time, Material.Texture2, Material.Texture2Transform);
+				Material.CombineOperation = Projector->BaseMaterialBlending == PB_AlphaBlend ? 5 : Projector->BaseMaterialBlending == PB_Modulate ? 2 : -1;
+				Material.AlphaOperation = 0;
+			}
+			Material.ZWrite = 0;
+			SetBlend(Projector->FrameBufferBlending == PB_Add ? FB_Brighten : Projector->FrameBufferBlending == PB_AlphaBlend ? FB_AlphaBlend : Projector->FrameBufferBlending == PB_Modulate ? FB_Modulate : FB_Overwrite);
+			return;
+		}
+		if (UParticleMaterial* Particle = Cast<UParticleMaterial>(Current))
+		{
+			switch (Particle->ParticleBlending)
+			{
+			case PTDS_Modulated: SetBlend(FB_Modulate); break;
+			case PTDS_AlphaBlend: SetBlend(FB_AlphaBlend); break;
+			case PTDS_AlphaModulate_MightNotFogCorrectly: SetBlend(FB_AlphaModulate_MightNotFogCorrectly); break;
+			case PTDS_Translucent: SetBlend(FB_Translucent); break;
+			case PTDS_Darken: SetBlend(FB_Darken); break;
+			case PTDS_Brighten: SetBlend(FB_Brighten); break;
+			default: SetBlend(FB_Overwrite); break;
+			}
+			Material.ZTest = Particle->ZTest != 0;
+			Material.ZWrite = Particle->ZWrite != 0;
+			Material.ParticleUseTFactor = Particle->UseTFactor ? 1 : 0;
+			Material.AlphaTest = Particle->AlphaTest != 0;
+			Material.AlphaRef = Particle->AlphaRef / 255.f;
+			Current = Particle->BitmapMaterial;
+			continue;
+		}
+		if (UMultiPassMaterial* MultiPass = Cast<UMultiPassMaterial>(Current))
+		{
+			Current = MultiPass->MaterialPasses.Num() ? MultiPass->MaterialPasses(0).Material : nullptr;
+			continue;
+		}
+		if (UCombiner* Combiner = Cast<UCombiner>(Current))
+		{
+			Material.CombineOperation = Combiner->CombineOperation;
+			Material.AlphaOperation = Combiner->AlphaOperation;
+			Material.ModulateScale = Combiner->Modulate4X ? 4.f : Combiner->Modulate2X ? 2.f : 1.f;
+			Material.InvertMask = Combiner->InvertMask != 0;
+			ApplyMaterial(Combiner->Material2, Time);
+			Material.Texture2 = Material.Texture;
+			Material.Texture2Transform = Material.TextureTransform;
+			if (Combiner->Mask)
+			{
+				const FVulkanTexture* SavedTexture = Material.Texture;
+				const FMatrix SavedTransform = Material.TextureTransform;
+				Material.Texture = nullptr;
+				ApplyMaterial(Combiner->Mask, Time);
+				Material.MaskTexture = Material.Texture;
+				Material.MaskTextureTransform = Material.TextureTransform;
+				Material.Texture = SavedTexture;
+				Material.TextureTransform = SavedTransform;
+			}
+			Current = Combiner->Material1;
+			continue;
+		}
+		if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Current))
+		{
+			ApplyTint(Constant->GetColor(Time));
+			return;
+		}
+		if (Cast<UVertexColor>(Current))
+			return;
+		if (UMovieMaterial* Movie = Cast<UMovieMaterial>(Current))
+		{
+			FMoviePlayer* Player = Movie->MovieDecoder ? (FMoviePlayer*)appPointerFromIndex(Movie->MovieDecoder) : nullptr;
+			if (Movie->bReset)
+			{
+				Movie->bHasError = Movie->bReset = 0;
+				if (Player && !Player->Reset())
+					Movie->bHasError = 1;
+			}
+			if (!Player && !Movie->bHasError)
+			{
+				const std::string Filename = ResolveMoviePath(appToAnsi(*Movie->MovieFileName));
+				if (Filename.empty())
+				{
+					GLog->Logf(TEXT("Vulkan movie not found: %s"), *Movie->MovieFileName);
+					Movie->bHasError = 1;
+					Current = Movie->LoadingFallback ? Movie->LoadingFallback : Movie->DefaultMaterial;
+					continue;
+				}
+				Movie->MovieFileName = Filename.c_str();
+				if (Movie->bDecodeFromMemory && !MovieBackgroundLoaded(Movie))
+				{
+					Movie->LoadInMemoryMovie();
+					Current = Movie->LoadingFallback ? Movie->LoadingFallback : Movie->DefaultMaterial;
+					continue;
+				}
+				FFMpegMoviePlayer* Decoder = new FFMpegMoviePlayer;
+				const bool Opened = Movie->bDecodeFromMemory
+					? Decoder->OpenMemory(appPointerFromIndex(Movie->InMemoryDecodingBlock), Movie->InMemoryBlockSize, Movie->bPlayLooping != 0)
+					: Decoder->OpenFile(Filename.c_str(), Movie->bPlayLooping != 0);
+				if (Opened)
+				{
+					Movie->MovieDecoder = appPointerIndex(Decoder);
+					Player = (FMoviePlayer*)appPointerFromIndex(Movie->MovieDecoder);
+				}
+				else
+				{
+					GLog->Logf(TEXT("Vulkan movie failed: %s (%s)"), *Movie->MovieFileName, appFromAnsi(Decoder->GetError()));
+					Movie->bHasError = 1;
+					delete Decoder;
+				}
+			}
+			if (Player && !Movie->bHasError && (Movie->bNeedsFrameUpdate || !Player->HasFrame()))
+			{
+				bool Finished = false;
+				Player->AdvanceFrame(Time, Movie->bManualFramerateSynch != 0, Finished);
+				if (Finished && OBJ_DELEGATE_IS_SET(Movie, OnDonePlaying))
+					Movie->delegateOnDonePlaying();
+				if (!Finished && !Player->HasFrame() && ((FFMpegMoviePlayer*)Player)->GetError()[0])
+				{
+					GLog->Logf(TEXT("Vulkan movie playback failed: %s (%s)"), *Movie->MovieFileName, appFromAnsi(((FFMpegMoviePlayer*)Player)->GetError()));
+					Movie->bHasError = 1;
+				}
+			}
+			if (Player && !Movie->bHasError && Player->HasFrame())
+			{
+				Movie->USize = Player->GetWidth();
+				Movie->VSize = Player->GetHeight();
+				Movie->LastD3DTexture = Movie->MovieDecoder;
+				Material.Texture = GetTexture(Movie->GetRenderInterface(), Movie);
+				if (Movie->Mask)
+				{
+					ApplyMaterialTexture(Movie->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform);
+					Material.AlphaOperation = 0;
+				}
+				SetBlend(Movie->bAdditive ? FB_Brighten : FB_AlphaBlend);
+				return;
+			}
+			Current = Movie->LoadingFallback ? Movie->LoadingFallback : Movie->DefaultMaterial;
+			continue;
+		}
+		if (UBitmapMaterial* Bitmap = Cast<UBitmapMaterial>(Current))
+		{
+			Bitmap = Bitmap->Get(Time, Viewport);
+			if (Bitmap)
+			{
+				Material.Texture = GetTexture(Bitmap->GetRenderInterface());
+				if (UTexture* Texture = Cast<UTexture>(Bitmap); Texture && !Material.BlendExplicit)
+				{
+					if (Texture->bMasked)
+					{
+						Material.AlphaTest = true;
+						Material.AlphaRef = 127.f / 255.f;
+						SetBlend(FB_Overwrite);
+					}
+					else if (Texture->bAlphaTexture)
+					{
+						Material.AlphaTest = true;
+						Material.AlphaRef = 0.f;
+						SetBlend(FB_AlphaBlend);
+					}
+				}
+			}
+			return;
+		}
+		if (ReportedMaterials.insert(Current).second)
+			GLog->Logf(TEXT("Vulkan material fallback: %s"), Current->GetFullName());
+		return;
+	}
+}
+
+void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap)
+{
+	const FMaterialState Saved = Material;
+	const FColor GlobalColor = State.GlobalColor;
+	Material.Texture = nullptr;
+	Material.TextureTransform = FMatrix::Identity;
+	ApplyMaterial(Input, Time);
+	const FVulkanTexture* ResolvedTexture = Material.Texture;
+	const FMatrix ResolvedTransform = Material.TextureTransform;
+	const INT ResolvedEnvironmentMap = Material.TextureEnvMap;
+	Material = Saved;
+	State.GlobalColor = GlobalColor;
+	Texture = ResolvedTexture;
+	Transform = ResolvedTransform;
+	if (EnvironmentMap)
+		*EnvironmentMap = ResolvedEnvironmentMap;
+}
+
+INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, INT* NumPasses)
+{
+	if (NumPasses)
+		*NumPasses = 1;
+	Material = FMaterialState();
+	TraceMaterialName = RenderTrace::Active() && Input ? appToAnsi(Input->GetFullName()) : "";
+	FLOAT Time = Viewport && Viewport->Actor && Viewport->Actor->Level ? Viewport->Actor->Level->TimeSeconds : 0.f;
+	ApplyMaterial(Input, Time);
+	return 1;
+}
+
+void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
+{
+	if (Texture->m_pRenDev && Texture->m_pRenDev != Device)
+		Texture->Flush();
+	if (Texture->m_pRenDev == Device && ResourceCached(Texture->GetCacheId()))
+		return;
+	if (Texture->m_pRenDev == Device)
+		Texture->SetCacheId(INVALID_CACHEID, nullptr);
+	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
+	{
+		const _WORD Candidate = NextCacheId;
+		NextCacheId = (NextCacheId + 1) % INVALID_CACHEID;
+		if (!ResourceCached(Candidate))
+		{
+			TextureIds[Candidate] = Texture;
+			Texture->SetCacheId(Candidate, Device);
+			return;
+		}
+	}
+	GLog->Logf(TEXT("Vulkan texture cache ID space exhausted; flushing textures"));
+	FlushResources();
+	TextureIds[NextCacheId] = Texture;
+	Texture->SetCacheId(NextCacheId, Device);
+	NextCacheId = (NextCacheId + 1) % INVALID_CACHEID;
+}
+
+void FVulkanRenderInterface::FlushResource(_WORD CacheId)
+{
+	auto Found = TextureIds.find(CacheId);
+	if (Found == TextureIds.end())
+		return;
+	FBaseTexture* Source = Found->second;
+	TextureIds.erase(Found);
+	auto Existing = TextureCache.find(Source);
+	if (Existing != TextureCache.end())
+	{
+		if (Device)
+			Device->GetContext()->ReleaseTexture(Existing->second);
+		TextureCache.erase(Existing);
+	}
+}
+
+const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie)
+{
+	if (!Texture)
+		return nullptr;
+	if (FAuxRenderTarget* Target = dynamic_cast<FAuxRenderTarget*>(Texture))
+	{
+		auto Existing = RenderTargets.find(Target);
+		return Existing == RenderTargets.end() ? nullptr : Existing->second;
+	}
+	TrackTexture(Texture);
+	if (!Texture->GetTextureInterface())
+		return nullptr;
+	FVulkanSamplerState SamplerState;
+	SamplerState.AddressU = Texture->GetUClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
+	SamplerState.AddressV = Texture->GetVClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
+	const UBitmapMaterial* Bitmap = Movie;
+	if (!Bitmap)
+		Bitmap = Cast<UBitmapMaterial>(Texture->GetTextureInterface()->GetUTexture());
+	if (Bitmap)
+	{
+		if (Bitmap->FilterMode == TF_NEAREST)
+			SamplerState.Filter = VK_FILTER_NEAREST;
+		else if (Bitmap->FilterMode == TF_TRILINEAR)
+			SamplerState.MipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+	}
+	auto Existing = TextureCache.find(Texture);
+	if (Existing != TextureCache.end() && Existing->second->Revision == Texture->GetRevision() &&
+		Existing->second->SamplerState == SamplerState)
+		return Existing->second;
+	if (Existing != TextureCache.end() && Existing->second->SamplerState == SamplerState &&
+		Movie)
+	{
+		const INT Width = Texture->GetWidth(), Height = Texture->GetHeight();
+		if (Width > 0 && Height > 0)
+		{
+			std::vector<BYTE> Pixels(size_t(Width) * Height * 4);
+			Texture->GetTextureInterface()->GetTextureData(0, Pixels.data(), Width * 4, TEXF_RGBA8, 0);
+			if (Device->GetContext()->UpdateTexture(Existing->second, Width, Height, Pixels.data(), Pixels.size(), Texture->GetRevision()))
+				return Existing->second;
+		}
+	}
+	INT FirstMip = Texture->GetFirstMip();
+	INT Width = Max(1, Texture->GetWidth() >> FirstMip);
+	INT Height = Max(1, Texture->GetHeight() >> FirstMip);
+	const ETextureFormat SourceFormat = Texture->GetFormat();
+	if (SourceFormat == TEXF_DXT1 || SourceFormat == TEXF_DXT3 || SourceFormat == TEXF_DXT5)
+	{
+		const UTexture* SourceTexture = Texture->GetTextureInterface()->GetUTexture();
+		const VkFormat Format = SourceFormat == TEXF_DXT1
+			? (SourceTexture && (SourceTexture->bMasked || SourceTexture->bAlphaTexture) ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK : VK_FORMAT_BC1_RGB_UNORM_BLOCK)
+			: SourceFormat == TEXF_DXT3 ? VK_FORMAT_BC2_UNORM_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK;
+		std::vector<BYTE> Compressed(GetBytesPerPixel(SourceFormat, Width * Height));
+		Texture->GetTextureInterface()->GetTextureData(FirstMip, Compressed.data(), GetBytesPerPixel(SourceFormat, Width) * 4, SourceFormat, 0);
+		const FVulkanTexture* Result = Device->GetContext()->CreateCompressedTexture(Width, Height, Format, Compressed.data(), Compressed.size(), Texture->GetRevision(), SamplerState);
+		if (Result)
+		{
+			const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
+				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
+			TextureCache[Texture] = Result;
+		}
+		return Result;
+	}
+	if (SourceFormat == TEXF_V8U8 || SourceFormat == TEXF_RGB8 || SourceFormat == TEXF_RGB16 || SourceFormat == TEXF_L8 || SourceFormat == TEXF_A8)
+	{
+		INT BytesPerPixel = GetBytesPerPixel(SourceFormat, 1);
+		std::vector<BYTE> Source(size_t(Width) * Height * BytesPerPixel);
+		Texture->GetTextureInterface()->GetTextureData(FirstMip, Source.data(), Width * BytesPerPixel, SourceFormat, 0);
+		std::vector<BYTE> Expanded(size_t(Width) * Height * 4);
+		for (INT Index = 0; Index < Width * Height; ++Index)
+		{
+			if (SourceFormat == TEXF_V8U8)
+			{
+				Expanded[Index * 4] = Source[Index * 2];
+				Expanded[Index * 4 + 1] = Source[Index * 2 + 1];
+				Expanded[Index * 4 + 2] = 0;
+				Expanded[Index * 4 + 3] = 255;
+			}
+			else if (SourceFormat == TEXF_RGB8)
+			{
+				Expanded[Index * 4] = Source[Index * 3];
+				Expanded[Index * 4 + 1] = Source[Index * 3 + 1];
+				Expanded[Index * 4 + 2] = Source[Index * 3 + 2];
+				Expanded[Index * 4 + 3] = 255;
+			}
+			else if (SourceFormat == TEXF_RGB16)
+			{
+				_WORD Value = *(_WORD*)(Source.data() + Index * 2);
+				Expanded[Index * 4] = (Value & 31) << 3;
+				Expanded[Index * 4 + 1] = ((Value >> 5) & 63) << 2;
+				Expanded[Index * 4 + 2] = ((Value >> 11) & 31) << 3;
+				Expanded[Index * 4 + 3] = 255;
+			}
+			else if (SourceFormat == TEXF_L8)
+			{
+				Expanded[Index * 4] = Expanded[Index * 4 + 1] = Expanded[Index * 4 + 2] = Source[Index];
+				Expanded[Index * 4 + 3] = 255;
+			}
+			else
+			{
+				Expanded[Index * 4] = Expanded[Index * 4 + 1] = Expanded[Index * 4 + 2] = 255;
+				Expanded[Index * 4 + 3] = Source[Index];
+			}
+		}
+		const FVulkanTexture* Result = Device->GetContext()->CreateTexture(Width, Height, Expanded.data(), Expanded.size(), Texture->GetRevision(), SamplerState);
+		if (Result)
+		{
+			const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
+				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
+			TextureCache[Texture] = Result;
+		}
+		return Result;
+	}
+	std::vector<BYTE> Pixels(size_t(Width) * Height * 4);
+	Texture->GetTextureInterface()->GetTextureData(FirstMip, Pixels.data(), Width * 4, TEXF_RGBA8, 0);
+	const FVulkanTexture* Result = Device->GetContext()->CreateTexture(Width, Height, Pixels.data(), Pixels.size(), Texture->GetRevision(), SamplerState);
+	if (Result)
+	{
+		const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
+				? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
+		TextureCache[Texture] = Result;
+	}
+	return Result;
+}
+
+INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStream** InputStreams, INT NumStreams)
+{
+	CurrentVertexShaderEnum = VertexShaderEnum;
+	Streams.clear();
+	for (INT Index = 0; Index < NumStreams; ++Index)
+	{
+		FVertexStream* Stream = InputStreams[Index];
+		if (!Stream)
+			continue;
+		FStreamData Data;
+		Data.Stride = Stream->GetStride();
+		Data.Components = Stream->GetComponents(Data.Layout);
+		Data.Bytes.resize(Stream->GetSize());
+		Stream->GetStreamData(Data.Bytes.data());
+		Streams.push_back(std::move(Data));
+	}
+	return 0;
+}
+
+INT FVulkanRenderInterface::SetDynamicStream(QWORD, FVertexStream* Stream)
+{
+	return SetVertexStreams(VS_FixedFunction, &Stream, 1);
+}
+
+INT FVulkanRenderInterface::SetIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex)
+{
+	Indices.clear();
+	BaseVertex = BaseVertexIndex;
+	IndexSize = 0;
+	if (Buffer)
+	{
+		IndexSize = Buffer->GetIndexSize();
+		Indices.resize(Buffer->GetSize());
+		Buffer->GetContents(Indices.data());
+	}
+	return 0;
+}
+
+INT FVulkanRenderInterface::SetDynamicIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex)
+{
+	return SetIndexBuffer(Buffer, BaseVertexIndex);
+}
+
+INT FVulkanRenderInterface::IndexAt(const BYTE* Data, INT Index, INT Size) const
+{
+	if (!Data || Index < 0 || (Size != 2 && Size != 4))
+		return Index;
+	if (Size == 2)
+		return *(const _WORD*)(Data + Index * 2);
+	return *(const DWORD*)(Data + Index * 4);
+}
+
+void FVulkanRenderInterface::AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase)
+{
+	for (INT Index = 0; Index < Count; ++Index)
+		Frame.Indices.push_back(VertexBase + IndexAt(Data, First + Index, Size));
+}
+
+void FVulkanRenderInterface::AppendLineIndices(INT First, INT Count, INT Base)
+{
+	for (INT Index = 0; Index < Count; ++Index)
+	{
+		Frame.Indices.push_back(Base + IndexAt(Indices.data(), First + Index, IndexSize));
+		Frame.Indices.push_back(Base + IndexAt(Indices.data(), First + Index + 1, IndexSize));
+	}
+}
+
+static INT ReadFloats(const FVertexComponent& Component, const BYTE* Data, FLOAT* Output)
+{
+	switch (Component.Type)
+	{
+	case CT_Float4: Output[0] = ((const FLOAT*)Data)[0]; Output[1] = ((const FLOAT*)Data)[1]; Output[2] = ((const FLOAT*)Data)[2]; Output[3] = ((const FLOAT*)Data)[3]; return 4;
+	case CT_Float3: Output[0] = ((const FLOAT*)Data)[0]; Output[1] = ((const FLOAT*)Data)[1]; Output[2] = ((const FLOAT*)Data)[2]; return 3;
+	case CT_Float2: Output[0] = ((const FLOAT*)Data)[0]; Output[1] = ((const FLOAT*)Data)[1]; return 2;
+	case CT_Float1: Output[0] = *(const FLOAT*)Data; return 1;
+	case CT_NormShort1: Output[0] = *(const SWORD*)Data / 32767.f; return 1;
+	case CT_NormShort2: Output[0] = ((const SWORD*)Data)[0] / 32767.f; Output[1] = ((const SWORD*)Data)[1] / 32767.f; return 2;
+	case CT_NormShort3: Output[0] = ((const SWORD*)Data)[0] / 32767.f; Output[1] = ((const SWORD*)Data)[1] / 32767.f; Output[2] = ((const SWORD*)Data)[2] / 32767.f; return 3;
+	case CT_NormShort4: Output[0] = ((const SWORD*)Data)[0] / 32767.f; Output[1] = ((const SWORD*)Data)[1] / 32767.f; Output[2] = ((const SWORD*)Data)[2] / 32767.f; Output[3] = ((const SWORD*)Data)[3] / 32767.f; return 4;
+	case CT_Short1: Output[0] = *(const SWORD*)Data; return 1;
+	case CT_Short2: Output[0] = ((const SWORD*)Data)[0]; Output[1] = ((const SWORD*)Data)[1]; return 2;
+	case CT_Short3: Output[0] = ((const SWORD*)Data)[0]; Output[1] = ((const SWORD*)Data)[1]; Output[2] = ((const SWORD*)Data)[2]; return 3;
+	case CT_Short4: Output[0] = ((const SWORD*)Data)[0]; Output[1] = ((const SWORD*)Data)[1]; Output[2] = ((const SWORD*)Data)[2]; Output[3] = ((const SWORD*)Data)[3]; return 4;
+	case CT_PByte1: Output[0] = *Data / 255.f; return 1;
+	case CT_PByte2: Output[0] = Data[0] / 255.f; Output[1] = Data[1] / 255.f; return 2;
+	case CT_PByte3: Output[0] = Data[0] / 255.f; Output[1] = Data[1] / 255.f; Output[2] = Data[2] / 255.f; return 3;
+	case CT_PByte4: Output[0] = Data[0] / 255.f; Output[1] = Data[1] / 255.f; Output[2] = Data[2] / 255.f; Output[3] = Data[3] / 255.f; return 4;
+	case CT_NormPacked3:
+	{
+		FPackedNormal Packed(*(const DWORD*)Data);
+		const FVector Value = Packed.Unpack();
+		Output[0] = Value.X;
+		Output[1] = Value.Y;
+		Output[2] = Value.Z;
+		return 3;
+	}
+	case CT_RGBA4:
+		Output[0] = Data[0] / 255.f;
+		Output[1] = Data[1] / 255.f;
+		Output[2] = Data[2] / 255.f;
+		Output[3] = Data[3] / 255.f;
+		return 4;
+	default: return 0;
+	}
+}
+
+void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVertex)
+{
+	FirstVertex = Frame.Vertices.size();
+	INT NumVertices = 0;
+	for (const FStreamData& Stream : Streams)
+		if (Stream.Stride)
+			NumVertices = Max(NumVertices, (INT)Stream.Bytes.size() / Stream.Stride);
+	FMatrix Identity = FMatrix::Identity;
+	const bool IdentityTexture = Material.TextureTransform == Identity;
+	const bool IdentityTexture2 = Material.Texture2Transform == Identity;
+	const bool IdentityMask = Material.MaskTextureTransform == Identity;
+	const bool IdentitySpecular = Material.SpecularTextureTransform == Identity;
+	const bool IdentitySelfIllumination = Material.SelfIlluminationTextureTransform == Identity;
+	const bool IdentitySpecularMask = Material.SpecularMaskTextureTransform == Identity;
+	const bool IdentityOpacity = Material.OpacityTextureTransform == Identity;
+	const FMatrix SingleProjector = Material.SingleProjectorMatrix * Material.TextureTransform;
+	const FMatrix SingleProjector2 = Material.SingleProjectorMatrix * Material.Texture2Transform;
+	FMatrix ProjectorTransforms[3] = {Material.Texture2Transform, Material.MaskTextureTransform, Material.ProjectedTextureTransform};
+	if (Material.ShaderType == 90)
+		for (INT Index = 0; Index < 3; ++Index)
+			if (Material.ProjectorEntries[Index])
+				ProjectorTransforms[Index] = Material.ProjectorEntries[Index]->Matrix * ProjectorTransforms[Index];
+	const bool SphereMapped = Material.MaskEnvMap == EM_SphereMap || Material.SpecularEnvMap == EM_SphereMap || Material.SelfIllumEnvMap == EM_SphereMap;
+	const FMatrix CameraNormalTransform = SphereMapped ? State.Local * State.Camera : FMatrix::Identity;
+	const bool NeedsWorldPosition = (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector || Material.ShaderType == 90;
+	const bool NeedsWorldNormal = NeedsWorldPosition;
+	auto TransformTexture = [](const FMatrix& Matrix, bool IsIdentity, FLOAT InU, FLOAT InV, FLOAT* OutputUV)
+	{
+		if (IsIdentity)
+		{
+			OutputUV[0] = InU;
+			OutputUV[1] = InV;
+			return;
+		}
+		const FVector Transformed = Matrix.TransformFVector(FVector(InU, InV, 1.f));
+		OutputUV[0] = Transformed.X;
+		OutputUV[1] = Transformed.Y;
+	};
+	for (INT Vertex = 0; Vertex < NumVertices; ++Vertex)
+	{
+		FVector Position(0.f, 0.f, 0.f);
+		FVector Normal(0.f, 0.f, 0.f);
+		FLOAT U = 0.f, V = 0.f;
+		FLOAT ProjectedU = 0.f, ProjectedV = 0.f, ProjectedW = 1.f;
+		FLOAT LightmapU = 0.f, LightmapV = 0.f;
+		uint32_t Color = 0xffffffffU;
+		uint32_t Specular = 0xffffffffU;
+		for (const FStreamData& Stream : Streams)
+		{
+			if (!Stream.Stride || Vertex >= (INT)Stream.Bytes.size() / Stream.Stride)
+				continue;
+			const BYTE* Source = Stream.Bytes.data() + Vertex * Stream.Stride;
+			for (INT ComponentIndex = 0; ComponentIndex < Stream.Components; ++ComponentIndex)
+			{
+				const FVertexComponent& Component = Stream.Layout[ComponentIndex];
+				FLOAT Values[4] = {0.f, 0.f, 0.f, 1.f};
+				if ((Component.Function == FVF_Diffuse || Component.Function == FVF_Specular) && Component.Type == CT_Color)
+				{
+					if (Component.Function == FVF_Diffuse)
+						memcpy(&Color, Source, sizeof(Color));
+					else
+						memcpy(&Specular, Source, sizeof(Specular));
+					Source += sizeof(Color);
+					continue;
+				}
+				ReadFloats(Component, Source, Values);
+				if (Component.Function == FVF_Position)
+				{
+					Position.X = Values[0];
+					Position.Y = Values[1];
+					Position.Z = Values[2];
+				}
+				else if (Component.Function == FVF_TexCoord0)
+				{
+					U = ProjectedU = Values[0];
+					V = ProjectedV = Values[1];
+					ProjectedW = Component.Type == CT_Float3 || Component.Type == CT_Float4 ? Values[2] : 1.f;
+				}
+				else if (Component.Function == FVF_Normal)
+				{
+					Normal = FVector(Values[0], Values[1], Values[2]);
+				}
+				else if (Component.Function == FVF_TexCoord1)
+				{
+					LightmapU = Values[0];
+					LightmapV = Values[1];
+				}
+				else if (Component.Function == FVF_Diffuse)
+				{
+					Color = FColor(FPlane(Values[0], Values[1], Values[2], Values[3])).DWColor();
+				}
+				else if (Component.Function == FVF_Specular)
+				{
+					Specular = FColor(FPlane(Values[0], Values[1], Values[2], Values[3])).DWColor();
+				}
+				INT Size = 0;
+				switch (Component.Type)
+				{
+				case CT_Float1: Size = 4; break;
+				case CT_Float2: Size = 8; break;
+				case CT_Float3: Size = 12; break;
+				case CT_Float4: Size = 16; break;
+				case CT_PByte1: Size = 1; break;
+				case CT_PByte2: Size = 2; break;
+				case CT_PByte3: Size = 3; break;
+				case CT_PByte4: Size = 4; break;
+				case CT_NormShort1: case CT_Short1: Size = 2; break;
+				case CT_NormShort2: case CT_Short2: Size = 4; break;
+				case CT_NormShort3: case CT_Short3: Size = 6; break;
+				case CT_NormShort4: case CT_Short4: Size = 8; break;
+				case CT_Color: case CT_RGBA4: case CT_NormPacked3: Size = 4; break;
+				}
+				Source += Size;
+			}
+		}
+		if (Material.ParticleUseTFactor == 1)
+			Color = 0xffffffffU;
+		const FVector WorldPosition = NeedsWorldPosition ? State.Local.TransformFVector(Position) : FVector(0.f, 0.f, 0.f);
+		const FVector WorldNormal = NeedsWorldNormal ? State.Local.TransformNormal(Normal).SafeNormal() : FVector(0.f, 0.f, 0.f);
+		if (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit))
+		{
+			FVector Lighting(State.Ambient.R / 255.f, State.Ambient.G / 255.f, State.Ambient.B / 255.f);
+			for (INT LightIndex = 0; LightIndex < State.NumLights; ++LightIndex)
+			{
+				const FVulkanLight& LightState = State.Lights[LightIndex];
+				FDynamicLight* Light = LightState.Light;
+				if (!Light)
+					continue;
+				FLOAT Intensity;
+				if (Light->LightEffect == LE_Sunlight || Light->LightEffect == LE_Directional)
+					Intensity = Max(0.f, -(Light->Direction | WorldNormal)) * (Light->LightEffect == LE_Sunlight ? 1.75f : 1.f);
+				else
+					Intensity = Light->SampleIntensity(WorldPosition, WorldNormal);
+				Lighting += Light->Color * (Light->Alpha * LightState.Scale * Intensity);
+			}
+			if (CurrentVertexShaderEnum & VS_StaticMeshVertexColor)
+			{
+				const FColor VertexSpecularColor = *(const FColor*)&Specular;
+				Lighting.X *= VertexSpecularColor.R / 255.f;
+				Lighting.Y *= VertexSpecularColor.G / 255.f;
+				Lighting.Z *= VertexSpecularColor.B / 255.f;
+			}
+			const FColor VertexColor = *(const FColor*)&Color;
+			if (State.UseStaticLighting)
+			{
+				Lighting.X += VertexColor.R / 255.f;
+				Lighting.Y += VertexColor.G / 255.f;
+				Lighting.Z += VertexColor.B / 255.f;
+			}
+			Color = FColor(FPlane(Clamp(Lighting.X, 0.f, 1.f), Clamp(Lighting.Y, 0.f, 1.f), Clamp(Lighting.Z, 0.f, 1.f), VertexColor.A / 255.f)).DWColor();
+		}
+		FPlane Projected = Transform.TransformFPlane(FPlane(Position, 1.f));
+		FVulkanVertex Output{};
+		Output.Position[0] = Projected.X + State.OffsetX * 2.f / Max(1, State.ViewportWidth);
+		Output.Position[1] = Projected.Y + State.OffsetY * 2.f / Max(1, State.ViewportHeight);
+		Output.Position[2] = Projected.Z;
+		Output.Position[3] = Projected.W;
+		Output.Color = Color;
+		auto ProjectedStreamUV = [&](const FMatrix& Matrix, FLOAT* OutputUV)
+		{
+			const FPlane ProjectedUV = Matrix.TransformFPlane(FPlane(ProjectedU, ProjectedV, ProjectedW, 1.f));
+			const FLOAT InvW = Abs(ProjectedUV.Z) > 0.000001f ? 1.f / ProjectedUV.Z : 1.f;
+			OutputUV[0] = ProjectedUV.X * InvW;
+			OutputUV[1] = ProjectedUV.Y * InvW;
+		};
+		if (Material.SingleProjector && !Material.SingleProjectorHasBase)
+		{
+			const FPlane ProjectedUV = SingleProjector.TransformFPlane(FPlane(WorldPosition, 1.f));
+			const FLOAT InvW = Material.SingleProjectorPerspective && Abs(ProjectedUV.Z) > 0.000001f ? 1.f / ProjectedUV.Z : 1.f;
+			Output.UV[0] = ProjectedUV.X * InvW;
+			Output.UV[1] = ProjectedUV.Y * InvW;
+		}
+		else if (Material.SingleProjectorStatic && !Material.SingleProjectorHasBase)
+			ProjectedStreamUV(Material.TextureTransform, Output.UV);
+		else
+		{
+			const FLOAT BaseU = Material.SingleProjectorStatic && Material.SingleProjectorHasBase ? LightmapU : U;
+			const FLOAT BaseV = Material.SingleProjectorStatic && Material.SingleProjectorHasBase ? LightmapV : V;
+			TransformTexture(Material.TextureTransform, IdentityTexture, BaseU, BaseV, Output.UV);
+		}
+		if (Material.ShaderType == 90)
+		{
+			for (INT Index = 0; Index < 3; ++Index)
+			{
+				FProjectorRenderInfo* Entry = Material.ProjectorEntries[Index];
+				const FMatrix& Modifier = Index == 0 ? Material.Texture2Transform : Index == 1 ? Material.MaskTextureTransform : Material.ProjectedTextureTransform;
+				FPlane ProjectedUV(0.f, 0.f, 0.f, 1.f);
+				if (Entry)
+				{
+					ProjectedUV = ProjectorTransforms[Index].TransformFPlane(FPlane(WorldPosition, 1.f));
+				}
+				else
+					ProjectedUV = Modifier.TransformFPlane(FPlane(U, V, 0.f, 1.f));
+				const FLOAT InvW = Abs(ProjectedUV.Z) > 0.000001f ? 1.f / ProjectedUV.Z : 1.f;
+				FLOAT* OutputUV = Index == 0 ? Output.UV2 : Index == 1 ? Output.UV3 : Output.UV4;
+				OutputUV[0] = ProjectedUV.X * InvW;
+				OutputUV[1] = ProjectedUV.Y * InvW;
+				if (Entry && Entry->Projector)
+				{
+					AProjector* Projector = Entry->Projector;
+					const FVector Direction = FVector(Entry->FrustumPlanes[0]).SafeNormal();
+					const FLOAT Distance = Max(0.f, (WorldPosition - Projector->Location) | Direction);
+					const FLOAT MaxDistance = Max(0.1f, Projector->MaxTraceDistance * Projector->DistanceAttenScale);
+					FLOAT Attenuation = Clamp(1.f - Distance / MaxDistance, 0.f, 1.f);
+					if (!Projector->bProjectOnBackfaces && (WorldNormal | Direction) > 0.f)
+						Attenuation = 0.f;
+					if (Entry->Expires > 0.0)
+						Attenuation *= Clamp<FLOAT>(Entry->Expires - Entry->LastRenderTime, 0.f, 1.f);
+					Output.ProjectorAttenuation[Index] = Attenuation;
+				}
+			}
+		}
+		else
+		{
+			if (Material.SingleProjector && Material.SingleProjectorHasBase)
+			{
+				const FPlane ProjectedUV = SingleProjector2.TransformFPlane(FPlane(WorldPosition, 1.f));
+				const FLOAT InvW = Material.SingleProjectorPerspective && Abs(ProjectedUV.Z) > 0.000001f ? 1.f / ProjectedUV.Z : 1.f;
+				Output.UV2[0] = ProjectedUV.X * InvW;
+				Output.UV2[1] = ProjectedUV.Y * InvW;
+			}
+			else if (Material.SingleProjectorStatic && Material.SingleProjectorHasBase)
+				ProjectedStreamUV(Material.Texture2Transform, Output.UV2);
+			else
+			{
+				TransformTexture(Material.Texture2Transform, IdentityTexture2, U, V, Output.UV2);
+			}
+			TransformTexture(Material.MaskTextureTransform, IdentityMask, U, V, Output.UV3);
+			Output.UV4[0] = LightmapU;
+			Output.UV4[1] = LightmapV;
+		}
+		TransformTexture(Material.SpecularTextureTransform, IdentitySpecular, U, V, Output.UV5);
+		TransformTexture(Material.SelfIlluminationTextureTransform, IdentitySelfIllumination, U, V, Output.UV6);
+		auto SphereMapUV = [&](const FMatrix& Matrix, FLOAT* OutputUV)
+		{
+			const FVector CameraNormal = CameraNormalTransform.TransformNormal(Normal).SafeNormal();
+			const FVector Mapped = Matrix.TransformFVector(CameraNormal);
+			OutputUV[0] = Mapped.X;
+			OutputUV[1] = Mapped.Y;
+		};
+		if (Material.MaskEnvMap == EM_SphereMap)
+			SphereMapUV(Material.MaskTextureTransform, Output.UV3);
+		if (Material.SpecularEnvMap == EM_SphereMap)
+			SphereMapUV(Material.SpecularTextureTransform, Output.UV5);
+		if (Material.SelfIllumEnvMap == EM_SphereMap)
+			SphereMapUV(Material.SelfIlluminationTextureTransform, Output.UV6);
+		TransformTexture(Material.SpecularMaskTextureTransform, IdentitySpecularMask, U, V, Output.UV7);
+		TransformTexture(Material.OpacityTextureTransform, IdentityOpacity, U, V, Output.UV8);
+		Frame.Vertices.push_back(Output);
+	}
+}
+
+void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT FirstIndex, INT NumPrimitives, INT MinIndex, INT MaxIndex)
+{
+	if (NumPrimitives <= 0)
+		return;
+	INT FirstVertex = 0;
+	FMatrix Transform = State.Local * State.Camera * State.Projection;
+	ReadStreams(Transform, FirstVertex);
+	FVulkanDrawCall Call;
+	Call.Texture = Material.Texture;
+	Call.Texture2 = Material.Texture2;
+	Call.MaskTexture = Material.MaskTexture;
+	Call.LightmapTexture = Material.ShaderType == 90 ? Material.ProjectedTexture : ((Material.MaterialFlags & VMF_Unlit) ? nullptr : State.LightmapTexture);
+	Call.SpecularTexture = Material.SpecularTexture;
+	Call.SelfIlluminationTexture = Material.SelfIlluminationTexture;
+	Call.SpecularMaskTexture = Material.SpecularMaskTexture;
+	Call.OpacityTexture = Material.OpacityTexture;
+	Call.OpacityScale = Material.OpacityScale;
+	Call.DistortionAmount = Material.DistortionAmount;
+	Call.MaterialFlags = Material.MaterialFlags;
+	Call.Specularity = Material.Specularity;
+	Call.LightmapScale = State.LightingModulate2X && !State.UseStaticLighting ? 2.f : 1.f;
+	Call.LightingOnly = State.LightingOnly;
+	Call.ShaderType = Material.ShaderType;
+	Call.ProjectionCount = Material.ProjectionCount;
+	Call.ProjectorMode = Material.ProjectorMode;
+	Call.ShaderColor[0] = Material.ShaderColor.R / 255.f;
+	Call.ShaderColor[1] = Material.ShaderColor.G / 255.f;
+	Call.ShaderColor[2] = Material.ShaderColor.B / 255.f;
+	Call.ShaderColor[3] = Material.ShaderColor.A / 255.f;
+	Call.CombineOperation = Material.CombineOperation;
+	Call.AlphaOperation = Material.AlphaOperation;
+	Call.InvertMask = Material.InvertMask;
+	Call.ModulateScale = Material.ModulateScale;
+	Call.FirstVertex = FirstVertex;
+	Call.FirstIndex = Frame.Indices.size();
+	Call.BlendMode = Material.BlendMode;
+	Call.ColorWriteEnable = Material.ColorWriteEnable;
+	Call.DepthTest = Material.ZTest;
+	Call.DepthWrite = Material.ZWrite;
+	Call.AlphaTest = Material.AlphaTest;
+	Call.AlphaRef = Material.AlphaRef;
+	Call.Tint[0] = (State.GlobalColor.R * Material.MaterialColor.R / 255) / 255.f;
+	Call.Tint[1] = (State.GlobalColor.G * Material.MaterialColor.G / 255) / 255.f;
+	Call.Tint[2] = (State.GlobalColor.B * Material.MaterialColor.B / 255) / 255.f;
+	Call.Tint[3] = (State.GlobalColor.A * Material.MaterialColor.A / 255) / 255.f;
+	if (Material.ParticleUseTFactor == 0)
+		for (INT Index = 0; Index < 4; ++Index)
+			Call.Tint[Index] = 1.f;
+	Call.Viewport[0] = State.ViewportX;
+	Call.Viewport[1] = State.ViewportY;
+	Call.Viewport[2] = State.ViewportWidth;
+	Call.Viewport[3] = State.ViewportHeight;
+	Call.Layer = State.Projection.M[2][3] == 0.f ? 1 : 0;
+	Call.StencilTest = State.Stencil.Test;
+	Call.StencilCompare = VulkanCompareOp(State.Stencil.Compare);
+	Call.StencilFail = VulkanStencilOp(State.Stencil.FailOp);
+	Call.StencilDepthFail = VulkanStencilOp(State.Stencil.ZFailOp);
+	Call.StencilPass = VulkanStencilOp(State.Stencil.PassOp);
+	Call.StencilReference = State.Stencil.Reference;
+	Call.StencilCompareMask = State.Stencil.Mask;
+	Call.StencilWriteMask = State.Stencil.WriteMask;
+	const BYTE* Data = Indices.data();
+	const INT VertexBase = BaseVertex + FirstVertex;
+	switch (PrimitiveType)
+	{
+	case PT_TriangleList:
+		AppendIndices(Data, FirstIndex, NumPrimitives * 3, IndexSize, VertexBase);
+		break;
+	case PT_TriangleStrip:
+		for (INT Index = 0; Index < NumPrimitives; ++Index)
+		{
+			INT A = IndexAt(Data, FirstIndex + Index, IndexSize);
+			INT B = IndexAt(Data, FirstIndex + Index + 1, IndexSize);
+			INT C = IndexAt(Data, FirstIndex + Index + 2, IndexSize);
+			Frame.Indices.push_back(VertexBase + A);
+			Frame.Indices.push_back(VertexBase + (Index & 1 ? C : B));
+			Frame.Indices.push_back(VertexBase + (Index & 1 ? B : C));
+		}
+		break;
+	case PT_TriangleFan:
+		for (INT Index = 0; Index < NumPrimitives; ++Index)
+		{
+			Frame.Indices.push_back(VertexBase + IndexAt(Data, FirstIndex, IndexSize));
+			Frame.Indices.push_back(VertexBase + IndexAt(Data, FirstIndex + Index + 1, IndexSize));
+			Frame.Indices.push_back(VertexBase + IndexAt(Data, FirstIndex + Index + 2, IndexSize));
+		}
+		break;
+	case PT_QuadList:
+		for (INT Index = 0; Index < NumPrimitives; ++Index)
+		{
+			INT A = IndexAt(Data, FirstIndex + Index * 4, IndexSize);
+			INT B = IndexAt(Data, FirstIndex + Index * 4 + 1, IndexSize);
+			INT C = IndexAt(Data, FirstIndex + Index * 4 + 2, IndexSize);
+			INT D = IndexAt(Data, FirstIndex + Index * 4 + 3, IndexSize);
+			Frame.Indices.push_back(VertexBase + A);
+			Frame.Indices.push_back(VertexBase + B);
+			Frame.Indices.push_back(VertexBase + C);
+			Frame.Indices.push_back(VertexBase + A);
+			Frame.Indices.push_back(VertexBase + C);
+			Frame.Indices.push_back(VertexBase + D);
+		}
+		break;
+	case PT_LineList:
+		Call.Topology = 1;
+		AppendIndices(Data, FirstIndex, NumPrimitives * 2, IndexSize, VertexBase);
+		break;
+	case PT_LineStrip:
+		Call.Topology = 1;
+		AppendLineIndices(FirstIndex, NumPrimitives, VertexBase);
+		break;
+	default:
+		return;
+	}
+	Call.IndexCount = Frame.Indices.size() - Call.FirstIndex;
+	Call.VertexCount = Frame.Vertices.size() - FirstVertex;
+	Call.FirstVertex = Call.IndexCount ? 0 : FirstVertex;
+	Frame.DrawCalls.push_back(Call);
+	if (RenderTrace::Active())
+	{
+		FRenderTraceDraw Trace;
+		Trace.Material = TraceMaterialName.c_str();
+		Trace.Texture = Call.Texture ? Call.Texture->DebugName.c_str() : "";
+		Trace.Textures[0] = Call.Texture2 ? Call.Texture2->DebugName.c_str() : "";
+		Trace.Textures[1] = Call.MaskTexture ? Call.MaskTexture->DebugName.c_str() : "";
+		Trace.Textures[2] = Call.LightmapTexture ? Call.LightmapTexture->DebugName.c_str() : "";
+		Trace.Textures[3] = Call.SpecularTexture ? Call.SpecularTexture->DebugName.c_str() : "";
+		Trace.Textures[4] = Call.SelfIlluminationTexture ? Call.SelfIlluminationTexture->DebugName.c_str() : "";
+		Trace.Textures[5] = Call.SpecularMaskTexture ? Call.SpecularMaskTexture->DebugName.c_str() : "";
+		Trace.Textures[6] = Call.OpacityTexture ? Call.OpacityTexture->DebugName.c_str() : "";
+		Trace.Transform = &Transform.M[0][0];
+		Trace.Primitive = PrimitiveType;
+		Trace.Shader = Call.ShaderType < 0 ? 0 : Call.ShaderType;
+		Trace.MaterialFlags = Call.MaterialFlags;
+		Trace.Blend = Call.BlendMode;
+		Trace.DepthTest = Call.DepthTest;
+		Trace.DepthWrite = Call.DepthWrite;
+		Trace.AlphaTest = Call.AlphaTest;
+		Trace.AlphaRef = Call.AlphaRef;
+		Trace.ColorWrite = Call.ColorWriteEnable;
+		Trace.CullMode = State.CullMode;
+		Trace.StencilTest = Call.StencilTest;
+		Trace.StencilCompare = Call.StencilCompare;
+		Trace.StencilReference = Call.StencilReference;
+		Trace.Layer = Call.Layer;
+		Trace.CombineOperation = Call.CombineOperation;
+		Trace.AlphaOperation = Call.AlphaOperation;
+		Trace.ProjectionCount = Call.ProjectionCount;
+		Trace.ProjectorMode = Call.ProjectorMode;
+		Trace.LightmapScale = Call.LightmapScale;
+		Trace.OpacityScale = Call.OpacityScale;
+		Trace.DistortionAmount = Call.DistortionAmount;
+		for (INT Index = 0; Index < 4; ++Index)
+		{
+			Trace.ShaderColor[Index] = Call.ShaderColor[Index];
+			Trace.Tint[Index] = Call.Tint[Index];
+			Trace.Viewport[Index] = INT(Call.Viewport[Index]);
+		}
+		Trace.FirstIndex = Call.FirstIndex;
+		Trace.PrimitiveCount = NumPrimitives;
+		Trace.IndexCount = Call.IndexCount;
+		Trace.FirstVertex = FirstVertex;
+		Trace.VertexCount = Call.VertexCount;
+		RenderTrace::SourceRange(Trace, IndexSize != 0, FirstIndex,
+			IndexSize ? BaseVertex + MinIndex : FirstIndex,
+			VulkanTraceIndexCount(PrimitiveType, NumPrimitives),
+			IndexSize ? MaxIndex - MinIndex + 1 : VulkanTraceIndexCount(PrimitiveType, NumPrimitives), 0, 0);
+		if (Call.VertexCount)
+			Trace.VerticesHash = RenderTrace::Hash(Frame.Vertices.data() + FirstVertex, Call.VertexCount * sizeof(FVulkanVertex));
+		if (Call.IndexCount)
+			Trace.IndicesHash = RenderTrace::Hash(Frame.Indices.data() + Call.FirstIndex, Call.IndexCount * sizeof(uint32_t));
+		if (!Indices.empty())
+			Trace.SourceIndicesHash = RenderTrace::Hash(Indices.data(), Indices.size());
+		static const INT SourceFactors[9] = {2, 9, 5, 2, 2, 1, 2, 1, 5};
+		static const INT DestinationFactors[9] = {1, 3, 6, 6, 2, 4, 4, 2, 2};
+		if (Call.BlendMode >= 0 && Call.BlendMode < 9)
+		{
+			Trace.SourceBlend = SourceFactors[Call.BlendMode];
+			Trace.DestinationBlend = DestinationFactors[Call.BlendMode];
+			Trace.BlendOperation = 1;
+		}
+		Trace.VertexShader = CurrentVertexShaderEnum;
+		const INT DrawId = RenderTrace::Draw(Trace);
+		for (size_t StreamIndex = 0; StreamIndex < Streams.size(); ++StreamIndex)
+		{
+			const FStreamData& Stream = Streams[StreamIndex];
+			std::string Layout;
+			for (INT Component = 0; Component < Stream.Components; ++Component)
+			{
+				char Entry[32];
+				std::snprintf(Entry, sizeof(Entry), "%d:%d;", Stream.Layout[Component].Function, Stream.Layout[Component].Type);
+				Layout += Entry;
+			}
+			RenderTrace::Stream(DrawId, INT(StreamIndex), Stream.Stride, Layout.c_str(), Stream.Bytes.data(), Stream.Bytes.size());
+		}
+	}
+}
+
+void FVulkanRenderInterface::FlushResources()
+{
+	for (const auto& Entry : RenderTargets)
+		if (Device)
+			Device->GetContext()->ReleaseTexture(Entry.second);
+	RenderTargets.clear();
+	CurrentTarget = nullptr;
+	DefaultFrame = FVulkanFrame();
+	HasDefaultFrame = false;
+	for (const auto& Entry : TextureIds)
+		Entry.second->SetCacheId(INVALID_CACHEID, nullptr);
+	for (const auto& Entry : TextureCache)
+	{
+		Entry.first->SetCacheId(INVALID_CACHEID, nullptr);
+		if (Device)
+			Device->GetContext()->ReleaseTexture(Entry.second);
+	}
+	TextureIds.clear();
+	TextureCache.clear();
+	Material = FMaterialState();
+	State.LightmapTexture = nullptr;
+	for (FState& Saved : StateStack)
+		Saved.LightmapTexture = nullptr;
+	Frame = FVulkanFrame();
+	Pending = false;
+}

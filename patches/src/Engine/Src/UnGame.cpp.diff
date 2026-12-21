@@ -1,0 +1,29 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnGame.cpp
+rename to src/Engine/Src/UnGame.cpp
+index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..c4f3d80ffb2fd045169ae971d2febb6c9a4ed7f7 100644
+--- a/Avaris-UC2004/Engine/Src/UnGame.cpp
++++ b/src/Engine/Src/UnGame.cpp
+@@ -72,8 +72,8 @@ void UGameEngine::PaintProgress()
+ 
+ 	Draw( Viewport, 0.f );
+ 
+-    //if ( Viewport->Canvas->pCanvasUtil )
+-    //    Viewport->Canvas->pCanvasUtil->Flush();
++    //if ( Viewport->Canvas->GetCanvasUtil() )
++    //    Viewport->Canvas->GetCanvasUtil()->Flush();
+ 	
+ 	if( Viewport->PendingFrame )
+ 		Viewport->Present();
+@@ -3226,8 +3226,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+ 			MenuSceneNode.Render( Viewport->RI );
+ 		}
+ 		
+-		if ( Viewport->Canvas->pCanvasUtil )
+-			Viewport->Canvas->pCanvasUtil->Flush();
++		if ( Viewport->Canvas->GetCanvasUtil() )
++			Viewport->Canvas->GetCanvasUtil()->Flush();
+ 		
+ 		Viewport->Precaching = 1;
+ 

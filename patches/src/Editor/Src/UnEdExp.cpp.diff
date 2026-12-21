@@ -1,0 +1,86 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
+similarity index 95%
+rename from Avaris-UC2004/Editor/Src/UnEdExp.cpp
+rename to src/Editor/Src/UnEdExp.cpp
+index dc0f864bf13608d99bf2b0dae27dc08dcf805050..1afdbdb29af15e1732e12a450ff5eae37f97871f 100644
+--- a/Avaris-UC2004/Editor/Src/UnEdExp.cpp
++++ b/src/Editor/Src/UnEdExp.cpp
+@@ -287,13 +287,15 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 				if( It2.GetStruct()==ItS && It2->ElementSize )
+ 				{
+ 					Ar.Logf( appSpc(TextIndent+4) );
++					if( LastIt && LastIt->IsA(UBoolProperty::StaticClass()) &&
++						!It2->IsA(UBoolProperty::StaticClass()) &&
++						!(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++						Ar.Logf( TEXT("    BYTE _RetailPadding%i[3];\r\n"), LastIt->Offset );
+ 					It2->ExportCpp( Ar, 0, 0, 0,
+ 						((ItS->StructFlags&STRUCT_Export) || (ItS->StructFlags&STRUCT_Transient)) ? 1 : 0 );
+ 					if (It2->IsA(UBoolProperty::StaticClass()))
+ 					{
+-						if( !LastIt || !LastIt->IsA(UBoolProperty::StaticClass()) ||
+-							// do not allow transient/non-transient bools to be packed together
+-							((LastIt->PropertyFlags & CPF_Transient) != (It2->PropertyFlags & CPF_Transient)))
++						if( !LastIt || !LastIt->IsA(UBoolProperty::StaticClass()) )
+ 							Ar.Logf( TEXT(" GCC_PACK(%i)"), PROPERTY_ALIGNMENT );
+ 					}
+ 					else
+@@ -313,6 +315,20 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 				}
+ 			}
+ 
++			if( LastIt )
++			{
++				INT Padding = 0;
++				if( LastIt->IsA(UBoolProperty::StaticClass()) )
++				{
++					if( !(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++						Padding = 3;
++				}
++				else
++					Padding = ItS->GetPropertiesSize() - LastIt->Offset - LastIt->ElementSize * LastIt->ArrayDim;
++				if( Padding > 0 && Padding < PROPERTY_ALIGNMENT )
++					Ar.Logf( TEXT("    BYTE _RetailPadding%i[%i];\r\n"), LastIt->Offset, Padding );
++			}
++
+ 			// Export serializer
+ 			if( ItS->StructFlags&STRUCT_Export )
+ 			{
+@@ -387,12 +403,14 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 			if( It.GetStruct()==Class && It->ElementSize )
+ 			{
+ 				Ar.Logf( appSpc(TextIndent+4) );
++				if( LastIt && LastIt->IsA(UBoolProperty::StaticClass()) &&
++					!It->IsA(UBoolProperty::StaticClass()) &&
++					!(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++					Ar.Logf( TEXT("    BYTE _RetailPadding%i[3];\r\n"), LastIt->Offset );
+ 				It->ExportCpp( Ar, 0, 0, 0, 0 );
+ 				if (It->IsA(UBoolProperty::StaticClass()))
+ 				{
+-					if (LastIt == NULL || !LastIt->IsA(UBoolProperty::StaticClass()) ||
+-						// do not allow transient/non-transient bools to be packed together
+-						((It->PropertyFlags & CPF_Transient) != (LastIt->PropertyFlags & CPF_Transient)))
++					if (LastIt == NULL || !LastIt->IsA(UBoolProperty::StaticClass()))
+ 						Ar.Logf( TEXT(" GCC_PACK(%i)"), PROPERTY_ALIGNMENT );
+ 				}
+ 				else
+@@ -412,6 +430,20 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
+ 			LastIt = It;
+ 		}
+ 
++		if( LastIt )
++		{
++			INT Padding = 0;
++			if( LastIt->IsA(UBoolProperty::StaticClass()) )
++			{
++				if( !(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++					Padding = 3;
++			}
++			else
++				Padding = Class->GetPropertiesSize() - LastIt->Offset - LastIt->ElementSize * LastIt->ArrayDim;
++			if( Padding > 0 && Padding < PROPERTY_ALIGNMENT )
++				Ar.Logf( TEXT("    BYTE _RetailPadding%i[%i];\r\n"), LastIt->Offset, Padding );
++		}
++
+ 		// C++ -> UnrealScript stubs.
+ 		for( TFieldIterator<UFunction,CLASS_IsAUFunction> Function = TFieldIterator<UFunction,CLASS_IsAUFunction>(Class); Function && Function.GetStruct()==Class; ++Function )
+ 			if( Function->FunctionFlags & FUNC_Native )

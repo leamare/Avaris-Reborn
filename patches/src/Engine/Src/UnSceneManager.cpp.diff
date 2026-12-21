@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnSceneManager.cpp b/src/Engine/Src/UnSceneManager.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnSceneManager.cpp
+rename to src/Engine/Src/UnSceneManager.cpp
+index 65cc1f963eea3d38efb6a0b62db5536235908df2..0e3a6bea1b091685d17918b63f673bf630e75b3d 100644
+--- a/Avaris-UC2004/Engine/Src/UnSceneManager.cpp
++++ b/src/Engine/Src/UnSceneManager.cpp
+@@ -738,7 +738,7 @@ void ASceneManager::SetSceneStartTime()
+ 			USubActionOrientation* SAO = Cast<USubActionOrientation>( MSA );
+ 			if( SAO )
+ 			{
+-				SAO->CamOrientation.MA = MSA;
++				SAO->CamOrientation.MA = appPointerIndex(MSA);
+ 
+ 				SAO->CamOrientation.PctInStart = MSA->PctStarting;
+ 				SAO->CamOrientation.PctInEnd = SAO->CamOrientation.PctInStart + ( SAO->CamOrientation.EaseInTime / TotalSceneTime );

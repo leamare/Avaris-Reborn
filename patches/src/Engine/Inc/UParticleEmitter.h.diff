@@ -1,0 +1,27 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UParticleEmitter.h b/src/Engine/Inc/UParticleEmitter.h
+similarity index 85%
+rename from Avaris-UC2004/Engine/Inc/UParticleEmitter.h
+rename to src/Engine/Inc/UParticleEmitter.h
+index 5252873e87c6e485f7b0b074b47f01fc8031b5c5..210d65c8d8e27088b41e1aca610be99999dd1511 100644
+--- a/Avaris-UC2004/Engine/Inc/UParticleEmitter.h
++++ b/src/Engine/Inc/UParticleEmitter.h
+@@ -42,12 +42,17 @@
+ 		return &pPooled->Element;
+ 		unguard;
+ 	}
++	FORCEINLINE FParticle* GetParticle(INT Index)
++	{
++		return (FParticle*)appPointerFromIndex(Particles(Index));
++	}
+ 	// Returns a particle to the pool
+-	FORCEINLINE void DestroyParticle(FParticle* Particle)
++	FORCEINLINE void DestroyParticle(INT ParticleIndex)
+ 	{
+ 		guard(DestroyParticle);
+ 		// Return the instance to the pool
+-		FPooledParticle::ReturnInstance((FPooledParticle*)Particle);
++		FPooledParticle::ReturnInstance((FPooledParticle*)appPointerFromIndex(ParticleIndex));
++		appPointerClear(ParticleIndex);
+ 		unguard;
+ 	}
+ //jg -- End list of particle creation changes

@@ -1,0 +1,189 @@
+diff --git a/Avaris-UC2004/Core/Src/UnClass.cpp b/src/Core/Src/UnClass.cpp
+similarity index 90%
+rename from Avaris-UC2004/Core/Src/UnClass.cpp
+rename to src/Core/Src/UnClass.cpp
+index 164dbccca429dfb99bc87cc88c30e7aa280f088c..14b529b605caf9dba1ac0377b85cceac1813eee6 100644
+--- a/Avaris-UC2004/Core/Src/UnClass.cpp
++++ b/src/Core/Src/UnClass.cpp
+@@ -1269,7 +1269,13 @@ void UClass::Register()
+ 	Super::Register();
+ 
+ 	// Get stashed registration info.
++#if SERIAL_POINTER_INDEX
++	INT ConfigIndex = *(INT*)&ClassConfigName;
++	check(ConfigIndex >= 0 && ConfigIndex < GTotalSerializedPointers);
++	const TCHAR* InClassConfigName = (const TCHAR*)GSerializedPointers[ConfigIndex];
++#else
+ 	const TCHAR* InClassConfigName = *(TCHAR**)&ClassConfigName;
++#endif
+ 	ClassConfigName = InClassConfigName;
+ 
+ 	// Init default object.
+@@ -1770,7 +1776,11 @@ UClass::UClass
+ ,	ClassStaticConstructor	( InClassStaticConstructor )
+ ,	bPrecached				(0)								//scion rwd - mark this class as not precached
+ {
++#if SERIAL_POINTER_INDEX
++	*(INT*)&ClassConfigName = SerialPointerIndex((void*)InConfigName);
++#else
+ 	*(const TCHAR**)&ClassConfigName = InConfigName;
++#endif
+ }
+ 
+ // Called when statically linked.
+@@ -1801,7 +1811,11 @@ UClass::UClass
+ ,	ClassStaticConstructor	( InClassStaticConstructor )
+ ,	bPrecached				(0)								//scion rwd - mark this class as not precached
+ {
++#if SERIAL_POINTER_INDEX
++	*(INT*)&ClassConfigName = SerialPointerIndex((void*)InConfigName);
++#else
+ 	*(const TCHAR**)&ClassConfigName = InConfigName;
++#endif
+ }
+ 
+ UBOOL CORE_API ShouldPrecacheClass(UClass *testClass)
+@@ -2086,19 +2100,135 @@ CORE_API FArchive& operator<<( FArchive& Ar, FLabelEntry &Label )
+ void *GSerializedPointers[MAX_SERIALIZED_POINTERS];
+ INT GTotalSerializedPointers = 0;
+ 
+-// !!! FIXME: This has GOT to be a mad performance hit.  --ryan.
+-INT SerialPointerIndex(void *ptr)
++#define SERIAL_POINTER_HASH_SIZE (MAX_SERIALIZED_POINTERS * 2)
++
++static void* GPointerHashKeys[SERIAL_POINTER_HASH_SIZE];
++static INT GPointerHashValues[SERIAL_POINTER_HASH_SIZE];
++static INT GSerializedNullIndex = INDEX_NONE;
++static INT GFreePointerIndices[MAX_SERIALIZED_POINTERS];
++static INT GFreePointerCount = 0;
++
++static INT PointerHashSlot(void* Pointer)
++{
++    UPTRINT Hash = ((UPTRINT)Pointer >> 4) * (UPTRINT)0x9E3779B97F4A7C15ULL;
++    for (INT Probe = 0; Probe < SERIAL_POINTER_HASH_SIZE; Probe++)
++    {
++        INT Slot = (Hash + Probe) & (SERIAL_POINTER_HASH_SIZE - 1);
++        if (!GPointerHashKeys[Slot] || GPointerHashKeys[Slot] == Pointer)
++            return Slot;
++    }
++    return INDEX_NONE;
++}
++
++static void FreePointerPush(INT Index)
++{
++    INT Position = GFreePointerCount++;
++    while (Position > 0)
++    {
++        INT Parent = (Position - 1) / 2;
++        if (GFreePointerIndices[Parent] <= Index)
++            break;
++        GFreePointerIndices[Position] = GFreePointerIndices[Parent];
++        Position = Parent;
++    }
++    GFreePointerIndices[Position] = Index;
++}
++
++static INT FreePointerPop()
++{
++    INT Result = GFreePointerIndices[0];
++    INT Index = GFreePointerIndices[--GFreePointerCount];
++    INT Position = 0;
++    while (Position * 2 + 1 < GFreePointerCount)
++    {
++        INT Child = Position * 2 + 1;
++        if (Child + 1 < GFreePointerCount && GFreePointerIndices[Child + 1] < GFreePointerIndices[Child])
++            Child++;
++        if (GFreePointerIndices[Child] >= Index)
++            break;
++        GFreePointerIndices[Position] = GFreePointerIndices[Child];
++        Position = Child;
++    }
++    if (GFreePointerCount > 0)
++        GFreePointerIndices[Position] = Index;
++    return Result;
++}
++
++void SerialPointerFree(INT Index)
++{
++    FreePointerPush(Index);
++}
++
++static INT AllocatePointer(void* ptr)
++{
++    INT Index;
++    if (GFreePointerCount > 0)
++        Index = FreePointerPop();
++    else
++    {
++        check(GTotalSerializedPointers < MAX_SERIALIZED_POINTERS);
++        Index = GTotalSerializedPointers++;
++        if (GSerializedNullIndex == Index)
++            GSerializedNullIndex = INDEX_NONE;
++    }
++    GSerializedPointers[Index] = ptr;
++    return Index;
++}
++
++INT SerialPointerIndexLinear(void *ptr)
+ {
+     for (INT i = 0; i < GTotalSerializedPointers; i++)
++        if (GSerializedPointers[i] == ptr)
++            return i;
++    INT Index = AllocatePointer(ptr);
++    if (ptr)
+     {
+-        if (GSerializedPointers[i] == (void *) ptr)
+-            return(i);
++        INT Slot = PointerHashSlot(ptr);
++        if (Slot != INDEX_NONE)
++        {
++            GPointerHashKeys[Slot] = ptr;
++            GPointerHashValues[Slot] = Index;
++        }
+     }
++    else
++        GSerializedNullIndex = Index;
++    return Index;
++}
+ 
+-    check(GTotalSerializedPointers < MAX_SERIALIZED_POINTERS);
+-    GSerializedPointers[GTotalSerializedPointers] = ptr;
+-    //printf("Added new serialized pointer: number (%d) at (%p).\n", GTotalSerializedPointers, ptr);
+-    return(GTotalSerializedPointers++);
++INT SerialPointerIndex(void *ptr)
++{
++    if (!ptr && GSerializedNullIndex >= 0 && GSerializedNullIndex < GTotalSerializedPointers &&
++        !GSerializedPointers[GSerializedNullIndex])
++        return GSerializedNullIndex;
++    if (!ptr && GTotalSerializedPointers < MAX_SERIALIZED_POINTERS && !GSerializedPointers[GTotalSerializedPointers])
++    {
++        GSerializedNullIndex = GTotalSerializedPointers;
++        return GSerializedNullIndex;
++    }
++    if (ptr)
++    {
++        INT Slot = PointerHashSlot(ptr);
++        if (Slot != INDEX_NONE && GPointerHashKeys[Slot] == ptr)
++        {
++            INT Index = GPointerHashValues[Slot];
++            if (Index >= 0 && Index < GTotalSerializedPointers && GSerializedPointers[Index] == ptr)
++                return Index;
++        }
++    }
++
++    INT Index = ptr ? AllocatePointer(ptr) : SerialPointerIndexLinear(ptr);
++    if (!ptr)
++        GSerializedNullIndex = Index;
++    if (ptr && Index >= 0 && Index < GTotalSerializedPointers && GSerializedPointers[Index] == ptr)
++    {
++        INT Slot = PointerHashSlot(ptr);
++        if (Slot != INDEX_NONE)
++        {
++            GPointerHashKeys[Slot] = ptr;
++            GPointerHashValues[Slot] = Index;
++        }
++    }
++    return Index;
+ }
+ #endif
+ 

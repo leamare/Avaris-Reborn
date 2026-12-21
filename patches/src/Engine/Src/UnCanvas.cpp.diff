@@ -1,0 +1,159 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/UnCanvas.cpp
+rename to src/Engine/Src/UnCanvas.cpp
+index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..2405bf953e50b26a589c65f5a5616451bfa79d68 100644
+--- a/Avaris-UC2004/Engine/Src/UnCanvas.cpp
++++ b/src/Engine/Src/UnCanvas.cpp
+@@ -54,7 +54,7 @@ void UCanvas::DrawTile
+ 
+ 		// scion sz - note that Z doesn't actually get used (it was always 0 anyway)
+ 		// set the canvas CurZ value instead
+-		pCanvasUtil->DrawTile(X,Y,
++		GetCanvasUtil()->DrawTile(X,Y,
+ 			X + XL,Y + YL,
+ 			U,V,
+ 			U + UL,V + VL,
+@@ -669,15 +669,28 @@ void UCanvas::Init( UViewport* InViewport )
+ 	}
+ 	unguard;
+ }
++void UCanvas::Destroy()
++{
++	guard(UCanvas::Destroy);
++	delete GetCanvasUtil();
++	appPointerClear(pCanvasUtil);
++	pCanvasUtil = NULL;
++	Super::Destroy();
++	unguard;
++}
++
+ void UCanvas::Update()
+ {
+ 	guard(UCanvas::Update);
+ 
++	if (GetCanvasUtil())
++		GetCanvasUtil()->EndScaledCanvas(this);
++
+ 	// Call UnrealScript to reset.
+ 	eventReset();
+ 
+ 	if ( !pCanvasUtil )
+-		pCanvasUtil = NEW FCanvasUtil(&Viewport->RenderTarget,Viewport->RI);
++		pCanvasUtil = appPointerIndex(NEW FCanvasUtil(&Viewport->RenderTarget,Viewport->RI));
+ 
+ 	// Copy size parameters from viewport.
+ 	ClipX = Viewport->SizeX;
+@@ -692,10 +705,10 @@ void UCanvas::Update()
+ 	// translate to center then scale
+     FTranslationMatrix	OffsetMat( OffsetVec );
+ 	FScaleMatrix		ScaleMat( ScaleVec );
+-	pCanvasUtil->CanvasToScreen = OffsetMat * ScaleMat;
++	GetCanvasUtil()->CanvasToScreen = OffsetMat * ScaleMat;
+ 
+-	pCanvasUtil->ScreenToCanvas = pCanvasUtil->CanvasToScreen.Inverse();
+-    pCanvasUtil->RI = Viewport->RI;
++	GetCanvasUtil()->ScreenToCanvas = GetCanvasUtil()->CanvasToScreen.Inverse();
++    GetCanvasUtil()->RI = Viewport->RI;
+ 
+ 	unguard;
+ }
+@@ -886,7 +899,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
+ 		return;
+ 
+ 	// draw any pending canvas primitives
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// save viewport state
+ 	FVector		SavedLocation = Viewport->Actor->Location;
+@@ -950,7 +963,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
+     guard(UCanvas::DrawActor)
+ 
+     if ( pCanvasUtil )
+-        pCanvasUtil->Flush();
++        GetCanvasUtil()->Flush();
+ 
+     if (!Actor || Actor->bDeleteMe)
+ 	{
+@@ -1766,11 +1779,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
+ 	// just rebuild the util matrices
+ 	if (pCanvasUtil != NULL)
+ 	{
+-		pCanvasUtil->Flush();
+-		pCanvasUtil->CanvasToScreen = (FRotationMatrix(newRotation) *
++		GetCanvasUtil()->Flush();
++		GetCanvasUtil()->CanvasToScreen = (FRotationMatrix(newRotation) *
+ 									   FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) *
+ 									   FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
+-		pCanvasUtil->ScreenToCanvas = pCanvasUtil->CanvasToScreen.Inverse();
++		GetCanvasUtil()->ScreenToCanvas = GetCanvasUtil()->CanvasToScreen.Inverse();
+ 	}
+ 	else
+ 	{
+@@ -1785,7 +1798,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
+ 	P_FINISH;
+ 	if (pCanvasUtil != NULL)
+ 	{
+-		pCanvasUtil->Flush();
++		GetCanvasUtil()->Flush();
+ 	}
+ }
+ IMPLEMENT_FUNCTION(UCanvas,-1,execForceFlush);
+@@ -1795,7 +1808,7 @@ void UCanvas::Flush()
+ {
+ 	if (pCanvasUtil != NULL)
+ 	{
+-		pCanvasUtil->Flush();
++		GetCanvasUtil()->Flush();
+ 	}
+ }
+ 
+@@ -1840,7 +1853,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+ 		return;
+ 
+ 	// draw any pending canvas primitives
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// z buffer clear of entire viewport to the closest z value possible (z=0)
+ 	const FLOAT CLOSEST_Z = 0.f;
+@@ -1856,7 +1869,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+ 
+ 	// draw tile to clear z values
+ 	// z writes are enabled for STY_AlphaZ and color writes are disabled
+-	pCanvasUtil->DrawTile(
++	GetCanvasUtil()->DrawTile(
+ 		X1, Y1,
+ 		X2, Y2,
+ 		0,0,1,1,
+@@ -1865,14 +1878,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+ 		ConstantColor->Color,
+ 		STY_AlphaZ
+ 	);
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// re-enable color writes
+ 	Viewport->RI->SetColorWriteMask( CWM_COLORWRITEENABLE_COLORONLY );
+ 	
+ 	// enable ztest on the canvas so pixels can be rejected
+ 	// if they fall outside the masked region
+-	pCanvasUtil->bZTest = 1;
++	GetCanvasUtil()->bZTest = 1;
+ 
+ 	unguard;
+ }
+@@ -1910,10 +1923,10 @@ void UCanvas::ClearCanvasMask()
+ 		return;
+ 
+ 	// draw any pending canvas primitives in masked region
+-	pCanvasUtil->Flush();
++	GetCanvasUtil()->Flush();
+ 
+ 	// disable further z tests (reset to default)
+-	pCanvasUtil->bZTest = 0;
++	GetCanvasUtil()->bZTest = 0;
+ 
+ 	// clear depth values again
+ 	Viewport->RI->Clear(0,FColor(0,0,0),1,1.f,0);

@@ -1,0 +1,157 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnActor.cpp b/src/Engine/Src/UnActor.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/UnActor.cpp
+rename to src/Engine/Src/UnActor.cpp
+index f7d5c73988cabe44c4907ef952bf8e2f6e039699..0d001c91c5d265dea8beb7e6d220e5b21b91fb44 100644
+--- a/Avaris-UC2004/Engine/Src/UnActor.cpp
++++ b/src/Engine/Src/UnActor.cpp
+@@ -1823,13 +1823,15 @@ void AActor::Destroy()
+ 
+ 	if(LightRenderData)
+ 	{
+-		delete LightRenderData;
++		delete (FDynamicLight*)appPointerFromIndex(LightRenderData);
++		appPointerClear(LightRenderData);
+ 		LightRenderData = NULL;
+ 	}
+ 
+ 	if(ActorRenderData)
+ 	{
+-		delete ActorRenderData;
++		delete (FDynamicActor*)appPointerFromIndex(ActorRenderData);
++		appPointerClear(ActorRenderData);
+ 		ActorRenderData = NULL;
+ 	}
+ 
+@@ -2512,20 +2514,21 @@ void AActor::UpdateRenderData()
+         return;
+ 
+ 	checkSlow(ActorRenderData);
+-	ActorRenderData->Update();
++	FDynamicActor* RenderData = (FDynamicActor*)appPointerFromIndex(ActorRenderData);
++	RenderData->Update();
+ 
+ 	// scion sz - moved here instead of in FDynamicActor::Update
+-	ActorRenderData->Revision = RenderRevision;
++	RenderData->Revision = RenderRevision;
+ 
+ 	static FColor ColorBk = FColor(0,0,0,0);
+ 	static FColor ColorWt = FColor(255,255,255,0);
+-	ActorRenderData->AmbientColor = ColorBk;
+-    if( !GIsEditor && ContainsBox( ActorRenderData->PredictedBox, ActorRenderData->BoundingBox ) )
++	RenderData->AmbientColor = ColorBk;
++    if( !GIsEditor && ContainsBox( RenderData->PredictedBox, RenderData->BoundingBox ) )
+     {
+         if( bUnlit )
+ 		{
+ 			// scion sz - don't use ambient glow for unlit actors
+-			ActorRenderData->AmbientColor = ColorWt;
++			RenderData->AmbientColor = ColorWt;
+ 		}		
+ 		else
+ 		{
+@@ -2535,8 +2538,8 @@ void AActor::UpdateRenderData()
+ 			if( AmbientLitActor != this )
+ 			{
+ 				FDynamicActor* BaseDynActor = AmbientLitActor->GetActorRenderData();
+-				ActorRenderData->AmbientColor = BaseDynActor->AmbientColor;
+-				ActorRenderData->AmbientVector = BaseDynActor->AmbientVector;			
++				RenderData->AmbientColor = BaseDynActor->AmbientColor;
++				RenderData->AmbientVector = BaseDynActor->AmbientVector;
+ 			}
+ 			else
+ 			{
+@@ -2546,7 +2549,7 @@ void AActor::UpdateRenderData()
+ 				else
+ 					AmbientGlow = AmbientLitActor->AmbientGlow / 255.0;
+ 
+-				ActorRenderData->AmbientColor = FColor(ActorRenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
++				RenderData->AmbientColor = FColor(RenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
+ 			}
+ 		}		
+ // scion sz - not used
+@@ -2569,26 +2572,26 @@ void AActor::UpdateRenderData()
+     if ( Physics == PHYS_Rotating )
+     {
+         FVector center, extents;
+-        ActorRenderData->BoundingBox.GetCenterAndExtents(center, extents);
+-        ActorRenderData->PredictedBox.Min = ActorRenderData->PredictedBox.Max = center;
+-        ActorRenderData->PredictedBox = ActorRenderData->PredictedBox.ExpandBy(extents.Size()*1.2f);
++        RenderData->BoundingBox.GetCenterAndExtents(center, extents);
++        RenderData->PredictedBox.Min = RenderData->PredictedBox.Max = center;
++        RenderData->PredictedBox = RenderData->PredictedBox.ExpandBy(extents.Size()*1.2f);
+     }
+     else if ( Physics == PHYS_None )
+     {
+-        ActorRenderData->PredictedBox = ActorRenderData->BoundingBox;
++        RenderData->PredictedBox = RenderData->BoundingBox;
+     }
+     else
+     {
+-        ActorRenderData->PredictedBox = ActorRenderData->BoundingBox;
+-        //ActorRenderData->PredictedBox += (ActorRenderData->BoundingBox.Min + Velocity * 1.5f);
+-        //ActorRenderData->PredictedBox += (ActorRenderData->BoundingBox.Max + Velocity * 1.5f);
+-        ActorRenderData->PredictedBox = ActorRenderData->PredictedBox.ExpandBy(PredictedBoxTweak);
++        RenderData->PredictedBox = RenderData->BoundingBox;
++        //RenderData->PredictedBox += (RenderData->BoundingBox.Min + Velocity * 1.5f);
++        //RenderData->PredictedBox += (RenderData->BoundingBox.Max + Velocity * 1.5f);
++        RenderData->PredictedBox = RenderData->PredictedBox.ExpandBy(PredictedBoxTweak);
+     }
+ 
+ 	// scion sz - typically faster than reallocating
+     Leaves.Reset();
+ 	// scion sz - pass array to avoid copy
+-	XLevel->Model->BoxLeaves(Leaves,ActorRenderData->PredictedBox);
++	XLevel->Model->BoxLeaves(Leaves,RenderData->PredictedBox);
+ 	if(ForcedVisibilityZoneTag != NAME_None)
+ 	{
+ 		for(INT LeafIndex = 0;LeafIndex < Leaves.Num();LeafIndex++)
+@@ -2605,8 +2608,8 @@ void AActor::UpdateRenderData()
+ 	if( bUnlit )
+ 	{
+ 		// scion sz - don't use zone ambient for unlit actors
+-		ActorRenderData->AmbientColor = ColorWt;
+-		ActorRenderData->AmbientVector = FVector(0.f,0.f,0.f);
++		RenderData->AmbientColor = ColorWt;
++		RenderData->AmbientVector = FVector(0.f,0.f,0.f);
+ 	}
+ 	else
+ 	{
+@@ -2616,8 +2619,8 @@ void AActor::UpdateRenderData()
+ 		if( AmbientLitActor != this )
+ 		{
+ 			FDynamicActor* BaseDynActor = AmbientLitActor->GetActorRenderData();
+-			ActorRenderData->AmbientColor = BaseDynActor->AmbientColor;
+-            ActorRenderData->AmbientVector = BaseDynActor->AmbientVector;			
++			RenderData->AmbientColor = BaseDynActor->AmbientColor;
++            RenderData->AmbientVector = BaseDynActor->AmbientVector;
+ 		}
+ 		else
+ 		{
+@@ -2632,7 +2635,7 @@ void AActor::UpdateRenderData()
+ 				AmbientVector.Y = Max(AmbientVector.Y,ZoneAmbientVector.Y);
+ 				AmbientVector.Z = Max(AmbientVector.Z,ZoneAmbientVector.Z);
+ 			}
+-			ActorRenderData->AmbientVector = AmbientVector;
++			RenderData->AmbientVector = AmbientVector;
+ 
+ 			FLOAT	AmbientGlow;
+ 			if( AmbientLitActor->AmbientGlow == 255 )
+@@ -2640,7 +2643,7 @@ void AActor::UpdateRenderData()
+ 			else
+ 				AmbientGlow = AmbientLitActor->AmbientGlow / 255.0;
+ 
+-			ActorRenderData->AmbientColor = FColor(ActorRenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
++			RenderData->AmbientColor = FColor(RenderData->AmbientVector + FVector(AmbientGlow,AmbientGlow,AmbientGlow));
+ 		}		
+ 	}	
+ 
+@@ -2783,7 +2786,7 @@ void AActor::SetBase(AActor* NewBase, const FVector& NewFloor, int bNotifyActor)
+ //
+ //	Same as IsBasedOn.  Nuke?
+ //
+-inline UBOOL AActor::IsJoinedTo( const AActor *Other) const
++UBOOL AActor::IsJoinedTo( const AActor *Other) const
+ {
+ 	guard(AActor::IsJoinedTo);
+ 

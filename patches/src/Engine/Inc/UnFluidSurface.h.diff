@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnFluidSurface.h b/src/Engine/Inc/UnFluidSurface.h
+similarity index 95%
+rename from Avaris-UC2004/Engine/Inc/UnFluidSurface.h
+rename to src/Engine/Inc/UnFluidSurface.h
+index 64d2d83f568806ddb505fb2d70c6dfefec298466..cb394394002d0ed7ff068689774c2f9c6657a675 100644
+--- a/Avaris-UC2004/Engine/Inc/UnFluidSurface.h
++++ b/src/Engine/Inc/UnFluidSurface.h
+@@ -110,7 +110,7 @@ public:
+ 	//scion jg -- In script this is an int, but it is really a pointer
+ 	// On the PC it is a pointer to a FRawIndexBuffer. On the xbox it
+ 	// is a pointer to a push buffer with the indices compiled into it.
+-	void* Indices;
++	INT Indices;
+ 
+ 	DECLARE_FUNCTION(execPling);
+ 	DECLARE_FUNCTION(execCheckTouch);

@@ -1,0 +1,109 @@
+diff --git a/Avaris-UC2004/GUI/Src/UnGUICore.cpp b/src/GUI/Src/UnGUICore.cpp
+similarity index 94%
+rename from Avaris-UC2004/GUI/Src/UnGUICore.cpp
+rename to src/GUI/Src/UnGUICore.cpp
+index 4c066b790895794a34b0b99d45bbbe826ea4f064..fc90eaa39a1fb93cff13939311ca1527afc4dd07 100644
+--- a/Avaris-UC2004/GUI/Src/UnGUICore.cpp
++++ b/src/GUI/Src/UnGUICore.cpp
+@@ -690,7 +690,7 @@ void UGUIController::GetCursorPos( INT& ptX, INT& ptY )
+ 	UViewport* Viewport = Cast<UViewport>(ViewportOwner);
+ 	if ( Viewport )
+ 	{
+-		if ( Viewport->IsFullscreen() )
++		if ( Viewport->IsMouseRelative() )
+ 		{
+ 			ptX = MouseX, ptY = MouseY;
+ 			return;
+@@ -699,6 +699,13 @@ void UGUIController::GetCursorPos( INT& ptX, INT& ptY )
+ 		Viewport->UpdateMousePosition();
+ 		ptX = (INT) Viewport->WindowsMouseX;
+ 		ptY = (INT) Viewport->WindowsMouseY;
++		if (Viewport->Canvas && Viewport->Canvas->GetCanvasUtil())
++		{
++			FLOAT LogicalX = (FLOAT)ptX, LogicalY = (FLOAT)ptY;
++			Viewport->Canvas->GetCanvasUtil()->MapToLogical(LogicalX, LogicalY);
++			ptX = appTrunc(LogicalX);
++			ptY = appTrunc(LogicalY);
++		}
+ 	}
+ 	unguard;
+ }
+@@ -1095,11 +1102,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+ 		if (iKey==IK_MouseX)
+ 		{
+ 			dX = Delta;
++			if (Viewport->Canvas && Viewport->Canvas->GetCanvasUtil())
++				Viewport->Canvas->GetCanvasUtil()->ScaleLogicalDelta(dX, dY);
+ 			MouseX+= (dX*MenuMouseSens);
+ 		}
+ 		else if (iKey==IK_MouseY)
+ 		{
+ 			dY = Delta;
++			if (Viewport->Canvas && Viewport->Canvas->GetCanvasUtil())
++				Viewport->Canvas->GetCanvasUtil()->ScaleLogicalDelta(dX, dY);
+ 			MouseY-= (dY * MenuMouseSens);
+ 		}
+ 
+@@ -1262,6 +1273,14 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+ 
+ 	if (iKey==IK_LeftMouse)
+ 	{
++		if (Viewport)
++		{
++			Viewport->UpdateMousePosition();
++			MouseX = Viewport->WindowsMouseX;
++			MouseY = Viewport->WindowsMouseY;
++			if (Viewport->Canvas && Viewport->Canvas->GetCanvasUtil())
++				Viewport->Canvas->GetCanvasUtil()->MapToLogical(MouseX, MouseY);
++		}
+ 		if (State==IST_Press  || State==IST_Repeat)			// Process Mouse Presses
+ 		{
+ 			MousePressed(0);
+@@ -1386,8 +1405,15 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
+ 		return;
+ 
+ 	UViewport* Viewport = CastChecked<UViewport>(ViewportOwner);
+-	ResX = Viewport->SizeX;
+-	ResY = Viewport->SizeY;
++	ResX = Canvas->SizeX;
++	ResY = Canvas->SizeY;
++
++	if (Viewport->IsMouseRelative() && Canvas->GetCanvasUtil() && !Canvas->GetCanvasUtil()->bMouseInitialized)
++	{
++		MouseX = LastMouseX = ResX * 0.5f;
++		MouseY = LastMouseY = ResY * 0.5f;
++		Canvas->GetCanvasUtil()->bMouseInitialized = 1;
++	}
+ 
+ 	// If we are using the Windows Mouse.. pass it along before any rendering
+ 	Viewport->bShowWindowsMouse = Viewport->bWindowsMouseAvailable;
+@@ -1525,6 +1551,12 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+ 	}
+ 
+ 	// Render the Mouse Cursor if we are not using the windows cusor.  Otherwise set the cursor index
++	CastChecked<UViewport>(ViewportOwner)->UpdateMousePosition();
++	MouseX = ViewportOwner->WindowsMouseX;
++	MouseY = ViewportOwner->WindowsMouseY;
++	if (CastChecked<UViewport>(ViewportOwner)->Canvas && CastChecked<UViewport>(ViewportOwner)->Canvas->GetCanvasUtil())
++		CastChecked<UViewport>(ViewportOwner)->Canvas->GetCanvasUtil()->MapToLogical(MouseX, MouseY);
++
+ 	if (!bHideMouseCursor && !ViewportOwner->bShowWindowsMouse)
+ 	{
+ 
+@@ -1592,13 +1624,14 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+ 	else
+ 	{
+ 		LastMouseX = MouseX;
+-		MouseX = ViewportOwner->WindowsMouseX;
+-		MouseY = ViewportOwner->WindowsMouseY;
++
+ 
+ 		if ( ActiveControl )
+ 			ViewportOwner->SelectedCursor = ActiveControl->MouseCursorIndex;
+ 	}
+ 
++	LookUnderCursor(0.f, 0.f);
++
+ 	if ( DeleteStack.Num() )
+ 		eventClearDeleteStack();
+ 

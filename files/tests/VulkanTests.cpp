@@ -1,0 +1,1370 @@
+#define private public
+#include "VulkanContext.h"
+#undef private
+
+#include <SDL3/SDL.h>
+#include <stdio.h>
+
+static void AddDepthTriangle(FVulkanFrame& Frame, float Depth, const float Tint[4], int DepthTest = 1, int DepthWrite = 1)
+{
+	const uint32_t FirstVertex = Frame.Vertices.size();
+	for (int Index = 0; Index < 3; ++Index)
+	{
+		FVulkanVertex Vertex = {};
+		Vertex.Position[0] = Index == 1 ? 3.f : -1.f;
+		Vertex.Position[1] = Index == 2 ? 3.f : -1.f;
+		Vertex.Position[2] = Depth;
+		Vertex.Position[3] = 1.f;
+		Vertex.Color = 0xffffffffU;
+		Frame.Vertices.push_back(Vertex);
+		Frame.Indices.push_back(FirstVertex + Index);
+	}
+	FVulkanDrawCall Call;
+	Call.FirstIndex = Frame.Indices.size() - 3;
+	Call.IndexCount = 3;
+	Call.VertexCount = 3;
+	Call.DepthTest = DepthTest;
+	Call.DepthWrite = DepthWrite;
+	for (int Index = 0; Index < 4; ++Index)
+		Call.Tint[Index] = Tint[Index];
+	Frame.DrawCalls.push_back(Call);
+}
+
+int main()
+{
+	if (!SDL_Init(SDL_INIT_VIDEO))
+	{
+		fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+		return 1;
+	}
+	const uint8_t BMPSample[] = {10, 20, 30, 40};
+	char* Directory = SDL_GetCurrentDirectory();
+	std::string BMPPath = Directory;
+	BMPPath += "/VulkanPixelTest.bmp";
+	SDL_free(Directory);
+	const bool Saved = VulkanSaveBMP(BMPPath.c_str(), 1, 1, BMPSample);
+	SDL_Surface* Loaded = Saved ? SDL_LoadBMP(BMPPath.c_str()) : nullptr;
+	uint8_t R = 0, G = 0, B = 0, A = 0;
+	const bool Read = Loaded && SDL_ReadSurfacePixel(Loaded, 0, 0, &R, &G, &B, &A);
+	if (Loaded)
+		SDL_DestroySurface(Loaded);
+	remove(BMPPath.c_str());
+	if (!Read || R != 30 || G != 20 || B != 10 || A != 40)
+	{
+		fprintf(stderr, "Unexpected BMP round-trip pixel: RGBA=%u,%u,%u,%u; expected 30,20,10,40\n", R, G, B, A);
+		SDL_Quit();
+		return 1;
+	}
+
+	SDL_Window* Window = SDL_CreateWindow(
+		"Avaris Vulkan test", 1280, 720, SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN);
+	if (!Window)
+	{
+		fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanContext Context;
+	if (!Context.Initialize(Window))
+	{
+		fprintf(stderr, "Vulkan initialization failed: %s\n", Context.GetError());
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	std::vector<uint8_t> Pixels;
+	if (Context.ReadPixels(Pixels))
+	{
+		fprintf(stderr, "Unrequested Vulkan readback unexpectedly succeeded\n");
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	for (int Frame = 0; Frame < 3; ++Frame)
+	{
+		if (Frame == 2)
+			Context.RequestReadback();
+		if (!Context.Present())
+		{
+			fprintf(stderr, "Vulkan present failed: %s\n", Context.GetError());
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+	if (!Context.ReadPixels(Pixels) || Pixels.size() != 1280 * 720 * 4 ||
+		Pixels[0] < 15 || Pixels[0] > 18 || Pixels[1] < 7 || Pixels[1] > 10 ||
+		Pixels[2] < 4 || Pixels[2] > 7 || Pixels[3] != 255)
+	{
+		fprintf(stderr, "Unexpected Vulkan clear pixel: size=%llu BGRA=%u,%u,%u,%u\n",
+			(unsigned long long)Pixels.size(), Pixels.size() > 3 ? Pixels[0] : 0,
+			Pixels.size() > 3 ? Pixels[1] : 0, Pixels.size() > 3 ? Pixels[2] : 0,
+			Pixels.size() > 3 ? Pixels[3] : 0);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	FVulkanFrame Geometry;
+	const uint32_t Color = 200 | (40 << 8) | (10 << 16) | (255 << 24);
+	Geometry.Vertices = {
+		{{-1.f, 1.f, 0.f, 1.f}, Color, {0.f, 0.f}},
+		{{3.f, 1.f, 0.f, 1.f}, Color, {0.f, 0.f}},
+		{{-1.f, -3.f, 0.f, 1.f}, Color, {0.f, 0.f}},
+	};
+	Geometry.Indices = {0, 1, 2};
+	Geometry.DrawCalls.push_back(FVulkanDrawCall());
+	Geometry.DrawCalls.back().IndexCount = 3;
+	Context.RequestReadback();
+	if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels))
+	{
+		fprintf(stderr, "Vulkan geometry render/readback failed: %s\n", Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const size_t Center = ((720 / 2) * 1280 + 640) * 4;
+	if (Pixels[Center] != 200 || Pixels[Center + 1] != 40 || Pixels[Center + 2] != 10 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Unexpected Vulkan geometry pixel: BGRA=%u,%u,%u,%u\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	for (int Index = 0; Index < 3; ++Index)
+	{
+		FVulkanVertex HiddenVertex = Geometry.Vertices[Index];
+		HiddenVertex.Color = 0xffffffffU;
+		Geometry.Vertices.push_back(HiddenVertex);
+	}
+	FVulkanDrawCall HiddenCall = Geometry.DrawCalls.back();
+	HiddenCall.FirstVertex = 3;
+	HiddenCall.ColorWriteEnable = 0;
+	Geometry.DrawCalls.push_back(HiddenCall);
+	Context.RequestReadback();
+	if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 200 || Pixels[Center + 1] != 40 || Pixels[Center + 2] != 10 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Color-disabled draw overwrote the previous pixel: BGRA=%u,%u,%u,%u\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	Geometry.DrawCalls.pop_back();
+	Geometry.Indices.push_back(3);
+	Geometry.Indices.push_back(4);
+	Geometry.Indices.push_back(5);
+	FVulkanDrawCall SecondIndexedCall = Geometry.DrawCalls.back();
+	SecondIndexedCall.FirstVertex = 0;
+	SecondIndexedCall.FirstIndex = 3;
+	Geometry.DrawCalls.push_back(SecondIndexedCall);
+	Context.RequestReadback();
+	if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 255 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 255)
+	{
+		fprintf(stderr, "Second indexed draw did not honor its indices: BGRA=%u,%u,%u,%u; expected white\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	Geometry.DrawCalls.pop_back();
+	const uint8_t BC1Red[8] = {0x00, 0xf8, 0x1f, 0x00, 0, 0, 0, 0};
+	for (FVulkanVertex& Vertex : Geometry.Vertices)
+		Vertex.Color = 0xffffffffU;
+	const FVulkanTexture* Compressed = Context.CreateCompressedTexture(4, 4, VK_FORMAT_BC1_RGBA_UNORM_BLOCK, BC1Red, sizeof(BC1Red), 0);
+	if (!Compressed)
+	{
+		fprintf(stderr, "Unable to create BC1 texture: %s\n", Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	Geometry.DrawCalls.back().Texture = Compressed;
+	Context.RequestReadback();
+	if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 255 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Unexpected BC1 pixel: BGRA=%u,%u,%u,%u\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t BC1TransparentBlack[8] = {0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+	const FVulkanTexture* OpaqueBlack = Context.CreateCompressedTexture(4, 4, VK_FORMAT_BC1_RGB_UNORM_BLOCK, BC1TransparentBlack, sizeof(BC1TransparentBlack), 0);
+	Geometry.DrawCalls.back().Texture = OpaqueBlack;
+	Context.RequestReadback();
+	if (!OpaqueBlack || !Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 0 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Unexpected BC1 opaque-black pixel: BGRA=%u,%u,%u,%u; expected 0,0,0,255\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t BC2Red[16] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0xf8, 0x1f, 0x00, 0, 0, 0, 0};
+	const FVulkanTexture* BC2Texture = Context.CreateCompressedTexture(4, 4, VK_FORMAT_BC2_UNORM_BLOCK, BC2Red, sizeof(BC2Red), 0);
+	Geometry.DrawCalls.back().Texture = BC2Texture;
+	Context.RequestReadback();
+	if (!BC2Texture || !Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 255 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Unexpected BC2 pixel: BGRA=%u,%u,%u,%u\n", Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	if (!Context.SetAntiAliasingMode(0))
+	{
+		fprintf(stderr, "Unable to disable AA for the BC2 alpha check: %s\n", Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const uint8_t BC2Alpha[16] = {0x00, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+	const FVulkanTexture* BC2AlphaTexture = Context.CreateCompressedTexture(4, 4, VK_FORMAT_BC2_UNORM_BLOCK, BC2Alpha, sizeof(BC2Alpha), 0);
+	Geometry.DrawCalls.back().Texture = BC2AlphaTexture;
+	Geometry.DrawCalls.back().BlendMode = 2;
+	Context.RequestReadback();
+	const bool BC2Rendered = Context.Render(Geometry);
+	const bool BC2Read = BC2Rendered && Context.ReadPixels(Pixels);
+	if (!BC2AlphaTexture || !BC2Read ||
+		Pixels[Center + 3] == 0 || Pixels[Center + 3] == 255)
+	{
+		fprintf(stderr, "BC2 explicit alpha was not preserved: BGRA=%u,%u,%u,%u texture=%p format=%d rendered=%d read=%d error=%s\n", Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3], BC2AlphaTexture, BC2AlphaTexture ? BC2AlphaTexture->Format : -1, BC2Rendered, BC2Read, Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	Geometry.DrawCalls.back().BlendMode = 0;
+	if (!Context.SetAntiAliasingMode(1))
+	{
+		fprintf(stderr, "Unable to restore FXAA after the BC2 alpha check: %s\n", Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t BC3Red[16] = {0xff, 0xff, 0, 0, 0, 0, 0, 0, 0x00, 0xf8, 0x1f, 0x00, 0, 0, 0, 0};
+	const FVulkanTexture* BC3Texture = Context.CreateCompressedTexture(4, 4, VK_FORMAT_BC3_UNORM_BLOCK, BC3Red, sizeof(BC3Red), 0);
+	Geometry.DrawCalls.back().Texture = BC3Texture;
+	Context.RequestReadback();
+	if (!BC3Texture || !Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 255 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Unexpected BC3 pixel: BGRA=%u,%u,%u,%u\n", Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t Pink[] = {32, 128, 255, 255};
+	const FVulkanTexture* Uncompressed = Context.CreateTexture(1, 1, Pink, sizeof(Pink), 0);
+	Geometry.DrawCalls.back().Texture = Uncompressed;
+	Context.RequestReadback();
+	if (!Uncompressed || !Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 32 || Pixels[Center + 1] != 128 || Pixels[Center + 2] != 255 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Unexpected uncompressed pixel: BGRA=%u,%u,%u,%u\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t Backdrop[] = {10, 20, 30, 255};
+	const uint8_t TranslucentColor[] = {20, 30, 40, 128};
+	const FVulkanTexture* BackdropTexture = Context.CreateTexture(1, 1, Backdrop, sizeof(Backdrop), 0);
+	const FVulkanTexture* TranslucentTexture = Context.CreateTexture(1, 1, TranslucentColor, sizeof(TranslucentColor), 0);
+	Geometry.DrawCalls.back().Texture = BackdropTexture;
+	FVulkanDrawCall BlendCall = Geometry.DrawCalls.back();
+	BlendCall.Texture = TranslucentTexture;
+	BlendCall.BlendMode = 4;
+	Geometry.DrawCalls.push_back(BlendCall);
+	Context.RequestReadback();
+	if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 30 || Pixels[Center + 1] != 50 || Pixels[Center + 2] != 70)
+	{
+		fprintf(stderr, "Unexpected translucent pixel: BGRA=%u,%u,%u,%u; expected 30,50,70,255\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	Geometry.DrawCalls.back().BlendMode = 6;
+	Context.RequestReadback();
+	if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] < 28 || Pixels[Center] > 30 ||
+		Pixels[Center + 1] < 46 || Pixels[Center + 1] > 49 ||
+		Pixels[Center + 2] < 63 || Pixels[Center + 2] > 66)
+	{
+		fprintf(stderr, "Unexpected brighten pixel: BGRA=%u,%u,%u,%u; expected approximately 29,48,65,255\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame ShadowAccumulation;
+	if (!Context.SetAntiAliasingMode(0))
+	{
+		fprintf(stderr, "Unable to disable AA for shadow accumulation\n");
+		return 1;
+	}
+	ShadowAccumulation.ClearColor[0] = ShadowAccumulation.ClearColor[1] = ShadowAccumulation.ClearColor[2] = 0.f;
+	const float ShadowTap[] = {0.5f, 0.5f, 0.5f, 1.f / 9.f};
+	for (int Tap = 0; Tap < 9; ++Tap)
+	{
+		AddDepthTriangle(ShadowAccumulation, 0.5f, ShadowTap, 0, 0);
+		ShadowAccumulation.DrawCalls.back().Tint[0] = ShadowAccumulation.DrawCalls.back().Tint[1] =
+			ShadowAccumulation.DrawCalls.back().Tint[2] = float(Tap + 1) / 9.f;
+		ShadowAccumulation.DrawCalls.back().BlendMode = 8;
+	}
+	Context.RequestReadback();
+	if (!Context.Render(ShadowAccumulation) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] < 139 || Pixels[Center] > 145 || Pixels[Center + 1] < 139 || Pixels[Center + 1] > 145 ||
+		Pixels[Center + 2] < 139 || Pixels[Center + 2] > 145 || Pixels[Center + 3] != 255)
+	{
+		fprintf(stderr, "Nine-tap FB_ShadowBlend did not accumulate source-alpha contributions: BGRA=%u,%u,%u,%u; expected approximately 142,255\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	printf("SHADOW ACCUMULATION BGRA=%u,%u,%u,%u expected approximately 142\n",
+		Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+	if (!Context.SetAntiAliasingMode(1))
+	{
+		fprintf(stderr, "Unable to restore FXAA after shadow accumulation\n");
+		return 1;
+	}
+	FVulkanFrame Textured;
+	Textured.Vertices = {
+		{{-1.f, 1.f, 0.f, 1.f}, 0xffffffffU, {0.f, 0.f}},
+		{{1.f, 1.f, 0.f, 1.f}, 0xffffffffU, {1.f, 0.f}},
+		{{-1.f, -1.f, 0.f, 1.f}, 0xffffffffU, {0.f, 1.f}},
+		{{1.f, -1.f, 0.f, 1.f}, 0xffffffffU, {1.f, 1.f}},
+	};
+	Textured.Indices = {0, 1, 2, 2, 1, 3};
+	const uint8_t TwoColors[] = {64, 0, 0, 255, 32, 128, 255, 255};
+	Textured.DrawCalls.push_back(FVulkanDrawCall());
+	Textured.DrawCalls.back().IndexCount = 6;
+	const FVulkanTexture* TwoColorTexture = Context.CreateTexture(2, 1, TwoColors, sizeof(TwoColors), 0);
+	Textured.DrawCalls.back().Texture = TwoColorTexture;
+	const size_t LeftSample = ((720 / 2) * 1280 + 320) * 4;
+	const size_t RightSample = ((720 / 2) * 1280 + 960) * 4;
+	Context.RequestReadback();
+	if (!Context.Render(Textured) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 64 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 32 || Pixels[RightSample + 1] != 128 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Unexpected UV samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanSamplerState PointClamped;
+	PointClamped.Filter = VK_FILTER_NEAREST;
+	PointClamped.AddressU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	PointClamped.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	FVulkanFrame Filtered = Textured;
+	for (FVulkanVertex& Vertex : Filtered.Vertices)
+	{
+		Vertex.UV[0] = Vertex.Position[0] < 0.f ? -0.25f : 0.25f;
+		Vertex.UV[1] = Vertex.Position[1] > 0.f ? -1.f : 2.f;
+	}
+	Filtered.DrawCalls.back().Texture = Context.CreateTexture(2, 1, TwoColors, sizeof(TwoColors), 0, PointClamped);
+	Context.RequestReadback();
+	if (!Context.Render(Filtered) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 64 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 64 || Pixels[RightSample + 1] != 0 || Pixels[RightSample + 2] != 0)
+	{
+		fprintf(stderr, "Nearest/clamped sampling leaked or blurred edge texels: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 64,0,0 at both samples\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	FVulkanSamplerState LinearWrapped;
+	Filtered.DrawCalls.back().Texture = Context.CreateTexture(2, 1, TwoColors, sizeof(TwoColors), 0, LinearWrapped);
+	Context.RequestReadback();
+	if (!Context.Render(Filtered) || !Context.ReadPixels(Pixels) ||
+		(Pixels[LeftSample] == 64 && Pixels[LeftSample + 1] == 0 && Pixels[LeftSample + 2] == 0))
+	{
+		fprintf(stderr, "Linear/wrapped sampling did not differ from nearest/clamped sampling: BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	Textured.DrawCalls.back().Texture = nullptr;
+	Textured.DrawCalls.back().MaskTexture = TwoColorTexture;
+	Textured.DrawCalls.back().CombineOperation = 7;
+	for (FVulkanVertex& Vertex : Textured.Vertices)
+	{
+		Vertex.UV3[0] = Vertex.UV[0];
+		Vertex.UV3[1] = Vertex.UV[1];
+		Vertex.UV2[0] = Vertex.UV2[1] = 0.f;
+	}
+	Context.RequestReadback();
+	if (!Context.Render(Textured) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 64 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 32 || Pixels[RightSample + 1] != 128 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Unexpected third-UV samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame Specular = Textured;
+	Specular.DrawCalls.back().Texture = TwoColorTexture;
+	Specular.DrawCalls.back().SpecularTexture = TwoColorTexture;
+	Specular.DrawCalls.back().CombineOperation = -1;
+	Specular.DrawCalls.back().MaterialFlags = VMF_Specular | VMF_SpecularMaskDiffuse;
+	for (FVulkanVertex& Vertex : Specular.Vertices)
+		Vertex.UV5[0] = Vertex.UV[0];
+	Context.RequestReadback();
+	if (!Context.Render(Specular) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 128 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 64 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Unexpected diffuse-alpha specular samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	FVulkanFrame SelfIlluminated = Textured;
+	SelfIlluminated.DrawCalls.back().CombineOperation = -1;
+	SelfIlluminated.DrawCalls.back().SelfIlluminationTexture = TwoColorTexture;
+	SelfIlluminated.DrawCalls.back().MaterialFlags = VMF_SelfIlluminationMask;
+	for (FVulkanVertex& Vertex : SelfIlluminated.Vertices)
+		Vertex.UV6[0] = Vertex.UV[0];
+	Context.RequestReadback();
+	if (!Context.Render(SelfIlluminated) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 64 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 32 || Pixels[RightSample + 1] != 128 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Unexpected self-illumination samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t SkinDiffuseColors[] = {64, 0, 0, 128, 32, 128, 255, 128};
+	FVulkanFrame Skin = Textured;
+	Skin.DrawCalls.back().Texture = Context.CreateTexture(2, 1, SkinDiffuseColors, sizeof(SkinDiffuseColors), 0);
+	Skin.DrawCalls.back().SpecularTexture = TwoColorTexture;
+	Skin.DrawCalls.back().SelfIlluminationTexture = TwoColorTexture;
+	Skin.DrawCalls.back().SpecularMaskTexture = TwoColorTexture;
+	Skin.DrawCalls.back().CombineOperation = -1;
+	Skin.DrawCalls.back().ShaderType = 18;
+	for (int Index = 0; Index < 4; ++Index)
+	{
+		Skin.DrawCalls.back().ShaderColor[Index] = 1.f;
+		Skin.Vertices[Index].UV5[0] = Skin.Vertices[Index].UV[0];
+		Skin.Vertices[Index].UV6[0] = Skin.Vertices[Index].UV[0];
+		Skin.Vertices[Index].UV7[0] = Skin.Vertices[Index].UV[0];
+	}
+	Context.RequestReadback();
+	if (!Context.Render(Skin) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 224 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 112 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Skin shader discarded specular/rim inputs: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 224,0,0 and 112,255,255\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	Skin.DrawCalls.back().ShaderType = 20;
+	Context.RequestReadback();
+	if (!Context.Render(Skin) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 255 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 224 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Team skin shader discarded its team mask: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 255,0,0 and 224,255,255\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame Team = Skin;
+	Team.DrawCalls.back().ShaderType = 27;
+	Team.DrawCalls.back().ShaderColor[0] = Team.DrawCalls.back().ShaderColor[1] = Team.DrawCalls.back().ShaderColor[2] = 0.5f;
+	Context.RequestReadback();
+	if (!Context.Render(Team) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 96 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 48 || Pixels[RightSample + 1] != 192 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Team shader discarded color interpolation: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 96,0,0 and 48,192,255\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	FVulkanFrame EmissiveSpec = Textured;
+	EmissiveSpec.DrawCalls.back().Texture = Skin.DrawCalls.back().Texture;
+	EmissiveSpec.DrawCalls.back().SpecularTexture = TwoColorTexture;
+	EmissiveSpec.DrawCalls.back().SelfIlluminationTexture = TwoColorTexture;
+	EmissiveSpec.DrawCalls.back().CombineOperation = -1;
+	EmissiveSpec.DrawCalls.back().ShaderType = 72;
+	EmissiveSpec.DrawCalls.back().ShaderColor[0] = 0.25f;
+	EmissiveSpec.DrawCalls.back().ShaderColor[1] = 0.25f;
+	EmissiveSpec.DrawCalls.back().ShaderColor[2] = 0.5f;
+	for (FVulkanVertex& Vertex : EmissiveSpec.Vertices)
+	{
+		Vertex.UV5[0] = Vertex.UV[0];
+		Vertex.UV6[0] = Vertex.UV[0];
+	}
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpec) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 32 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 16 || Pixels[RightSample + 1] != 32 || Pixels[RightSample + 2] != 64)
+	{
+		fprintf(stderr, "Emissive-specular full-mask replacement failed: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 32,0,0 and 16,32,64\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const uint8_t EmptyMask[] = {255, 255, 255, 0};
+	EmissiveSpec.DrawCalls.back().SpecularMaskTexture = Context.CreateTexture(1, 1, EmptyMask, sizeof(EmptyMask), 0);
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpec) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 192 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 96 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Emissive-specular zero-mask lighting failed: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 192,0,0 and 96,255,255\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	EmissiveSpec.DrawCalls.back().ShaderType = 73;
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpec) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 255 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 128 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Emissive specular-lighting formula failed: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 255,0,0 and 128,255,255\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame Emissive = Textured;
+	Emissive.DrawCalls.back().Texture = TwoColorTexture;
+	Emissive.DrawCalls.back().CombineOperation = -1;
+	Emissive.DrawCalls.back().ShaderType = 71;
+	Emissive.DrawCalls.back().ShaderColor[0] = 0.25f;
+	Emissive.DrawCalls.back().ShaderColor[2] = 0.5f;
+	Context.RequestReadback();
+	if (!Context.Render(Emissive) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 32 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 16 || Pixels[RightSample + 1] != 128 || Pixels[RightSample + 2] != 64)
+	{
+		fprintf(stderr, "Unexpected emissive samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const uint8_t HotMask[] = {255, 255, 255, 2};
+	Emissive.DrawCalls.back().MaskTexture = Context.CreateTexture(1, 1, HotMask, sizeof(HotMask), 0);
+	Context.RequestReadback();
+	if (!Context.Render(Emissive) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 32 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 16 || Pixels[RightSample + 1] != 128 || Pixels[RightSample + 2] != 64)
+	{
+		fprintf(stderr, "Unexpected intermediate emissive-mask samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const uint8_t TransparentMask[] = {255, 255, 255, 0};
+	Emissive.DrawCalls.back().MaskTexture = Context.CreateTexture(1, 1, TransparentMask, sizeof(TransparentMask), 0);
+	Context.RequestReadback();
+	if (!Context.Render(Emissive) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 128 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 64 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
+	{
+		fprintf(stderr, "Unexpected zero-mask emissive samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t OpaqueWhite[] = {255, 255, 255, 255};
+	const uint8_t HalfRed[] = {0, 0, 255, 128};
+	const uint8_t HalfGreen[] = {0, 255, 0, 128};
+	const uint8_t HalfBlue[] = {255, 0, 0, 128};
+	FVulkanFrame MultiProjector = Textured;
+	MultiProjector.ClearColor[0] = MultiProjector.ClearColor[1] = MultiProjector.ClearColor[2] = 0.f;
+	MultiProjector.ClearColor[3] = 1.f;
+	MultiProjector.DrawCalls.back().Texture = Context.CreateTexture(1, 1, OpaqueWhite, sizeof(OpaqueWhite), 0);
+	MultiProjector.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, HalfRed, sizeof(HalfRed), 0);
+	MultiProjector.DrawCalls.back().MaskTexture = Context.CreateTexture(1, 1, HalfGreen, sizeof(HalfGreen), 0);
+	MultiProjector.DrawCalls.back().LightmapTexture = Context.CreateTexture(1, 1, HalfBlue, sizeof(HalfBlue), 0);
+	MultiProjector.DrawCalls.back().ShaderType = 90;
+	MultiProjector.DrawCalls.back().ProjectionCount = 3;
+	MultiProjector.DrawCalls.back().ProjectorMode = 2;
+	MultiProjector.DrawCalls.back().BlendMode = 2;
+	for (FVulkanVertex& Vertex : MultiProjector.Vertices)
+	{
+		Vertex.ProjectorAttenuation[0] = 0.25f;
+		Vertex.ProjectorAttenuation[1] = 0.5f;
+		Vertex.ProjectorAttenuation[2] = 0.75f;
+	}
+	Context.RequestReadback();
+	if (!Context.Render(MultiProjector) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] < 69 || Pixels[LeftSample] > 75 ||
+		Pixels[LeftSample + 1] < 45 || Pixels[LeftSample + 1] > 51 ||
+		Pixels[LeftSample + 2] < 21 || Pixels[LeftSample + 2] > 27)
+	{
+		fprintf(stderr, "Three-projector original alpha composition failed: BGR=%u,%u,%u; expected approximately 72,48,24\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const uint8_t HalfOpacity[] = {255, 255, 255, 128};
+	MultiProjector.DrawCalls.back().Texture = Context.CreateTexture(1, 1, HalfOpacity, sizeof(HalfOpacity), 0);
+	Context.RequestReadback();
+	if (!Context.Render(MultiProjector) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] < 33 || Pixels[LeftSample] > 39 ||
+		Pixels[LeftSample + 1] < 21 || Pixels[LeftSample + 1] > 27 ||
+		Pixels[LeftSample + 2] < 9 || Pixels[LeftSample + 2] > 15)
+	{
+		fprintf(stderr, "Multi-projector base opacity was not applied: BGR=%u,%u,%u; expected approximately 36,24,12\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame Lightmapped = Textured;
+	Lightmapped.DrawCalls.back().MaskTexture = nullptr;
+	Lightmapped.DrawCalls.back().CombineOperation = -1;
+	Lightmapped.DrawCalls.back().LightmapTexture = TwoColorTexture;
+	Lightmapped.DrawCalls.back().LightmapScale = 2.f;
+	for (FVulkanVertex& Vertex : Lightmapped.Vertices)
+	{
+		Vertex.UV4[0] = Vertex.Position[0] < 0.f ? -1.f : 2.f;
+		Vertex.UV4[1] = 0.f;
+	}
+	const size_t LightmapLeft = ((720 / 2) * 1280 + 32) * 4;
+	const size_t LightmapRight = ((720 / 2) * 1280 + 1248) * 4;
+	Context.RequestReadback();
+	if (!Context.Render(Lightmapped) || !Context.ReadPixels(Pixels) ||
+		Pixels[LightmapLeft] != 128 || Pixels[LightmapLeft + 1] != 0 || Pixels[LightmapLeft + 2] != 0 ||
+		Pixels[LightmapRight] != 64 || Pixels[LightmapRight + 1] != 255 || Pixels[LightmapRight + 2] != 255)
+	{
+		fprintf(stderr, "Unexpected clamped 2X lightmap samples: left BGR=%u,%u,%u right BGR=%u,%u,%u\n",
+			Pixels[LightmapLeft], Pixels[LightmapLeft + 1], Pixels[LightmapLeft + 2],
+			Pixels[LightmapRight], Pixels[LightmapRight + 1], Pixels[LightmapRight + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t GlassDiffusePixel[] = {64, 128, 32, 64};
+	const uint8_t GlassSpecularPixel[] = {32, 16, 8, 255};
+	const FVulkanTexture* GlassDiffuse = Context.CreateTexture(1, 1, GlassDiffusePixel, sizeof(GlassDiffusePixel), 0);
+	const FVulkanTexture* GlassSpecular = Context.CreateTexture(1, 1, GlassSpecularPixel, sizeof(GlassSpecularPixel), 0);
+	FVulkanFrame SpecularInput = Textured;
+	SpecularInput.DrawCalls.back().Texture = GlassSpecular;
+	SpecularInput.DrawCalls.back().CombineOperation = -1;
+	SpecularInput.DrawCalls.back().BlendMode = 0;
+	Context.RequestReadback();
+	if (!Context.Render(SpecularInput) || !Context.ReadPixels(Pixels))
+		return 1;
+	fprintf(stderr, "GLASS SPECULAR INPUT BGR=%u,%u,%u expected 32,16,8\n", Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+	const FVulkanTexture* GlassMask = Context.CreateTexture(1, 1, GlassDiffusePixel, sizeof(GlassDiffusePixel), 0);
+	bool GlassPassed = true;
+	for (int Shader = 63; Shader <= 66; ++Shader)
+	{
+		FVulkanFrame Glass = Textured;
+		Glass.ClearColor[0] = Glass.ClearColor[1] = Glass.ClearColor[2] = 0.f;
+		Glass.ClearColor[3] = 1.f;
+		Glass.DrawCalls.back().Texture = GlassDiffuse;
+		Glass.DrawCalls.back().SpecularTexture = GlassSpecular;
+		Glass.DrawCalls.back().MaskTexture = GlassMask;
+		Glass.DrawCalls.back().CombineOperation = -1;
+		Glass.DrawCalls.back().BlendMode = 2;
+		Glass.DrawCalls.back().ShaderType = Shader;
+		for (int Index = 0; Index < 3; ++Index)
+			Glass.DrawCalls.back().Tint[Index] = 0.75f;
+		if (Shader == 63)
+		{
+			FVulkanFrame RawGlass = Glass;
+			RawGlass.DrawCalls.back().BlendMode = 0;
+			Context.RequestReadback();
+			if (Context.Render(RawGlass) && Context.ReadPixels(Pixels))
+				fprintf(stderr, "GLASS RAW OUTPUT BGR=%u,%u,%u alpha=%u expected RGB 128,208,56; texture alpha=64\n",
+					Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		}
+		Context.RequestReadback();
+		const bool Rendered = Context.Render(Glass);
+		const bool Read = Rendered && Context.ReadPixels(Pixels);
+		const int ExpectedB = Shader == 63 ? 32 : Shader == 64 ? 36 : Shader == 65 ? 26 : 27;
+		const int ExpectedG = Shader == 63 ? 52 : Shader == 64 ? 54 : Shader == 65 ? 49 : 50;
+		const int ExpectedR = Shader == 63 ? 14 : Shader == 64 ? 15 : 13;
+		if (!Read || Pixels[Center] != ExpectedB || Pixels[Center + 1] != ExpectedG || Pixels[Center + 2] != ExpectedR)
+		{
+			fprintf(stderr, "Glass specular shader %d failed: BGR=%u,%u,%u; expected %d,%d,%d\n", Shader,
+				Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], ExpectedB, ExpectedG, ExpectedR);
+			GlassPassed = false;
+		}
+	}
+	FVulkanFrame DiffuseOpacity = Textured;
+	DiffuseOpacity.ClearColor[0] = DiffuseOpacity.ClearColor[1] = DiffuseOpacity.ClearColor[2] = 0.f;
+	DiffuseOpacity.ClearColor[3] = 1.f;
+	DiffuseOpacity.DrawCalls.back().Texture = GlassDiffuse;
+	DiffuseOpacity.DrawCalls.back().OpacityTexture = GlassDiffuse;
+	DiffuseOpacity.DrawCalls.back().MaskTexture = nullptr;
+	DiffuseOpacity.DrawCalls.back().CombineOperation = -1;
+	DiffuseOpacity.DrawCalls.back().BlendMode = 2;
+	DiffuseOpacity.DrawCalls.back().ShaderType = 94;
+	Context.RequestReadback();
+	const bool DiffuseOpacityRendered = Context.Render(DiffuseOpacity);
+	const bool DiffuseOpacityRead = DiffuseOpacityRendered && Context.ReadPixels(Pixels);
+	if (!DiffuseOpacityRead || Pixels[Center] != 32 || Pixels[Center + 1] != 64 || Pixels[Center + 2] != 16)
+	{
+		fprintf(stderr, "Diffuse-opacity shader failed: BGR=%u,%u,%u; expected 32,64,16\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		GlassPassed = false;
+	}
+	if (!GlassPassed)
+	{
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame EmissiveSpecial = Textured;
+	EmissiveSpecial.DrawCalls.back().Texture = GlassDiffuse;
+	EmissiveSpecial.DrawCalls.back().SpecularTexture = GlassSpecular;
+	EmissiveSpecial.DrawCalls.back().SpecularMaskTexture = GlassMask;
+	EmissiveSpecial.DrawCalls.back().CombineOperation = -1;
+	EmissiveSpecial.DrawCalls.back().BlendMode = 0;
+	EmissiveSpecial.DrawCalls.back().ShaderType = 74;
+	EmissiveSpecial.DrawCalls.back().ShaderColor[0] = 0.5f;
+	EmissiveSpecial.DrawCalls.back().ShaderColor[1] = 0.75f;
+	EmissiveSpecial.DrawCalls.back().ShaderColor[2] = 0.25f;
+	EmissiveSpecial.DrawCalls.back().ShaderColor[3] = 1.f;
+	for (FVulkanVertex& Vertex : EmissiveSpecial.Vertices)
+	{
+		Vertex.UV5[0] = Vertex.UV[0];
+		Vertex.UV5[1] = Vertex.UV[1];
+	}
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpecial) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 8 || Pixels[Center + 1] != 12 || Pixels[Center + 2] != 4)
+	{
+		fprintf(stderr, "Emissive-specular material discarded its saturated specular stage: BGR=%u,%u,%u; expected 8,12,4\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const uint8_t NoEmissionPixel[] = {255, 255, 255, 0};
+	EmissiveSpecial.DrawCalls.back().SpecularMaskTexture = Context.CreateTexture(1, 1, NoEmissionPixel, sizeof(NoEmissionPixel), 0);
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpecial) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 128 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 64)
+	{
+		fprintf(stderr, "Emissive-specular material changed its unmasked diffuse lighting: BGR=%u,%u,%u; expected 128,255,64\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t NeutralDistortionPixel[] = {128, 128, 128, 255};
+	const uint8_t NegativeDistortionPixel[] = {128, 128, 0, 255};
+	const uint8_t RejectMaskPixel[] = {255, 255, 255, 0};
+	const FVulkanTexture* NeutralDistortion = Context.CreateTexture(1, 1, NeutralDistortionPixel, sizeof(NeutralDistortionPixel), 0);
+	const FVulkanTexture* NegativeDistortion = Context.CreateTexture(1, 1, NegativeDistortionPixel, sizeof(NegativeDistortionPixel), 0);
+	const FVulkanTexture* RejectMask = Context.CreateTexture(1, 1, RejectMaskPixel, sizeof(RejectMaskPixel), 0);
+	bool DistortionPassed = true;
+	for (int Mode = 0; Mode < 3; ++Mode)
+	{
+		if (!Context.Resize(Mode == 1 ? 960 : 1280, Mode == 1 ? 540 : 720) || !Context.SetAntiAliasingMode(Mode))
+		{
+			fprintf(stderr, "Unable to select distortion test mode %d: %s\n", Mode, Context.GetError());
+			DistortionPassed = false;
+			break;
+		}
+		FVulkanFrame Distortion = Textured;
+		for (FVulkanVertex& Vertex : Distortion.Vertices)
+		{
+			Vertex.UV3[0] = Vertex.UV[0];
+			Vertex.UV3[1] = Vertex.UV[1];
+		}
+		Distortion.ClearColor[0] = Distortion.ClearColor[1] = Distortion.ClearColor[2] = 0.f;
+		Distortion.DrawCalls.back().Texture = Context.CreateTexture(2, 1, TwoColors, sizeof(TwoColors), 0, PointClamped);
+		Distortion.DrawCalls.back().CombineOperation = -1;
+		Distortion.DrawCalls.push_back(Distortion.DrawCalls.back());
+		FVulkanDrawCall& Distort = Distortion.DrawCalls.back();
+		Distort.Texture = NegativeDistortion;
+		Distort.MaskTexture = GlassSpecular;
+		Distort.ShaderType = 13;
+		Distort.DistortionAmount = float(Context.GetWidth() / 4 + 32);
+		Distort.AlphaTest = true;
+		Distort.AlphaRef = 0.f;
+		Distort.DepthTest = 0;
+		Distort.DepthWrite = 0;
+		const size_t OffsetSample = ((Context.GetHeight() / 2) * Context.GetWidth() + Context.GetWidth() * 3 / 4) * 4;
+		FVulkanFrame Source = Distortion;
+		Source.DrawCalls.resize(1);
+		Context.RequestReadback();
+		const bool SourceRead = Context.Render(Source) && Context.ReadPixels(Pixels);
+		if (!SourceRead || Pixels[OffsetSample] != 32 || Pixels[OffsetSample + 1] != 128 || Pixels[OffsetSample + 2] != 255)
+		{
+			fprintf(stderr, "Distortion mode %d source scene is invalid: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
+				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
+			DistortionPassed = false;
+		}
+		Context.RequestReadback();
+		const bool OffsetRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
+		if (!OffsetRead || Pixels[OffsetSample] != 64 || Pixels[OffsetSample + 1] != 0 || Pixels[OffsetSample + 2] != 0)
+		{
+			fprintf(stderr, "Distortion mode %d did not sample the scene at its signed offset: BGR=%u,%u,%u; expected 64,0,0\n", Mode,
+				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
+			DistortionPassed = false;
+		}
+		Distort.Texture = NeutralDistortion;
+		Distort.MaskTexture = GlassSpecular;
+		Context.RequestReadback();
+		const bool NeutralRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
+		if (!NeutralRead || Pixels[OffsetSample] != 32 || Pixels[OffsetSample + 1] != 128 || Pixels[OffsetSample + 2] != 255)
+		{
+			fprintf(stderr, "Distortion mode %d zero-offset scene sample differs: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
+				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
+			DistortionPassed = false;
+		}
+		std::vector<uint8_t> Snapshot;
+		const uint32_t SnapshotWidth = Context.GetWidth() * (Mode == 2 ? 2 : 1);
+		const uint32_t SnapshotHeight = Context.GetHeight() * (Mode == 2 ? 2 : 1);
+		const size_t SnapshotSample = ((SnapshotHeight / 2) * SnapshotWidth + SnapshotWidth * 3 / 4) * 4;
+		if (!Context.ReadSceneSnapshot(Snapshot) || Snapshot.size() != size_t(SnapshotWidth) * SnapshotHeight * 4 ||
+			!(Context.SceneSnapshot->Usage & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) ||
+			Snapshot[SnapshotSample] != 32 || Snapshot[SnapshotSample + 1] != 128 || Snapshot[SnapshotSample + 2] != 255)
+		{
+			fprintf(stderr, "Distortion mode %d snapshot is incorrect: usage=%u BGR=%u,%u,%u; expected transfer-source and 32,128,255\n", Mode,
+				Context.SceneSnapshot->Usage, Snapshot[SnapshotSample], Snapshot[SnapshotSample + 1], Snapshot[SnapshotSample + 2]);
+			DistortionPassed = false;
+		}
+		Distort.Texture = NegativeDistortion;
+		Distort.MaskTexture = RejectMask;
+		Context.RequestReadback();
+		const bool MaskRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
+		if (!MaskRead || Pixels[OffsetSample] != 32 || Pixels[OffsetSample + 1] != 128 || Pixels[OffsetSample + 2] != 255)
+		{
+			fprintf(stderr, "Distortion mode %d replaced masked-out scene pixels: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
+				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
+			DistortionPassed = false;
+		}
+	}
+	if (!DistortionPassed || !Context.Resize(1280, 720) || !Context.SetAntiAliasingMode(1))
+	{
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const float Green[] = {0.f, 1.f, 0.f, 1.f};
+	const float Red[] = {1.f, 0.f, 0.f, 1.f};
+	FVulkanFrame DepthOrder;
+	AddDepthTriangle(DepthOrder, 0.25f, Green);
+	AddDepthTriangle(DepthOrder, 0.75f, Red);
+	Context.RequestReadback();
+	if (!Context.Render(DepthOrder) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 0)
+	{
+		fprintf(stderr, "Far geometry overwrote nearer geometry: BGRA=%u,%u,%u,%u; expected green\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const float White[] = {1.f, 1.f, 1.f, 1.f};
+	AddDepthTriangle(DepthOrder, 0.5f, White, 0, 0);
+	Context.RequestReadback();
+	if (!Context.Render(DepthOrder) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 255 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 255)
+	{
+		fprintf(stderr, "Depth-test-disabled overlay did not render: BGRA=%u,%u,%u,%u; expected white\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame ClearDepth;
+	AddDepthTriangle(ClearDepth, 0.25f, Green);
+	AddDepthTriangle(ClearDepth, 0.75f, Red);
+	ClearDepth.DrawCalls.back().ClearDepth = 1;
+	AddDepthTriangle(ClearDepth, 0.5f, White);
+	Context.RequestReadback();
+	if (!Context.Render(ClearDepth) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 255 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 255)
+	{
+		fprintf(stderr, "Ordered depth clear did not replace prior geometry: BGRA=%u,%u,%u,%u; expected white\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame ReadOnlyDepth;
+	AddDepthTriangle(ReadOnlyDepth, 0.25f, Green);
+	AddDepthTriangle(ReadOnlyDepth, 0.5f, Red, 1, 0);
+	AddDepthTriangle(ReadOnlyDepth, 0.375f, White, 1, 0);
+	Context.RequestReadback();
+	if (!Context.Render(ReadOnlyDepth) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 0)
+	{
+		fprintf(stderr, "Read-only depth created an occluding surface: BGRA=%u,%u,%u,%u; expected green\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	for (int AAMode = 0; AAMode < 3; ++AAMode)
+	{
+		if (!Context.SetAntiAliasingMode(AAMode))
+		{
+			fprintf(stderr, "Unable to select AA mode %d for stencil checks: %s\n", AAMode, Context.GetError());
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+		FVulkanFrame SkyMask;
+		AddDepthTriangle(SkyMask, 0.75f, Green);
+		SkyMask.DrawCalls.back().StencilTest = 1;
+		SkyMask.DrawCalls.back().StencilReference = 1;
+		SkyMask.DrawCalls.back().StencilPass = VK_STENCIL_OP_REPLACE;
+		AddDepthTriangle(SkyMask, 0.5f, Red);
+		SkyMask.DrawCalls.back().StencilTest = 1;
+		SkyMask.DrawCalls.back().StencilCompare = VK_COMPARE_OP_EQUAL;
+		SkyMask.DrawCalls.back().StencilReference = 0;
+		Context.RequestReadback();
+		if (!Context.Render(SkyMask) || !Context.ReadPixels(Pixels) ||
+			Pixels[Center] != 0 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 0)
+		{
+			fprintf(stderr, "AA %d sky ignored the stencil mask: BGRA=%u,%u,%u,%u; expected world green\n",
+				AAMode, Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+		AddDepthTriangle(SkyMask, 0.5f, White, 1, 0);
+		SkyMask.DrawCalls.back().ColorWriteEnable = 0;
+		SkyMask.DrawCalls.back().StencilTest = 1;
+		SkyMask.DrawCalls.back().StencilReference = 0;
+		SkyMask.DrawCalls.back().StencilPass = VK_STENCIL_OP_REPLACE;
+		AddDepthTriangle(SkyMask, 0.5f, Red);
+		SkyMask.DrawCalls.back().StencilTest = 1;
+		SkyMask.DrawCalls.back().StencilCompare = VK_COMPARE_OP_EQUAL;
+		SkyMask.DrawCalls.back().StencilReference = 0;
+		Context.RequestReadback();
+		if (!Context.Render(SkyMask) || !Context.ReadPixels(Pixels) ||
+			Pixels[Center] != 0 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 255)
+		{
+			fprintf(stderr, "AA %d stencil replacement did not reveal sky: BGRA=%u,%u,%u,%u; expected red\n",
+				AAMode, Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+	if (!Context.SetAntiAliasingMode(1))
+	{
+		fprintf(stderr, "Unable to restore FXAA after stencil checks: %s\n", Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t AlphaTestColors[] = {255, 128, 32, 64, 255, 128, 32, 0, 255, 128, 32, 65};
+	const FVulkanTexture* AlphaTestTexture = Context.CreateTexture(3, 1, AlphaTestColors, sizeof(AlphaTestColors), 0);
+	bool AlphaTestsPassed = true;
+	for (int Index = 0; Index < 4; ++Index)
+	{
+		FVulkanFrame AlphaTestFrame = Textured;
+		AlphaTestFrame.ClearColor[0] = AlphaTestFrame.ClearColor[1] = AlphaTestFrame.ClearColor[2] = 0.f;
+		AlphaTestFrame.ClearColor[3] = 1.f;
+		AlphaTestFrame.DrawCalls.back().Texture = AlphaTestTexture;
+		AlphaTestFrame.DrawCalls.back().MaskTexture = nullptr;
+		AlphaTestFrame.DrawCalls.back().CombineOperation = -1;
+		AlphaTestFrame.DrawCalls.back().AlphaTest = Index != 3;
+		AlphaTestFrame.DrawCalls.back().AlphaRef = Index == 0 ? 64.f / 255.f : Index == 1 ? 0.f : Index == 2 ? 64.f / 255.f : 1.f;
+		for (FVulkanVertex& Vertex : AlphaTestFrame.Vertices)
+		{
+			Vertex.UV[0] = (Index == 3 ? 2.5f : Index + 0.5f) / 3.f;
+			Vertex.UV[1] = 0.f;
+		}
+		Context.RequestReadback();
+		const bool AlphaRendered = Context.Render(AlphaTestFrame);
+		const bool AlphaRead = AlphaRendered && Context.ReadPixels(Pixels);
+		const bool ExpectedDraw = Index >= 2;
+		const bool Correct = AlphaRead && (ExpectedDraw
+			? Pixels[Center] == 255 && Pixels[Center + 1] == 128 && Pixels[Center + 2] == 32
+			: Pixels[Center] == 0 && Pixels[Center + 1] == 0 && Pixels[Center + 2] == 0);
+		if (!Correct)
+		{
+			fprintf(stderr, "Strict alpha test failed: alpha=%u ref=%f expected=%s BGRA=%u,%u,%u,%u\n",
+				AlphaTestColors[Index * 4 + 3], AlphaTestFrame.DrawCalls.back().AlphaRef, ExpectedDraw ? "draw" : "discard",
+				Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+			AlphaTestsPassed = false;
+		}
+	}
+	if (!AlphaTestsPassed)
+	{
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint8_t OpaquePixel[] = {255, 128, 32, 255};
+	const uint8_t ZeroOpacityPixel[] = {255, 255, 255, 0};
+	const uint8_t HalfOpacityPixel[] = {255, 255, 255, 128};
+	const FVulkanTexture* OpaqueTexture = Context.CreateTexture(1, 1, OpaquePixel, sizeof(OpaquePixel), 0);
+	const FVulkanTexture* ZeroOpacityTexture = Context.CreateTexture(1, 1, ZeroOpacityPixel, sizeof(ZeroOpacityPixel), 0);
+	const FVulkanTexture* HalfOpacityTexture = Context.CreateTexture(1, 1, HalfOpacityPixel, sizeof(HalfOpacityPixel), 0);
+	bool OpacityPassed = true;
+	for (int Index = 0; Index < 3; ++Index)
+	{
+		FVulkanFrame OpacityFrame = Textured;
+		OpacityFrame.ClearColor[0] = OpacityFrame.ClearColor[1] = OpacityFrame.ClearColor[2] = 0.f;
+		OpacityFrame.ClearColor[3] = 1.f;
+		OpacityFrame.DrawCalls.back().Texture = OpaqueTexture;
+		OpacityFrame.DrawCalls.back().MaskTexture = nullptr;
+		OpacityFrame.DrawCalls.back().CombineOperation = -1;
+		OpacityFrame.DrawCalls.back().BlendMode = 2;
+		OpacityFrame.DrawCalls.back().AlphaTest = true;
+		OpacityFrame.DrawCalls.back().AlphaRef = 0.f;
+		OpacityFrame.DrawCalls.back().OpacityTexture = Index == 1 ? nullptr : Index == 2 ? HalfOpacityTexture : ZeroOpacityTexture;
+		OpacityFrame.DrawCalls.back().OpacityScale = Index == 1 ? 0.f : 1.f;
+		Context.RequestReadback();
+		const bool OpacityRendered = Context.Render(OpacityFrame);
+		const bool OpacityRead = OpacityRendered && Context.ReadPixels(Pixels);
+		const bool Correct = OpacityRead && (Index == 2
+			? Pixels[Center] >= 127 && Pixels[Center] <= 129 && Pixels[Center + 1] >= 63 && Pixels[Center + 1] <= 65 && Pixels[Center + 2] >= 15 && Pixels[Center + 2] <= 17
+			: Pixels[Center] == 0 && Pixels[Center + 1] == 0 && Pixels[Center + 2] == 0);
+		if (!Correct)
+		{
+			fprintf(stderr, "Shader opacity channel was discarded: case=%d BGRA=%u,%u,%u,%u\n", Index,
+				Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+			OpacityPassed = false;
+		}
+	}
+	if (!OpacityPassed)
+	{
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const FVulkanTexture* Retired = Context.CreateTexture(1, 1, Pink, sizeof(Pink), 0);
+	if (!Context.Present())
+	{
+		fprintf(stderr, "Unable to upload the texture before retirement: %s\n", Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	Context.GetDescriptor(Uncompressed, Retired, nullptr);
+	const size_t TexturesBeforeRelease = Context.GetTextureCount();
+	Context.ReleaseTexture(Retired);
+	if (Context.GetTextureCount() != TexturesBeforeRelease - 1 || Context.GetDeferredTextureCount() != 1)
+	{
+		fprintf(stderr, "Texture disposal did not retire exactly one GPU texture\n");
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	FVulkanFrame Retiring = Textured;
+	Retiring.DrawCalls.clear();
+	Retiring.DrawCalls.push_back(FVulkanDrawCall());
+	Retiring.DrawCalls.back().IndexCount = 6;
+	Retiring.DrawCalls.back().Texture = Retired;
+	Context.RequestReadback();
+	if (!Context.Render(Retiring) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 32 || Pixels[Center + 1] != 128 || Pixels[Center + 2] != 255)
+	{
+		fprintf(stderr, "A pending frame could not use its retired texture: BGR=%u,%u,%u\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	if (!Context.Present() || Context.GetDeferredTextureCount() != 0 || Context.GetTextureCount() != TexturesBeforeRelease - 1)
+	{
+		fprintf(stderr, "Retired GPU texture was not released after its pending frame\n");
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
+	const float OccluderTint[] = {1.f, 0.f, 0.f, 1.f};
+	const float QueryTint[] = {1.f, 1.f, 1.f, 1.f};
+	FVulkanFrame Occluder;
+	AddDepthTriangle(Occluder, 0.f, OccluderTint);
+	AddDepthTriangle(Occluder, 0.5f, QueryTint, 1, 0);
+	Occluder.DrawCalls.back().ColorWriteEnable = 0;
+	Occluder.DrawCalls.back().OcclusionQuery = 1;
+	Context.BeginOcclusionQuery(1);
+	Context.RequestReadback();
+	if (!Context.Render(Occluder) || !Context.Present())
+	{
+		fprintf(stderr, "Unable to submit hidden occlusion query\n");
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	uint64_t HiddenPixels = 1;
+	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(1, HiddenPixels); ++Attempt)
+		Context.Present();
+	FVulkanFrame VisibleQuery = Textured;
+	VisibleQuery.DrawCalls.back().Texture = nullptr;
+	VisibleQuery.DrawCalls.back().ColorWriteEnable = 0;
+	VisibleQuery.DrawCalls.back().DepthWrite = 0;
+	VisibleQuery.DrawCalls.back().OcclusionQuery = 2;
+	Context.BeginOcclusionQuery(2);
+	if (!Context.Render(VisibleQuery) || !Context.Present())
+	{
+		fprintf(stderr, "Unable to submit visible occlusion query\n");
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	uint64_t VisiblePixels = 0;
+	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(2, VisiblePixels); ++Attempt)
+		Context.Present();
+	if (HiddenPixels != 0 || VisiblePixels == 0)
+	{
+		Context.ReadPixels(Pixels);
+		fprintf(stderr, "Hidden framebuffer BGR=%u,%u,%u\n", Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		fprintf(stderr, "Occlusion query visibility mismatch: hidden=%llu visible=%llu\n",
+			(unsigned long long)HiddenPixels, (unsigned long long)VisiblePixels);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const FVulkanTexture* Offscreen = Context.CreateRenderTarget(64, 64);
+	std::vector<uint8_t> TargetPixels;
+	if (!Offscreen || !Context.RenderToTexture(Offscreen, Textured) || !Context.ReadTargetPixels(Offscreen, TargetPixels) ||
+		TargetPixels.size() != 64 * 64 * 4 ||
+		TargetPixels[(32 * 64 + 16) * 4] < 60 || TargetPixels[(32 * 64 + 16) * 4] > 68 || TargetPixels[(32 * 64 + 16) * 4 + 1] > 6 || TargetPixels[(32 * 64 + 16) * 4 + 2] > 6 ||
+		TargetPixels[(32 * 64 + 48) * 4] < 28 || TargetPixels[(32 * 64 + 48) * 4] > 36 || TargetPixels[(32 * 64 + 48) * 4 + 1] < 124 || TargetPixels[(32 * 64 + 48) * 4 + 1] > 132 || TargetPixels[(32 * 64 + 48) * 4 + 2] < 250)
+	{
+		fprintf(stderr, "Offscreen render target did not retain its rendered pixels: size=%llu left=%u,%u,%u right=%u,%u,%u error=%s\n",
+			(unsigned long long)TargetPixels.size(), TargetPixels.size() > (32 * 64 + 16) * 4 + 2 ? TargetPixels[(32 * 64 + 16) * 4] : 0,
+			TargetPixels.size() > (32 * 64 + 16) * 4 + 2 ? TargetPixels[(32 * 64 + 16) * 4 + 1] : 0,
+			TargetPixels.size() > (32 * 64 + 16) * 4 + 2 ? TargetPixels[(32 * 64 + 16) * 4 + 2] : 0,
+			TargetPixels.size() > (32 * 64 + 48) * 4 + 2 ? TargetPixels[(32 * 64 + 48) * 4] : 0,
+			TargetPixels.size() > (32 * 64 + 48) * 4 + 2 ? TargetPixels[(32 * 64 + 48) * 4 + 1] : 0,
+			TargetPixels.size() > (32 * 64 + 48) * 4 + 2 ? TargetPixels[(32 * 64 + 48) * 4 + 2] : 0, Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const FVulkanTexture* BatchedA = Context.CreateRenderTarget(64, 64);
+	const FVulkanTexture* BatchedB = Context.CreateRenderTarget(64, 64);
+	Context.BeginTargetBatch();
+	const bool QueuedA = Context.RenderToTexture(BatchedA, Textured);
+	FVulkanFrame DependentTarget = Textured;
+	DependentTarget.DrawCalls.back().Texture = BatchedA;
+	const bool QueuedB = Context.RenderToTexture(BatchedB, DependentTarget);
+	const uint64_t BatchedSubmissions = Context.GetGraphicsSubmitCount();
+	Context.RequestReadback();
+	const bool BatchedRendered = Context.Render(Textured);
+	const bool BatchedRead = BatchedRendered && Context.ReadPixels(Pixels);
+	std::vector<uint8_t> BatchedPixelsA, BatchedPixelsB;
+	const bool BatchedReadA = BatchedRendered && Context.ReadTargetPixels(BatchedA, BatchedPixelsA);
+	const bool BatchedReadB = BatchedRendered && Context.ReadTargetPixels(BatchedB, BatchedPixelsB);
+	auto ValidBatchedPixels = [](const std::vector<uint8_t>& Target)
+	{
+		return Target.size() == 64 * 64 * 4 &&
+			Target[(32 * 64 + 16) * 4] >= 60 && Target[(32 * 64 + 16) * 4] <= 68 &&
+			Target[(32 * 64 + 16) * 4 + 1] <= 6 && Target[(32 * 64 + 16) * 4 + 2] <= 6 &&
+			Target[(32 * 64 + 48) * 4] >= 28 && Target[(32 * 64 + 48) * 4] <= 36 &&
+			Target[(32 * 64 + 48) * 4 + 1] >= 124 && Target[(32 * 64 + 48) * 4 + 1] <= 132 &&
+			Target[(32 * 64 + 48) * 4 + 2] >= 250;
+	};
+	if (!QueuedA || !QueuedB || !BatchedRead || !BatchedReadA || !BatchedReadB ||
+		Context.GetGraphicsSubmitCount() != BatchedSubmissions + 1 ||
+		!ValidBatchedPixels(BatchedPixelsA) || !ValidBatchedPixels(BatchedPixelsB) ||
+		Pixels[LeftSample] != 64 || Pixels[RightSample + 1] != 128)
+	{
+		fprintf(stderr, "Batched targets failed: queued=%d,%d rendered/read=%d,%d,%d,%d submissions=%llu expected=%llu targetA=%d targetB=%d error=%s\n",
+			QueuedA, QueuedB, BatchedRendered, BatchedRead, BatchedReadA, BatchedReadB,
+			(unsigned long long)Context.GetGraphicsSubmitCount(), (unsigned long long)(BatchedSubmissions + 1),
+			ValidBatchedPixels(BatchedPixelsA), ValidBatchedPixels(BatchedPixelsB), Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const FVulkanTexture* ReleasedTarget = Context.CreateRenderTarget(64, 64);
+	Context.BeginTargetBatch();
+	const bool ReleasedQueued = Context.RenderToTexture(ReleasedTarget, Textured);
+	Context.ReleaseTexture(ReleasedTarget);
+	const bool ReleasedRendered = Context.Render(Textured);
+	std::vector<uint8_t> ReleasedPixels;
+	const bool ReleasedRead = ReleasedRendered && Context.ReadTargetPixels(ReleasedTarget, ReleasedPixels);
+	if (!ReleasedQueued || !ReleasedRendered || !ReleasedRead || !ValidBatchedPixels(ReleasedPixels))
+	{
+		fprintf(stderr, "Queued target was freed before recording: queued=%d rendered=%d read=%d pixels=%d error=%s\n",
+			ReleasedQueued, ReleasedRendered, ReleasedRead, ValidBatchedPixels(ReleasedPixels), Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	if (!Context.Present())
+	{
+		fprintf(stderr, "Unable to retire a released queued target: %s\n", Context.GetError());
+		return 1;
+	}
+
+	const FVulkanTexture* AbandonedTarget = Context.CreateRenderTarget(64, 64);
+	const FVulkanTexture* AbandonedSource = Context.CreateTexture(1, 1, Pink, sizeof(Pink), 0);
+	FVulkanFrame Abandoned = Textured;
+	Abandoned.DrawCalls.back().Texture = AbandonedSource;
+	Context.BeginTargetBatch();
+	Context.RenderToTexture(AbandonedTarget, Abandoned);
+	Context.ReleaseTexture(AbandonedSource);
+	Context.BeginTargetBatch();
+	const bool AbandonedRendered = Context.Render(Textured);
+	if (!AbandonedRendered || Context.GetPendingTextureCount() != 0)
+	{
+		fprintf(stderr, "Abandoned queue left a stale pending upload: rendered=%d pending=%llu error=%s\n",
+			AbandonedRendered, (unsigned long long)Context.GetPendingTextureCount(), Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	const uint64_t PresentedFrames = Context.GetFrameCount();
+	if (!Context.Resize(1280, 720) || Context.GetFrameCount() != PresentedFrames)
+	{
+		fprintf(stderr, "Unexpected Vulkan frame state: before=%llu after=%llu error=%s\n",
+			(unsigned long long)PresentedFrames, (unsigned long long)Context.GetFrameCount(), Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	printf("VulkanTests: texture, material, lightmap, depth, and swapchain checks passed\n");
+	Context.Shutdown();
+	SDL_DestroyWindow(Window);
+	SDL_Quit();
+	return 0;
+}

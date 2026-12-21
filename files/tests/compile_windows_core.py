@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+SOURCES = (
+    "Core.cpp", "UExporter.cpp", "UFactory.cpp", "UnAnsi.cpp", "UnBits.cpp",
+    "UnCache.cpp", "UnClass.cpp", "UnCoreNative.cpp", "UnCoreNet.cpp", "UnCorSc.cpp",
+    "UnGUID.cpp", "UnLinker.cpp", "UnMath.cpp", "UnMem.cpp", "UnMisc.cpp",
+    "UnName.cpp", "UnObj.cpp", "UnProp.cpp", "UnUnix.cpp", "UnVcWin32.cpp",
+    "UnThreadingWindows.cpp", "wordwrap.cpp",
+)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Compile the Windows Core sources with clang-cl")
+    parser.add_argument("output", type=Path, help="ignored object/log output directory")
+    arguments = parser.parse_args()
+    root = Path(__file__).resolve().parent.parent
+    compiler = shutil.which("clang-cl")
+    if not compiler:
+        print("SKIP: clang-cl is unavailable")
+        return 77
+    includes = [root / "src/Core/Inc", root / "src/Core/Src", root / "src/Vorbis/Inc"]
+    if os.name != "nt":
+        wine_includes = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
+        if not all(path.is_dir() for path in wine_includes):
+            print("SKIP: Wine Windows/MSVCRT headers are unavailable")
+            return 77
+        includes.extend(wine_includes)
+    arguments.output.mkdir(parents=True, exist_ok=True)
+    failed = False
+    for name in SOURCES:
+        source = root / "src/Core/Src" / name
+        object_file = arguments.output / f"{source.stem}.obj"
+        log_file = arguments.output / f"{source.stem}.log"
+        command = [
+            compiler, "--target=i686-pc-windows-msvc", "/nologo", "/c", "/EHsc", "/GR-",
+            "/DCORE_API=DLL_EXPORT", "/DGPackage=GPackageCore", "/DThisPackage=Core",
+            "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
+        ]
+        command.extend(f"/I{path}" for path in includes)
+        command.extend([f"/Fo{object_file}", str(source)])
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        log_file.write_text(result.stdout, encoding="utf-8")
+        if result.returncode:
+            failed = True
+            print(f"FAIL: {name}", file=sys.stderr)
+            for line in result.stdout.splitlines():
+                if "error:" in line or "fatal error:" in line:
+                    print(line, file=sys.stderr)
+        else:
+            print(f"PASS: {name}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

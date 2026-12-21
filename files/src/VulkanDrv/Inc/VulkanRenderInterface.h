@@ -1,0 +1,196 @@
+#pragma once
+
+#include "UnNullRenderDevice.h"
+#include "VulkanContext.h"
+#include <map>
+#include <set>
+#include <vector>
+
+class UVulkanRenderDevice;
+struct FProjectorRenderInfo;
+
+class FVulkanRenderInterface : public FNullRenderInterface
+{
+public:
+	explicit FVulkanRenderInterface(UVulkanRenderDevice* InDevice);
+
+	void Locked(UViewport* InViewport, BYTE* InHitData, INT* InHitSize);
+	void Unlocked() {}
+	const FVulkanFrame& GetFrame() { Pending = false; return Frame; }
+
+	void PushState();
+	void PopState();
+	UBOOL SetRenderTarget(FRenderTarget* RenderTarget);
+	void ResetRenderTarget();
+	FRenderTarget* GetRenderTarget();
+	FRenderTargetPool* GetRenderTargetPool() { return &TargetPool; }
+	UBOOL IsDefaultRenderTarget();
+	UBOOL BeginOcclusionQuery() { return 1; }
+	UBOOL EndOcclusionQuery(DWORD Query);
+	UBOOL GetOcclusionQueryResults(DWORD Query, DWORD& Pixels);
+	void SetViewport(INT X, INT Y, INT Width, INT Height);
+	void SetScreenSpaceOffset(FLOAT OffsetX, FLOAT OffsetY);
+	void ResetViewport();
+	void GetViewport(INT* X, INT* Y, INT* Width, INT* Height);
+	UViewport* GetCurViewportPtr() { return Viewport; }
+	void Clear(UBOOL UseColor, FColor Color, UBOOL UseDepth, FLOAT Depth, UBOOL UseStencil, DWORD Stencil);
+	void SetStencilOp(ECompareFunction Test, DWORD Ref, DWORD Mask, EStencilOp FailOp, EStencilOp ZFailOp, EStencilOp PassOp, DWORD WriteMask);
+	void ResetStencilOp();
+	void EnableStencil(UBOOL Enable);
+	void SetCullMode(ECullMode Mode) { State.CullMode = Mode; }
+	ECullMode GetCullMode() { return State.CullMode; }
+	void SetAmbientLight(FColor Color) { State.Ambient = Color; }
+	void SetLight(INT LightIndex, FDynamicLight* Light, FLOAT Scale = 1.f);
+	void EnableLighting(UBOOL UseDynamic, UBOOL UseStatic, UBOOL Modulate2X, FBaseTexture* Lightmap, UBOOL LightingOnly, const FSphere& LitSphere = FSphere(FVector(0.f, 0.f, 0.f), 0.f));
+	void SetGlobalColor(FColor Color) { State.GlobalColor = Color; }
+	void SetTransform(ETransformType Type, const FMatrix& Matrix);
+	INT SetMaterial(UMaterial* Material, FString* ErrorString, UMaterial** ErrorMaterial, INT* NumPasses);
+	DWORD GetMaterialVertexShaderType(UMaterial*) { return VS_FixedFunction; }
+	INT SetVertexStreams(QWORD VertexShaderEnum, FVertexStream** Streams, INT NumStreams);
+	INT SetDynamicStream(QWORD VertexShaderEnum, FVertexStream* Stream);
+	INT SetIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex);
+	INT SetDynamicIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex);
+	void DrawPrimitive(EPrimitiveType PrimitiveType, INT FirstIndex, INT NumPrimitives, INT MinIndex = INDEX_NONE, INT MaxIndex = INDEX_NONE);
+	UBOOL ResourceCached(_WORD CacheId) const { return TextureIds.find(CacheId) != TextureIds.end(); }
+	void FlushResource(_WORD CacheId);
+	void FlushResources();
+
+private:
+	struct FStreamData
+	{
+		std::vector<BYTE> Bytes;
+		INT Stride = 0;
+		INT Components = 0;
+		FVertexComponent Layout[MAX_VERTEX_COMPONENTS];
+	};
+	struct FMaterialState
+	{
+		const FVulkanTexture* Texture = nullptr;
+		const FVulkanTexture* Texture2 = nullptr;
+		const FVulkanTexture* MaskTexture = nullptr;
+		const FVulkanTexture* SpecularTexture = nullptr;
+		const FVulkanTexture* SelfIlluminationTexture = nullptr;
+		const FVulkanTexture* SpecularMaskTexture = nullptr;
+		const FVulkanTexture* OpacityTexture = nullptr;
+		const FVulkanTexture* ProjectedTexture = nullptr;
+		FMatrix ProjectedTextureTransform = FMatrix::Identity;
+		FMatrix SingleProjectorMatrix = FMatrix::Identity;
+		INT SingleProjector = 0;
+		INT SingleProjectorStatic = 0;
+		INT SingleProjectorHasBase = 0;
+		INT SingleProjectorPerspective = 0;
+		FProjectorRenderInfo* ProjectorEntries[3] = {};
+		FMatrix SpecularTextureTransform = FMatrix::Identity;
+		FMatrix SelfIlluminationTextureTransform = FMatrix::Identity;
+		FMatrix SpecularMaskTextureTransform = FMatrix::Identity;
+		INT MaterialFlags = 0;
+		FLOAT Specularity = 1.f;
+		FLOAT OpacityScale = 1.f;
+		FLOAT DistortionAmount = 0.f;
+		FColor MaterialColor = FColor(255, 255, 255, 255);
+		INT BlendMode = 0;
+		bool BlendExplicit = false;
+		INT ColorWriteEnable = 1;
+		INT ZTest = 1;
+		INT ZWrite = 1;
+		FLOAT AlphaRef = 0.f;
+		bool AlphaTest = false;
+		INT ShaderType = -1;
+		INT ProjectionCount = 0;
+		INT ProjectorMode = 0;
+		INT ParticleUseTFactor = -1;
+		FColor ShaderColor = FColor(255, 255, 255, 255);
+		INT CombineOperation = -1;
+		INT AlphaOperation = 0;
+		bool InvertMask = false;
+		FLOAT ModulateScale = 1.f;
+		FMatrix TextureTransform = FMatrix::Identity;
+		INT TextureEnvMap = -1;
+		INT MaskEnvMap = -1;
+		INT SpecularEnvMap = -1;
+		INT SelfIllumEnvMap = -1;
+		FMatrix Texture2Transform = FMatrix::Identity;
+		FMatrix MaskTextureTransform = FMatrix::Identity;
+		FMatrix OpacityTextureTransform = FMatrix::Identity;
+	};
+	struct FVulkanLight
+	{
+		FDynamicLight* Light = nullptr;
+		FLOAT Scale = 1.f;
+	};
+	struct FStencilState
+	{
+		INT Test = 1;
+		ECompareFunction Compare = CF_Always;
+		EStencilOp FailOp = SO_Keep;
+		EStencilOp ZFailOp = SO_Keep;
+		EStencilOp PassOp = SO_Keep;
+		DWORD Reference = 0;
+		DWORD Mask = 0xff;
+		DWORD WriteMask = 0xff;
+	};
+	struct FState
+	{
+		FMatrix Local = FMatrix::Identity;
+		FMatrix Camera = FMatrix::Identity;
+		FMatrix Projection = FMatrix::Identity;
+		FColor GlobalColor = FColor(255, 255, 255, 255);
+		FColor Ambient = FColor(0, 0, 0, 0);
+		FColor ClearColor = FColor(0, 0, 0, 255);
+		INT ViewportX = 0;
+		INT ViewportY = 0;
+		INT ViewportWidth = 0;
+		INT ViewportHeight = 0;
+		FLOAT OffsetX = 0.f;
+		FLOAT OffsetY = 0.f;
+		ECullMode CullMode = CM_None;
+		const FVulkanTexture* LightmapTexture = nullptr;
+		UBOOL UseDynamicLighting = 0;
+		UBOOL UseStaticLighting = 0;
+		FVulkanLight Lights[8];
+		INT NumLights = 0;
+		FSphere LitSphere = FSphere(FVector(0.f, 0.f, 0.f), 0.f);
+		UBOOL LightingModulate2X = 0;
+		UBOOL LightingOnly = 0;
+		FStencilState Stencil;
+	};
+
+	UVulkanRenderDevice* Device;
+	UViewport* Viewport = nullptr;
+	FViewportRenderTarget DefaultTarget;
+	FRenderTargetPool TargetPool;
+	FRenderTarget* CurrentTarget = nullptr;
+	FState State;
+	FMaterialState Material;
+	std::vector<FState> StateStack;
+	std::vector<FStencilState> StencilStack;
+	std::vector<FStreamData> Streams;
+	std::vector<BYTE> Indices;
+	INT IndexSize = 0;
+	INT BaseVertex = 0;
+	QWORD CurrentVertexShaderEnum = 0;
+	FVulkanFrame Frame;
+	FVulkanFrame DefaultFrame;
+	std::map<FRenderTarget*, const FVulkanTexture*> RenderTargets;
+	std::map<FBaseTexture*, const FVulkanTexture*> TextureCache;
+	std::map<_WORD, FBaseTexture*> TextureIds;
+	_WORD NextCacheId = 0;
+	std::set<UMaterial*> ReportedMaterials;
+	std::string TraceMaterialName;
+	bool ReportedRenderTargets = false;
+	bool Pending = false;
+	bool HasDefaultFrame = false;
+
+	void BeginFrame();
+	void TrackTexture(FBaseTexture* Texture);
+	const FVulkanTexture* GetTexture(FBaseTexture* Texture, UMovieMaterial* Movie = nullptr);
+	void ApplyMaterial(UMaterial* Input, FLOAT Time);
+	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr);
+	FMatrix SphereMapTransform(const FMatrix& Modifier);
+	void SetBlend(INT Blend);
+	void AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase);
+	void AppendLineIndices(INT First, INT Count, INT Base);
+	INT IndexAt(const BYTE* Data, INT Index, INT Size) const;
+	void ReadStreams(const FMatrix& Transform, INT& FirstVertex);
+	void ApplyTint(FColor Color);
+};

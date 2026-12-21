@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnCamera.h b/src/Engine/Inc/UnCamera.h
+similarity index 97%
+rename from Avaris-UC2004/Engine/Inc/UnCamera.h
+rename to src/Engine/Inc/UnCamera.h
+index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..4f89166055d20adc0f4b4725cc5d118e9bcb7bdf 100644
+--- a/Avaris-UC2004/Engine/Inc/UnCamera.h
++++ b/src/Engine/Inc/UnCamera.h
+@@ -372,6 +372,7 @@ class ENGINE_API UViewport : public UPlayer
+ 	virtual UBOOL Exec( const TCHAR* Cmd, FOutputDevice& Ar=*GLog );
+ 	virtual void TryRenderDevice( const TCHAR* ClassName, INT NewX, INT NewY, UBOOL Fullscreen ) {}
+ 	virtual	TCHAR* GetLocalizedKeyName( EInputKey Key )=0;
++	virtual UBOOL IsMouseRelative() { return 0; }
+ 
+ 
+ 	// Functions.

@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
+rename to src/Engine/Src/UnRenderVisibility.cpp
+index e758265879382885d06beb8b102021ffe4c86bfc..c1f12c6cb8a914b78927e2e0609919143e59d224 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
++++ b/src/Engine/Src/UnRenderVisibility.cpp
+@@ -908,7 +908,7 @@ public:
+ // The global occlusion query manager
+ FOcclusionQueryManager HWOcclusionManager;
+ // The singleton pooled list manager
+-TPooledList<FHWOcclusionQuery>::TPoolInstance<FHWOcclusionQuery> TPooledList<FHWOcclusionQuery>::PoolInstance;
++template<> TPooledList<FHWOcclusionQuery>::TPoolInstance<FHWOcclusionQuery> TPooledList<FHWOcclusionQuery>::PoolInstance = {};
+ 
+ // scion sz - needed for splitscreen and flushing queries in unloadmap
+ // Simple function accessible everywhere
+@@ -2180,7 +2180,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 			AActor*	Actor = Level->Actors(ActorIndex);
+ 
+ 			if(Actor && Actor->ActorRenderData)
+-				Actor->ActorRenderData->VisibilityTag = 0;
++				((FDynamicActor*)appPointerFromIndex(Actor->ActorRenderData))->VisibilityTag = 0;
+ 		}
+ 	}
+ 

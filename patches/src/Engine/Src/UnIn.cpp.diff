@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnIn.cpp
+rename to src/Engine/Src/UnIn.cpp
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..847b88b08f9a5620741c0e4077ac745ebb545745 100644
+--- a/Avaris-UC2004/Engine/Src/UnIn.cpp
++++ b/src/Engine/Src/UnIn.cpp
+@@ -76,7 +76,7 @@ void UInput::StaticInitInput()
+ 		if( InputKeys->Names(i)!=NAME_None )
+ 		{
+ 			const TCHAR* Str = *InputKeys->Names(i);
+-			new(StaticClass(),Str+3,RF_Public)UStrProperty( EC_CppProperty, (INT)&((UInput*)NULL)->Bindings[i], TEXT("RawKeys"), CPF_Config );
++			new(StaticClass(),Str+3,RF_Public)UStrProperty( EC_CppProperty, (INT)(UPTRINT)&((UInput*)NULL)->Bindings[i], TEXT("RawKeys"), CPF_Config );
+ 		}
+ 	}
+ 	StaticClass()->Link( ArDummy, 0 );

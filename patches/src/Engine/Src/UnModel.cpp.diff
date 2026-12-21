@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnModel.cpp b/src/Engine/Src/UnModel.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnModel.cpp
+rename to src/Engine/Src/UnModel.cpp
+index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..c9066519df5f8eafed0a032f399a7c72e711bfe5 100644
+--- a/Avaris-UC2004/Engine/Src/UnModel.cpp
++++ b/src/Engine/Src/UnModel.cpp
+@@ -604,8 +604,8 @@ void BoxLeavesRecurse(UModel* Model,INT iNode,FVector Origin,FVector Extent,TArr
+ 		    iNode = iNodes[Index--];
+ 
+ 		    FBspNode& Node			= Model->Nodes(iNode);
+-		    register FLOAT PushOut	= FBoxPushOut(Node.Plane,Extent);
+-		    register FLOAT Distance	= Node.Plane.PlaneDot(Origin);
++		    FLOAT PushOut	= FBoxPushOut(Node.Plane,Extent);
++		    FLOAT Distance	= Node.Plane.PlaneDot(Origin);
+ 
+ 		    if(Distance < PushOut)
+ 		    {

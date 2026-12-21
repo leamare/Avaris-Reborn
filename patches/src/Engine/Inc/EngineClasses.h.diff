@@ -1,0 +1,112 @@
+diff --git a/Avaris-UC2004/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/EngineClasses.h
+rename to src/Engine/Inc/EngineClasses.h
+index f682392203879a5fc413b84eac8d1c235c358d15..2706c868ef29ce0f1e411238a1c8bf25f1f7dfd8 100644
+--- a/Avaris-UC2004/Engine/Inc/EngineClasses.h
++++ b/src/Engine/Inc/EngineClasses.h
+@@ -743,7 +743,7 @@ public:
+     BITFIELD bDebug:1;
+     BITFIELD bDebugAnim:1;
+     BITFIELD bNetDebug:1;
+-    BITFIELD bTicked:1 GCC_PACK(4);
++    BITFIELD bTicked:1;
+     BITFIELD bShouldStopKarma:1;
+     BITFIELD bNetDirty:1;
+     BITFIELD bEdSnap:1;
+@@ -2139,10 +2139,10 @@ public:
+     BITFIELD bThirdPerson:1;
+     BITFIELD bTransThirdToFirst:1;
+     BITFIELD bVisionModeActive:1;
+-    BITFIELD bWasInvited:1 GCC_PACK(4);
++    BITFIELD bWasInvited:1;
+     BITFIELD bCheckedDisconnect:1;
+     BITFIELD bAdmin:1;
+-    BITFIELD PendingTravelbItems:1 GCC_PACK(4);
++    BITFIELD PendingTravelbItems:1;
+     FStringNoInit PendingTravelURL GCC_PACK(4);
+     BYTE PendingTravelType;
+     BYTE AnnouncerLevel;
+@@ -2963,7 +2963,7 @@ public:
+     BITFIELD bNoAdrenForBots:1;
+     BITFIELD bRegisterGameOnline:1;
+     BITFIELD bScoreSuicides:1;
+-    BITFIELD bStatsLocked:1 GCC_PACK(4);
++    BITFIELD bStatsLocked:1;
+     FLOAT GameDifficulty GCC_PACK(4);
+     INT GoreLevel;
+     FLOAT AutoAim;
+@@ -3323,7 +3323,7 @@ public:
+     BITFIELD bDoneLoading:1;
+     BITFIELD bRespawnWhenDelayExpires:1;
+     BITFIELD bTeamChat:1;
+-    BITFIELD bRegisteredUIX:1 GCC_PACK(4);
++    BITFIELD bRegisteredUIX:1;
+     class UPlayerStatCache* StatCache GCC_PACK(4);
+     class AExtraPlayerReplicationInfo* ExtraPRI;
+     class UClass* PawnClass;
+@@ -4232,12 +4232,13 @@ public:
+     BITFIELD bSpecialForced:1;
+     BITFIELD bMustBeReachable:1;
+     BITFIELD bAcceptRaidenTeleport:1;
+-    BITFIELD bEndPoint:1 GCC_PACK(4);
++    BITFIELD bEndPoint:1;
+     BITFIELD bTransientEndPoint:1;
+     class APickup* InventoryCache GCC_PACK(4);
+     TArrayNoInit<FLOAT> ObjectiveDist;
+     BYTE Visibility;
+     BYTE ManagerFlags;
++    BYTE _RetailPadding[2];
+     DECLARE_FUNCTION(execIsForcedPathTo);
+     DECLARE_FUNCTION(execSetObjectiveDistance);
+     BITFIELD eventSuggestMovePreparation(class APawn* Other)
+@@ -5420,6 +5421,7 @@ public:
+     BITFIELD Reset:1;
+     BYTE Enabled GCC_PACK(4);
+     BITFIELD FullscreenOnly:1 GCC_PACK(4);
++    BYTE _RetailPadding[3];
+     DECLARE_CLASS(UCameraEffect,UObject,0,Engine)
+ 
+ 	virtual void PreRender(UViewport* Viewport,FRenderInterface* RI) {}
+@@ -6460,6 +6462,7 @@ public:
+     FLOAT PctEnding;
+     FLOAT PctDuration;
+     BYTE Status;
++    BYTE _RetailPadding[3];
+     void eventEndAction(class ASceneManager* SM)
+     {
+         UMatAction_eventEndAction_Parms Parms;
+@@ -6815,6 +6818,7 @@ public:
+     BYTE TexCoordSource;
+     BYTE TexCoordCount;
+     BITFIELD TexCoordProjected:1 GCC_PACK(4);
++    BYTE _RetailPadding[3];
+     DECLARE_CLASS(UTexModifier,UModifier,0,Engine)
+ 	
+ 	virtual FMatrix* GetMatrix(FLOAT TimeSeconds) { return NULL; }
+@@ -8460,6 +8464,7 @@ public:
+     BITFIELD RealDisableFogging:1;
+     BITFIELD AllParticlesDead:1;
+     BITFIELD WarmedUp:1;
++    BYTE _RetailPadding[3];
+     DECLARE_FUNCTION(execDie);
+     DECLARE_FUNCTION(execReset);
+     DECLARE_FUNCTION(execTrigger);
+@@ -8876,7 +8881,7 @@ public:
+     BITFIELD bAppearOffline:1;
+     BITFIELD bVoiceOverSpeakers:1;
+     BITFIELD bAlternateAnnouncer:1;
+-    BITFIELD bDisableBotRosters:1 GCC_PACK(4);
++    BITFIELD bDisableBotRosters:1;
+     BITFIELD bUseVariantCharacter:1;
+     BYTE VoiceMaskingType GCC_PACK(4);
+     BYTE GoreLevel;
+@@ -9011,7 +9016,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+ public:
+     BITFIELD bQueryStarted:1 GCC_PACK(4);
+     BITFIELD bQueryComplete:1;
+-    BITFIELD bNetOwner:1 GCC_PACK(4);
++    BITFIELD bNetOwner:1;
+     BITFIELD bRefreshCache:1;
+     FScriptDelegate __OnQueryComplete__Delegate GCC_PACK(4);
+     DECLARE_FUNCTION(execGetQueriedStats);

@@ -1,0 +1,71 @@
+diff --git a/Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp b/src/IpDrv/Src/MasterServerUplink.cpp
+similarity index 93%
+rename from Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp
+rename to src/IpDrv/Src/MasterServerUplink.cpp
+index 5c642c2e5b2070af930364b7b6a1fa90aeba6d2e..8ffe332094db5c28e434e566f55e522d8cd01bbe 100644
+--- a/Avaris-UC2004/IpDrv/Src/MasterServerUplink.cpp
++++ b/src/IpDrv/Src/MasterServerUplink.cpp
+@@ -524,7 +524,7 @@ public:
+ 		unguard;
+ 	}
+ 
+-	UBOOL FMasterServerUplinkLink::SendStatLine( const TCHAR* StatLine )
++	UBOOL SendStatLine( const TCHAR* StatLine )
+ 	{
+ 		guard(SendStatLine);
+ 		if( UplinkState == MSUS_ChannelOpen )
+@@ -754,12 +754,12 @@ void AMasterServerUplink::execReconnect( FFrame& Stack, RESULT_DECL )
+ {
+ 	P_FINISH;
+ 	if( !LinkPtr )
+-		LinkPtr = (INT)(NEW FMasterServerUplinkLink(this));
++		LinkPtr = appPointerIndex(NEW FMasterServerUplinkLink(this));
+ 	else
+-		((FMasterServerUplinkLink*)LinkPtr)->Close();
++		((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->Close();
+ 
+ 	if( DoUplink )
+-		((FMasterServerUplinkLink*)LinkPtr)->TryConnect();
++		((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->TryConnect();
+ 	else
+ 		warnf(TEXT("MasterServerUplink: DoUplink is False, not connecting to Epic master server"));
+ }
+@@ -769,15 +769,15 @@ void AMasterServerUplink::execLogStatLine( FFrame& Stack, RESULT_DECL )
+ 	P_GET_STR(StatLine);
+ 	P_FINISH;
+ 	if( !LinkPtr )
+-		LinkPtr = (INT)(NEW FMasterServerUplinkLink(this));
+-	*(UBOOL*)Result = ((FMasterServerUplinkLink*)LinkPtr)->SendStatLine( *StatLine );
++		LinkPtr = appPointerIndex(NEW FMasterServerUplinkLink(this));
++	*(UBOOL*)Result = ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->SendStatLine( *StatLine );
+ }
+ 
+ UBOOL AMasterServerUplink::Poll( INT WaitTime )
+ {
+ 	guard(AMasterServerClient::Poll);
+ 	if( LinkPtr )
+-		return ((FMasterServerUplinkLink*)LinkPtr)->Poll(WaitTime);
++		return ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr))->Poll(WaitTime);
+ 	return 0;
+ 	unguard;
+ }
+@@ -785,7 +785,8 @@ UBOOL AMasterServerUplink::Poll( INT WaitTime )
+ void AMasterServerUplink::Destroy()
+ {
+ 	if( LinkPtr )
+-		delete ((FMasterServerUplinkLink*)LinkPtr);
++		delete ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr));
++	appPointerClear(LinkPtr);
+ 	LinkPtr = 0;
+ 	Super::Destroy();
+ }
+@@ -793,7 +794,8 @@ void AMasterServerUplink::Destroy()
+ void AMasterServerUplink::PostScriptDestroyed()
+ {
+ 	if( LinkPtr )
+-		delete ((FMasterServerUplinkLink*)LinkPtr);
++		delete ((FMasterServerUplinkLink*)appPointerFromIndex(LinkPtr));
++	appPointerClear(LinkPtr);
+ 	LinkPtr = 0;
+ 	Super::PostScriptDestroyed();
+ }

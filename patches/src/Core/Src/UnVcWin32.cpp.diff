@@ -1,0 +1,103 @@
+diff --git a/Avaris-UC2004/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
+similarity index 94%
+rename from Avaris-UC2004/Core/Src/UnVcWin32.cpp
+rename to src/Core/Src/UnVcWin32.cpp
+index 8861031cf0b710d672a2cf900dc8c27006e662ad..73786db3a4f50b9b558d3663f7c42a68ef84f802 100644
+--- a/Avaris-UC2004/Core/Src/UnVcWin32.cpp
++++ b/src/Core/Src/UnVcWin32.cpp
+@@ -109,7 +109,7 @@ CORE_API UNICHAR* winAnsiToTCHAR(char* str)
+ CORE_API ANSICHAR* winToANSI( ANSICHAR* ACh, const UNICHAR* InUCh, INT Count )
+ {
+ 	guardSlow(winToANSI);
+-	WideCharToMultiByte( CP_ACP, 0, InUCh, -1, ACh, Count, NULL, NULL );
++	WideCharToMultiByte( CP_ACP, 0, (LPCWSTR)InUCh, -1, ACh, Count, NULL, NULL );
+ 	return ACh;
+ 	unguardSlow;
+ }
+@@ -117,7 +117,7 @@ CORE_API ANSICHAR* winToOEM( ANSICHAR* ACh, const UNICHAR* InUCh, INT Count )
+ {
+ 	guardSlow(winToOEM);
+ #ifndef _XBOX
+-	WideCharToMultiByte( CP_OEMCP, 0, InUCh, -1, ACh, Count, NULL, NULL );
++	WideCharToMultiByte( CP_OEMCP, 0, (LPCWSTR)InUCh, -1, ACh, Count, NULL, NULL );
+ #endif
+ 	return ACh;
+ 	unguardSlow;
+@@ -125,12 +125,12 @@ CORE_API ANSICHAR* winToOEM( ANSICHAR* ACh, const UNICHAR* InUCh, INT Count )
+ CORE_API INT winGetSizeANSI( const UNICHAR* InUCh )
+ {
+ 	guardSlow(winGetSizeANSI);
+-	return WideCharToMultiByte( CP_ACP, 0, InUCh, -1, NULL, 0, NULL, NULL );
++	return WideCharToMultiByte( CP_ACP, 0, (LPCWSTR)InUCh, -1, NULL, 0, NULL, NULL );
+ 	unguardSlow;
+ }
+ CORE_API UNICHAR* winToUNICODE( UNICHAR* UCh, const ANSICHAR* InACh, INT Count )
+ {
+-	MultiByteToWideChar( CP_ACP, 0, InACh, -1, UCh, Count );
++	MultiByteToWideChar( CP_ACP, 0, InACh, -1, (LPWSTR)UCh, Count );
+ 	return UCh;
+ }
+ CORE_API INT winGetSizeUNICODE( const ANSICHAR* InACh )
+@@ -382,7 +382,7 @@ UBOOL USystem::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		appQsort( &Buffer[0], Count, sizeof(FString*), StringCompare );
+ 		// Display
+ 		for( INT x = 0 ; x < Count ; x++ )
+-			Ar.Logf( TEXT("[%s]"), *Buffer[x] );
++			Ar.Logf( TEXT("[%s]"), **Buffer[x] );
+ 
+ 		//
+ 		// FILES
+@@ -395,7 +395,7 @@ UBOOL USystem::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		appQsort( &Buffer[0], Count, sizeof(FString*), StringCompare );
+ 		// Display
+ 		for( INT x = 0 ; x < Count ; x++ )
+-			Ar.Logf( TEXT("%s"), *Buffer[x] );
++			Ar.Logf( TEXT("%s"), **Buffer[x] );
+ 		return 1;
+ 	}
+ 	//scion jg -- Added to view the name table hash size
+@@ -918,7 +918,7 @@ void *appCreateProc( const TCHAR* URL, const TCHAR* Parms )
+ 	if( GUnicode && !GUnicodeOS )
+ 	{
+ 		STARTUPINFOA StartupInfoA = { sizeof(STARTUPINFO), NULL, NULL, NULL,
+-			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
++			(DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT,
+ 			NULL, NULL, NULL, NULL, SW_HIDE, NULL, NULL,
+ 			NULL, NULL, NULL };
+ 		if( !CreateProcessA( NULL, TCHAR_TO_ANSI(CommandLine), &Attr, &Attr, TRUE, DETACHED_PROCESS | REALTIME_PRIORITY_CLASS,
+@@ -929,7 +929,7 @@ void *appCreateProc( const TCHAR* URL, const TCHAR* Parms )
+ #endif
+ 	{
+ 		STARTUPINFO StartupInfo = { sizeof(STARTUPINFO), NULL, NULL, NULL,
+-			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
++			(DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT, (DWORD)CW_USEDEFAULT,
+ 			NULL, NULL, NULL, NULL, SW_HIDE, NULL, NULL,
+ 			NULL, NULL, NULL };
+ 		if( !CreateProcess( NULL, CommandLine, &Attr, &Attr, TRUE, DETACHED_PROCESS | REALTIME_PRIORITY_CLASS,
+@@ -1263,7 +1263,7 @@ CORE_API const TCHAR* appBaseDir()
+ 		{
+ 			ANSICHAR ACh[256];
+ 			GetModuleFileNameA( hInstance, ACh, ARRAY_COUNT(ACh) );
+-			MultiByteToWideChar( CP_ACP, 0, ACh, -1, Result, ARRAY_COUNT(Result) );
++			MultiByteToWideChar( CP_ACP, 0, ACh, -1, (LPWSTR)Result, ARRAY_COUNT(Result) );
+ 		}
+ 		else
+ #endif
+@@ -1297,7 +1297,7 @@ CORE_API const TCHAR* appComputerName()
+ 		{
+ 			ANSICHAR ACh[ARRAY_COUNT(Result)];
+ 			GetComputerNameA( ACh, &Size );
+-			MultiByteToWideChar( CP_ACP, 0, ACh, -1, Result, ARRAY_COUNT(Result) );
++			MultiByteToWideChar( CP_ACP, 0, ACh, -1, (LPWSTR)Result, ARRAY_COUNT(Result) );
+ 		}
+ 		else
+ #endif
+@@ -1331,7 +1331,7 @@ CORE_API const TCHAR* appUserName()
+ 		{
+ 			ANSICHAR ACh[ARRAY_COUNT(Result)];
+ 			GetUserNameA( ACh, &Size );
+-			MultiByteToWideChar( CP_ACP, 0, ACh, -1, Result, ARRAY_COUNT(Result) );
++			MultiByteToWideChar( CP_ACP, 0, ACh, -1, (LPWSTR)Result, ARRAY_COUNT(Result) );
+ 		}
+ 		else
+ #endif

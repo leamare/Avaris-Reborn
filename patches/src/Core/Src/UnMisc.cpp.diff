@@ -1,0 +1,41 @@
+diff --git a/Avaris-UC2004/Core/Src/UnMisc.cpp b/src/Core/Src/UnMisc.cpp
+similarity index 95%
+rename from Avaris-UC2004/Core/Src/UnMisc.cpp
+rename to src/Core/Src/UnMisc.cpp
+index d3b093721bbf016736f498091496a31c9ccc07d4..47d403007cbdf55692e7b015a7e89288592affd3 100644
+--- a/Avaris-UC2004/Core/Src/UnMisc.cpp
++++ b/src/Core/Src/UnMisc.cpp
+@@ -368,8 +368,9 @@ CORE_API TCHAR* appItoa( const INT Num )
+ 	return _itoa( Num, Buffer, 10 );
+ #endif
+ #else
+-	appErrorf(TEXT("Not implemented"));
+-	return TEXT("Not implemented");
++	static TCHAR Result[32];
++	appSprintf(Result, TEXT("%i"), Num);
++	return Result;
+ #endif
+ }
+ 
+@@ -1976,21 +1977,6 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+ 	}}
+ 
+ 	// Command line.
+-#ifndef _XBOX
+-// #if _MSC_VER
+-	if( *InCmdLine=='\"' )
+-	{
+-		InCmdLine++;
+-		while( *InCmdLine && *InCmdLine!='\"' )
+-			InCmdLine++;
+-		if( *InCmdLine )
+-			InCmdLine++;
+-	}
+-	while( *InCmdLine && *InCmdLine!=' ' )
+-		InCmdLine++;
+-	if( *InCmdLine )
+-		InCmdLine++;
+-#endif
+ 	appStrcpy( GCmdLine, InCmdLine );
+ 
+ 	// Error history.

@@ -1,0 +1,70 @@
+diff --git a/Avaris-UC2004/SDLDrv/Inc/SDLDrv.h b/src/SDLDrv/Inc/SDLDrv.h
+similarity index 90%
+rename from Avaris-UC2004/SDLDrv/Inc/SDLDrv.h
+rename to src/SDLDrv/Inc/SDLDrv.h
+index 4f44ae2a169c31a7cdaf106b591bf9af3fcc26df..512c8cd65e68f2e2ce7ed905a6b76e8147588464 100644
+--- a/Avaris-UC2004/SDLDrv/Inc/SDLDrv.h
++++ b/src/SDLDrv/Inc/SDLDrv.h
+@@ -24,7 +24,7 @@ Revision history:
+ 	Dependencies.
+ ----------------------------------------------------------------------------*/
+ 
+-#include "SDL.h"
++#include <SDL3/SDL.h>
+ 
+ // Unreal includes.
+ #include "Engine.h"
+@@ -87,7 +87,8 @@ class USDLClient : public UClient, public FNotifyHook
+ 	void ShowViewportWindows( DWORD ShowFlags, INT DoShow );
+ 	void EnableViewportWindows( DWORD ShowFlags, INT DoEnable );
+ 	UBOOL Exec( const TCHAR* Cmd, FOutputDevice& Ar=*GLog );
+-	void Tick();
++	void Tick( FLOAT DeltaSeconds );
++	void GetInitScreenSize( INT& SizeX, INT& SizeY );
+ 	void MakeCurrent( UViewport* InViewport );
+ 	UViewport* GetLastCurrent();
+ 	class UViewport* NewViewport( const FName Name );
+@@ -106,7 +107,9 @@ class USDLViewport : public UViewport
+ 	DECLARE_WITHIN(USDLClient)
+ 
+ 	// Variables.
+-    SDL_Surface *		ScreenSurface;
++    SDL_Window* Window = nullptr;
++	INT MouseCaptureState = -1;
++	INT MouseGrabState = -1;
+ 	DWORD				BlitFlags;
+ 
+     UBOOL				LostGrab;
+@@ -116,7 +119,6 @@ class USDLViewport : public UViewport
+     INT					SavedCursorY;
+ 
+ 	// SDL Keysym to EInputKey map.
+-	BYTE				KeysymMap[512];
+ 
+ 	// KeyRepeatKey.
+     INT					KeyRepeatKey;
+@@ -140,7 +142,7 @@ class USDLViewport : public UViewport
+ 	UBOOL ResizeViewport( DWORD BlitFlags, INT NewX=INDEX_NONE, INT NewY=INDEX_NONE, UBOOL bSaveSize=true );
+ 	UBOOL IsFullscreen();
+ 	void Unlock();
+-	void Repaint( UBOOL Blit );
++	void Repaint( UBOOL Blit, FLOAT DeltaSeconds=0.f );
+ 	void SetModeCursor();
+ 	void UpdateWindowFrame();
+ 	void OpenWindow( DWORD ParentWindow, UBOOL Temporary, INT NewX, INT NewY, INT OpenX, INT OpenY );
+@@ -148,6 +150,7 @@ class USDLViewport : public UViewport
+ 	void UpdateInput( UBOOL Reset, FLOAT DeltaSeconds );
+ 	void* GetWindow();
+ 	void SetMouseCapture( UBOOL Capture, UBOOL Clip, UBOOL FocusOnly );
++	void UpdateMousePosition() override;
+ 
+ 	// USDLViewport interface.
+ 	void ToggleFullscreen();
+@@ -161,6 +164,7 @@ class USDLViewport : public UViewport
+     void SetTitleBar();
+ 
+ 	TCHAR* GetLocalizedKeyName( EInputKey Key );
++	UBOOL IsMouseRelative() override;
+ };
+ 
+ 

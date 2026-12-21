@@ -1,0 +1,38 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp b/src/Engine/Src/UnRenderStaticMesh.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
+rename to src/Engine/Src/UnRenderStaticMesh.cpp
+index c9f0cf38b6c99678f52023ac1a6e8e2a19cc7832..31b0f94ddc2b3935ecb5ec48dd328393bfeaf8a7 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
++++ b/src/Engine/Src/UnRenderStaticMesh.cpp
+@@ -13,28 +13,10 @@
+ // FSortedIndexBuffer
+ //
+ 
+-#if ASMLINUX
+-inline void FloatToInt(int *int_pointer, float f)
++FORCEINLINE void FloatToInt(int *int_pointer, float f)
+ {
+-    __asm__ __volatile
+-    (
+-        "  flds    (%%eax)  \n\t"
+-        "  frndint          \n\t"
+-        "  fistp   (%%edx)  \n\t"
+-            : /* output to *int_pointer is done by fistp */
+-            : "d" (int_pointer), "a" (&f)
+-            : "cc", "memory"
+-    );
++	*int_pointer = (int)lrintf(f);
+ }
+-#else
+-__forceinline void FloatToInt(int *int_pointer, float f)
+-{
+-    __asm  fld  f
+-    __asm  mov  edx,int_pointer
+-    __asm  FRNDINT
+-    __asm  fistp dword ptr [edx];
+-}
+-#endif
+ 
+ 
+ class FSortedIndexBuffer : public FIndexBuffer

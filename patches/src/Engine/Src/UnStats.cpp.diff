@@ -1,0 +1,52 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnStats.cpp b/src/Engine/Src/UnStats.cpp
+similarity index 97%
+rename from Avaris-UC2004/Engine/Src/UnStats.cpp
+rename to src/Engine/Src/UnStats.cpp
+index 559fdcfa414347201f733fb00297bf8af94496f9..c39ef5dbb304ce518775e7fb02e3cbed8dc3b078 100644
+--- a/Avaris-UC2004/Engine/Src/UnStats.cpp
++++ b/src/Engine/Src/UnStats.cpp
+@@ -41,16 +41,16 @@
+ #endif
+ #define DRAW_STRING(Arg)		MAYBE_WRAP Canvas->CurX = CurX; Canvas->WrappedPrintf(Canvas->TinyFont,0,*Arg);
+ 
+-#define TIME_ARGUMENTS(Arg)		(FLOAT) (DWORDOldStats(GEngineStats.##Arg) * GSecondsPerCycle * 1000.0f), *DWORDStatsDescriptions(GEngineStats.##Arg) )
+-#define DWORD_ARGUMENTS(Arg)	DWORDOldStats(GEngineStats.##Arg), *DWORDStatsDescriptions(GEngineStats.##Arg) )
++#define TIME_ARGUMENTS(Arg)		(FLOAT) (DWORDOldStats(GEngineStats.Arg) * GSecondsPerCycle * 1000.0f), *DWORDStatsDescriptions(GEngineStats.Arg) )
++#define DWORD_ARGUMENTS(Arg)	DWORDOldStats(GEngineStats.Arg), *DWORDStatsDescriptions(GEngineStats.Arg) )
+ 
+-#define TIME_ARGUMENTS_EX(Arg)		(FLOAT) (##Arg) * GSecondsPerCycle * 1000.0f, #Arg )
+-#define DWORD_ARGUMENTS_EX(Arg)	(##Arg), #Arg )
++#define TIME_ARGUMENTS_EX(Arg)		(FLOAT) (Arg) * GSecondsPerCycle * 1000.0f, #Arg )
++#define DWORD_ARGUMENTS_EX(Arg)	(Arg), #Arg )
+ 
+-#define DRAW_HEADLINE(Arg)		Canvas->Color = FColor(255,0,0); Canvas->CurY += 4; Dummy = ##Arg; DRAW_STRING( Dummy ); Canvas->Color = FColor(255,255,255);
++#define DRAW_HEADLINE(Arg)		Canvas->Color = FColor(255,0,0); Canvas->CurY += 4; Dummy = Arg; DRAW_STRING( Dummy ); Canvas->Color = FColor(255,255,255);
+ 
+-#define TIME_ARGUMENTS_OWN_DESC(Arg1,Arg2)		(FLOAT) (DWORDOldStats(GEngineStats.##Arg1) * GSecondsPerCycle * 1000.0f), Arg2 )
+-#define DWORD_ARGUMENTS_OWN_DESC(Arg1,Arg2)		DWORDOldStats(GEngineStats.##Arg1), Arg2 )
++#define TIME_ARGUMENTS_OWN_DESC(Arg1,Arg2)		(FLOAT) (DWORDOldStats(GEngineStats.Arg1) * GSecondsPerCycle * 1000.0f), Arg2 )
++#define DWORD_ARGUMENTS_OWN_DESC(Arg1,Arg2)		DWORDOldStats(GEngineStats.Arg1), Arg2 )
+ 
+ #define DWORD_PRINTF			FString::Printf(TEXT("%u %s")
+ #define TIME_PRINTF				FString::Printf(TEXT("%2.2f %s ms")
+@@ -343,9 +343,9 @@ void FStats::CalcMovingAverage( INT StatIndex, DWORD CycleSize )
+ }
+ 
+ #define DRAW_ALL(Arg)			\
+-for( INT i=0; i<GStats.Stats[##Arg].Num(); i++ )	\
++for( INT i=0; i<GStats.Stats[Arg].Num(); i++ )	\
+ {	\
+-	FSingleStatsInfo* StatsInfo = &GStats.Stats[##Arg](i);	\
++	FSingleStatsInfo* StatsInfo = &GStats.Stats[Arg](i);	\
+ 	switch( StatsInfo->StatsUnit )	\
+ 	{	\
+ 		case STATSUNIT_Default:	\
+@@ -875,7 +875,7 @@ void FStats::Render(class UViewport* Viewport, class UEngine* Engine)
+ FEngineStats::FEngineStats()
+ {
+ 	guard(FEngineStats::FEngineStats);
+-	appMemset( &STATS_FirstEntry, 0xFF, (DWORD) &STATS_LastEntry - (DWORD) &STATS_FirstEntry );
++	appMemset( &STATS_FirstEntry, 0xFF, (INT)((BYTE*)&STATS_LastEntry - (BYTE*)&STATS_FirstEntry) );
+ #ifdef _XBOX
+ 	//scion jg -- Init push buffer memory stats to zero not -1
+ 	STATS_Cached_PushBuffer_Runnable = 0;

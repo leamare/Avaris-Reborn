@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UCGameplay/Src/UCCameraEffects.cpp b/src/UCGameplay/Src/UCCameraEffects.cpp
+similarity index 96%
+rename from Avaris-UC2004/UCGameplay/Src/UCCameraEffects.cpp
+rename to src/UCGameplay/Src/UCCameraEffects.cpp
+index 74bb17ef3cc96ed2244130b2b00d6ad4a5397380..791b61b76dbd3f3b32ca0c1265c3779ecac89f0d 100644
+--- a/Avaris-UC2004/UCGameplay/Src/UCCameraEffects.cpp
++++ b/src/UCGameplay/Src/UCCameraEffects.cpp
+@@ -1159,7 +1159,7 @@ void UUCScreenEmissive::PreRender(UViewport* Viewport,FRenderInterface* RI)
+ */
+ FRenderTarget* UUCScreenEmissive::GetEmissiveResultTarget()
+ {
+-	return ( BlurTargets.Num() >= 1 ) ? BlurTargets(0) : SelectTarget;
++	return ( BlurTargets.Num() >= 1 ) ? BlurTargets(0) : SelectTarget.Get();
+ }
+ 
+ /* scion ======================================================================

@@ -1,0 +1,124 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp b/src/Engine/Src/UnParticleEmitter.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
+rename to src/Engine/Src/UnParticleEmitter.cpp
+index 72642242415c9680050748cb661a5d2adb71afac..0cf81c8cb5677a875d5241ca1f44118d8390a7eb 100644
+--- a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
++++ b/src/Engine/Src/UnParticleEmitter.cpp
+@@ -16,7 +16,7 @@
+ IMPLEMENT_CLASS(UParticleEmitter);
+ 
+ //jg -- The singleton pool of particles
+-TPooledList<FParticle>::TPoolInstance<FParticle> TPooledList<FParticle>::PoolInstance;
++template<> TPooledList<FParticle>::TPoolInstance<FParticle> TPooledList<FParticle>::PoolInstance = {};
+ 
+ //
+ // UnrealScript interface.
+@@ -259,7 +259,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
+ 		return;
+ 
+ 	// skip if almost equal
+-	static const MIN_ATTEN_DIFF = 0.2f;
++	static const FLOAT MIN_ATTEN_DIFF = 0.2f;
+ 	if( Abs(AttenFactor - DynAttenMaxActive) >= MIN_ATTEN_DIFF )
+         return;
+ 
+@@ -276,7 +276,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
+ 		if( Particles(i) )
+ 		{
+ 			// return instance to pool
+-			DestroyParticle((FParticle*)Particles(i));
++			DestroyParticle(Particles(i));
+ 			// null entry
+ 			Particles(i) = NULL;
+ 		}
+@@ -317,7 +317,7 @@ void UParticleEmitter::CleanUp()
+ 	{
+ 		if (Particles(Index) != NULL)
+ 		{
+-			DestroyParticle((FParticle*)Particles(Index));
++			DestroyParticle(Particles(Index));
+ 		}
+ 	}
+ 	Particles.Empty();
+@@ -352,9 +352,9 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 	//jg -- Check for a particle being there. If not allocate one.
+ 	if (Particles(Index) == NULL)
+ 	{
+-		Particles(Index) = (INT)CreateParticle();
++		Particles(Index) = appPointerIndex(CreateParticle());
+ 	}
+-	FParticle& Particle = *(FParticle*)Particles(Index);
++	FParticle& Particle = *GetParticle(Index);
+ 
+ 	Particle.Location	= StartLocationOffset;
+ 	Particle.Velocity	= StartVelocityRange.GetRand();
+@@ -470,7 +470,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 			INT nIndex = OtherIndex % OtherEmitter->ActiveParticles;
+ 			if (OtherEmitter->Particles(nIndex) != NULL)
+ 			{
+-				FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(nIndex);
++				FParticle* OtherParticle = OtherEmitter->GetParticle(nIndex);
+ 				// If they are both relative just use the other's location
+ 				if ((CoordinateSystem == PTCS_Relative &&
+ 					OtherEmitter->CoordinateSystem == PTCS_Relative) ||
+@@ -585,7 +585,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 		UParticleEmitter* OtherEmitter = Owner->Emitters(AddVelocityFromOtherEmitter);
+ 		if (OtherEmitter->ActiveParticles > 0)
+ 		{
+-			FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(OtherIndex % OtherEmitter->ActiveParticles);
++			FParticle* OtherParticle = OtherEmitter->GetParticle(OtherIndex % OtherEmitter->ActiveParticles);
+ 			if (OtherParticle != NULL)
+ 			{
+ 				Particle.Velocity += AddVelocityMultiplierRange.GetRand() * OtherParticle->Velocity;
+@@ -706,7 +706,7 @@ FLOAT UParticleEmitter::SpawnParticles( FLOAT OldLeftover, FLOAT Rate, FLOAT Del
+ 		if ( CoordinateSystem == PTCS_Independent )
+ 		{
+ 			Percent = 1.f - FLOAT(i+1) / FLOAT(Number);
+-			((FParticle*)Particles(ParticleIndex))->Location += Percent * OwnerLocationDelta;	
++			(GetParticle(ParticleIndex))->Location += Percent * OwnerLocationDelta;
+ 		}
+ 
+ 		ActiveParticles = Max(ActiveParticles, ParticleIndex+1);
+@@ -831,7 +831,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+ 	FLOAT Percent			= 0.f;
+ 	for (INT Index=0; Index<Min(MaxActiveParticles, ActiveParticles); Index++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(Index);
++		FParticle* Particle = GetParticle(Index);
+ 		
+ 		if (Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 			continue;
+@@ -858,12 +858,12 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+ 			continue;
+ 		}
+ 
+-		FParticle& Particle = *(FParticle*)Particles(Index);
++		FParticle& Particle = *GetParticle(Index);
+ 		
+ 		if ( !(Particle.Flags & PTF_Active) )
+ 		{
+ 			// Clean up the dead particle
+-			DestroyParticle((FParticle*)Particles(Index));
++			DestroyParticle(Particles(Index));
+ 			Particles(Index) = NULL;
+ 			DeadParticles++;
+ 			continue;
+@@ -1052,7 +1052,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+ #if 0
+ 						if ( UseSpawnedVelocityScale )
+ 						{
+-							FParticle* OtherParticle = (FParticle*)OtherEmitter->Particles(OtherEmitter->ParticleIndex);
++							FParticle* OtherParticle = OtherEmitter->GetParticle(OtherEmitter->ParticleIndex);
+ 							OtherParticle->Velocity += HitNormal * SpawnedVelocityScaleRange.GetRand();
+ 						}
+ #endif
+@@ -1454,7 +1454,7 @@ void UParticleEmitter::Serialize( FArchive& Ar )
+ 		{
+ 			if (Particles(Index) != 0)
+ 			{
+-				Ar << *(FParticle*)Particles(Index);
++				Ar << *GetParticle(Index);
+ 			}
+ 		}
+ 	}

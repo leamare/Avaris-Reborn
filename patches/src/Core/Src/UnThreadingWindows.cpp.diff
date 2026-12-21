@@ -1,0 +1,63 @@
+diff --git a/Avaris-UC2004/Core/Src/UnThreadingWindows.cpp b/src/Core/Src/UnThreadingWindows.cpp
+similarity index 93%
+rename from Avaris-UC2004/Core/Src/UnThreadingWindows.cpp
+rename to src/Core/Src/UnThreadingWindows.cpp
+index d870faf5becd16adcceee0722ab7e5944b982b61..eca57a0c910f2276e52c3edbf34cbc022636966d 100644
+--- a/Avaris-UC2004/Core/Src/UnThreadingWindows.cpp
++++ b/src/Core/Src/UnThreadingWindows.cpp
+@@ -9,14 +9,6 @@
+  *		Created by Joe Graf.
+  */
+ 
+-#include "Core.h"
+-// Undef the common things that both core and windows define
+-#undef INFINITE
+-#undef TEXT
+-#undef HANDLE
+-#undef HINSTANCE
+-#undef TCHAR
+-
+ #ifdef _XBOX
+ #include <xtl.h>
+ #else
+@@ -24,6 +16,7 @@
+ #define _WIN32_WINNT 0x0400
+ #include <windows.h>
+ #endif
++#include "Core.h"
+ #include "UnThreadingWindows.h"
+ 
+ // The global synchonization object factory
+@@ -31,6 +24,32 @@ CORE_API FSynchronizeFactory* GSynchronizeFactory = NULL;
+ // The global thread factory
+ CORE_API FThreadFactory* GThreadFactory = NULL;
+ 
++FCriticalSection::FCriticalSection()
++{
++	guard(FCriticalSection::FCriticalSection);
++	Handle = new CRITICAL_SECTION;
++	InitializeCriticalSection((LPCRITICAL_SECTION)Handle);
++	unguard;
++}
++
++FCriticalSection::~FCriticalSection()
++{
++	guard(FCriticalSection::~FCriticalSection);
++	DeleteCriticalSection((LPCRITICAL_SECTION)Handle);
++	delete (LPCRITICAL_SECTION)Handle;
++	unguard;
++}
++
++void FCriticalSection::Lock(void)
++{
++	EnterCriticalSection((LPCRITICAL_SECTION)Handle);
++}
++
++void FCriticalSection::Unlock(void)
++{
++	LeaveCriticalSection((LPCRITICAL_SECTION)Handle);
++}
++
+ /**
+  * Constructor that initializes the aggregated critical section
+  */

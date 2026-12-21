@@ -1,0 +1,129 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnObjBas.h b/src/Core/Inc/UnObjBas.h
+similarity index 94%
+rename from Avaris-UC2004/Core/Inc/UnObjBas.h
+rename to src/Core/Inc/UnObjBas.h
+index 27c70b95d34766cde00aaaa9a02c0bf29a1597a9..85da78f86429e465f2785e0efa1efb048bd89fa7 100644
+--- a/Avaris-UC2004/Core/Inc/UnObjBas.h
++++ b/src/Core/Inc/UnObjBas.h
+@@ -13,13 +13,59 @@
+ 
+ #if SERIAL_POINTER_INDEX
+ #define MAX_SERIALIZED_POINTERS (1024 * 64)
++#define FREE_SERIALIZED_POINTER ((void*)GSerializedPointers)
+ extern "C" {
+     extern void *GSerializedPointers[MAX_SERIALIZED_POINTERS];
+     extern INT GTotalSerializedPointers;
+     INT SerialPointerIndex(void *ptr);
++    INT SerialPointerIndexLinear(void *ptr);
++    void SerialPointerFree(INT Index);
+ }
+ #endif
+ 
++#if SERIAL_POINTER_INDEX
++FORCEINLINE INT appPointerIndex( void* Pointer )
++{
++	return Pointer ? SerialPointerIndex( Pointer ) + 1 : 0;
++}
++FORCEINLINE void* appPointerFromIndex( INT Index )
++{
++	if( Index <= 0 || Index > GTotalSerializedPointers )
++		return NULL;
++	void* Pointer = GSerializedPointers[Index - 1];
++	return Pointer == FREE_SERIALIZED_POINTER ? NULL : Pointer;
++}
++FORCEINLINE void appPointerClear( INT Index )
++{
++	if( Index > 0 && Index <= GTotalSerializedPointers && GSerializedPointers[Index - 1] != FREE_SERIALIZED_POINTER )
++	{
++		GSerializedPointers[Index - 1] = FREE_SERIALIZED_POINTER;
++		SerialPointerFree(Index - 1);
++	}
++}
++#else
++FORCEINLINE INT appPointerIndex( void* Pointer )
++{
++	return (INT)(UPTRINT)Pointer;
++}
++FORCEINLINE void* appPointerFromIndex( INT Index )
++{
++	return (void*)(UPTRINT)Index;
++}
++FORCEINLINE void appPointerClear( INT Index ) {}
++#endif
++
++template<class T> struct TPointerHandle
++{
++	INT Value;
++	TPointerHandle() = default;
++	TPointerHandle(T* Pointer) : Value(appPointerIndex(Pointer)) {}
++	T* Get() const { return (T*)appPointerFromIndex(Value); }
++	operator T*() const { return Get(); }
++	T* operator->() const { return Get(); }
++	TPointerHandle& operator=(T* Pointer) { Value = appPointerIndex(Pointer); return *this; }
++};
++
+ //epic superville: Skip FindFunctionChecked if on XBox FINAL_RELEASE
+ // since it will never need it's checks
+ #if defined(_XBOX) && defined(FINAL_RELEASE)
+@@ -450,7 +496,7 @@ public: \
+ 	virtual ~TClass() \
+ 		{ ConditionalDestroy(); } \
+ 	static void InternalConstructor( void* X ) \
+-		{ new( (EInternal*)X )TClass(); } \
++		{ new( (EInternal*)X )TClass; } \
+ 
+ // Declare an abstract class.
+ #define DECLARE_ABSTRACT_CLASS( TClass, TSuperClass, TStaticFlags, TPackage ) \
+@@ -518,7 +564,7 @@ public: \
+ 			StaticConfigName(), \
+ 			RF_Public | RF_Standalone | RF_Transient | RF_Native, \
+ 			(void(*)(void*))TClass::InternalConstructor, \
+-			(void(UObject::*)())TClass::StaticConstructor \
++			(void(UObject::*)())&TClass::StaticConstructor \
+ 		); \
+ 		extern "C" DLL_EXPORT UClass* autoclass##TClass;\
+ 		DLL_EXPORT UClass* autoclass##TClass = TClass::StaticClass();
+@@ -563,12 +609,17 @@ public: \
+ -----------------------------------------------------------------------------*/
+ struct CORE_API FScriptDelegate
+ {
+-	UObject* Object;
++	TPointerHandle<UObject> Object;
+ 	FName FunctionName;
+ 
+ 	friend FArchive& operator<<( FArchive& Ar, FScriptDelegate& D )
+ 	{
+-		return Ar << D.Object << D.FunctionName;
++		UObject* Object = D.Object;
++		Ar << Object;
++		if (Ar.IsLoading())
++			D.Object = Object;
++		Ar << D.FunctionName;
++		return Ar;
+ 	}
+ };
+ 
+@@ -684,12 +735,12 @@ protected:
+ 
+ private:
+ 	// Internal per-object variables.
+-	INT						Index;				// Index of object into table.
++	PTRINT					Index;				// Index of object into table.
+ 	UObject*				HashNext;			// Next object in this hash bin.
+ 	UObject*				HashOuterNext;		// Next object in the hash bin that includes outers
+ 	FStateFrame*			StateFrame;			// Main script execution stack.
+ 	ULinkerLoad*			_Linker;			// Linker it came from, or NULL if none.
+-	INT						_LinkerIndex;		// Index of this object in the linker's export map.
++	PTRINT					_LinkerIndex;		// Index of this object in the linker's export map.
+ 	UObject*				Outer;				// Object this object resides in.
+ 	DWORD					ObjectFlags;		// Private EObjectFlags used by object manager.
+ 	FName					Name;				// Name of the object.
+@@ -1435,7 +1486,7 @@ template< class T > T* GetDefault()
+ {
+ 	// scion sz - DELTA_DEFAULTS
+ 	// use common accessor
+-	return T::StaticClass()->GetDefaultObject<T>();
++	return T::StaticClass()->template GetDefaultObject<T>();
+ }
+ 
+ /*----------------------------------------------------------------------------

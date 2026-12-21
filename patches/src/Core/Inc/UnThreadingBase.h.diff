@@ -1,0 +1,49 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnThreadingBase.h b/src/Core/Inc/UnThreadingBase.h
+similarity index 94%
+rename from Avaris-UC2004/Core/Inc/UnThreadingBase.h
+rename to src/Core/Inc/UnThreadingBase.h
+index d4258d0a697aa5cd767397110ac2864df221d467..6fea296b846e0ace700058ed153d4bf5c897e04b 100644
+--- a/Avaris-UC2004/Core/Inc/UnThreadingBase.h
++++ b/src/Core/Inc/UnThreadingBase.h
+@@ -133,6 +133,25 @@ public:
+ class CORE_API FCriticalSection : public FSynchronize
+ {
+ public:
++	FCriticalSection(void);
++	virtual ~FCriticalSection(void);
++	virtual void Lock(void);
++	virtual void Unlock(void);
++	void* Handle;
++};
++class CORE_API FScopeCriticalSection
++{
++	FCriticalSection* CriticalSection;
++public:
++	FScopeCriticalSection(FCriticalSection* InCriticalSection)
++		: CriticalSection(InCriticalSection)
++	{
++		CriticalSection->Lock();
++	}
++	~FScopeCriticalSection()
++	{
++		CriticalSection->Unlock();
++	}
+ };
+ 
+ /**
+@@ -305,6 +324,7 @@ extern CORE_API FSynchronizeFactory* GSynchronizeFactory;
+ class CORE_API FRunnable
+ {
+ public:
++	virtual ~FRunnable() {}
+ 	/**
+ 	 * Allows per runnable object initialization. NOTE: This is called in the
+ 	 * context of the thread object that aggregates this, not the thread that
+@@ -350,6 +370,7 @@ enum EThreadPriority
+ class CORE_API FRunnableThread
+ {
+ public:
++	virtual ~FRunnableThread() {}
+ 	/**
+ 	 * Changes the thread priority of the currently running thread
+ 	 *

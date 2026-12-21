@@ -1,0 +1,88 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp b/src/Engine/Src/UnUCTrailEmitter.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
+rename to src/Engine/Src/UnUCTrailEmitter.cpp
+index 0a01b8c9668e7e92220105f09c11f79953956200..5b3f7b358e3b772cfaee0aead43b53a162f28d34 100644
+--- a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
++++ b/src/Engine/Src/UnUCTrailEmitter.cpp
+@@ -14,7 +14,7 @@
+ IMPLEMENT_CLASS(UUCTrailEmitter);
+ 
+ // linear interpolation
+-FORCEINLINE FLOAT FLinterp(FLOAT percent, FLOAT A, FLOAT B)
++FLOAT FLinterp(FLOAT percent, FLOAT A, FLOAT B)
+ {
+ 	return A + percent*(B-A);
+ }
+@@ -106,7 +106,7 @@ void UUCTrailEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+ 
+ 	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );
+ 
+-	FParticle* Particle = (FParticle*)Particles(Index);
++	FParticle* Particle = GetParticle(Index);
+ 	check(Particle && "Failed to spawn particle");
+ 	FVector	PointLocation	= Particle->Location;
+ 
+@@ -145,7 +145,7 @@ INT UUCTrailEmitter::UpdateParticles( FLOAT DeltaTime )
+ 	// scion sz - make sure bounding box actually fits the particles
+ 	for( INT PartIdx=0; PartIdx < Particles.Num(); PartIdx++ )
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(PartIdx);
++		FParticle* Particle = GetParticle(PartIdx);
+ 		if( Particle != NULL && 
+ 			Particle->Flags & PTF_Active )
+ 		{
+@@ -169,7 +169,7 @@ INT UUCTrailEmitter::UpdateParticles( FLOAT DeltaTime )
+ 
+ void UUCTrailEmitter::UpdateParticle( FLOAT DeltaTime, INT Index )
+ {
+-	FParticle* Particle		= (FParticle*)Particles(Index);
++	FParticle* Particle		= GetParticle(Index);
+ 	check(Particle && "Attempt to update NULL particle");
+ 	INT TrailIndex			= TrailInfo(Index).TrailIndex;
+ 	INT NumPoints			= TrailInfo(Index).NumPoints;
+@@ -385,7 +385,7 @@ public:
+ 
+ 		for(INT ParticleIndex = 0;ParticleIndex < Emitter->ActiveParticles;ParticleIndex++)
+ 		{
+-			FParticle* Particle = (FParticle*)Emitter->Particles(ParticleIndex);
++			FParticle* Particle = Emitter->GetParticle(ParticleIndex);
+ 
+ 			if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+@@ -421,7 +421,7 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, INT Sh
+ 	guard(UUCTrailEmitter::FillVertexBuffer);
+ 
+ 	FUCTrailVertex*	Vertex = (FUCTrailVertex*) *pVertices;
+-	FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++	FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 	check(Particle != NULL && (Particle->Flags & PTF_Active));	
+ 
+@@ -568,7 +568,7 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, FLevel
+ 	FUCTrailVertex*	Vertex = (FUCTrailVertex*) *pVertices;
+ 	for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
+ 	{
+-		FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++		FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 		if( Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 			continue;
+@@ -684,7 +684,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
+ 			NumIndices	= 0;
+ 		for( INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++ )
+ 		{
+-			FParticle* Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle* Particle = GetParticle(ParticleIndex);
+ 
+ 			if( Particle != NULL && Particle->Flags & PTF_Active)
+ 			{
+@@ -747,7 +747,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
+ 		DWORD dwParticleSize, dwSizeNeeded, *pdwPushBuffer;
+ 		for(INT ParticleIndex = 0; ParticleIndex < RenderedParticles; ParticleIndex++)
+ 		{
+-			FParticle*	Particle = (FParticle*)Particles(ParticleIndex);
++			FParticle*	Particle = GetParticle(ParticleIndex);
+ 			if(Particle == NULL || !(Particle->Flags & PTF_Active) )
+ 				continue;
+ 

@@ -1,0 +1,838 @@
+#include "EnginePrivate.h"
+#define private public
+#include "VulkanRenderInterface.h"
+#undef private
+#include "VulkanDrv.h"
+#include "FMallocAnsi.h"
+#include "FConfigCacheIni.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+static FMallocAnsi Malloc;
+
+class FTestCanvasStream : public FVertexStream
+{
+public:
+	FCanvasVertex Vertices[3];
+
+	FTestCanvasStream()
+	{
+		for (INT Index = 0; Index < 3; ++Index)
+			Vertices[Index] = FCanvasVertex(FVector(Index, 0.f, 0.f), FColor(255, 255, 255, 255), 0.5f, 0.25f);
+	}
+
+	INT GetRevision() override { return 1; }
+	INT GetSize() override { return sizeof(Vertices); }
+	INT GetStride() override { return sizeof(FCanvasVertex); }
+	INT GetComponents(FVertexComponent* Components) override
+	{
+		Components[0] = FVertexComponent(CT_Float3, FVF_Position);
+		Components[1] = FVertexComponent(CT_Color, FVF_Diffuse);
+		Components[2] = FVertexComponent(CT_Float2, FVF_TexCoord0);
+		return 3;
+	}
+	void GetStreamData(void* Dest) override { appMemcpy(Dest, Vertices, sizeof(Vertices)); }
+	void GetRawStreamData(void** Dest, INT FirstVertex) override { *Dest = &Vertices[FirstVertex]; }
+};
+
+class FTestVertexStream : public FVertexStream
+{
+public:
+	std::vector<BYTE> Bytes;
+	INT Stride;
+	INT ComponentCount;
+	FVertexComponent Layout[MAX_VERTEX_COMPONENTS];
+
+	FTestVertexStream(const void* Data, INT Size, INT InStride, const FVertexComponent* Components, INT NumComponents)
+		: Bytes((const BYTE*)Data, (const BYTE*)Data + Size), Stride(InStride), ComponentCount(NumComponents)
+	{
+		for (INT Index = 0; Index < NumComponents; ++Index)
+			Layout[Index] = Components[Index];
+	}
+
+	INT GetRevision() override { return 1; }
+	INT GetSize() override { return Bytes.size(); }
+	INT GetStride() override { return Stride; }
+	INT GetComponents(FVertexComponent* Components) override
+	{
+		for (INT Index = 0; Index < ComponentCount; ++Index)
+			Components[Index] = Layout[Index];
+		return ComponentCount;
+	}
+	void GetStreamData(void* Dest) override { appMemcpy(Dest, Bytes.data(), Bytes.size()); }
+	void GetRawStreamData(void** Dest, INT FirstVertex) override { *Dest = Bytes.data() + FirstVertex * Stride; }
+};
+
+class FTestIndexBuffer : public FIndexBuffer
+{
+public:
+	INT GetRevision() override { return 1; }
+	INT GetSize() override { return 3 * sizeof(_WORD); }
+	INT GetIndexSize() override { return sizeof(_WORD); }
+	void GetContents(void* Data) override
+	{
+		((_WORD*)Data)[0] = 0;
+		((_WORD*)Data)[1] = 1;
+		((_WORD*)Data)[2] = 2;
+	}
+};
+
+int RunTests(int argc, char** argv)
+{
+	if (argc > 1 && std::strcmp(argv[1], "--force-failure") == 0)
+		return 1;
+
+	UVulkanRenderDevice* BumpDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface Interface(BumpDevice);
+	UTexture* BumpTexture = ConstructObject<UTexture>(UTexture::StaticClass());
+	BumpTexture->Format = TEXF_V8U8;
+	BumpTexture->USize = 2;
+	BumpTexture->VSize = 1;
+	BumpTexture->UBits = 1;
+	BumpTexture->VBits = 0;
+	BumpTexture->bParametric = 1;
+	new(BumpTexture->Mips)FMipmap(1, 0, 4);
+	BumpTexture->Mips(0).DataArray.Load();
+	const BYTE BumpBytes[] = {64, 192, 128, 255};
+	appMemcpy(&BumpTexture->Mips(0).DataArray(0), BumpBytes, sizeof(BumpBytes));
+	FStaticTexture StaticBump(BumpTexture);
+	const FVulkanTexture* UploadedBump = Interface.GetTexture(&StaticBump);
+	if (!UploadedBump || UploadedBump->Pixels.size() != 8 || UploadedBump->Pixels[0] != 64 || UploadedBump->Pixels[1] != 192 ||
+		UploadedBump->Pixels[4] != 128 || UploadedBump->Pixels[5] != 255)
+	{
+		std::fprintf(stderr, "FAIL: V8U8 distortion bytes were not retained during texture upload: pointer=%p size=%llu bytes=%u,%u,%u,%u %u,%u,%u,%u sourceFormat=%d\n",
+			UploadedBump, (unsigned long long)(UploadedBump ? UploadedBump->Pixels.size() : 0),
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[0] : 0,
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[1] : 0,
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[2] : 0,
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[3] : 0,
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[4] : 0,
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[5] : 0,
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[6] : 0,
+			UploadedBump && UploadedBump->Pixels.size() >= 8 ? UploadedBump->Pixels[7] : 0,
+			StaticBump.GetFormat());
+		return 1;
+	}
+	BumpDevice->RenderInterface.FlushResources();
+	BumpDevice->Destroy();
+	FTestCanvasStream Stream;
+	Interface.SetDynamicStream(VS_FixedFunction, &Stream);
+	Interface.SetIndexBuffer(nullptr, 0);
+	Interface.DrawPrimitive(PT_TriangleList, 0, 1);
+
+	const std::vector<FVulkanVertex> Vertices = Interface.GetFrame().Vertices;
+	const size_t InitialVertexCapacity = Interface.Frame.Vertices.capacity();
+	const size_t InitialIndexCapacity = Interface.Frame.Indices.capacity();
+	Interface.Locked(nullptr, nullptr, nullptr);
+	if (Interface.Frame.Vertices.capacity() != InitialVertexCapacity || Interface.Frame.Indices.capacity() != InitialIndexCapacity)
+	{
+		std::fprintf(stderr, "FAIL: frame assembly discarded retained vertex/index capacity\n");
+		return 1;
+	}
+	if (Vertices.size() != 3)
+	{
+		std::fprintf(stderr, "FAIL: expected three decoded vertices, got %llu\n", (unsigned long long)Vertices.size());
+		return 1;
+	}
+	for (size_t Index = 0; Index < Vertices.size(); ++Index)
+	{
+		const FVulkanVertex& Vertex = Vertices[Index];
+		if (!std::isfinite(Vertex.UV[0]) || !std::isfinite(Vertex.UV[1]) ||
+			Vertex.UV[0] != 0.5f || Vertex.UV[1] != 0.25f || Vertex.Color != 0xffffffffU)
+		{
+			std::fprintf(stderr, "FAIL: vertex %llu decoded as UV=%f,%f color=%08x; expected 0.5,0.25,ffffffff\n",
+				(unsigned long long)Index, Vertex.UV[0], Vertex.UV[1], Vertex.Color);
+			return 1;
+		}
+	}
+	FTestIndexBuffer Indices;
+	Interface.SetDynamicStream(VS_FixedFunction, &Stream);
+	Interface.DrawPrimitive(PT_TriangleList, 0, 1);
+	Interface.SetIndexBuffer(&Indices, 0);
+	for (INT Index = 0; Index < 3; ++Index)
+		Stream.Vertices[Index].Position.X += 10.f;
+	Interface.SetDynamicStream(VS_FixedFunction, &Stream);
+	Interface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& IndexedFrame = Interface.GetFrame();
+	if (IndexedFrame.DrawCalls.size() != 2 || IndexedFrame.DrawCalls.back().FirstVertex != 0)
+	{
+		std::fprintf(stderr, "FAIL: indexed draw state is calls=%llu FirstVertex=%d indices=%llu\n",
+			(unsigned long long)IndexedFrame.DrawCalls.size(), IndexedFrame.DrawCalls.back().FirstVertex,
+			(unsigned long long)IndexedFrame.Indices.size());
+		return 1;
+	}
+	if (IndexedFrame.Indices.size() != 6 || IndexedFrame.Indices[3] != 3 || IndexedFrame.Indices[4] != 4 || IndexedFrame.Indices[5] != 5 ||
+		IndexedFrame.Vertices[IndexedFrame.Indices[3]].Position[0] != 10.f)
+	{
+		std::fprintf(stderr, "FAIL: second indexed draw references stale vertices; got %u,%u,%u and position %f; expected indices 3,4,5 and position 10\n",
+			IndexedFrame.Indices.size() > 3 ? IndexedFrame.Indices[3] : 0,
+			IndexedFrame.Indices.size() > 4 ? IndexedFrame.Indices[4] : 0,
+			IndexedFrame.Indices.size() > 5 ? IndexedFrame.Indices[5] : 0,
+			IndexedFrame.Indices.size() > 3 ? IndexedFrame.Vertices[IndexedFrame.Indices[3]].Position[0] : -1.f);
+		return 1;
+	}
+	Interface.SetIndexBuffer(nullptr, 0);
+	for (INT Index = 0; Index < 3; ++Index)
+		Stream.Vertices[Index].Position.X += 10.f;
+	Interface.SetDynamicStream(VS_FixedFunction, &Stream);
+	Interface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& NonindexedFrame = Interface.GetFrame();
+	if (NonindexedFrame.DrawCalls.size() != 3 || NonindexedFrame.DrawCalls.back().FirstVertex != 0 ||
+		NonindexedFrame.Indices.size() != 9 || NonindexedFrame.Indices[6] != 6 || NonindexedFrame.Indices[7] != 7 || NonindexedFrame.Indices[8] != 8 ||
+		NonindexedFrame.Vertices[NonindexedFrame.Indices[6]].Position[0] != 20.f)
+	{
+		std::fprintf(stderr, "FAIL: nonindexed draw did not retain its appended stream base\n");
+		return 1;
+	}
+
+	struct FPositionNormal
+	{
+		FLOAT Position[3];
+		FLOAT Normal[3];
+	};
+	const FPositionNormal Positions[3] = {
+		{{0.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},
+		{{1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},
+		{{0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},
+	};
+	const DWORD Specular[3] = {0, 0, 0};
+	const DWORD Diffuse[3] = {0x11223344, 0x55667788, 0x99aabbcc};
+	const FLOAT UVs[3][2] = {{0.25f, 0.5f}, {0.5f, 0.75f}, {0.75f, 1.f}};
+	const FVertexComponent PositionLayout[] = {
+		FVertexComponent(CT_Float3, FVF_Position), FVertexComponent(CT_Float3, FVF_Normal)};
+	const FVertexComponent SpecularLayout[] = {FVertexComponent(CT_Color, FVF_Specular)};
+	const FVertexComponent DiffuseLayout[] = {FVertexComponent(CT_Color, FVF_Diffuse)};
+	const FVertexComponent UVLayout[] = {FVertexComponent(CT_Float2, FVF_TexCoord0)};
+	FTestVertexStream PositionStream(Positions, sizeof(Positions), sizeof(FPositionNormal), PositionLayout, 2);
+	FTestVertexStream SpecularStream(Specular, sizeof(Specular), sizeof(DWORD), SpecularLayout, 1);
+	FTestVertexStream DiffuseStream(Diffuse, sizeof(Diffuse), sizeof(DWORD), DiffuseLayout, 1);
+	FTestVertexStream UVStream(UVs, sizeof(UVs), sizeof(UVs[0]), UVLayout, 1);
+	FVertexStream* SplitStreams[] = {&PositionStream, &SpecularStream, &DiffuseStream, &UVStream};
+	FVulkanRenderInterface SplitInterface(nullptr);
+	SplitInterface.SetVertexStreams(VS_FixedFunction, SplitStreams, 4);
+	SplitInterface.SetIndexBuffer(nullptr, 0);
+	SplitInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const std::vector<FVulkanVertex>& SplitVertices = SplitInterface.GetFrame().Vertices;
+	if (SplitVertices.size() != 3)
+	{
+		std::fprintf(stderr, "FAIL: expected three merged vertices, got %llu\n", (unsigned long long)SplitVertices.size());
+		return 1;
+	}
+	for (size_t Index = 0; Index < SplitVertices.size(); ++Index)
+	{
+		const FVulkanVertex& Vertex = SplitVertices[Index];
+		if (Vertex.Position[0] != Positions[Index].Position[0] || Vertex.Position[1] != Positions[Index].Position[1] ||
+			Vertex.Color != Diffuse[Index] || Vertex.UV[0] != UVs[Index][0] || Vertex.UV[1] != UVs[Index][1])
+		{
+			std::fprintf(stderr, "FAIL: split vertex %llu has mismatched position, diffuse color, or UV\n", (unsigned long long)Index);
+			return 1;
+		}
+	}
+
+	const ETextureFormat CompressedFormats[] = {TEXF_DXT1, TEXF_DXT3, TEXF_DXT5};
+	for (ETextureFormat Format : CompressedFormats)
+	{
+		UTexture* Texture = new UTexture;
+		Texture->Format = Format;
+		Texture->USize = Texture->VSize = 8;
+		Texture->UBits = Texture->VBits = 3;
+		Texture->LODSet = LODSET_Interface;
+		Texture->MinLOD = 0;
+		Texture->bParametric = 0;
+		Texture->AnimCur = nullptr;
+		Texture->AnimNext = nullptr;
+		Texture->bMasked = 0;
+		Texture->bAlphaTexture = 0;
+		Texture->Mips.Add(1);
+		FMipmap& Mipmap = Texture->Mips(0);
+		Mipmap.USize = Mipmap.VSize = 8;
+		const INT DataSize = GetBytesPerPixel(Format, 64);
+		Mipmap.DataArray.Add(DataSize);
+		for (INT Index = 0; Index < DataSize; ++Index)
+			Mipmap.DataArray(Index) = BYTE(Index);
+
+		UVulkanRenderDevice* Device = new UVulkanRenderDevice;
+		FVulkanRenderInterface TextureInterface(Device);
+		TextureInterface.SetMaterial(Texture, nullptr, nullptr, nullptr);
+		FTestCanvasStream TextureStream;
+		TextureInterface.SetDynamicStream(VS_FixedFunction, &TextureStream);
+		TextureInterface.SetIndexBuffer(nullptr, 0);
+		TextureInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanTexture* Uploaded = TextureInterface.GetFrame().DrawCalls.back().Texture;
+		if (!Uploaded || Uploaded->Pixels.size() != size_t(DataSize))
+		{
+			std::fprintf(stderr, "FAIL: format %d uploaded %llu bytes; expected %d compressed bytes\n",
+				Format, Uploaded ? (unsigned long long)Uploaded->Pixels.size() : 0, DataSize);
+			return 1;
+		}
+		for (INT Index = 0; Index < DataSize; ++Index)
+			if (Uploaded->Pixels[Index] != BYTE(Index))
+			{
+				std::fprintf(stderr, "FAIL: format %d compressed byte %d is %u; expected %u\n",
+					Format, Index, Uploaded->Pixels[Index], BYTE(Index));
+				return 1;
+			}
+	}
+
+	FBspVertexStream BSPStream;
+	BSPStream.Vertices.Add(3);
+	appMemzero(&BSPStream.Vertices(0), 3 * sizeof(FBspVertex));
+	BSPStream.Vertices(0).U = 0.5f;
+	BSPStream.Vertices(0).V = 0.25f;
+	BSPStream.Vertices(0).U2 = 0.75f;
+	BSPStream.Vertices(0).V2 = 0.125f;
+	UVulkanRenderDevice* LightmapDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface LightmapInterface(LightmapDevice);
+	FSolidColorTexture Lightmap(FColor(64, 128, 255, 255));
+	LightmapInterface.EnableLighting(0, 0, 1, &Lightmap, 0, FSphere(FVector(0.f, 0.f, 0.f), 1.f));
+	LightmapInterface.SetMaterial(nullptr, nullptr, nullptr, nullptr);
+	LightmapInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	LightmapInterface.SetIndexBuffer(nullptr, 0);
+	LightmapInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& LightmapCall = LightmapInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& LightmapVertex = LightmapInterface.GetFrame().Vertices[0];
+	if (!LightmapCall.LightmapTexture || LightmapCall.LightmapScale != 2.f || LightmapCall.LightingOnly ||
+		LightmapVertex.UV[0] != 0.5f || LightmapVertex.UV[1] != 0.25f ||
+		LightmapVertex.UV4[0] != 0.75f || LightmapVertex.UV4[1] != 0.125f)
+	{
+		std::fprintf(stderr, "FAIL: lightmap texture, 2X state, or independent second UV channel was lost\n");
+		return 1;
+	}
+
+	FSolidColorTexture DiffuseTexture(FColor(255, 255, 255, 255));
+	FSolidColorTexture EmissiveMaskTexture(FColor(255, 255, 255, 4));
+	UProxyBitmapMaterial* DiffuseMaterial = new UProxyBitmapMaterial;
+	UProxyBitmapMaterial* EmissiveMaskMaterial = new UProxyBitmapMaterial;
+	DiffuseMaterial->SetTextureInterface(&DiffuseTexture);
+	EmissiveMaskMaterial->SetTextureInterface(&EmissiveMaskTexture);
+	UPSEmissiveShader* EmissiveMaterial = new UPSEmissiveShader;
+	EmissiveMaterial->Diffuse = DiffuseMaterial;
+	EmissiveMaterial->EmissiveMask = EmissiveMaskMaterial;
+	EmissiveMaterial->EmissiveBlendMode = EBM_Normal;
+	FVulkanRenderInterface EmissiveInterface(LightmapDevice);
+	EmissiveInterface.SetMaterial(EmissiveMaterial, nullptr, nullptr, nullptr);
+	EmissiveInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	EmissiveInterface.SetIndexBuffer(nullptr, 0);
+	EmissiveInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& EmissiveCall = EmissiveInterface.GetFrame().DrawCalls.back();
+	if (EmissiveCall.ShaderType != PS_EmissiveShaderDiffuseOnly || !EmissiveCall.MaskTexture ||
+		EmissiveCall.MaskTexture->Pixels.size() != 4 || EmissiveCall.MaskTexture->Pixels[3] != 4)
+	{
+		std::fprintf(stderr, "FAIL: actual emissive material discarded its stage-3 mask\n");
+		return 1;
+	}
+
+	UProxyBitmapMaterial* SelfMaterial = new UProxyBitmapMaterial;
+	SelfMaterial->SetTextureInterface(&DiffuseTexture);
+	UShader* OrdinaryMaterial = new UShader;
+	OrdinaryMaterial->Diffuse = DiffuseMaterial;
+	OrdinaryMaterial->Specular = DiffuseMaterial;
+	OrdinaryMaterial->SpecularityMask = DiffuseMaterial;
+	OrdinaryMaterial->SelfIllumination = SelfMaterial;
+	OrdinaryMaterial->SelfIlluminationMask = EmissiveMaskMaterial;
+	OrdinaryMaterial->PerformLightingOnSpecularPass = 0;
+	FVulkanRenderInterface OrdinaryInterface(LightmapDevice);
+	OrdinaryInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
+	OrdinaryInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	OrdinaryInterface.SetIndexBuffer(nullptr, 0);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& OrdinaryCall = OrdinaryInterface.GetFrame().DrawCalls.back();
+	if (!OrdinaryCall.SpecularTexture || !OrdinaryCall.SelfIlluminationTexture || !OrdinaryCall.MaskTexture ||
+		(OrdinaryCall.MaterialFlags & (VMF_Specular | VMF_SpecularMaskDiffuse | VMF_SelfIlluminationMask)) !=
+		(VMF_Specular | VMF_SpecularMaskDiffuse | VMF_SelfIlluminationMask))
+	{
+		std::fprintf(stderr, "FAIL: ordinary shader lost specular or self-illumination channels\n");
+		return 1;
+	}
+	OrdinaryMaterial->SelfIlluminationMask = nullptr;
+	OrdinaryInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
+	OrdinaryInterface.EnableLighting(0, 0, 1, &Lightmap, 0);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& UnlitCall = OrdinaryInterface.GetFrame().DrawCalls.back();
+	if (UnlitCall.LightmapTexture || !(UnlitCall.MaterialFlags & VMF_Unlit) || !UnlitCall.Texture)
+	{
+		std::fprintf(stderr, "FAIL: unlit self-illumination did not replace diffuse and suppress the lightmap\n");
+		return 1;
+	}
+
+	OrdinaryMaterial->SelfIllumination = nullptr;
+	OrdinaryMaterial->SpecularityMask = EmissiveMaskMaterial;
+	OrdinaryInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& ExplicitMaskCall = OrdinaryInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& ExplicitMaskVertex = OrdinaryInterface.GetFrame().Vertices[0];
+	if (!ExplicitMaskCall.SpecularMaskTexture || !(ExplicitMaskCall.MaterialFlags & VMF_SpecularMaskTexture) ||
+		ExplicitMaskVertex.UV7[0] != 0.5f || ExplicitMaskVertex.UV7[1] != 0.25f)
+	{
+		std::fprintf(stderr, "FAIL: explicit specular mask lost its texture or UV channel\n");
+		return 1;
+	}
+
+	AActor* LightActor = new AActor;
+	LightActor->LightEffect = LE_None;
+	FDynamicLight Light(LightActor);
+	Light.LightEffect = LE_None;
+	Light.Position = FVector(0.f, 0.f, 10.f);
+	Light.Radius = 100.f;
+	Light.Color = FPlane(1.f, 0.5f, 0.25f, 1.f);
+	Light.Alpha = 1.f;
+	BSPStream.Vertices(0).Normal = FVector(0.f, 0.f, 1.f);
+	FVulkanRenderInterface DynamicInterface(LightmapDevice);
+	DynamicInterface.SetAmbientLight(FColor(0, 0, 0, 0));
+	DynamicInterface.EnableLighting(1, 0, 0, nullptr, 0);
+	DynamicInterface.SetLight(0, &Light);
+	DynamicInterface.SetMaterial(nullptr, nullptr, nullptr, nullptr);
+	DynamicInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	DynamicInterface.SetIndexBuffer(nullptr, 0);
+	DynamicInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	FColor ExpectedLight = FColor(Light.Color * Light.SampleIntensity(FVector(0.f, 0.f, 0.f), FVector(0.f, 0.f, 1.f)));
+	ExpectedLight.A = 255;
+	if (DynamicInterface.GetFrame().Vertices[0].Color != ExpectedLight.DWColor())
+	{
+		std::fprintf(stderr, "FAIL: dynamic point light did not illuminate the vertex normal; got=%08x expected=%08x intensity=%f radius=%f z=%f\n",
+			DynamicInterface.GetFrame().Vertices[0].Color, ExpectedLight.DWColor(),
+			Light.SampleIntensity(FVector(0.f, 0.f, 0.f), FVector(0.f, 0.f, 1.f)), Light.Radius, Light.Position.Z);
+		return 1;
+	}
+
+	FVulkanRenderInterface NoLightInterface(LightmapDevice);
+	NoLightInterface.SetAmbientLight(FColor(64, 32, 16, 0));
+	NoLightInterface.EnableLighting(1, 0, 0, nullptr, 0);
+	NoLightInterface.SetMaterial(nullptr, nullptr, nullptr, nullptr);
+	NoLightInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	NoLightInterface.SetIndexBuffer(nullptr, 0);
+	NoLightInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (NoLightInterface.GetFrame().Vertices[0].Color != FColor(64, 32, 16, 255).DWColor())
+	{
+		std::fprintf(stderr, "FAIL: global ambient baseline was discarded with no dynamic lights\n");
+		return 1;
+	}
+
+	const FVertexComponent PackedLayout[] = {
+		FVertexComponent(CT_PByte3, FVF_Position), FVertexComponent(CT_PByte2, FVF_TexCoord0),
+		FVertexComponent(CT_RGBA4, FVF_Diffuse)};
+	const BYTE PackedBytes[] = {
+		255, 128, 0, 64, 32, 255, 128, 64, 32,
+		0, 64, 255, 128, 64, 32, 64, 128, 255};
+	FTestVertexStream PackedStream(PackedBytes, sizeof(PackedBytes), 9, PackedLayout, 3);
+	FVulkanRenderInterface PackedInterface(nullptr);
+	FVertexStream* PackedInputs[] = {&PackedStream};
+	PackedInterface.SetVertexStreams(VS_FixedFunction, PackedInputs, 1);
+	PackedInterface.SetIndexBuffer(nullptr, 0);
+	PackedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const std::vector<FVulkanVertex>& PackedVertices = PackedInterface.GetFrame().Vertices;
+	if (PackedVertices.size() != 2 ||
+		PackedVertices[0].Position[0] != 1.f || PackedVertices[0].Position[1] != 128.f / 255.f || PackedVertices[0].Position[2] != 0.f ||
+		PackedVertices[0].UV[0] != 64.f / 255.f || PackedVertices[0].UV[1] != 32.f / 255.f ||
+		PackedVertices[0].Color != FColor(255, 128, 64, 32).DWColor() ||
+		PackedVertices[1].Position[0] != 0.f || PackedVertices[1].Position[1] != 64.f / 255.f || PackedVertices[1].Position[2] != 1.f ||
+		PackedVertices[1].UV[0] != 128.f / 255.f || PackedVertices[1].UV[1] != 64.f / 255.f ||
+		PackedVertices[1].Color != FColor(32, 64, 128, 255).DWColor())
+	{
+		std::fprintf(stderr, "FAIL: packed byte or RGBA4 vertex data was decoded with the wrong size or values\n");
+		return 1;
+	}
+	const FVertexComponent PackedSpecularLayout[] = {FVertexComponent(CT_Color, FVF_Specular)};
+	DWORD PackedSpecularColors[] = {FColor(128, 128, 128, 255).DWColor(), 0};
+	FTestVertexStream PackedSpecularStream(PackedSpecularColors, sizeof(PackedSpecularColors), sizeof(DWORD), PackedSpecularLayout, 1);
+	FVertexStream* PackedInputsWithSpecular[] = {&PackedStream, &PackedSpecularStream};
+	PackedInterface.SetVertexStreams(VS_FixedFunction, PackedInputsWithSpecular, 2);
+	PackedInterface.SetAmbientLight(FColor(64, 32, 16, 0));
+	PackedInterface.EnableLighting(1, 0, 0, nullptr, 0);
+	PackedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& SpecularModeFrame = PackedInterface.GetFrame();
+	if (SpecularModeFrame.Vertices[SpecularModeFrame.Indices[SpecularModeFrame.DrawCalls.back().FirstIndex]].Color != FColor(64, 32, 16, 32).DWColor())
+	{
+		std::fprintf(stderr, "FAIL: unused vertex specular incorrectly removed ambient light; got=%08x expected=%08x\n",
+			SpecularModeFrame.Vertices[SpecularModeFrame.Indices[SpecularModeFrame.DrawCalls.back().FirstIndex]].Color,
+			FColor(64, 32, 16, 32).DWColor());
+		return 1;
+	}
+	PackedInterface.SetVertexStreams(VS_StaticMeshVertexColor, PackedInputsWithSpecular, 2);
+	PackedInterface.Locked(nullptr, nullptr, nullptr);
+	FVertexStream* FlaggedStreams[] = {&BSPStream, &PackedSpecularStream};
+	PackedInterface.SetVertexStreams(VS_StaticMeshVertexColor, FlaggedStreams, 2);
+	PackedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& StaticSpecularFrame = PackedInterface.GetFrame();
+	if (StaticSpecularFrame.Vertices[0].Color != FColor(32, 16, 8, 255).DWColor())
+	{
+		std::fprintf(stderr, "FAIL: flagged static-mesh specular mode did not multiply ambient light; got=%08x expected=%08x\n",
+			StaticSpecularFrame.Vertices[0].Color, FColor(32, 16, 8, 255).DWColor());
+		return 1;
+	}
+	PackedInterface.SetAmbientLight(FColor(0, 0, 0, 0));
+	PackedInterface.EnableLighting(1, 1, 0, nullptr, 0);
+	PackedInterface.Locked(nullptr, nullptr, nullptr);
+	PackedInterface.SetVertexStreams(VS_StaticMeshVertexColor, PackedInputsWithSpecular, 2);
+	PackedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& StaticFrame = PackedInterface.GetFrame();
+	if (StaticFrame.Vertices[0].Color != FColor(255, 128, 64, 32).DWColor())
+	{
+		std::fprintf(stderr, "FAIL: static vertex color was discarded when no dynamic light was present; got=%08x expected=%08x\n",
+			StaticFrame.Vertices[0].Color, FColor(255, 128, 64, 32).DWColor());
+		return 1;
+	}
+
+	FVector SourceNormal(0.f, 0.f, 1.f);
+	FPackedNormal PackedNormal(SourceNormal);
+	struct FPackedNormalVertex
+	{
+		FLOAT Position[3];
+		DWORD Normal;
+	};
+	const FPackedNormalVertex NormalVertex = {{0.f, 0.f, 0.f}, PackedNormal.dwPacked};
+	const FVertexComponent NormalLayout[] = {
+		FVertexComponent(CT_Float3, FVF_Position), FVertexComponent(CT_NormPacked3, FVF_Normal)};
+	FTestVertexStream NormalStream(&NormalVertex, sizeof(NormalVertex), sizeof(NormalVertex), NormalLayout, 2);
+	FVulkanRenderInterface NormalInterface(LightmapDevice);
+	NormalInterface.SetAmbientLight(FColor(0, 0, 0, 0));
+	NormalInterface.EnableLighting(1, 0, 0, nullptr, 0);
+	NormalInterface.SetLight(0, &Light);
+	NormalInterface.SetMaterial(nullptr, nullptr, nullptr, nullptr);
+	FVertexStream* NormalInputs[] = {&NormalStream};
+	NormalInterface.SetVertexStreams(VS_FixedFunction, NormalInputs, 1);
+	NormalInterface.SetIndexBuffer(nullptr, 0);
+	NormalInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (NormalInterface.GetFrame().Vertices[0].Color != ExpectedLight.DWColor())
+	{
+		std::fprintf(stderr, "FAIL: packed normal was not decoded for dynamic lighting\n");
+		return 1;
+	}
+
+	LightActor->LightEffect = LE_Directional;
+	Light.LightEffect = LE_Directional;
+	Light.Direction = FVector(0.f, 0.f, -1.f);
+	DynamicInterface.SetLight(0, &Light);
+	DynamicInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	FColor ExpectedDirectional = FColor(Light.Color);
+	ExpectedDirectional.A = 255;
+	const FVulkanFrame& DirectionalFrame = DynamicInterface.GetFrame();
+	const FVulkanVertex& DirectionalVertex = DirectionalFrame.Vertices[DirectionalFrame.Indices[DirectionalFrame.DrawCalls.back().FirstIndex]];
+	if (DirectionalVertex.Color != ExpectedDirectional.DWColor())
+	{
+		std::fprintf(stderr, "FAIL: directional light did not use its direction and vertex normal; got=%08x expected=%08x\n",
+			DirectionalVertex.Color, ExpectedDirectional.DWColor());
+		return 1;
+	}
+	LightActor->LightEffect = LE_None;
+	Light.LightEffect = LE_None;
+	FDynamicLight AmbientLight(LightActor);
+	AmbientLight.LightEffect = LE_Ambient;
+	AmbientLight.Color = FPlane(0.25f, 0.5f, 0.75f, 1.f);
+	AmbientLight.Alpha = 1.f;
+	DynamicInterface.SetAmbientLight(FColor(0, 0, 0, 0));
+	DynamicInterface.SetLight(0, &Light);
+	DynamicInterface.SetLight(1, &AmbientLight);
+	DynamicInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FColor PointColor = FColor(Light.Color * Light.SampleIntensity(FVector(0.f, 0.f, 0.f), FVector(0.f, 0.f, 1.f)));
+	const FColor AmbientColor = FColor(AmbientLight.Color * 0.5f);
+	const FColor ExpectedAmbient = FColor(Min<INT>(PointColor.R + AmbientColor.R, 255),
+		Min<INT>(PointColor.G + AmbientColor.G, 255), Min<INT>(PointColor.B + AmbientColor.B, 255), 255);
+	const FVulkanFrame& AmbientFrame = DynamicInterface.GetFrame();
+	const FVulkanVertex& AmbientVertex = AmbientFrame.Vertices[AmbientFrame.Indices[AmbientFrame.DrawCalls.back().FirstIndex]];
+	if (AmbientVertex.Color != ExpectedAmbient.DWColor())
+	{
+		std::fprintf(stderr, "FAIL: ambient light contribution was not retained with dynamic lighting; got=%08x expected=%08x\n",
+			AmbientVertex.Color, ExpectedAmbient.DWColor());
+		return 1;
+	}
+
+	DynamicInterface.EnableLighting(1, 0, 1, &Lightmap, 0);
+	DynamicInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (!DynamicInterface.GetFrame().DrawCalls.back().LightmapTexture)
+	{
+		std::fprintf(stderr, "FAIL: dynamic lighting discarded the lightmap\n");
+		return 1;
+	}
+
+	FSolidColorTexture ProjectedColor(FColor(127, 127, 127, 255));
+	UProxyBitmapMaterial* ProjectedBitmap = new UProxyBitmapMaterial;
+	ProjectedBitmap->SetTextureInterface(&ProjectedColor);
+	UTexMatrix* ProjectedModifier = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+	ProjectedModifier->Material = ProjectedBitmap;
+	ProjectedModifier->Matrix = FMatrix::Identity;
+	ProjectedModifier->Matrix.M[0][0] = 3.f;
+	ProjectedModifier->Matrix.M[1][1] = 5.f;
+	ProjectedModifier->Matrix.M[3][0] = 1.f;
+	ProjectedModifier->Matrix.M[3][1] = 2.f;
+	UProjectorMaterial* SingleProjector = ConstructObject<UProjectorMaterial>(UProjectorMaterial::StaticClass());
+	SingleProjector->Projected = ProjectedModifier;
+	SingleProjector->BaseMaterialBlending = PB_None;
+	SingleProjector->FrameBufferBlending = PB_Modulate;
+	SingleProjector->bStaticProjector = 0;
+	SingleProjector->bProjected = 1;
+	SingleProjector->Matrix = FMatrix::Identity;
+	SingleProjector->Matrix.M[0][0] = 2.f;
+	SingleProjector->Matrix.M[1][1] = 4.f;
+	SingleProjector->Matrix.M[3][0] = 0.5f;
+	SingleProjector->Matrix.M[3][1] = 0.25f;
+	SingleProjector->Matrix.M[3][2] = 2.f;
+	UVulkanRenderDevice* ProjectorDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface ProjectorInterface(ProjectorDevice);
+	ProjectorInterface.SetTransform(TT_LocalToWorld, FTranslationMatrix(FVector(10.f, -2.f, 0.f)));
+	ProjectorInterface.SetMaterial(SingleProjector, nullptr, nullptr, nullptr);
+	FTestCanvasStream ProjectorStream;
+	ProjectorInterface.SetDynamicStream(VS_FixedFunction, &ProjectorStream);
+	ProjectorInterface.SetIndexBuffer(nullptr, 0);
+	ProjectorInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const std::vector<FVulkanVertex>& ProjectedVertices = ProjectorInterface.GetFrame().Vertices;
+	if (ProjectedVertices.size() != 3 ||
+		std::fabs(ProjectedVertices[0].UV[0] - 31.25f) > 0.00001f || std::fabs(ProjectedVertices[0].UV[1] + 18.375f) > 0.00001f ||
+		std::fabs(ProjectedVertices[1].UV[0] - 34.25f) > 0.00001f || std::fabs(ProjectedVertices[1].UV[1] + 18.375f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: dynamic single projector used mesh UVs instead of its matrix: vertex0=%f,%f vertex1=%f,%f; expected 31.25,-18.375 and 34.25,-18.375\n",
+			ProjectedVertices.size() > 0 ? ProjectedVertices[0].UV[0] : -1.f,
+			ProjectedVertices.size() > 0 ? ProjectedVertices[0].UV[1] : -1.f,
+			ProjectedVertices.size() > 1 ? ProjectedVertices[1].UV[0] : -1.f,
+			ProjectedVertices.size() > 1 ? ProjectedVertices[1].UV[1] : -1.f);
+		return 1;
+	}
+
+	struct FStaticProjectorTestVertex
+	{
+		FVector Position;
+		FVector Normal;
+		FColor Attenuation;
+		FVector ProjectedPosition;
+		FLOAT BaseU;
+		FLOAT BaseV;
+	};
+	FStaticProjectorTestVertex StaticVertices[3] = {};
+	for (FStaticProjectorTestVertex& Vertex : StaticVertices)
+	{
+		Vertex.Attenuation = FColor(255, 255, 255, 255);
+		Vertex.ProjectedPosition = FVector(2.f, 3.f, 4.f);
+		Vertex.BaseU = 0.5f;
+		Vertex.BaseV = 0.25f;
+	}
+	const FVertexComponent StaticProjectorLayout[] = {
+		FVertexComponent(CT_Float3, FVF_Position), FVertexComponent(CT_Float3, FVF_Normal),
+		FVertexComponent(CT_Color, FVF_Diffuse), FVertexComponent(CT_Float3, FVF_TexCoord0),
+		FVertexComponent(CT_Float2, FVF_TexCoord1)};
+	FTestVertexStream StaticProjectorStream(StaticVertices, sizeof(StaticVertices), sizeof(FStaticProjectorTestVertex), StaticProjectorLayout, 5);
+	UProjectorMaterial* StaticProjector = ConstructObject<UProjectorMaterial>(UProjectorMaterial::StaticClass());
+	StaticProjector->Projected = ProjectedModifier;
+	StaticProjector->BaseMaterialBlending = PB_None;
+	StaticProjector->FrameBufferBlending = PB_Modulate;
+	StaticProjector->bStaticProjector = 1;
+	FVulkanRenderInterface StaticProjectorInterface(ProjectorDevice);
+	StaticProjectorInterface.SetMaterial(StaticProjector, nullptr, nullptr, nullptr);
+	StaticProjectorInterface.SetDynamicStream(VS_FixedFunction, &StaticProjectorStream);
+	StaticProjectorInterface.SetIndexBuffer(nullptr, 0);
+	StaticProjectorInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& StaticProjectedVertex = StaticProjectorInterface.GetFrame().Vertices[0];
+	if (std::fabs(StaticProjectedVertex.UV[0] - 1.75f) > 0.00001f || std::fabs(StaticProjectedVertex.UV[1] - 4.25f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: static projected stream lost its perspective component: UV=%f,%f; expected 1.75,4.25\n",
+			StaticProjectedVertex.UV[0], StaticProjectedVertex.UV[1]);
+		return 1;
+	}
+	StaticProjector->BaseMaterial = ProjectedBitmap;
+	StaticProjector->BaseMaterialBlending = PB_AlphaBlend;
+	StaticProjectorInterface.SetMaterial(StaticProjector, nullptr, nullptr, nullptr);
+	StaticProjectorInterface.SetDynamicStream(VS_FixedFunction, &StaticProjectorStream);
+	StaticProjectorInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& StaticBaseVertex = StaticProjectorInterface.GetFrame().Vertices.back();
+	if (std::fabs(StaticBaseVertex.UV[0] - 0.5f) > 0.00001f || std::fabs(StaticBaseVertex.UV[1] - 0.25f) > 0.00001f ||
+		std::fabs(StaticBaseVertex.UV2[0] - 1.75f) > 0.00001f || std::fabs(StaticBaseVertex.UV2[1] - 4.25f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: static projector base/projected streams are crossed: base=%f,%f projected=%f,%f; expected 0.5,0.25 and 1.75,4.25\n",
+			StaticBaseVertex.UV[0], StaticBaseVertex.UV[1], StaticBaseVertex.UV2[0], StaticBaseVertex.UV2[1]);
+		return 1;
+	}
+
+	SingleProjector->BaseMaterial = ProjectedBitmap;
+	SingleProjector->BaseMaterialBlending = PB_AlphaBlend;
+	ProjectorInterface.SetMaterial(SingleProjector, nullptr, nullptr, nullptr);
+	ProjectorInterface.SetDynamicStream(VS_FixedFunction, &ProjectorStream);
+	ProjectorInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& ProjectorBaseFrame = ProjectorInterface.GetFrame();
+	const FVulkanDrawCall& ProjectorBaseCall = ProjectorBaseFrame.DrawCalls.back();
+	const FVulkanVertex& ProjectorBaseVertex = ProjectorBaseFrame.Vertices[ProjectorBaseFrame.Indices[ProjectorBaseCall.FirstIndex]];
+	if (std::fabs(ProjectorBaseVertex.UV[0] - 0.5f) > 0.00001f || std::fabs(ProjectorBaseVertex.UV[1] - 0.25f) > 0.00001f ||
+		std::fabs(ProjectorBaseVertex.UV2[0] - 31.25f) > 0.00001f || std::fabs(ProjectorBaseVertex.UV2[1] + 18.375f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: single-projector base/projected UV stages are incorrect: base=%f,%f projected=%f,%f; expected 0.5,0.25 and 31.25,-18.375\n",
+			ProjectorBaseVertex.UV[0], ProjectorBaseVertex.UV[1], ProjectorBaseVertex.UV2[0], ProjectorBaseVertex.UV2[1]);
+		return 1;
+	}
+
+	FSolidColorTexture TintedColor(FColor(255, 255, 255, 255));
+	UProxyBitmapMaterial* UntintedMaterial = new UProxyBitmapMaterial;
+	UntintedMaterial->SetTextureInterface(&TintedColor);
+	UConstantColor* TintedMaterial = ConstructObject<UConstantColor>(UConstantColor::StaticClass());
+	TintedMaterial->Color = FColor(128, 64, 32, 128);
+	UVulkanRenderDevice* TintDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface TintInterface(TintDevice);
+	FTestCanvasStream TintStream;
+	TintInterface.SetGlobalColor(FColor(128, 255, 64, 255));
+	TintInterface.SetMaterial(TintedMaterial, nullptr, nullptr, nullptr);
+	TintInterface.SetDynamicStream(VS_FixedFunction, &TintStream);
+	TintInterface.SetIndexBuffer(nullptr, 0);
+	TintInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall TintedCall = TintInterface.GetFrame().DrawCalls.back();
+	if (std::fabs(TintedCall.Tint[0] - 64.f / 255.f) > 0.00001f || std::fabs(TintedCall.Tint[1] - 64.f / 255.f) > 0.00001f ||
+		std::fabs(TintedCall.Tint[2] - 8.f / 255.f) > 0.00001f || std::fabs(TintedCall.Tint[3] - 128.f / 255.f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: material and global tint did not compose: %f,%f,%f,%f\n",
+			TintedCall.Tint[0], TintedCall.Tint[1], TintedCall.Tint[2], TintedCall.Tint[3]);
+		return 1;
+	}
+	TintInterface.SetMaterial(UntintedMaterial, nullptr, nullptr, nullptr);
+	TintInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& UntintedCall = TintInterface.GetFrame().DrawCalls.back();
+	if (std::fabs(UntintedCall.Tint[0] - 128.f / 255.f) > 0.00001f || UntintedCall.Tint[1] != 1.f ||
+		std::fabs(UntintedCall.Tint[2] - 64.f / 255.f) > 0.00001f || UntintedCall.Tint[3] != 1.f)
+	{
+		std::fprintf(stderr, "FAIL: material tint leaked into a later draw: tint=%f,%f,%f,%f; expected preserved global %f,1,%f,1\n",
+			UntintedCall.Tint[0], UntintedCall.Tint[1], UntintedCall.Tint[2], UntintedCall.Tint[3], 128.f / 255.f, 64.f / 255.f);
+		return 1;
+	}
+
+	UTexture* RotatedTexture = ConstructObject<UTexture>(UTexture::StaticClass());
+	RotatedTexture->USize = RotatedTexture->VSize = 128;
+	RotatedTexture->RenderInterface = appPointerIndex(&TintedColor);
+	UTexRotator* CrosshairRotator = ConstructObject<UTexRotator>(UTexRotator::StaticClass());
+	CrosshairRotator->Material = RotatedTexture;
+	CrosshairRotator->TexRotationType = TR_FixedRotation;
+	CrosshairRotator->Rotation = FRotator(0, 16384, 0);
+	CrosshairRotator->UOffset = CrosshairRotator->VOffset = 64.f;
+	UVulkanRenderDevice* RotationDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface RotationInterface(RotationDevice);
+	RotationInterface.SetMaterial(CrosshairRotator, nullptr, nullptr, nullptr);
+	FTestCanvasStream RotationStream;
+	for (FCanvasVertex& Vertex : RotationStream.Vertices)
+		Vertex.U = Vertex.V = 0.5f;
+	RotationInterface.SetDynamicStream(VS_FixedFunction, &RotationStream);
+	RotationInterface.SetIndexBuffer(nullptr, 0);
+	RotationInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& RotatedPivot = RotationInterface.GetFrame().Vertices[0];
+	if (std::fabs(RotatedPivot.UV[0] - 0.5f) > 0.00001f || std::fabs(RotatedPivot.UV[1] - 0.5f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: crosshair texture pivot moved during 90-degree rotation: UV=%f,%f; expected 0.5,0.5\n",
+			RotatedPivot.UV[0], RotatedPivot.UV[1]);
+		return 1;
+	}
+
+	UTexEnvMap* SkinEnvironment = ConstructObject<UTexEnvMap>(UTexEnvMap::StaticClass());
+	SkinEnvironment->Material = UntintedMaterial;
+	SkinEnvironment->EnvMapType = EM_SphereMap;
+	UPSSkinShader* EnvironmentSkin = ConstructObject<UPSSkinShader>(UPSSkinShader::StaticClass());
+	EnvironmentSkin->Diffuse = UntintedMaterial;
+	EnvironmentSkin->Specular = SkinEnvironment;
+	EnvironmentSkin->RimLight = SkinEnvironment;
+	EnvironmentSkin->BaseShaderType = PS_SkinShader;
+	EnvironmentSkin->bUseLightingForSpecular = 1;
+	EnvironmentSkin->Color = FColor(255, 255, 255, 255);
+	struct FEnvironmentVertex
+	{
+		FVector Position;
+		FVector Normal;
+		FLOAT U;
+		FLOAT V;
+	};
+	FEnvironmentVertex EnvironmentVertices[3] = {};
+	for (FEnvironmentVertex& Vertex : EnvironmentVertices)
+	{
+		Vertex.Normal = FVector(1.f, 0.f, 0.f);
+		Vertex.U = 0.5f;
+		Vertex.V = 0.25f;
+	}
+	const FVertexComponent EnvironmentLayout[] = {
+		FVertexComponent(CT_Float3, FVF_Position), FVertexComponent(CT_Float3, FVF_Normal),
+		FVertexComponent(CT_Float2, FVF_TexCoord0)};
+	FTestVertexStream EnvironmentStream(EnvironmentVertices, sizeof(EnvironmentVertices), sizeof(FEnvironmentVertex), EnvironmentLayout, 3);
+	FVulkanRenderInterface EnvironmentInterface(ProjectorDevice);
+	EnvironmentInterface.SetTransform(TT_WorldToCamera, FRotationMatrix(FRotator(0, 16384, 0)));
+	EnvironmentInterface.SetMaterial(EnvironmentSkin, nullptr, nullptr, nullptr);
+	EnvironmentInterface.SetDynamicStream(VS_FixedFunction, &EnvironmentStream);
+	EnvironmentInterface.SetIndexBuffer(nullptr, 0);
+	EnvironmentInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& EnvironmentVertex = EnvironmentInterface.GetFrame().Vertices[0];
+	if (std::fabs(EnvironmentVertex.UV[0] - 0.5f) > 0.00001f || std::fabs(EnvironmentVertex.UV[1] - 0.25f) > 0.00001f ||
+		std::fabs(EnvironmentVertex.UV5[0] - 0.5f) > 0.00001f || std::fabs(EnvironmentVertex.UV5[1]) > 0.00001f ||
+		std::fabs(EnvironmentVertex.UV6[0] - 0.5f) > 0.00001f || std::fabs(EnvironmentVertex.UV6[1]) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: sphere-mapped skin used ordinary UVs: base=%f,%f specular=%f,%f rim=%f,%f; expected 0.5,0.25 and 0.5,0.0\n",
+			EnvironmentVertex.UV[0], EnvironmentVertex.UV[1], EnvironmentVertex.UV5[0], EnvironmentVertex.UV5[1],
+			EnvironmentVertex.UV6[0], EnvironmentVertex.UV6[1]);
+		return 1;
+	}
+
+	UPSDistortionMaterial* EnvironmentDistortion = ConstructObject<UPSDistortionMaterial>(UPSDistortionMaterial::StaticClass());
+	EnvironmentDistortion->DistortionMaterial = UntintedMaterial;
+	EnvironmentDistortion->Mask = SkinEnvironment;
+	EnvironmentDistortion->DistortionAmount = 25.f;
+	EnvironmentDistortion->PixelShaderType = PS_Distortion;
+	FVulkanRenderInterface DistortionInterface(ProjectorDevice);
+	DistortionInterface.SetTransform(TT_WorldToCamera, FRotationMatrix(FRotator(0, 16384, 0)));
+	DistortionInterface.SetMaterial(EnvironmentDistortion, nullptr, nullptr, nullptr);
+	DistortionInterface.SetDynamicStream(VS_FixedFunction, &EnvironmentStream);
+	DistortionInterface.SetIndexBuffer(nullptr, 0);
+	DistortionInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& DistortionVertex = DistortionInterface.GetFrame().Vertices[0];
+	if (std::fabs(DistortionVertex.UV3[0] - 0.5f) > 0.00001f || std::fabs(DistortionVertex.UV3[1]) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: sphere-mapped distortion mask used mesh UVs: UV=%f,%f; expected 0.5,0.0\n",
+			DistortionVertex.UV3[0], DistortionVertex.UV3[1]);
+		return 1;
+	}
+	UParticleMaterial* Particle = ConstructObject<UParticleMaterial>(UParticleMaterial::StaticClass());
+	Particle->BitmapMaterial = UntintedMaterial;
+	Particle->ParticleBlending = PTDS_AlphaBlend;
+	Particle->UseTFactor = 1;
+	Particle->AlphaTest = 1;
+	Particle->AlphaRef = 64;
+	UVulkanRenderDevice* ParticleDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface ParticleInterface(ParticleDevice);
+	ParticleInterface.SetGlobalColor(FColor(128, 64, 32, 128));
+	ParticleInterface.SetMaterial(Particle, nullptr, nullptr, nullptr);
+	FTestCanvasStream ParticleStream;
+	const FColor ParticleVertexColor(64, 32, 16, 64);
+	for (FCanvasVertex& Vertex : ParticleStream.Vertices)
+		Vertex.Diffuse = ParticleVertexColor;
+	ParticleInterface.SetDynamicStream(VS_FixedFunction, &ParticleStream);
+	ParticleInterface.SetIndexBuffer(nullptr, 0);
+	ParticleInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& TFactorFrame = ParticleInterface.GetFrame();
+	if (TFactorFrame.Vertices[0].Color != 0xffffffffU || !TFactorFrame.DrawCalls.back().AlphaTest ||
+		std::fabs(TFactorFrame.DrawCalls.back().AlphaRef - 64.f / 255.f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: TFactor particle retained vertex color or lost alpha test: color=%08x alphaRef=%f; expected ffffffff,%f\n",
+			TFactorFrame.Vertices[0].Color, TFactorFrame.DrawCalls.back().AlphaRef, 64.f / 255.f);
+		return 1;
+	}
+	Particle->UseTFactor = 0;
+	ParticleInterface.SetMaterial(Particle, nullptr, nullptr, nullptr);
+	ParticleInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& VertexParticleCall = ParticleInterface.GetFrame().DrawCalls.back();
+	if (VertexParticleCall.Tint[0] != 1.f || VertexParticleCall.Tint[1] != 1.f ||
+		VertexParticleCall.Tint[2] != 1.f || VertexParticleCall.Tint[3] != 1.f)
+	{
+		std::fprintf(stderr, "FAIL: vertex-colored particle also applied global tint: %f,%f,%f,%f; expected 1,1,1,1\n",
+			VertexParticleCall.Tint[0], VertexParticleCall.Tint[1], VertexParticleCall.Tint[2], VertexParticleCall.Tint[3]);
+		return 1;
+	}
+
+	RotationInterface.FlushResources();
+	RotatedTexture->RenderInterface = 0;
+
+	std::puts("VulkanVertexTests: packed, split, compressed, and lightmap streams retain their data");
+	return 0;
+}
+
+int main(int argc, char** argv)
+{
+	GMalloc = &Malloc;
+	GMalloc->Init();
+	FName::StaticInit();
+	GConfig = new FConfigCacheIni;
+	GConfig->Init(TEXT("Default.ini"), TEXT("User.ini"), 0);
+	UObject::StaticInit();
+	const INT Result = RunTests(argc, argv);
+	UObject::StaticExit();
+	FName::StaticExit();
+	return Result;
+}

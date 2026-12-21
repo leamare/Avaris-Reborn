@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnRender.h b/src/Engine/Inc/UnRender.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/UnRender.h
+rename to src/Engine/Inc/UnRender.h
+index fba102978e82c768d346f0a1f2be2d51f2a29a84..7b60786101e6e5f9170d1201d8e24cfed3540c3c 100644
+--- a/Avaris-UC2004/Engine/Inc/UnRender.h
++++ b/src/Engine/Inc/UnRender.h
+@@ -558,7 +558,7 @@ public:
+ 	// Update - Calculates render data for the actor.
+ 	void Update();
+ 	// scion sz - update deferred rendering flags for sorting
+-	FORCEINLINE void UpdateSorting();	
++	void UpdateSorting();
+ 	// scion sz - add a new projector list entry
+ 	// scion sz - delete light entries
+ 	FORCEINLINE void EmptyLights()
+@@ -596,7 +596,7 @@ public:
+ 	}
+ 
+ 	// scion sz - remove a deleted light from this dyn actor's light list
+-	FORCEINLINE void RemoveVolatileLight(class FVolatileDynamicLight* pDynLight );
++	void RemoveVolatileLight(class FVolatileDynamicLight* pDynLight );
+ 
+ 	// Render
+ 	void Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lights,TList<FProjectorRenderInfo*>* Projectors,FRenderInterface* RI);

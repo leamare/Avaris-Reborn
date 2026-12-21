@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Engine/Inc/AProjector.h b/src/Engine/Inc/AProjector.h
+similarity index 92%
+rename from Avaris-UC2004/Engine/Inc/AProjector.h
+rename to src/Engine/Inc/AProjector.h
+index 553ef91c003252356a1fefef405efecf1ebf10d2..e089413093969a402b797acdc8e463a1e830cdd5 100644
+--- a/Avaris-UC2004/Engine/Inc/AProjector.h
++++ b/src/Engine/Inc/AProjector.h
+@@ -53,6 +53,7 @@
+ 	void RebuildStaticPrimsBatch();
+ 	void AddStaticPrimToBatch( FStaticProjectorInfo* pStaticInfo );
+ 	void RenderStaticPrimsBatch( FSceneNode* SceneNode, FRenderInterface* RI );
++	FProjectorRenderInfo* GetRenderInfo() { return RenderInfo; }
+ 
+ /*-----------------------------------------------------------------------------
+ 	The End.

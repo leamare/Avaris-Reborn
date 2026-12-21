@@ -1,0 +1,57 @@
+# Avaris Reborn
+
+A set of patches for the Unreal Championship 2 codebase to make it complete and modernize it.
+
+Final goal is to get the game playable and accessible on modern systems, using compiled build of the engine from this repo + assets from the original disc image.
+
+Improvements compared to 2021 leak
+- Working OpenAL sound
+- Vulkan, OpenGL renderers
+- SDL3
+- Fixed and complete DX8 renderer
+- Antialiasing
+- Linux native build
+- 64bit
+- Build scripts moved from MSVS to clang/cmake/ninja
+- Re-enabled in-game cursor, proper mouse and keyboard input
+- Separate modification of the game's menu system, adding PC settings and UT2k style network play
+
+NOTICE
+- Unreal Championship 2: The Liandri Conflict is a game by Epic Games, trademark owned by them
+- This project is started as a set of patches to the original leaked codebase, but the final goal is to gradually replace the components with the source port counterparts, to turn it into a complete build. Assets will still have to come from the original disc image.
+- [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes) - Another repository of similar nature. I used it as a reference for my patch approach, D3D, ALAudio, FFmpeg and PC input.
+- [K-Adam/UT2004](https://github.com/K-Adam/UT2004) - UT2004 source port. Reference for SDL3 port, OpenAL, OpenGL ES, some build scripts. Probably more in the future
+- This project is AI assisted. While I'm using it to study rendering and internals of the game engine, the main purpose is to connect all the different pieces together and turn it into a coherent package.
+
+## Build
+
+Linux dependencies: Clang, CMake 3.26+, Ninja, pkg-config, SDL3, Vulkan, OpenAL, FFmpeg (libavformat, libavcodec, libswscale, libavutil), glslangValidator, xxd. Tests also use the `ffmpeg` executable and Xvfb.
+
+```sh
+CC=clang CXX=clang++ ./build.sh
+./run.sh --assets /path/to/Avaris-UC2004             # --build rebuilds first
+./run.sh -- 'DM-Horizon?Game=UCGameplay.UCDeathmatch' # a map goes before other game options
+ctest --test-dir build/linux --output-on-failure
+```
+
+Windows build with the original D3D8 renderer, run through Wine. Needs clang-cl, lld-link and Wine, plus the MSVC CRT/SDK (`xwin`) in `build/dependencies/msvc` and the SDL3 VC package in `build/dependencies/sdl3-vc`:
+
+```sh
+./run-windows.sh --build
+```
+
+| Build and launcher variables | |
+|---|---|
+| `AVARIS_BUILD_DIR`, `AVARIS_BUILD_TYPE`, `AVARIS_JOBS` | build directory, CMake build type (`RelWithDebInfo`), parallel jobs |
+| `AVARIS_32BIT=ON` | 32-bit Linux build |
+| `AVARIS_ASSETS_DIR`, `AVARIS_RUNTIME_DIR` | same as `--assets`, `--runtime` |
+| `SDL_VIDEODRIVER=wayland` | native Wayland instead of X11 |
+| `LIBGL_ALWAYS_SOFTWARE=0` | GPU instead of software rendering in `run-windows.sh` |
+
+| Game options (after `--`) | |
+|---|---|
+| `-SERVER` | dedicated server |
+| `-EXITFRAMES=N` | quit after N frames |
+| `-CAPTURE=file.bmp -CAPTUREFRAME=N` | save frame N |
+
+Settings live in `System/Default.ini` of the runtime directory, for example `AntiAliasing=` (0 off, 1 FXAA, 2 SSAA 2x) in `[VulkanDrv.VulkanRenderDevice]`.

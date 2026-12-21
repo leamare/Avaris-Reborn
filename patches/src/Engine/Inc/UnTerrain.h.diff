@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnTerrain.h b/src/Engine/Inc/UnTerrain.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/UnTerrain.h
+rename to src/Engine/Inc/UnTerrain.h
+index ef08c84960707a3cb4bab190db326f92bb29a02e..111455cf56283b283570d1482c7c49060dc18ce7 100644
+--- a/Avaris-UC2004/Engine/Inc/UnTerrain.h
++++ b/src/Engine/Inc/UnTerrain.h
+@@ -470,6 +470,7 @@ class ENGINE_API ATerrainInfo : public AInfo
+ 	FLOAT						DecoLayerOffset;
+     BITFIELD					Inverted:1		GCC_PACK(4);
+     BITFIELD					bKCollisionHalfRes:1;
++    BYTE						_RetailPadding[3];
+ 	BYTE						DecoDetailLevel;
+ 
+ 	// Variables.

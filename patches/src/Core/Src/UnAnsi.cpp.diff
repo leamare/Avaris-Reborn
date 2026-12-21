@@ -1,0 +1,75 @@
+diff --git a/Avaris-UC2004/Core/Src/UnAnsi.cpp b/src/Core/Src/UnAnsi.cpp
+similarity index 92%
+rename from Avaris-UC2004/Core/Src/UnAnsi.cpp
+rename to src/Core/Src/UnAnsi.cpp
+index 0bf0f5e9d9fcf56d2363790ab99a3579e14e448e..d23ff5db37544df80433541dedb0a3bf6a3c4ae0 100644
+--- a/Avaris-UC2004/Core/Src/UnAnsi.cpp
++++ b/src/Core/Src/UnAnsi.cpp
+@@ -264,7 +264,7 @@ CORE_API FLOAT appFractional( FLOAT Value )
+ #endif
+ CORE_API DOUBLE appCopySign( DOUBLE A, DOUBLE B )
+ {
+-	return _copysign(A, B);
++	return copysign(A, B);
+ }
+ 
+ /*-----------------------------------------------------------------------------
+@@ -388,7 +388,7 @@ CORE_API INT appSnprintf( TCHAR* Dest, INT Size, const TCHAR* Fmt, ... )
+ #endif
+ }
+ 
+-#if _MSC_VER
++#if _MSC_VER && !defined(__clang__)
+ CORE_API INT appGetVarArgs( TCHAR* Dest, INT Count, const TCHAR*& Fmt )
+ {
+ 	va_list ArgPtr;
+@@ -427,7 +427,7 @@ CORE_API TCHAR* appStrstr( const TCHAR* String, const TCHAR* Find )
+ #if UNICODE
+ 	return wcsstr( String, Find );
+ #else
+-	return strstr( String, Find );
++	return const_cast<TCHAR*>( strstr( String, Find ) );
+ #endif
+ }
+ 
+@@ -436,7 +436,7 @@ CORE_API TCHAR* appStrchr( const TCHAR* String, int c )
+ #if UNICODE
+ 	return wcschr( String, c );
+ #else
+-	return strchr( String, c );
++	return const_cast<TCHAR*>( strchr( String, c ) );
+ #endif
+ }
+ 
+@@ -445,7 +445,7 @@ CORE_API TCHAR* appStrrchr( const TCHAR* String, int c )
+ #if UNICODE
+ 	return wcsrchr( String, c );
+ #else
+-	return strrchr( String, c );
++	return const_cast<TCHAR*>( strrchr( String, c ) );
+ #endif
+ }
+ 
+@@ -487,11 +487,8 @@ CORE_API INT appStricmp( const TCHAR* String1, const TCHAR* String2 )
+ 
+ CORE_API TCHAR* appStrcpy( TCHAR* Dest, const TCHAR* Src )
+ {
+-#if UNICODE
+-	return wcscpy( Dest, Src );
+-#else
+-	return strcpy( Dest, Src );
+-#endif
++	memmove( Dest, Src, (appStrlen(Src) + 1) * sizeof(TCHAR) );
++	return Dest;
+ }
+ 
+ CORE_API TCHAR* appStrupr( TCHAR* String )
+@@ -517,7 +514,7 @@ CORE_API SQWORD appAtoi64( const TCHAR* Str )
+ #if UNICODE
+ 	return _wtoi64( Str );
+ #else
+-	return _atoi64( Str );
++	return strtoll( Str, NULL, 10 );
+ #endif
+ }
+ 

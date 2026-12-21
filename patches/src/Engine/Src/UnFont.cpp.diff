@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnFont.cpp b/src/Engine/Src/UnFont.cpp
+similarity index 93%
+rename from Avaris-UC2004/Engine/Src/UnFont.cpp
+rename to src/Engine/Src/UnFont.cpp
+index 9e27655fb09e3201b108184585414f69749160ed..fb3142ce9b3d1f9ac1f9c77d94cb37148e143cf2 100644
+--- a/Avaris-UC2004/Engine/Src/UnFont.cpp
++++ b/src/Engine/Src/UnFont.cpp
+@@ -108,7 +108,7 @@ void UFont::Serialize( FArchive& Ar )
+ 	unguardobj;
+ }
+ 
+-FORCEINLINE void UFont::GetCharSize(TCHAR InCh, FLOAT& Width, FLOAT& Height)
++void UFont::GetCharSize(TCHAR InCh, FLOAT& Width, FLOAT& Height)
+ {
+ 	guardSlow(UFont::GetCharSize);
+ 

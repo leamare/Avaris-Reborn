@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnOctree.cpp b/src/Engine/Src/UnOctree.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnOctree.cpp
+rename to src/Engine/Src/UnOctree.cpp
+index 31cf0d0030af399fa884f7b26518c5fff7600120..827ce8f5ba56dbf450aa32110ca3ebb563d7a834 100644
+--- a/Avaris-UC2004/Engine/Src/UnOctree.cpp
++++ b/src/Engine/Src/UnOctree.cpp
+@@ -704,7 +704,7 @@ void FOctreeNode::StoreActor(AActor *Actor, FCollisionOctree* o, const FPlane* n
+ 		for(INT i=0; i<PendingActors.Num(); i++)
+ 		{
+ 			// Remove this actors reference to this node.
+-			PendingActors(i)->OctreeNodes.RemoveItem((INT)(this));
++			PendingActors(i)->OctreeNodes.RemoveItem(appPointerIndex(this));
+ 
+ 			// Then re-check it against this node, which will then check against children.
+ 			if(PendingActors(i)->bWasSNFiltered)
+@@ -720,7 +720,7 @@ void FOctreeNode::StoreActor(AActor *Actor, FCollisionOctree* o, const FPlane* n
+ 		Actors.AddItem(Actor);
+ 
+ 		// and add this node to the actors list of nodes.
+-		Actor->OctreeNodes.AddItem((INT)(this));
++		Actor->OctreeNodes.AddItem(appPointerIndex(this));
+ 	}
+ 
+ 	unguard;
+@@ -1646,7 +1646,7 @@ void FCollisionOctree::RemoveActor(AActor* Actor)
+ 	// Work through this actors list of nodes, removing itself from each one.
+ 	for(INT i=0; i<Actor->OctreeNodes.Num(); i++)
+ 	{
+-		FOctreeNode* node = (FOctreeNode*)(Actor->OctreeNodes(i));
++		FOctreeNode* node = (FOctreeNode*)appPointerFromIndex(Actor->OctreeNodes(i));
+ 		checkSlow(node);
+ 		node->Actors.RemoveItem(Actor);
+ 	}

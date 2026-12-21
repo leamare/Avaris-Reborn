@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h b/src/UCGameplay/Inc/UCGameplayClasses.h
+similarity index 96%
+rename from Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h
+rename to src/UCGameplay/Inc/UCGameplayClasses.h
+index 66cd65ae5036d3ae3ab8457b6d9a195a59e1987a..4ba3f888118515f7f96ae5f6a58c98107fbb07bf 100644
+--- a/Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h
++++ b/src/UCGameplay/Inc/UCGameplayClasses.h
+@@ -753,8 +753,8 @@ public:
+     BITFIELD bShowSafeZone:1;
+     BITFIELD bDrawElements:1;
+     BITFIELD bSelectorInitialized:1;
+-    BITFIELD bControllerUnplugged:1 GCC_PACK(4);
+-    BITFIELD bDoNotDrawHud:1 GCC_PACK(4);
++    BITFIELD bControllerUnplugged:1;
++    BITFIELD bDoNotDrawHud:1;
+     BITFIELD bDrawCompass:1;
+     BITFIELD bDebugNumbers:1;
+     BITFIELD bDebugDeadHUD:1;

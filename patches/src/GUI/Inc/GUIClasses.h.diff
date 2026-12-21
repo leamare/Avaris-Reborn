@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/GUI/Inc/GUIClasses.h b/src/GUI/Inc/GUIClasses.h
+similarity index 96%
+rename from Avaris-UC2004/GUI/Inc/GUIClasses.h
+rename to src/GUI/Inc/GUIClasses.h
+index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..0a94493a50482a7718fdc172815470f1c84e587f 100644
+--- a/Avaris-UC2004/GUI/Inc/GUIClasses.h
++++ b/src/GUI/Inc/GUIClasses.h
+@@ -2209,7 +2209,7 @@ public:
+     BITFIELD bRestorable:1;
+     BITFIELD bRequiresLive:1;
+     BITFIELD bRequiresNetwork:1;
+-    BITFIELD bPendingGameInvite:1 GCC_PACK(4);
++    BITFIELD bPendingGameInvite:1;
+     BITFIELD bPendingFriendInvite:1;
+     class UGUIPage* ParentPage GCC_PACK(4);
+     FName OpenSound;
+@@ -2800,7 +2800,7 @@ public:
+     BITFIELD bUnlockRaiden:1;
+     BITFIELD bIgnoreTeaser:1;
+     BITFIELD bShowAllMuts:1;
+-    BITFIELD bPendingServerTravel:1 GCC_PACK(4);
++    BITFIELD bPendingServerTravel:1;
+     BITFIELD bAttractEnabled:1;
+     BITFIELD bDebugViewports:1;
+     BITFIELD bOverlayDisabled:1;

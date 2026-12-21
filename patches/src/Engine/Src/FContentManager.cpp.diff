@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/Engine/Src/FContentManager.cpp b/src/Engine/Src/FContentManager.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/FContentManager.cpp
+rename to src/Engine/Src/FContentManager.cpp
+index 6689e4c201a8db4e8658edb4cb4f69ef272ecb18..ec0a9fa8868f9581018517cc9cea11b1a74d5f36 100644
+--- a/Avaris-UC2004/Engine/Src/FContentManager.cpp
++++ b/src/Engine/Src/FContentManager.cpp
+@@ -33,19 +33,19 @@
+ FContentManager::FHandlerEntry FContentManager::HandlerTable[] =
+ {
+ 	// Activation files.
+-	{TEXT("act"),	&HandleActivationFile},
++	{TEXT("act"),	&FContentManager::HandleActivationFile},
+ 	// International/English localization files.
+-	{TEXT("int"),	&HandleLocalizationFile},
++	{TEXT("int"),	&FContentManager::HandleLocalizationFile},
+ 	// German localization files.
+-	{TEXT("deu"),	&HandleLocalizationFile},
++	{TEXT("deu"),	&FContentManager::HandleLocalizationFile},
+ 	// French localization files.
+-	{TEXT("fra"),	&HandleLocalizationFile},
++	{TEXT("fra"),	&FContentManager::HandleLocalizationFile},
+ 	// Italian localization files.
+-	{TEXT("ita"),	&HandleLocalizationFile},
++	{TEXT("ita"),	&FContentManager::HandleLocalizationFile},
+ 	// Spanish localization files.
+-	{TEXT("spa"),	&HandleLocalizationFile},
++	{TEXT("spa"),	&FContentManager::HandleLocalizationFile},
+ 	// Map files.
+-	{TEXT("unr"),	&HandleMapFile},
++	{TEXT("unr"),	&FContentManager::HandleMapFile},
+ };
+ 
+ /* epic ====================================================================================================

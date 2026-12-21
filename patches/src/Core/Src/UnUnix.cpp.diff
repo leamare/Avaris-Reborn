@@ -1,0 +1,206 @@
+diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
+similarity index 93%
+rename from Avaris-UC2004/Core/Src/UnUnix.cpp
+rename to src/Core/Src/UnUnix.cpp
+index 412397353b7d77203205cc5424572b458378e091..a524c55235bd14a092d191c9eb2c731ddab568d4 100644
+--- a/Avaris-UC2004/Core/Src/UnUnix.cpp
++++ b/src/Core/Src/UnUnix.cpp
+@@ -12,6 +12,10 @@
+ =============================================================================*/
+ #if __GNUG__ || (__INTEL_COMPILER && linux)
+ 
++#if defined(__i386__) || defined(__x86_64__)
++#include <cpuid.h>
++#endif
++
+ // Standard includes.
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -1202,18 +1206,18 @@ void* appCreateProc( const TCHAR* URL, const TCHAR* Parms )
+ 	if (pid == 0)
+ 		_exit( system( appToAnsi(LocalParms) ) );
+ 
+-	return (void*)pid;
++	return (void*)(UPTRINT)pid;
+ 	unguard;
+ }
+ 
+ UBOOL appGetProcReturnCode( void* ProcHandle, INT* ReturnCode )
+ {
+ 	guard(appGetProcReturnCode);
+-	int* p = ExitCodeMap->Find( (pid_t)ProcHandle );
++	int* p = ExitCodeMap->Find( (pid_t)(UPTRINT)ProcHandle );
+ 	if(p)
+ 	{
+ 		*ReturnCode = *p;
+-		ExitCodeMap->Remove( (pid_t)ProcHandle );
++		ExitCodeMap->Remove( (pid_t)(UPTRINT)ProcHandle );
+ 		return 1;
+ 	}
+ 	return 0;
+@@ -1436,14 +1440,14 @@ CORE_API DOUBLE appSecondsSlow()
+ #if !DEFINED_appCycles
+ CORE_API DWORD appCycles()
+ {
+-	return (DWORD)appSeconds();
++	return (DWORD)(appSeconds() * 1000000000.0);
+ }
+ #endif
+ 
+ #if !DEFINED_appCycles64
+ CORE_API SQWORD appCycles64()
+ {
+-	return (SQWORD)appSeconds();
++	return (SQWORD)(appSeconds() * 1000000000.0);
+ }
+ #endif
+ 
+@@ -1814,6 +1818,8 @@ void appPlatformPreInit()
+ 
+ #if __LINUX_X86__
+     GRunningOS = OS_LINUX_X86;
++#elif defined(__LINUX_X86_64__)
++    GRunningOS = OS_LINUX_X86_64;
+ #elif (defined __FreeBSD__)
+     #error determine if x86 or Alpha or whatnot...
+     GRunningOS = OS_FREEBSD_X86;
+@@ -1832,7 +1838,7 @@ void appPlatformPreInit()
+ FCriticalSection::FCriticalSection() {}
+ FCriticalSection::~FCriticalSection() {}
+ void FCriticalSection::Lock() {}
+-void FCriticalSection::Unlock() [}
++void FCriticalSection::Unlock() {}
+ FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection ) {}
+ FScopeCriticalSection::~FScopeCriticalSection() {}
+ 
+@@ -1842,7 +1848,11 @@ FCriticalSection::FCriticalSection()
+ {
+ 	guard(FCriticalSection::FCriticalSection);
+ 	Handle = new pthread_mutex_t;
+-	int rc = pthread_mutex_init((pthread_mutex_t *) Handle, NULL);
++	pthread_mutexattr_t Attributes;
++	pthread_mutexattr_init(&Attributes);
++	pthread_mutexattr_settype(&Attributes, PTHREAD_MUTEX_RECURSIVE);
++	int rc = pthread_mutex_init((pthread_mutex_t *) Handle, &Attributes);
++	pthread_mutexattr_destroy(&Attributes);
+ 	check(rc == 0);
+ 	unguard;
+ }
+@@ -1868,16 +1878,6 @@ void FCriticalSection::Unlock()
+ 	check(rc == 0);
+ }
+ 
+-FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection )
+-{
+-	CriticalSection = InCriticalSection;
+-	CriticalSection->Lock();
+-}
+-
+-FScopeCriticalSection::~FScopeCriticalSection()
+-{
+-	CriticalSection->Unlock();
+-}
+ 
+ 
+ static pthread_t FileStreamingThreadId = 0;
+@@ -1914,35 +1914,8 @@ static void *FileStreamingThread( void* Arg )
+ 
+ static void DoCPUID( int i, DWORD *A, DWORD *B, DWORD *C, DWORD *D )
+ {
+-// EBX is used by the caller,
+-//  who won't save it, and won't acknoledge we're clobbering it.
+-//  Do a pushall/popall, just in case.
+-#if __LINUX_X86__
+-    DWORD buf[4];
+-
+- 	__asm__ __volatile__ (
+-        "pushl %%eax           \n\n"
+-        "pushl %%ebx           \n\n"
+-        "pushl %%ecx           \n\n"
+-        "pushl %%edx           \n\n"
+-        "cpuid                  \n\t"
+-        "movl  %%eax,  0(%%edi) \n\t"
+-        "movl  %%ebx,  4(%%edi) \n\t"
+-        "movl  %%ecx,  8(%%edi) \n\t"
+-        "movl  %%edx, 12(%%edi) \n\t"
+-        "popl  %%edx           \n\n"
+-        "popl  %%ecx           \n\n"
+-        "popl  %%ebx           \n\n"
+-        "popl  %%eax           \n\n"
+-            : /* output to memory directly. */
+-            : "a" (i), "D" (buf)
+-            : "memory"
+-    );
+-
+-    *A = buf[0];
+-    *B = buf[1];
+-    *C = buf[2];
+-    *D = buf[3];
++#if defined(__i386__) || defined(__x86_64__)
++	__cpuid(i, *A, *B, *C, *D);
+ #else
+ 	*A=*B=*C=*D=0;
+ #endif
+@@ -2082,11 +2055,7 @@ void appPlatformInit()
+         appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), (int) mhz) );
+ 
+ #else
+-	if( !Parse(appCmdLine(),TEXT("CPUSPEED="),CpuSpeed) )
+-	{
+-		#warning need CPU speed detection code.
+-		appErrorf( TEXT("Please specify CPUSPEED=x on cmdline.") );
+-	}
++	GSecondsPerCycle = 0.000000001;
+ #endif
+ 
+ 	if( Parse(appCmdLine(),TEXT("CPUSPEED="),CpuSpeed) )
+@@ -2518,6 +2487,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
+ 	Stuff.
+ -----------------------------------------------------------------------------*/
+ 
++CORE_API FLOAT appSqrt(FLOAT fl)
++{
++	return (FLOAT)appSqrt((DOUBLE)fl);
++}
++
++void appSystemCmd( const TCHAR* Cmd, const TCHAR* Parms, FString* Error )
++{
++	debugf(NAME_Log, TEXT("appSystemCmd %s %s"), Cmd, Parms ? Parms : TEXT(""));
++	TCHAR CommandLine[1024];
++	appSprintf(CommandLine, TEXT("%s %s"), Cmd, Parms ? Parms : TEXT(""));
++	INT Code = system(TCHAR_TO_ANSI(CommandLine));
++	if (Error)
++		*Error = Code == 0 ? TEXT("") : LocalizeError(TEXT("CmdFailed"), TEXT("Core"));
++}
++
++#ifdef DEBUG_LOGGING
++void __cdecl FTraceLog::operator()(const TCHAR* pszFmt, ...) const
++{
++	if (pDev != NULL && !FName::SafeSuppressed(NAME_Log))
++	{
++		TCHAR TempStr[4096];
++		va_list Args;
++		va_start(Args, pszFmt);
++		VSNPRINTF(TempStr, ARRAY_COUNT(TempStr), pszFmt, Args);
++		va_end(Args);
++		pDev->Serialize(TempStr, NAME_Log);
++	}
++}
++
++void __cdecl FTraceLog::operator()(enum EName Type, const TCHAR* pszFmt, ...) const
++{
++	if (pDev != NULL && !FName::SafeSuppressed(Type))
++	{
++		TCHAR TempStr[4096];
++		va_list Args;
++		va_start(Args, pszFmt);
++		VSNPRINTF(TempStr, ARRAY_COUNT(TempStr), pszFmt, Args);
++		va_end(Args);
++		pDev->Serialize(TempStr, Type);
++	}
++}
++#endif
++
+ CORE_API const void EdLoadErrorf( INT Type, const TCHAR* Fmt, ... )
+ { }
+ 

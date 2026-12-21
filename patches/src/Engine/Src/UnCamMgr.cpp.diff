@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp b/src/Engine/Src/UnCamMgr.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnCamMgr.cpp
+rename to src/Engine/Src/UnCamMgr.cpp
+index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..7b289e69b8d3116ed95cf9249989e7133c763310 100644
+--- a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp
++++ b/src/Engine/Src/UnCamMgr.cpp
+@@ -480,7 +480,7 @@ UBOOL UClient::BeginSplitScreen( UClient* Client, INT GamepadID )
+ * ============================================================================
+ */
+ 
+-FORCEINLINE INT Compare( const UViewport*& A, UViewport*& B)
++FORCEINLINE INT Compare( UViewport* const& A, UViewport* const& B)
+ {
+ 	// B>A returns >0
+ 	// B==A returns 0

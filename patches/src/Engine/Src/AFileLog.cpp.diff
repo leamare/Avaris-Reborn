@@ -1,0 +1,59 @@
+diff --git a/Avaris-UC2004/Engine/Src/AFileLog.cpp b/src/Engine/Src/AFileLog.cpp
+similarity index 81%
+rename from Avaris-UC2004/Engine/Src/AFileLog.cpp
+rename to src/Engine/Src/AFileLog.cpp
+index bfc84a7e87b33eaaad819d0ff5b91b0fa284e428..75f376901611475ad4f5a43a5c972c17320a1d0b 100644
+--- a/Avaris-UC2004/Engine/Src/AFileLog.cpp
++++ b/src/Engine/Src/AFileLog.cpp
+@@ -14,6 +14,11 @@
+ 
+ IMPLEMENT_CLASS(AFileLog);
+ 
++static FArchive* GetLogArchive( INT Handle )
++{
++	return (FArchive*)appPointerFromIndex(Handle);
++}
++
+ void AFileLog::execOpenLog( FFrame& Stack, RESULT_DECL )
+ {
+ 	guard(AFileLog::execOpenLog);
+@@ -54,7 +59,8 @@ void AFileLog::execOpenLog( FFrame& Stack, RESULT_DECL )
+ 	{
+ 		Flags |= FILEWRITE_Append;
+ 	}
+-	LogAr = (INT) GFileManager->CreateFileWriter( *LogFileName, Flags );
++	FArchive* Archive = GFileManager->CreateFileWriter( *LogFileName, Flags );
++	LogAr = appPointerIndex( Archive );
+ 
+ 	if ( LogAr == NULL )
+ 		debugf(NAME_Warning, TEXT("%s could not create log file '%s'!"), GetName(), *LogFileName);
+@@ -68,7 +74,7 @@ void AFileLog::execFlushLog( FFrame& Stack, RESULT_DECL )
+ 	P_FINISH;
+ 
+ 	if( LogAr )
+-		((FArchive*)LogAr)->Flush();
++		(GetLogArchive(LogAr))->Flush();
+ 	unguardexec;
+ }
+ 
+@@ -78,7 +84,10 @@ void AFileLog::execCloseLog( FFrame& Stack, RESULT_DECL )
+ 	P_FINISH;
+ 
+ 	if( LogAr )
+-		delete (FArchive*)LogAr;
++	{
++		delete GetLogArchive(LogAr);
++		appPointerClear(LogAr);
++	}
+ 	LogAr = 0;
+ 	unguardexec;
+ }
+@@ -102,7 +111,7 @@ void AFileLog::execLogf( FFrame& Stack, RESULT_DECL )
+ 		AnsiStr[i] = ToAnsi((*LogString)[i] );
+ 
+ 	AnsiStr[i] = 0;
+-	((FArchive*)LogAr)->Serialize( AnsiStr, i );
++	(GetLogArchive(LogAr))->Serialize( AnsiStr, i );
+ 
+ 	unguardexec;
+ }

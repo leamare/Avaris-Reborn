@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnAudio.cpp b/src/Engine/Src/UnAudio.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnAudio.cpp
+rename to src/Engine/Src/UnAudio.cpp
+index 262d1ef4a7bbe4364a393244f625701e252ae47c..9233a57f3a7af4e71869e8e5fd48fd16209874c6 100644
+--- a/Avaris-UC2004/Engine/Src/UnAudio.cpp
++++ b/src/Engine/Src/UnAudio.cpp
+@@ -404,7 +404,7 @@ UBOOL FWaveModInfo::ReadWaveInfo( TArray<BYTE>& WavData )
+ 
+ 	// Chunk found ? smpl chunk is optional.
+ 	// Find the first sample-loop structure, and the total number of them.
+-	if( (INT)RiffChunkPtr+4<(INT)WaveDataEnd && RiffChunk.ChunkID == mmioFOURCC('s','m','p','l') )
++	if( (UPTRINT)RiffChunkPtr+4<(UPTRINT)WaveDataEnd && RiffChunk.ChunkID == mmioFOURCC('s','m','p','l') )
+ 	{
+ 		FSampleChunk pSampleChunk;
+ 		appMemcpy(&pSampleChunk, (BYTE*)RiffChunkPtr + 8, sizeof(FSampleChunk));
+@@ -475,7 +475,7 @@ UBOOL FWaveModInfo::ReadWaveInfo( TArray<BYTE>& WavData )
+ 	// Chunk found ? smpl chunk is optional.
+ 	// Find the first sample-loop structure, and the total number of them.
+ 	// warnf( TEXT("find sample-loop 0x%x"), RiffChunk );
+-	if( (INT)RiffChunk+4<(INT)WaveDataEnd && RiffChunk->ChunkID == mmioFOURCC('s','m','p','l') )
++	if( (UPTRINT)RiffChunk+4<(UPTRINT)WaveDataEnd && RiffChunk->ChunkID == mmioFOURCC('s','m','p','l') )
+ 	{
+ 		//warnf( TEXT("loop") );
+ 		FSampleChunk pSampleChunk;
