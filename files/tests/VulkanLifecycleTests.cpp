@@ -210,6 +210,51 @@ int RunTests()
 		Gpu->Shutdown();
 		BumpDevice->Destroy();
 	}
+	{
+		FSolidColorTexture BaseColor(FColor(64, 32, 16, 255));
+		FSolidColorTexture DetailColor(FColor(255, 255, 255, 255));
+		UProxyBitmapMaterial* BaseBitmap = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* DetailBitmap = new UProxyBitmapMaterial;
+		BaseBitmap->SetTextureInterface(&BaseColor);
+		DetailBitmap->SetTextureInterface(&DetailColor);
+		UCombiner* Combiner = ConstructObject<UCombiner>(UCombiner::StaticClass());
+		Combiner->Material1 = BaseBitmap;
+		Combiner->Material2 = BaseBitmap;
+		Combiner->CombineOperation = CO_Multiply;
+		UShader* Shader = ConstructObject<UShader>(UShader::StaticClass());
+		Shader->Diffuse = Combiner;
+		Shader->Detail = DetailBitmap;
+		Shader->DetailScale = 1.f;
+		UVulkanRenderDevice* DetailDevice = new UVulkanRenderDevice;
+		DetailDevice->DetailTextures = 1;
+		FVulkanContext* Gpu = DetailDevice->GetContext();
+		FLifecycleCanvasStream Stream;
+		if (!Gpu->Initialize(Window))
+		{
+			std::fprintf(stderr, "FAIL: detail multipass GPU initialization: %s\n", Gpu->GetError());
+			++Failures;
+		}
+		else
+		{
+			DetailDevice->RenderInterface.SetMaterial(Shader, nullptr, nullptr, nullptr);
+			DetailDevice->RenderInterface.SetDynamicStream(VS_FixedFunction, &Stream);
+			DetailDevice->RenderInterface.SetIndexBuffer(nullptr, 0);
+			DetailDevice->RenderInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			std::vector<uint8_t> Pixels;
+			const size_t Center = ((720 / 2) * 1280 + 640) * 4;
+			Gpu->RequestReadback();
+			if (DetailDevice->RenderInterface.GetFrame().DrawCalls.size() != 2 || !Gpu->Render(DetailDevice->RenderInterface.GetFrame()) ||
+				!Gpu->ReadPixels(Pixels) || Pixels[Center] != 2 || Pixels[Center + 1] != 8 || Pixels[Center + 2] != 32)
+			{
+				std::fprintf(stderr, "FAIL: combiner detail GPU result: calls=%llu BGR=%u,%u,%u; expected 2,8,32 (%s)\n",
+					(unsigned long long)DetailDevice->RenderInterface.GetFrame().DrawCalls.size(),
+					Pixels.size() > Center + 2 ? Pixels[Center] : 0, Pixels.size() > Center + 1 ? Pixels[Center + 1] : 0,
+					Pixels.size() > Center + 2 ? Pixels[Center + 2] : 0, Gpu->GetError());
+				++Failures;
+			}
+		}
+		DetailDevice->Destroy();
+	}
 	FSolidColorTexture White(FColor(255, 255, 255, 255));
 	UProxyBitmapMaterial* Material = new UProxyBitmapMaterial;
 	Material->SetTextureInterface(&White);

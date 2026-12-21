@@ -438,8 +438,8 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	const VkStencilOp StencilFail = Stencil ? Stencil->StencilFail : VK_STENCIL_OP_KEEP;
 	const VkStencilOp StencilDepthFail = Stencil ? Stencil->StencilDepthFail : VK_STENCIL_OP_KEEP;
 	const VkStencilOp StencilPass = Stencil ? Stencil->StencilPass : VK_STENCIL_OP_KEEP;
-	uint64_t Key = (uint64_t(BlendMode) << 4) | ((Topology != 0) << 3) | ((ColorWriteEnable != 0) << 2) |
-		((DepthTest != 0) << 1) | (DepthWrite != 0) | (uint64_t(Scene ? 1 : 0) << 8) | (uint64_t(AntiAliasingMode != 0 && !Scene ? 1 : 0) << 9) |
+	uint64_t Key = (uint64_t(BlendMode) << 2) | uint64_t(ColorWriteEnable) | ((Topology != 0) << 5) |
+		((DepthTest != 0) << 6) | ((DepthWrite != 0) << 7) | (uint64_t(Scene ? 1 : 0) << 8) | (uint64_t(AntiAliasingMode != 0 && !Scene ? 1 : 0) << 9) |
 		(uint64_t(StencilTest) << 10) | (uint64_t(StencilCompare) << 11) | (uint64_t(StencilFail) << 14) |
 		(uint64_t(StencilDepthFail) << 17) | (uint64_t(StencilPass) << 20);
 	auto Existing = Pipelines.find(Key);
@@ -529,8 +529,9 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
 	VkPipelineColorBlendAttachmentState Blend{};
 	Blend.colorWriteMask = ColorWriteEnable
-		? VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT
-		: 0;
+		? VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT : 0;
+	if (ColorWriteEnable == 1)
+		Blend.colorWriteMask |= VK_COLOR_COMPONENT_A_BIT;
 	Blend.blendEnable = BlendMode != 0;
 	Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
 	Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ZERO;

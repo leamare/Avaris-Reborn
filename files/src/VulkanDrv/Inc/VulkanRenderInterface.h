@@ -101,6 +101,10 @@ private:
 		FLOAT OpacityScale = 1.f;
 		FLOAT DistortionAmount = 0.f;
 		INT DetailEnabled = 0;
+		INT DetailMultiPass = 0;
+		const FVulkanTexture* DetailPassTexture = nullptr;
+		FMatrix DetailPassTransform = FMatrix::Identity;
+		INT DetailPassWorldPosition = 0;
 		FColor MaterialColor = FColor(255, 255, 255, 255);
 		INT BlendMode = 0;
 		bool BlendExplicit = false;

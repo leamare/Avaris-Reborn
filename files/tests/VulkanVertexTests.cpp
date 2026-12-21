@@ -1309,6 +1309,28 @@ int RunTests(int argc, char** argv)
 		DetailCleanup();
 		return 1;
 	}
+	UCombiner* MultiDetailCombiner = ConstructObject<UCombiner>(UCombiner::StaticClass());
+	MultiDetailCombiner->Material1 = DiffuseWithDetail;
+	MultiDetailCombiner->Material2 = DiffuseWithDetail;
+	MultiDetailCombiner->CombineOperation = CO_Multiply;
+	DetailShader->Diffuse = MultiDetailCombiner;
+	DetailShader->Detail = DetailTexture;
+	DetailShader->DetailScale = 4.f;
+	const size_t BeforeMultiDetail = DetailInterface.GetFrame().DrawCalls.size();
+	DetailInterface.SetMaterial(DetailShader, nullptr, nullptr, nullptr);
+	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& MultiDetailCall = DetailInterface.GetFrame().DrawCalls.back();
+	if (DetailInterface.GetFrame().DrawCalls.size() != BeforeMultiDetail + 2 || MultiDetailCall.BlendMode != FB_Modulate ||
+		MultiDetailCall.DepthWrite || MultiDetailCall.ColorWriteEnable != 2 || !MultiDetailCall.Texture ||
+		!(MultiDetailCall.MaterialFlags & VMF_IgnoreVertexColor) || MultiDetailCall.DetailEnabled)
+	{
+		std::fprintf(stderr, "FAIL: combiner detail did not produce the original second pass: calls=%llu blend=%d zwrite=%d color=%d texture=%p flags=%d\n",
+			(unsigned long long)DetailInterface.GetFrame().DrawCalls.size(), MultiDetailCall.BlendMode, MultiDetailCall.DepthWrite,
+			MultiDetailCall.ColorWriteEnable, MultiDetailCall.Texture, MultiDetailCall.MaterialFlags);
+		DetailCleanup();
+		return 1;
+	}
+	DetailShader->Diffuse = DiffuseWithDetail;
 	DetailDevice->DetailTextures = 0;
 	DetailInterface.SetMaterial(DetailShader, nullptr, nullptr, nullptr);
 	DetailInterface.DrawPrimitive(PT_TriangleList, 0, 1);

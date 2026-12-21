@@ -743,7 +743,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 						DetailMaterial = DiffuseTexture->Detail;
 						DetailScale = DiffuseTexture->DetailScale;
 					}
-				if (DetailMaterial && !Cast<UCombiner>(DetailBase))
+				if (DetailMaterial)
 				{
 					FMatrix DetailTransform = FMatrix::Identity;
 					INT DetailWorld = 0;
@@ -753,10 +753,16 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Scale.M[1][1] = DetailScale;
 					Material.Texture2Transform = Material.TextureTransform * Scale * DetailTransform;
 					Material.Texture2WorldPosition = TerrainLayer ? 1 : Material.TextureWorldPosition || DetailWorld;
-					Material.DetailEnabled = Material.Texture2 != nullptr;
+					if (!Cast<UCombiner>(DetailBase))
+						Material.DetailEnabled = Material.Texture2 != nullptr;
+					else
+					{
+						Material.DetailMultiPass = Material.Texture2 != nullptr;
+						Material.DetailPassTexture = Material.Texture2;
+						Material.DetailPassTransform = Material.Texture2Transform;
+						Material.DetailPassWorldPosition = Material.Texture2WorldPosition;
+					}
 				}
-				else if (DetailMaterial && ReportedMaterials.insert(Current).second)
-					GLog->Logf(TEXT("Vulkan detail/combiner material requires multipass: %s"), Current->GetFullName());
 			}
 			Current = Diffuse;
 			continue;
@@ -1989,6 +1995,27 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 			}
 			RenderTrace::Stream(DrawId, INT(StreamIndex), Stream.Stride, Layout.c_str(), Stream.Bytes.data(), Stream.Bytes.size());
 		}
+	}
+	if (Material.DetailMultiPass && Material.DetailPassTexture)
+	{
+		const FMaterialState SavedMaterial = Material;
+		const FColor SavedGlobalColor = State.GlobalColor;
+		const FVulkanTexture* SavedLightmap = State.LightmapTexture;
+		Material = FMaterialState();
+		Material.Texture = SavedMaterial.DetailPassTexture;
+		Material.TextureTransform = SavedMaterial.DetailPassTransform;
+		Material.TextureWorldPosition = SavedMaterial.DetailPassWorldPosition;
+		Material.MaterialFlags = VMF_IgnoreVertexColor;
+		Material.ZWrite = 0;
+		Material.ZTest = 1;
+		Material.ColorWriteEnable = 2;
+		SetBlend(FB_Modulate);
+		State.GlobalColor = FColor(255, 255, 255, 255);
+		State.LightmapTexture = nullptr;
+		DrawPrimitive(PrimitiveType, FirstIndex, NumPrimitives, MinIndex, MaxIndex);
+		State.GlobalColor = SavedGlobalColor;
+		State.LightmapTexture = SavedLightmap;
+		Material = SavedMaterial;
 	}
 }
 

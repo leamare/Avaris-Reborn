@@ -1501,6 +1501,29 @@ int main()
 		return 1;
 	}
 
+	VkPipeline DetailTriangle = Context.GetPipeline(1, 0, 2);
+	VkPipeline DetailLine = Context.GetPipeline(1, 1, 2);
+	VkPipeline MaskedLine = Context.GetPipeline(1, 1, 0);
+	if (DetailTriangle == DetailLine || DetailLine == MaskedLine)
+	{
+		fprintf(stderr, "Detail/color-disabled pipeline key collision: triangle=%p line=%p maskedLine=%p\n",
+			DetailTriangle, DetailLine, MaskedLine);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	VkPipeline ShadowPipeline = Context.GetPipeline(8, 0, 1, 1, 1, false);
+	VkPipeline SceneOverwritePipeline = Context.GetPipeline(0, 0, 1, 1, 1, true);
+	if (ShadowPipeline == SceneOverwritePipeline)
+	{
+		fprintf(stderr, "Shadow/scene pipeline key collision: shadow=%p scene=%p\n", ShadowPipeline, SceneOverwritePipeline);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
 	const FVulkanTexture* AbandonedTarget = Context.CreateRenderTarget(64, 64);
 	const FVulkanTexture* AbandonedSource = Context.CreateTexture(1, 1, Pink, sizeof(Pink), 0);
 	FVulkanFrame Abandoned = Textured;
