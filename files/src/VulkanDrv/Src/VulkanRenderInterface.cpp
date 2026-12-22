@@ -2046,8 +2046,13 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.DetailEnabled = Material.DetailEnabled;
 	Call.MaterialFlags = Material.MaterialFlags;
-	if (Material.PlainBitmap && !State.UseDynamicLighting && !State.UseStaticLighting)
-		Call.MaterialFlags |= VMF_IgnoreVertexColor;
+	if (Material.PlainBitmap)
+	{
+		if (!State.UseDynamicLighting && !State.UseStaticLighting)
+			Call.MaterialFlags |= VMF_IgnoreVertexColor;
+		else if (State.LightingModulate2X && !State.LightmapTexture)
+			Call.MaterialFlags |= VMF_DiffuseLighting2X;
+	}
 	Call.Specularity = Material.Specularity;
 	Call.TerrainLayerCount = Material.TerrainLayerCount;
 	Call.LightmapScale = Material.TerrainLayerCount ? (Material.ShaderType == 101 && (State.UseStaticLighting || State.UseDynamicLighting) ? 2.f : 1.f)

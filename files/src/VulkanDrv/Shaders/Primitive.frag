@@ -294,8 +294,12 @@ void main()
     }
     if (Options.y > 0.5)
         Base *= texture(Texture, TextureUV);
-    if ((int(Options5.x + 0.5) & 512) != 0)
+    if ((Flags & 512) != 0)
+    {
         Base.rgb *= 2.0;
+        if (Options6.z > 0.5)
+            Base.rgb = clamp(Base.rgb, 0.0, 1.0);
+    }
     if (Options3.x > 0.5 && (Options3.w < 70.5 || Options3.w > 71.5))
     {
         if (Options3.z > 0.5)

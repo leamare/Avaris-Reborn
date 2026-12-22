@@ -558,6 +558,20 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	for (INT Mode = 0; Mode < 5; ++Mode)
+	{
+		PlainBitmapInterface.EnableLighting(Mode == 3, Mode == 1 || Mode == 2 || Mode == 4, Mode != 1,
+			Mode == 4 ? &BitmapLightmap : nullptr, 0);
+		PlainBitmapInterface.SetMaterial(PlainBitmap, nullptr, nullptr, nullptr);
+		PlainBitmapInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const INT Flags = PlainBitmapInterface.GetFrame().DrawCalls.back().MaterialFlags;
+		if (bool(Flags & VMF_DiffuseLighting2X) != (Mode == 2 || Mode == 3))
+		{
+			std::fprintf(stderr, "FAIL: plain bitmap lighting mode %d selected flags=%d\n", Mode, Flags);
+			return 1;
+		}
+	}
+
 	UVulkanRenderDevice* FogDevice = new UVulkanRenderDevice;
 	FVulkanRenderInterface FogInterface(FogDevice);
 	FTestCanvasStream FogStream;

@@ -932,6 +932,23 @@ int main()
 			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
 		return 1;
 	}
+	const uint8_t LitDetailBasePixel[] = {224, 224, 224, 128};
+	Detail.DrawCalls.back().Texture = Context.CreateTexture(1, 1, LitDetailBasePixel, sizeof(LitDetailBasePixel), 0);
+	if (!Detail.DrawCalls.back().Texture)
+		return 1;
+	Detail.DrawCalls.back().MaterialFlags = VMF_DiffuseLighting2X;
+	for (FVulkanVertex& Vertex : Detail.Vertices)
+		Vertex.Color = 0xa0c0c0c0U;
+	Context.RequestReadback();
+	if (!Context.Render(Detail) || !Context.ReadPixels(Pixels))
+		return 1;
+	const uint8_t ExpectedLitDetail[] = {64, 128, 255, 80};
+	if (memcmp(Pixels.data() + Center, ExpectedLitDetail, sizeof(ExpectedLitDetail)))
+	{
+		fprintf(stderr, "Lit detail must saturate the diffuse stage first: BGRA=%u,%u,%u,%u; expected 64,128,255,80\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		return 1;
+	}
 	if (!Context.SetAntiAliasingMode(1))
 		return 1;
 
