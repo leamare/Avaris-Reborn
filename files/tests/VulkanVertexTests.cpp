@@ -958,16 +958,29 @@ int RunTests(int argc, char** argv)
 	DWORD PackedSpecularColors[] = {FColor(128, 128, 128, 255).DWColor(), 0};
 	FTestVertexStream PackedSpecularStream(PackedSpecularColors, sizeof(PackedSpecularColors), sizeof(DWORD), PackedSpecularLayout, 1);
 	FVertexStream* PackedInputsWithSpecular[] = {&PackedStream, &PackedSpecularStream};
+	FVulkanRenderInterface Color2Interface(LightmapDevice);
+	Color2Interface.SetVertexStreams(VS_FixedFunction, PackedInputsWithSpecular, 2);
+	Color2Interface.SetIndexBuffer(nullptr, 0);
+	Color2Interface.SetAmbientLight(FColor(255, 255, 255, 0));
+	Color2Interface.EnableLighting(1, 1, 0, nullptr, 0);
+	Color2Interface.SetMaterial(nullptr, nullptr, nullptr, nullptr);
+	Color2Interface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (Color2Interface.GetFrame().Vertices[0].Color != FColor(255, 255, 192, 255).DWColor())
+	{
+		std::fprintf(stderr, "FAIL: lit fixed-function COLOR2 did not use the second vertex color: got=%08x expected=%08x\n",
+			Color2Interface.GetFrame().Vertices[0].Color, FColor(255, 255, 192, 255).DWColor());
+		return 1;
+	}
 	PackedInterface.SetVertexStreams(VS_FixedFunction, PackedInputsWithSpecular, 2);
 	PackedInterface.SetAmbientLight(FColor(64, 32, 16, 0));
 	PackedInterface.EnableLighting(1, 0, 0, nullptr, 0);
 	PackedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	const FVulkanFrame& SpecularModeFrame = PackedInterface.GetFrame();
-	if (SpecularModeFrame.Vertices[SpecularModeFrame.Indices[SpecularModeFrame.DrawCalls.back().FirstIndex]].Color != FColor(64, 32, 16, 32).DWColor())
+	if (SpecularModeFrame.Vertices[SpecularModeFrame.Indices[SpecularModeFrame.DrawCalls.back().FirstIndex]].Color != FColor(64, 32, 16, 255).DWColor())
 	{
-		std::fprintf(stderr, "FAIL: unused vertex specular incorrectly removed ambient light; got=%08x expected=%08x\n",
+		std::fprintf(stderr, "FAIL: lit fixed-function material source changed ambient color or alpha; got=%08x expected=%08x\n",
 			SpecularModeFrame.Vertices[SpecularModeFrame.Indices[SpecularModeFrame.DrawCalls.back().FirstIndex]].Color,
-			FColor(64, 32, 16, 32).DWColor());
+			FColor(64, 32, 16, 255).DWColor());
 		return 1;
 	}
 	PackedInterface.SetVertexStreams(VS_StaticMeshVertexColor, PackedInputsWithSpecular, 2);
@@ -988,10 +1001,10 @@ int RunTests(int argc, char** argv)
 	PackedInterface.SetVertexStreams(VS_StaticMeshVertexColor, PackedInputsWithSpecular, 2);
 	PackedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	const FVulkanFrame& StaticFrame = PackedInterface.GetFrame();
-	if (StaticFrame.Vertices[0].Color != FColor(255, 128, 64, 32).DWColor())
+	if (StaticFrame.Vertices[0].Color != FColor(255, 128, 64, 255).DWColor())
 	{
-		std::fprintf(stderr, "FAIL: static vertex color was discarded when no dynamic light was present; got=%08x expected=%08x\n",
-			StaticFrame.Vertices[0].Color, FColor(255, 128, 64, 32).DWColor());
+		std::fprintf(stderr, "FAIL: zero-ambient static lighting did not preserve the D3D8 emissive result; got=%08x expected=%08x\n",
+			StaticFrame.Vertices[0].Color, FColor(255, 128, 64, 255).DWColor());
 		return 1;
 	}
 

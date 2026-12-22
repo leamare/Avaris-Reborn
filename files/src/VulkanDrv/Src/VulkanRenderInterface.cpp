@@ -1738,19 +1738,17 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 					Intensity = Light->SampleIntensity(WorldPosition, WorldNormal);
 				Lighting += Light->Color * (Light->Alpha * LightState.Scale * Intensity);
 			}
-			if (CurrentVertexShaderEnum & VS_StaticMeshVertexColor)
-			{
-				const FColor VertexSpecularColor = *(const FColor*)&Specular;
-				Lighting.X *= VertexSpecularColor.R / 255.f;
-				Lighting.Y *= VertexSpecularColor.G / 255.f;
-				Lighting.Z *= VertexSpecularColor.B / 255.f;
-			}
-			const FColor VertexColor = *(const FColor*)&Color;
+			const FColor VertexColor = (State.UseStaticLighting || (CurrentVertexShaderEnum & VS_StaticMeshVertexColor))
+				? *(const FColor*)&Specular : FColor(255, 255, 255, 255);
+			Lighting.X *= VertexColor.R / 255.f;
+			Lighting.Y *= VertexColor.G / 255.f;
+			Lighting.Z *= VertexColor.B / 255.f;
 			if (State.UseStaticLighting)
 			{
-				Lighting.X += VertexColor.R / 255.f;
-				Lighting.Y += VertexColor.G / 255.f;
-				Lighting.Z += VertexColor.B / 255.f;
+				const FColor EmissiveColor = *(const FColor*)&Color;
+				Lighting.X += EmissiveColor.R / 255.f;
+				Lighting.Y += EmissiveColor.G / 255.f;
+				Lighting.Z += EmissiveColor.B / 255.f;
 			}
 			Color = FColor(FPlane(Clamp(Lighting.X, 0.f, 1.f), Clamp(Lighting.Y, 0.f, 1.f), Clamp(Lighting.Z, 0.f, 1.f), VertexColor.A / 255.f)).DWColor();
 		}

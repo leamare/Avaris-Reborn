@@ -126,6 +126,117 @@ extern "C" void mainCRTStartup()
 		DWORD Written = 0;
 		WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), Output, OutputLength, &Written, NULL);
 		Status = ColorPixel == ExpectedDiffuse ? 0 : ColorPixel == ExpectedSpecular ? 16 : 17;
+		if (!Status)
+		{
+			D3DMATERIAL8 Material = {};
+			Material.Ambient.r = Material.Ambient.g = Material.Ambient.b = Material.Ambient.a = 1.f;
+			Material.Diffuse.r = Material.Diffuse.g = Material.Diffuse.b = Material.Diffuse.a = 1.f;
+			Material.Specular.r = Material.Specular.g = Material.Specular.b = Material.Specular.a = 1.f;
+			Device->SetMaterial(&Material);
+			Device->SetRenderState(D3DRS_EMISSIVEMATERIALSOURCE, D3DMCS_COLOR1);
+			Device->SetRenderState(D3DRS_LIGHTING, TRUE);
+			Device->SetRenderState(D3DRS_COLORVERTEX, TRUE);
+			Device->SetRenderState(D3DRS_AMBIENT, D3DCOLOR_ARGB(255, 255, 255, 255));
+			struct FWorldColorVertex
+			{
+				FLOAT Position[3];
+				DWORD Diffuse;
+				DWORD Specular;
+			};
+			FWorldColorVertex LitVertices[3];
+			for (INT Index = 0; Index < 3; ++Index)
+			{
+				for (INT Axis = 0; Axis < 3; ++Axis)
+				LitVertices[Index].Position[Axis] = Vertices[Index].Position[Axis];
+				LitVertices[Index].Diffuse = Vertices[Index].Diffuse;
+				LitVertices[Index].Specular = Vertices[Index].Specular;
+			}
+			Device->SetVertexShader(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_SPECULAR);
+			if (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.f, 0)) ||
+				FAILED(Device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, LitVertices, sizeof(FWorldColorVertex))))
+			{
+				Status = 21;
+				goto Cleanup;
+			}
+			Readback->Release();
+			Readback = NULL;
+			if (FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
+			{
+				Status = 22;
+				goto Cleanup;
+			}
+			const DWORD LitPixel = *(const DWORD*)Locked.pBits;
+			Readback->UnlockRect();
+			char LitOutput[96];
+			const int LitLength = wsprintfA(LitOutput, "D3D8 white-ambient COLOR2 pixel ARGB=%08x\n", LitPixel);
+			WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), LitOutput, LitLength, &Written, NULL);
+			if (LitPixel != D3DCOLOR_ARGB(255, 210, 170, 130))
+			{
+				Status = 23;
+				goto Cleanup;
+			}
+			for (INT Index = 0; Index < 3; ++Index)
+			{
+				LitVertices[Index].Diffuse = D3DCOLOR_ARGB(64, 10, 20, 30);
+				LitVertices[Index].Specular = D3DCOLOR_ARGB(128, 200, 150, 100);
+			}
+			Device->SetRenderState(D3DRS_AMBIENT, D3DCOLOR_ARGB(0, 0, 0, 0));
+			if (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.f, 0)) ||
+				FAILED(Device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, LitVertices, sizeof(FWorldColorVertex))))
+			{
+				Status = 35;
+				goto Cleanup;
+			}
+			Readback->Release();
+			Readback = NULL;
+			if (FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
+			{
+				Status = 36;
+				goto Cleanup;
+			}
+			const DWORD DarkPixel = *(const DWORD*)Locked.pBits;
+			Readback->UnlockRect();
+			char DarkOutput[96];
+			const int DarkLength = wsprintfA(DarkOutput, "D3D8 zero-ambient COLOR2 pixel ARGB=%08x\n", DarkPixel);
+			WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), DarkOutput, DarkLength, &Written, NULL);
+			if (DarkPixel != D3DCOLOR_ARGB(128, 10, 20, 30))
+			{
+				Status = 37;
+				goto Cleanup;
+			}
+			for (INT Index = 0; Index < 3; ++Index)
+			{
+				LitVertices[Index].Diffuse = ExpectedDiffuse;
+				LitVertices[Index].Specular = ExpectedSpecular;
+			}
+			Device->SetRenderState(D3DRS_AMBIENT, D3DCOLOR_ARGB(255, 255, 255, 255));
+			Device->SetRenderState(D3DRS_COLORVERTEX, FALSE);
+			if (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.f, 0)) ||
+				FAILED(Device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, LitVertices, sizeof(FWorldColorVertex))))
+			{
+				Status = 38;
+				goto Cleanup;
+			}
+			Readback->Release();
+			Readback = NULL;
+			if (FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
+			{
+				Status = 39;
+				goto Cleanup;
+			}
+			const DWORD MaterialPixel = *(const DWORD*)Locked.pBits;
+			Readback->UnlockRect();
+			char MaterialOutput[96];
+			const int MaterialLength = wsprintfA(MaterialOutput, "D3D8 vertex-colors-disabled pixel ARGB=%08x\n", MaterialPixel);
+			WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), MaterialOutput, MaterialLength, &Written, NULL);
+			if (MaterialPixel != D3DCOLOR_ARGB(255, 255, 255, 255))
+			{
+				Status = 40;
+				goto Cleanup;
+			}
+			Device->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR);
+			Device->SetRenderState(D3DRS_LIGHTING, FALSE);
+		}
 		for (int CullCase = 0; CullCase < 4 && !Status; ++CullCase)
 		{
 			Device->SetRenderState(D3DRS_CULLMODE, CullCase % 2 == 0 ? D3DCULL_CW : D3DCULL_CCW);
