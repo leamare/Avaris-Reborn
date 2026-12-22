@@ -2,9 +2,20 @@ diff --git a/Avaris-UC2004/GUI/Inc/GUIClasses.h b/src/GUI/Inc/GUIClasses.h
 similarity index 96%
 rename from Avaris-UC2004/GUI/Inc/GUIClasses.h
 rename to src/GUI/Inc/GUIClasses.h
-index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..0a94493a50482a7718fdc172815470f1c84e587f 100644
+index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..ec64a2340f66e32678711e5d78d5530e45575b5c 100644
 --- a/Avaris-UC2004/GUI/Inc/GUIClasses.h
 +++ b/src/GUI/Inc/GUIClasses.h
+@@ -1391,8 +1391,8 @@ public:
+ 	virtual FLOAT RelativeWidth( FLOAT Val = 99999.f ) const;			
+ 	virtual FLOAT RelativeHeight( FLOAT Val = 99999.f ) const;			
+ 
+-	FORCEINLINE void  SaveCanvasState(UCanvas* Canvas);						
+-	FORCEINLINE void  RestoreCanvasState(UCanvas* Canvas);					
++	void  SaveCanvasState(UCanvas* Canvas);
++	void  RestoreCanvasState(UCanvas* Canvas);
+ 
+ 	virtual UGUIComponent* UnderCursor(FLOAT MouseX, FLOAT MouseY);
+ 
 @@ -2209,7 +2209,7 @@ public:
      BITFIELD bRestorable:1;
      BITFIELD bRequiresLive:1;

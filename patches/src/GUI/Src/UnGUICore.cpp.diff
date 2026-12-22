@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/GUI/Src/UnGUICore.cpp b/src/GUI/Src/UnGUICore.cpp
 similarity index 94%
 rename from Avaris-UC2004/GUI/Src/UnGUICore.cpp
 rename to src/GUI/Src/UnGUICore.cpp
-index 4c066b790895794a34b0b99d45bbbe826ea4f064..cdc99eb1ac8a2e7d62a086a72baa41685e833a64 100644
+index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b92637367bf11007 100644
 --- a/Avaris-UC2004/GUI/Src/UnGUICore.cpp
 +++ b/src/GUI/Src/UnGUICore.cpp
 @@ -99,7 +99,7 @@ TCHAR* GetXCodeName( BYTE XCode )
@@ -116,3 +116,21 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..cdc99eb1ac8a2e7d62a086a72baa4168
  	if ( DeleteStack.Num() )
  		eventClearDeleteStack();
  
+@@ -3251,7 +3284,7 @@ FLOAT UGUIComponent::RelativeHeight( FLOAT Value ) const
+ // - SaveCanvasState and RestoreCanvasState are called before and after the actual component is rendered to make sure the
+ //   canvas is kept in the proper state for any other action.
+ 
+-FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
++void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
+ {
+ 	if (SavedCanvasStateDepth++ > 0) return;
+ 	SaveX	  = Canvas->CurX;
+@@ -3261,7 +3294,7 @@ FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
+ 	SaveFont  = Canvas->Font;
+ }
+ 
+-FORCEINLINE void UGUIComponent::RestoreCanvasState(UCanvas* Canvas)
++void UGUIComponent::RestoreCanvasState(UCanvas* Canvas)
+ {
+ 	if (--SavedCanvasStateDepth > 0) return;
+ 	Canvas->CurX  = SaveX;

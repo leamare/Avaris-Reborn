@@ -3124,10 +3124,6 @@
     "to": "src/GUI/Classes/GUICheckBoxButton.uc"
   },
   {
-    "from": "Avaris-UC2004/GUI/Classes/GUIComponent.uc",
-    "to": "src/GUI/Classes/GUIComponent.uc"
-  },
-  {
     "from": "Avaris-UC2004/GUI/Classes/GUIController.uc",
     "to": "src/GUI/Classes/GUIController.uc"
   },

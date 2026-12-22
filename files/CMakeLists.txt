@@ -347,6 +347,9 @@ target_include_directories(GUI PUBLIC src/GUI/Inc
   PRIVATE src/GUI/Src src/UCGameplay/Inc src/XboxLive/Inc src/IpDrv/Inc)
 target_compile_definitions(GUI PRIVATE GPackage=GPackageGUI ThisPackage=GUI)
 target_link_libraries(GUI PRIVATE avaris_build_flags PUBLIC IpDrv UCGameplay)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_link_options(GUI PRIVATE "LINKER:-z,defs")
+endif()
 set_target_properties(GUI PROPERTIES PREFIX "")
 
 add_executable(Avaris src/SDLLaunch/Src/SDLLaunch.cpp)
