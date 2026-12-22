@@ -2019,6 +2019,52 @@ int main()
 		return 1;
 	}
 
+	FVulkanFrame ReversedTarget = Textured;
+	for (FVulkanVertex& Vertex : ReversedTarget.Vertices)
+		Vertex.UV3[0] = 1.f - Vertex.UV3[0];
+	std::array<VkBuffer, 4> OffscreenHandles{};
+	for (int Iteration = 0; Iteration < 3; ++Iteration)
+	{
+		if (Iteration == 2)
+		{
+			ReversedTarget.Vertices.resize(ReversedTarget.Vertices.size() * 4);
+			ReversedTarget.Indices.resize(ReversedTarget.Indices.size() * 4);
+		}
+		Context.BeginTargetBatch();
+		const uint64_t StartSubmits = Context.GetGraphicsSubmitCount();
+		if (!Context.RenderToTexture(BatchedA, Textured) || !Context.RenderToTexture(BatchedB, ReversedTarget) ||
+			!Context.Render(Textured) || Context.GetGraphicsSubmitCount() != StartSubmits + 1 ||
+			!Context.ReadTargetPixels(BatchedA, BatchedPixelsA) || !Context.ReadTargetPixels(BatchedB, BatchedPixelsB) ||
+			!ValidBatchedPixels(BatchedPixelsA) || BatchedPixelsB.size() != 64 * 64 * 4 ||
+			BatchedPixelsB[(32 * 64 + 16) * 4 + 2] < 250 || BatchedPixelsB[(32 * 64 + 48) * 4] < 60)
+		{
+			fprintf(stderr, "Repeated offscreen passes did not retain distinct geometry: %s\n", Context.GetError());
+			return 1;
+		}
+		if (!Context.DeferredBuffers.empty() || !Context.DeferredMemory.empty())
+		{
+			fprintf(stderr, "Batched offscreen geometry queued %zu temporary buffers and %zu allocations\n",
+				Context.DeferredBuffers.size(), Context.DeferredMemory.size());
+			return 1;
+		}
+		if (Context.TargetGeometryBuffers.size() != 2)
+			return 1;
+		const auto& A = Context.TargetGeometryBuffers[0];
+		const auto& B = Context.TargetGeometryBuffers[1];
+		const std::array<VkBuffer, 4> Handles{A.Vertices.Buffer, A.Indices.Buffer, B.Vertices.Buffer, B.Indices.Buffer};
+		if (!A.Vertices.Mapped || !A.Indices.Mapped || !B.Vertices.Mapped || !B.Indices.Mapped ||
+			Handles[0] == Handles[2] || Handles[1] == Handles[3] ||
+			(Iteration == 1 && Handles != OffscreenHandles) ||
+			(Iteration == 2 && (Handles[0] != OffscreenHandles[0] || Handles[1] != OffscreenHandles[1] ||
+				B.Vertices.Capacity < ReversedTarget.Vertices.size() * sizeof(FVulkanVertex) ||
+				B.Indices.Capacity < ReversedTarget.Indices.size() * sizeof(uint32_t))))
+		{
+			fprintf(stderr, "Offscreen geometry slots did not remain separate and reuse capacity\n");
+			return 1;
+		}
+		OffscreenHandles = Handles;
+	}
+
 	const FVulkanTexture* ReleasedTarget = Context.CreateRenderTarget(64, 64);
 	Context.BeginTargetBatch();
 	const bool ReleasedQueued = Context.RenderToTexture(ReleasedTarget, Textured);
@@ -2209,8 +2255,13 @@ int main()
 		return 1;
 	}
 
-	printf("VulkanTests: texture, material, lightmap, depth, and swapchain checks passed\n");
 	Context.Shutdown();
+	if (!Context.TargetGeometryBuffers.empty())
+	{
+		fprintf(stderr, "Offscreen geometry slots survived shutdown\n");
+		return 1;
+	}
+	printf("VulkanTests: texture, material, lightmap, depth, and swapchain checks passed\n");
 	SDL_DestroyWindow(Window);
 	SDL_Quit();
 	return 0;

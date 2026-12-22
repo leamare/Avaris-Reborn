@@ -1157,6 +1157,12 @@ void FVulkanContext::DestroyGraphicsResources()
 	DestroyDeferredTextures(true);
 	DestroyFrameBuffer(FrameVertexBuffer);
 	DestroyFrameBuffer(FrameIndexBuffer);
+	for (FTargetGeometry& Geometry : TargetGeometryBuffers)
+	{
+		DestroyFrameBuffer(Geometry.Vertices);
+		DestroyFrameBuffer(Geometry.Indices);
+	}
+	TargetGeometryBuffers.clear();
 	if (AntiAliasing)
 		AntiAliasing->Shutdown();
 	DestroyPipelines();
@@ -1556,25 +1562,16 @@ const FVulkanTexture* FVulkanContext::CreateRenderTarget(int Width, int Height)
 	return Result;
 }
 
-bool FVulkanContext::RecordTargetPass(const FTargetPass& Pass, std::vector<std::pair<VkBuffer, VkDeviceMemory>>& Buffers)
+bool FVulkanContext::RecordTargetPass(const FTargetPass& Pass, FTargetGeometry& Geometry)
 {
 	ActiveExtent = {uint32_t(Pass.Target->Width), uint32_t(Pass.Target->Height)};
-	VkBuffer VertexBuffer = VK_NULL_HANDLE, IndexBuffer = VK_NULL_HANDLE;
-	VkDeviceMemory VertexMemory = VK_NULL_HANDLE, IndexMemory = VK_NULL_HANDLE;
-	if (!Pass.Frame.Vertices.empty())
-	{
-		if (!CreateBuffer(Pass.Frame.Vertices.size() * sizeof(FVulkanVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-			VertexBuffer, VertexMemory, Pass.Frame.Vertices.data()))
-			return false;
-		Buffers.push_back({VertexBuffer, VertexMemory});
-	}
-	if (!Pass.Frame.Indices.empty())
-	{
-		if (!CreateBuffer(Pass.Frame.Indices.size() * sizeof(uint32_t), VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-			IndexBuffer, IndexMemory, Pass.Frame.Indices.data()))
-			return false;
-		Buffers.push_back({IndexBuffer, IndexMemory});
-	}
+	if (!UploadFrameBuffer(Geometry.Vertices, Pass.Frame.Vertices.size() * sizeof(FVulkanVertex),
+		VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, Pass.Frame.Vertices.data()) ||
+		!UploadFrameBuffer(Geometry.Indices, Pass.Frame.Indices.size() * sizeof(uint32_t),
+			VK_BUFFER_USAGE_INDEX_BUFFER_BIT, Pass.Frame.Indices.data()))
+		return false;
+	const VkBuffer VertexBuffer = Pass.Frame.Vertices.empty() ? VK_NULL_HANDLE : Geometry.Vertices.Buffer;
+	const VkBuffer IndexBuffer = Pass.Frame.Indices.empty() ? VK_NULL_HANDLE : Geometry.Indices.Buffer;
 	VkClearValue ClearValues[2]{};
 	memcpy(ClearValues[0].color.float32, Pass.Frame.ClearColor, sizeof(Pass.Frame.ClearColor));
 	ClearValues[1].depthStencil.depth = 1.f;
@@ -1797,19 +1794,11 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	if (!UploadTextures())
 		return false;
 	const FVulkanFrame* DefaultFrame = InFrame;
-	std::vector<std::pair<VkBuffer, VkDeviceMemory>> TargetBuffers;
-	for (const FTargetPass& Pass : TargetPasses)
-	{
-		const bool Recorded = RecordTargetPass(Pass, TargetBuffers);
-		for (const auto& Entry : TargetBuffers)
-		{
-			DeferredBuffers.push_back({Entry.first, VkDeviceMemory(VK_NULL_HANDLE)});
-			DeferredMemory.push_back(Entry.second);
-		}
-		TargetBuffers.clear();
-		if (!Recorded)
+	if (TargetGeometryBuffers.size() < TargetPasses.size())
+		TargetGeometryBuffers.resize(TargetPasses.size());
+	for (size_t Index = 0; Index < TargetPasses.size(); ++Index)
+		if (!RecordTargetPass(TargetPasses[Index], TargetGeometryBuffers[Index]))
 			return false;
-	}
 	ActiveExtent = Extent;
 	VkBuffer VertexBuffer = VK_NULL_HANDLE;
 	VkBuffer IndexBuffer = VK_NULL_HANDLE;

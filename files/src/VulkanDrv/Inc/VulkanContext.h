@@ -252,7 +252,12 @@ private:
 		const FVulkanTexture* Target;
 		FVulkanFrame Frame;
 	};
-	bool RecordTargetPass(const FTargetPass& Pass, std::vector<std::pair<VkBuffer, VkDeviceMemory>>& Buffers);
+	struct FTargetGeometry
+	{
+		FVulkanGeometryBuffer Vertices;
+		FVulkanGeometryBuffer Indices;
+	};
+	bool RecordTargetPass(const FTargetPass& Pass, FTargetGeometry& Geometry);
 	bool UploadTextures();
 	bool CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data);
 	bool UploadFrameBuffer(FVulkanGeometryBuffer& Target, VkDeviceSize Size, VkBufferUsageFlags Usage, const void* Data);
@@ -303,6 +308,7 @@ private:
 	std::vector<VkDeviceMemory> DeferredMemory;
 	FVulkanGeometryBuffer FrameVertexBuffer;
 	FVulkanGeometryBuffer FrameIndexBuffer;
+	std::vector<FTargetGeometry> TargetGeometryBuffers;
 	std::vector<std::unique_ptr<FVulkanTexture>> DeferredTextures;
 	const FVulkanTexture* WhiteTexture = nullptr;
 	VkSampler LightmapSampler = VK_NULL_HANDLE;
