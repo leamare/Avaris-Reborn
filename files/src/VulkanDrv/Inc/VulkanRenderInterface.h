@@ -87,6 +87,8 @@ private:
 		const FVulkanTexture* ProjectedTexture = nullptr;
 		FMatrix ProjectedTextureTransform = FMatrix::Identity;
 		FMatrix SingleProjectorMatrix = FMatrix::Identity;
+		FMatrix SingleProjectorGradientMatrix = FMatrix::Identity;
+		bool SingleProjectorFadeBackfaces = false;
 		INT SingleProjector = 0;
 		INT SingleProjectorStatic = 0;
 		INT SingleProjectorHasBase = 0;

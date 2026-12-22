@@ -63,6 +63,16 @@ void main()
         return;
     }
     int Flags = int(Options5.x + 0.5);
+    if ((Flags & 16384) != 0)
+    {
+        vec4 Projected = texture(Texture, TextureUV);
+        vec3 Direction = ProjectorAtten.xyz;
+        float Facing = clamp(Direction.z * inversesqrt(max(dot(Direction, Direction), 1e-8)), 0.0, 1.0);
+        float Fade = Facing * texture(Texture2, TextureUV2).a;
+        Projected.rgb = mix(vec3(127.0 / 255.0), Projected.rgb, Fade);
+        OutputColor = ApplyFog(Projected);
+        return;
+    }
     if ((Flags & 8192) != 0)
     {
         vec4 First = texture(Texture, TextureUV);

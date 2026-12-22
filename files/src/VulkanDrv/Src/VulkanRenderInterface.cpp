@@ -916,7 +916,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			else if (UTexture* BaseBitmap = Cast<UTexture>(BaseDiffuse); BaseBitmap && (BaseBitmap->bMasked || BaseBitmap->bAlphaTexture))
 				BaseOpacity = BaseBitmap;
 			Material.SingleProjectorHasBase = Projector->BaseMaterialBlending != PB_None && BaseDiffuse;
-			if (Material.SingleProjectorStatic && Projector->BaseMaterialBlending == PB_None && !BaseOpacity && Projector->FrameBufferBlending == PB_Modulate)
+			if (Projector->BaseMaterialBlending == PB_None && !BaseOpacity && Projector->FrameBufferBlending == PB_Modulate)
 			{
 				UMaterial* ProjectedBitmap = Projector->Projected;
 				for (INT Depth = 0; Depth < 12; ++Depth)
@@ -927,7 +927,20 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					ProjectedBitmap = Modifier->Material;
 				}
 				if (Cast<UBitmapMaterial>(ProjectedBitmap))
-					Material.MaterialFlags |= VMF_StaticProjectorModulate | VMF_Unlit;
+				{
+					Material.MaterialFlags |= VMF_Unlit | (Material.SingleProjectorStatic ? VMF_StaticProjectorModulate : VMF_DynamicProjectorModulate);
+					if (Material.SingleProjector)
+					{
+						if (Projector->bGradient && Projector->Gradient)
+						{
+							ApplyMaterialTexture(Projector->Gradient, Time, Material.Texture2, Material.Texture2Transform);
+							Material.SingleProjectorGradientMatrix = Projector->GradientMatrix;
+						}
+						Material.SingleProjectorFadeBackfaces = !Projector->bProjectOnBackfaces;
+						Material.OverrideFogColor = 1;
+						Material.OverriddenFogColor = FColor(127, 127, 127, 0);
+					}
+				}
 			}
 			if (Projector->BaseMaterialBlending != PB_None && BaseDiffuse)
 				ApplyMaterialTexture(BaseDiffuse, Time, Material.Texture, Material.TextureTransform);
@@ -1653,6 +1666,23 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 	const bool IdentityOpacity = Material.OpacityTextureTransform == Identity;
 	const FMatrix SingleProjector = Material.SingleProjectorMatrix * Material.TextureTransform;
 	const FMatrix SingleProjector2 = Material.SingleProjectorMatrix * Material.Texture2Transform;
+	FMatrix ProjectorFacingMatrix = FMatrix::Identity;
+	FMatrix ProjectorNormalMatrix = FMatrix::Identity;
+	if (Material.SingleProjectorFadeBackfaces)
+	{
+		FMatrix Camera = State.Camera;
+		FMatrix CameraToProjector = Camera.Inverse() * Material.SingleProjectorMatrix;
+		const FCoords Basis = CameraToProjector.Coords();
+		const FVector Axes[] = {Basis.XAxis.SafeNormal(), Basis.YAxis.SafeNormal(), -Basis.ZAxis.SafeNormal()};
+		for (INT Axis = 0; Axis < 3; ++Axis)
+		{
+			ProjectorFacingMatrix.M[0][Axis] = Axes[Axis].X;
+			ProjectorFacingMatrix.M[1][Axis] = Axes[Axis].Y;
+			ProjectorFacingMatrix.M[2][Axis] = Axes[Axis].Z;
+		}
+		FMatrix LocalToCamera = State.Local * State.Camera;
+		ProjectorNormalMatrix = LocalToCamera.Inverse().Transpose();
+	}
 	const bool UseProjectedFogDepth = State.Projection.M[2][3] == 1.f;
 	const FMatrix FogTransform = State.DistanceFogEnabled && !UseProjectedFogDepth ? State.Local * State.Camera : FMatrix::Identity;
 	FMatrix ProjectorTransforms[3] = {Material.Texture2Transform, Material.MaskTextureTransform, Material.ProjectedTextureTransform};
@@ -1893,6 +1923,21 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			}
 			else if (Material.SingleProjectorStatic && Material.SingleProjectorHasBase)
 				ProjectedStreamUV(Material.Texture2Transform, Output.UV2);
+			else if (Material.MaterialFlags & VMF_DynamicProjectorModulate)
+			{
+				if (Material.Texture2)
+				{
+					const FVector UV = Material.SingleProjectorGradientMatrix.TransformFVector(WorldPosition);
+					Output.UV2[0] = UV.X;
+					Output.UV2[1] = UV.Y;
+				}
+				const FVector Facing = Material.SingleProjectorFadeBackfaces
+					? FVector(ProjectorFacingMatrix.TransformNormal(FVector(ProjectorNormalMatrix.TransformNormal(Normal)).SafeNormal()))
+					: FVector(0.f, 0.f, 1.f);
+				Output.ProjectorAttenuation[0] = Facing.X;
+				Output.ProjectorAttenuation[1] = Facing.Y;
+				Output.ProjectorAttenuation[2] = Facing.Z;
+			}
 			else if (Material.MaterialFlags & VMF_ParticleSubdivisionBlend)
 				TransformWorldTexture(Material.TextureTransform, IdentityTexture, false, WorldPosition, LightmapU, LightmapV, Output.UV2);
 			else

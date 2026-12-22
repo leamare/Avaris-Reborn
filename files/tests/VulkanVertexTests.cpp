@@ -1261,6 +1261,31 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	SingleProjector->Gradient = ProjectedBitmap;
+	SingleProjector->bGradient = 1;
+	SingleProjector->bProjectOnBackfaces = 0;
+	SingleProjector->GradientMatrix = FMatrix::Identity;
+	SingleProjector->GradientMatrix.M[0][0] = 0.025f;
+	SingleProjector->GradientMatrix.M[3][1] = 2.5f;
+	StaticVertices[0].Normal = FVector(0.f, 0.f, -1.f);
+	StaticVertices[1].Normal = FVector(0.f, 0.f, 1.f);
+	FTestVertexStream GradientStream(StaticVertices, sizeof(StaticVertices), sizeof(FStaticProjectorTestVertex), StaticProjectorLayout, 5);
+	ProjectorInterface.SetMaterial(SingleProjector, nullptr, nullptr, nullptr);
+	ProjectorInterface.SetDynamicStream(VS_FixedFunction, &GradientStream);
+	ProjectorInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& GradientFrame = ProjectorInterface.GetFrame();
+	const FVulkanDrawCall& GradientCall = GradientFrame.DrawCalls.back();
+	const FVulkanVertex& FacingVertex = GradientFrame.Vertices[GradientFrame.Indices[GradientCall.FirstIndex]];
+	const FVulkanVertex& BackVertex = GradientFrame.Vertices[GradientFrame.Indices[GradientCall.FirstIndex + 1]];
+	if (GradientCall.Texture2 != GradientCall.Texture || !GradientCall.Texture2 ||
+		FacingVertex.UV2[0] != 0.25f || FacingVertex.UV2[1] != 0.5f ||
+		FacingVertex.ProjectorAttenuation[2] != 1.f || BackVertex.ProjectorAttenuation[2] != -1.f)
+	{
+		std::fprintf(stderr, "FAIL: dynamic projector gradient UV=(%f,%f), facing Z=%f/%f, gradient texture=%p\n",
+			FacingVertex.UV2[0], FacingVertex.UV2[1], FacingVertex.ProjectorAttenuation[2], BackVertex.ProjectorAttenuation[2], GradientCall.Texture2);
+		return 1;
+	}
+	SingleProjector->bGradient = 0;
 	SingleProjector->BaseMaterial = ProjectedBitmap;
 	SingleProjector->BaseMaterialBlending = PB_AlphaBlend;
 	ProjectorInterface.SetMaterial(SingleProjector, nullptr, nullptr, nullptr);

@@ -74,6 +74,7 @@ enum EVulkanMaterialFlags
 	VMF_StaticProjectorModulate = 2048,
 	VMF_ParticleSubdivisionBlend = 4096,
 	VMF_MaskedAdd = 8192,
+	VMF_DynamicProjectorModulate = 16384,
 };
 
 struct FVulkanVertex

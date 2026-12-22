@@ -510,6 +510,43 @@ int main()
 		}
 	}
 
+	const uint8_t GradientPixel[] = {255, 255, 255, 128};
+	const FVulkanTexture* GradientTexture = Context.CreateTexture(1, 1, GradientPixel, sizeof(GradientPixel), 0);
+	if (!GradientTexture)
+		return 1;
+	for (float Facing : {-1.f, 0.6f, 1.f})
+	{
+		FVulkanFrame DynamicProjector = ProjectorModulation;
+		const float WhiteTint[] = {1.f, 1.f, 1.f, 1.f};
+		AddDepthTriangle(DynamicProjector, 0.5f, WhiteTint, 0, 0);
+		for (size_t Vertex = DynamicProjector.Vertices.size() - 3; Vertex < DynamicProjector.Vertices.size(); ++Vertex)
+		{
+			DynamicProjector.Vertices[Vertex].Color = 0x001a4d00U;
+			DynamicProjector.Vertices[Vertex].ProjectorAttenuation[0] = Facing == 0.6f ? 0.8f : 0.f;
+			DynamicProjector.Vertices[Vertex].ProjectorAttenuation[1] = 0.f;
+			DynamicProjector.Vertices[Vertex].ProjectorAttenuation[2] = Facing;
+		}
+		FVulkanDrawCall& Call = DynamicProjector.DrawCalls.back();
+		Call.Texture = ProjectorTexture;
+		Call.Texture2 = GradientTexture;
+		Call.MaterialFlags = VMF_DynamicProjectorModulate;
+		Call.BlendMode = 1;
+		Context.RequestReadback();
+		if (!Context.Render(DynamicProjector) || !Context.ReadPixels(Pixels))
+			return 1;
+		for (int Channel = 0; Channel < 3; ++Channel)
+		{
+			const float Fade = (Facing > 0.f ? Facing : 0.f) * 128.f / 255.f;
+			const float Expected = ProjectorBackdrop[2 - Channel] * (127.f + (ProjectorPixel[Channel] - 127.f) * Fade) * 2.f;
+			if (Pixels[Center + Channel] < Expected - 1.5f || Pixels[Center + Channel] > Expected + 1.5f)
+			{
+				fprintf(stderr, "Dynamic projector facing %.2f channel %d was %u; expected %.2f\n",
+					Facing, Channel, Pixels[Center + Channel], Expected);
+				return 1;
+			}
+		}
+	}
+
 	FVulkanFrame ShadowAccumulation;
 	if (!Context.SetAntiAliasingMode(0))
 	{
