@@ -536,9 +536,9 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
 	Multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
 	VkPipelineColorBlendAttachmentState Blend{};
-	Blend.colorWriteMask = ColorWriteEnable
+	Blend.colorWriteMask = ColorWriteEnable == 1 || ColorWriteEnable == 2
 		? VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT : 0;
-	if (ColorWriteEnable == 1)
+	if (ColorWriteEnable == 1 || ColorWriteEnable == 3)
 		Blend.colorWriteMask |= VK_COLOR_COMPONENT_A_BIT;
 	Blend.blendEnable = BlendMode != 0;
 	Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;

@@ -153,6 +153,70 @@ int RunTests()
 			std::fprintf(stderr, "FAIL: real V8U8 texture did not displace the sampled scene: %s\n", Gpu->GetError());
 			++Failures;
 		}
+		FSolidColorTexture SpecularBase(FColor(10, 20, 30, 255));
+		FSolidColorTexture SpecularSelf(FColor(100, 100, 100, 255));
+		FSolidColorTexture SpecularSelfMask(FColor(255, 255, 255, 0));
+		FSolidColorTexture SpecularColor(FColor(40, 80, 160, 255));
+		FSolidColorTexture SpecularAlpha(FColor(255, 255, 255, 128));
+		UProxyBitmapMaterial* SpecularBaseMaterial = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* SpecularSelfMaterial = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* SpecularSelfMaskMaterial = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* SpecularColorMaterial = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* SpecularAlphaMaterial = new UProxyBitmapMaterial;
+		SpecularBaseMaterial->SetTextureInterface(&SpecularBase);
+		SpecularSelfMaterial->SetTextureInterface(&SpecularSelf);
+		SpecularSelfMaskMaterial->SetTextureInterface(&SpecularSelfMask);
+		SpecularColorMaterial->SetTextureInterface(&SpecularColor);
+		SpecularAlphaMaterial->SetTextureInterface(&SpecularAlpha);
+		UTexPanner* SpecularPanner = ConstructObject<UTexPanner>(UTexPanner::StaticClass());
+		SpecularPanner->Material = SpecularColorMaterial;
+		UTexPanner* SpecularMaskPanner = ConstructObject<UTexPanner>(UTexPanner::StaticClass());
+		SpecularMaskPanner->Material = SpecularAlphaMaterial;
+		UShader* MaskedSpecularShader = ConstructObject<UShader>(UShader::StaticClass());
+		MaskedSpecularShader->Diffuse = SpecularBaseMaterial;
+		MaskedSpecularShader->SelfIllumination = SpecularSelfMaterial;
+		MaskedSpecularShader->SelfIlluminationMask = SpecularSelfMaskMaterial;
+		MaskedSpecularShader->Specular = SpecularPanner;
+		MaskedSpecularShader->SpecularityMask = SpecularMaskPanner;
+		MaskedSpecularShader->TwoSided = 1;
+		UFinalBlend* MaskedSpecularBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+		MaskedSpecularBlend->Material = MaskedSpecularShader;
+		MaskedSpecularBlend->FrameBufferBlending = FB_Overwrite;
+		MaskedSpecularBlend->ZWrite = 1;
+		MaskedSpecularBlend->ZTest = 1;
+		MaskedSpecularBlend->TwoSided = 1;
+		MaskedSpecularBlend->ColorWriteEnable = 1;
+		MaskedSpecularBlend->AlphaWriteEnable = 0;
+		BumpDevice->RenderInterface.EnableLighting(0, 0, 0, nullptr, 0);
+		INT SpecularPasses = 0;
+		BumpDevice->RenderInterface.SetMaterial(MaskedSpecularBlend, nullptr, nullptr, &SpecularPasses);
+		FLifecycleCanvasStream SpecularStream;
+		BumpDevice->RenderInterface.SetDynamicStream(VS_FixedFunction, &SpecularStream);
+		BumpDevice->RenderInterface.SetIndexBuffer(nullptr, 0);
+		BumpDevice->RenderInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
+		FVulkanFrame SpecularFrame = BumpDevice->RenderInterface.GetFrame();
+		SpecularFrame.ClearColor[0] = SpecularFrame.ClearColor[1] = SpecularFrame.ClearColor[2] = 0.f;
+		SpecularFrame.ClearColor[3] = 37.f / 255.f;
+		const bool SpecularAADisabled = Gpu->SetAntiAliasingMode(0);
+		Gpu->RequestReadback();
+		const bool SpecularRendered = Gpu->Render(SpecularFrame);
+		const bool SpecularRead = SpecularRendered && Gpu->ReadPixels(Output);
+		const bool SpecularAARestored = Gpu->SetAntiAliasingMode(1);
+		const size_t SpecularCenter = ((720 / 2) * 1280 + 640) * 4;
+		if (!SpecularAADisabled || !SpecularAARestored || SpecularPasses != 2 || SpecularFrame.DrawCalls.size() != 2 || !SpecularRead ||
+			SpecularFrame.DrawCalls[1].ColorWriteEnable != 2 ||
+			SpecularFrame.DrawCalls[1].BlendMode != FB_ShadowBlend || SpecularFrame.DrawCalls[1].DepthWrite ||
+			Output[SpecularCenter] < 109 || Output[SpecularCenter] > 111 ||
+			Output[SpecularCenter + 1] < 59 || Output[SpecularCenter + 1] > 61 ||
+			Output[SpecularCenter + 2] < 29 || Output[SpecularCenter + 2] > 31 || Output[SpecularCenter + 3] != 37)
+		{
+			std::fprintf(stderr, "FAIL: generated masked-specular passes changed RGB/target alpha: AA=%d/%d passes=%d calls=%d read=%d write=%d blend=%d depth=%d BGRA=%u,%u,%u,%u; expected two calls and 110,60,30,37 (%s)\n",
+				SpecularAADisabled, SpecularAARestored, SpecularPasses, (int)SpecularFrame.DrawCalls.size(), SpecularRead,
+				SpecularFrame.DrawCalls[1].ColorWriteEnable, SpecularFrame.DrawCalls[1].BlendMode, SpecularFrame.DrawCalls[1].DepthWrite,
+				Output[SpecularCenter], Output[SpecularCenter + 1],
+				Output[SpecularCenter + 2], Output[SpecularCenter + 3], Gpu->GetError());
+			++Failures;
+		}
 		FSolidColorTexture TerrainDiffuse(FColor(64, 32, 16, 255));
 		FSolidColorTexture TerrainSpecular(FColor(32, 16, 8, 255));
 		FSolidColorTexture TerrainMask(FColor(255, 255, 255, 255));

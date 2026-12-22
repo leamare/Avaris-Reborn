@@ -707,6 +707,20 @@ int RunTests(int argc, char** argv)
 		std::fprintf(stderr, "FAIL: two-sided final blend retained CW culling: mode=%d\n", OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
 		return 1;
 	}
+	const INT ExpectedWriteMasks[4] = {0, 2, 3, 1};
+	for (INT Mask = 0; Mask < 4; ++Mask)
+	{
+		CullBlend->ColorWriteEnable = (Mask & 1) != 0;
+		CullBlend->AlphaWriteEnable = (Mask & 2) != 0;
+		OrdinaryInterface.SetMaterial(CullBlend, nullptr, nullptr, nullptr);
+		OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		if (OrdinaryInterface.GetFrame().DrawCalls.back().ColorWriteEnable != ExpectedWriteMasks[Mask])
+		{
+			std::fprintf(stderr, "FAIL: final blend color/alpha write mask %d became %d; expected %d\n",
+				Mask, OrdinaryInterface.GetFrame().DrawCalls.back().ColorWriteEnable, ExpectedWriteMasks[Mask]);
+			return 1;
+		}
+	}
 	UColorModifier* CullColor = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
 	CullColor->Material = OrdinaryMaterial;
 	CullColor->RenderTwoSided = 1;
@@ -745,6 +759,42 @@ int RunTests(int argc, char** argv)
 		ExplicitMaskVertex.UV7[0] != 0.5f || ExplicitMaskVertex.UV7[1] != 0.25f)
 	{
 		std::fprintf(stderr, "FAIL: explicit specular mask lost its texture or UV channel\n");
+		return 1;
+	}
+
+	UTexPanner* MultiSpecTexture = ConstructObject<UTexPanner>(UTexPanner::StaticClass());
+	MultiSpecTexture->Material = DiffuseMaterial;
+	UTexPanner* MultiSpecMask = ConstructObject<UTexPanner>(UTexPanner::StaticClass());
+	MultiSpecMask->Material = EmissiveMaskMaterial;
+	UShader* MaskedSpecularMaterial = new UShader;
+	MaskedSpecularMaterial->Diffuse = DiffuseMaterial;
+	MaskedSpecularMaterial->SelfIllumination = SelfMaterial;
+	MaskedSpecularMaterial->SelfIlluminationMask = EmissiveMaskMaterial;
+	MaskedSpecularMaterial->Specular = MultiSpecTexture;
+	MaskedSpecularMaterial->SpecularityMask = MultiSpecMask;
+	MaskedSpecularMaterial->TwoSided = 1;
+	FVulkanRenderInterface MultiSpecInterface(LightmapDevice);
+	MultiSpecInterface.SetCullMode(CM_CW);
+	MultiSpecInterface.EnableLighting(0, 0, 1, nullptr, 0);
+	INT MultiSpecPasses = 0;
+	const INT MultiSpecResult = MultiSpecInterface.SetMaterial(MaskedSpecularMaterial, nullptr, nullptr, &MultiSpecPasses);
+	MultiSpecInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	MultiSpecInterface.SetIndexBuffer(nullptr, 0);
+	MultiSpecInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& MultiSpecFrame = MultiSpecInterface.GetFrame();
+	if (MultiSpecResult != 2 || MultiSpecPasses != 2 || MultiSpecFrame.DrawCalls.size() != 2)
+	{
+		std::fprintf(stderr, "FAIL: four-stage masked specular material lost its second pass: result=%d passes=%d calls=%llu\n",
+			MultiSpecResult, MultiSpecPasses, (unsigned long long)MultiSpecFrame.DrawCalls.size());
+		return 1;
+	}
+	const FVulkanDrawCall& MaskedBaseCall = MultiSpecFrame.DrawCalls[0];
+	const FVulkanDrawCall& MaskedSpecularCall = MultiSpecFrame.DrawCalls[1];
+	if ((MaskedBaseCall.MaterialFlags & VMF_Specular) || MaskedSpecularCall.Texture != MaskedBaseCall.SpecularTexture ||
+		MaskedSpecularCall.MaskTexture != MaskedBaseCall.SpecularMaskTexture || MaskedSpecularCall.BlendMode != FB_ShadowBlend ||
+		MaskedSpecularCall.DepthWrite || MaskedSpecularCall.CullMode != CM_None || MaskedSpecularCall.ColorWriteEnable != 2)
+	{
+		std::fprintf(stderr, "FAIL: masked specular pass does not preserve original textures, alpha blend, depth, or two-sided state\n");
 		return 1;
 	}
 

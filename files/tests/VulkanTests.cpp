@@ -157,6 +157,43 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	if (!Context.SetAntiAliasingMode(0))
+	{
+		fprintf(stderr, "Unable to disable AA for write-mask checks\n");
+		return 1;
+	}
+	const int ExpectedWriteMasks[4] = {0, 2, 3, 1};
+	for (int Mask = 0; Mask < 4; ++Mask)
+	{
+		FVulkanFrame Writes;
+		Writes.ClearColor[0] = 10.f / 255.f;
+		Writes.ClearColor[1] = 20.f / 255.f;
+		Writes.ClearColor[2] = 30.f / 255.f;
+		Writes.ClearColor[3] = 37.f / 255.f;
+		const float WriteColor[4] = {200.f / 255.f, 40.f / 255.f, 10.f / 255.f, 90.f / 255.f};
+		AddDepthTriangle(Writes, 0.f, WriteColor, 0, 0);
+		Writes.DrawCalls.back().ColorWriteEnable = ExpectedWriteMasks[Mask];
+		const uint8_t Expected[4][4] = {{30, 20, 10, 37}, {10, 40, 200, 37}, {30, 20, 10, 90}, {10, 40, 200, 90}};
+		Context.RequestReadback();
+		const bool WriteRendered = Context.Render(Writes);
+		const bool WriteRead = WriteRendered && Context.ReadPixels(Pixels);
+		if (!WriteRead || Pixels[Center] != Expected[Mask][0] || Pixels[Center + 1] != Expected[Mask][1] ||
+			Pixels[Center + 2] != Expected[Mask][2] || Pixels[Center + 3] != Expected[Mask][3])
+		{
+			fprintf(stderr, "Vulkan write mask %d produced BGRA=%u,%u,%u,%u; expected %u,%u,%u,%u\n", Mask,
+				Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3],
+				Expected[Mask][0], Expected[Mask][1], Expected[Mask][2], Expected[Mask][3]);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+	if (!Context.SetAntiAliasingMode(1))
+	{
+		fprintf(stderr, "Unable to restore FXAA after write-mask checks\n");
+		return 1;
+	}
 
 	for (int CullCase = 0; CullCase < 6; ++CullCase)
 	{

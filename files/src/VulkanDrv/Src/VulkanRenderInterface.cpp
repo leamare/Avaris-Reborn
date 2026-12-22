@@ -441,7 +441,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		{
 			Material.TwoSided |= FinalBlend->TwoSided;
 			SetBlend(FinalBlend->FrameBufferBlending);
-			Material.ColorWriteEnable = FinalBlend->ColorWriteEnable != 0;
+			Material.ColorWriteEnable = FinalBlend->ColorWriteEnable ? (FinalBlend->AlphaWriteEnable ? 1 : 2) : (FinalBlend->AlphaWriteEnable ? 3 : 0);
 			Material.ZTest = FinalBlend->ZTest != 0;
 			Material.ZWrite = FinalBlend->ZWrite != 0;
 			Material.AlphaTest = FinalBlend->AlphaTest != 0;
@@ -1079,7 +1079,15 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 			Material.DetailEnabled = Material.Texture2 != nullptr;
 		}
 	}
-	const INT Result = Material.Invalid ? 0 : 1;
+	if (!Material.Invalid && (Material.MaterialFlags & VMF_SelfIlluminationMask) && !(Material.MaterialFlags & VMF_Unlit) &&
+		(Material.MaterialFlags & VMF_SpecularMaskTexture) && !(Material.MaterialFlags & VMF_SpecularLighting) &&
+		Material.CombineOperation == -1 && Material.Texture && !Material.Texture2 && !Material.DetailEnabled && !Material.DetailMultiPass &&
+		Material.SpecularTexture && Material.SpecularMaskTexture)
+	{
+		Material.SpecularMultiPass = 1;
+		Material.MaterialFlags &= ~(VMF_Specular | VMF_SpecularMaskDiffuse | VMF_SpecularMaskTexture | VMF_SpecularUnmasked | VMF_SpecularMaskConstant);
+	}
+	const INT Result = Material.Invalid ? 0 : 1 + Material.SpecularMultiPass;
 	if (NumPasses)
 		*NumPasses = Result;
 	return Result;
@@ -1982,6 +1990,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		Trace.Textures[5] = Call.SpecularMaskTexture ? Call.SpecularMaskTexture->DebugName.c_str() : "";
 		Trace.Textures[6] = Call.OpacityTexture ? Call.OpacityTexture->DebugName.c_str() : "";
 		Trace.Transform = &Transform.M[0][0];
+		Trace.Pass = Material.Pass;
 		Trace.Primitive = PrimitiveType;
 		Trace.Shader = Call.ShaderType < 0 ? 0 : Call.ShaderType;
 		Trace.MaterialFlags = Call.MaterialFlags;
@@ -1990,8 +1999,8 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		Trace.DepthWrite = Call.DepthWrite;
 		Trace.AlphaTest = Call.AlphaTest;
 		Trace.AlphaRef = Call.AlphaRef;
-		Trace.ColorWrite = Call.ColorWriteEnable;
-		Trace.CullMode = State.CullMode;
+		Trace.ColorWrite = Call.ColorWriteEnable == 1 || Call.ColorWriteEnable == 2;
+		Trace.CullMode = Call.CullMode;
 		Trace.StencilTest = Call.StencilTest;
 		Trace.StencilCompare = Call.StencilCompare;
 		Trace.StencilReference = Call.StencilReference;
@@ -2061,6 +2070,33 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		Material.ZTest = 1;
 		Material.ColorWriteEnable = 2;
 		SetBlend(FB_Modulate);
+		State.GlobalColor = FColor(255, 255, 255, 255);
+		State.LightmapTexture = nullptr;
+		DrawPrimitive(PrimitiveType, FirstIndex, NumPrimitives, MinIndex, MaxIndex);
+		State.GlobalColor = SavedGlobalColor;
+		State.LightmapTexture = SavedLightmap;
+		Material = SavedMaterial;
+	}
+	if (Material.SpecularMultiPass && Material.SpecularTexture && Material.SpecularMaskTexture)
+	{
+		const FMaterialState SavedMaterial = Material;
+		const FColor SavedGlobalColor = State.GlobalColor;
+		const FVulkanTexture* SavedLightmap = State.LightmapTexture;
+		Material = FMaterialState();
+		Material.Texture = SavedMaterial.SpecularTexture;
+		Material.TextureTransform = SavedMaterial.SpecularTextureTransform;
+		Material.TextureWorldPosition = SavedMaterial.SpecularWorldPosition;
+		Material.TextureEnvMap = SavedMaterial.SpecularEnvMap;
+		Material.MaskTexture = SavedMaterial.SpecularMaskTexture;
+		Material.MaskTextureTransform = SavedMaterial.SpecularMaskTextureTransform;
+		Material.MaskWorldPosition = SavedMaterial.SpecularMaskWorldPosition;
+		Material.MaterialFlags = VMF_IgnoreVertexColor;
+		Material.TwoSided = SavedMaterial.TwoSided;
+		Material.ZWrite = 0;
+		Material.ZTest = SavedMaterial.ZTest;
+		Material.ColorWriteEnable = 2;
+		Material.Pass = 1;
+		SetBlend(FB_ShadowBlend);
 		State.GlobalColor = FColor(255, 255, 255, 255);
 		State.LightmapTexture = nullptr;
 		DrawPrimitive(PrimitiveType, FirstIndex, NumPrimitives, MinIndex, MaxIndex);

@@ -145,6 +145,8 @@ private:
 		INT SpecularWorldPosition = 0;
 		INT SelfIlluminationWorldPosition = 0;
 		INT SpecularMaskWorldPosition = 0;
+		INT SpecularMultiPass = 0;
+		INT Pass = 0;
 	};
 	struct FVulkanLight
 	{
