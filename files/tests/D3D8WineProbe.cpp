@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <d3d8.h>
 #include "D3DReadback.h"
+#include "d3dx8core.h"
 
 extern "C" int _fltused = 0;
 
@@ -157,6 +158,165 @@ extern "C" void mainCRTStartup()
 			const int CullLength = wsprintfA(CullOutput, "D3D8 cull mode=%s pixel ARGB=%08x\n", CullCase % 2 == 0 ? "CW" : "CCW", CullPixel);
 			WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), CullOutput, CullLength, &Written, NULL);
 		}
+		// Exact source FTeamSkinShaderSpecLight sequence, with the same
+		// non-gray input textures as the corresponding Vulkan readback test.
+		// Expected BGR=(36,36,48): (diffuse + specular*diffuse.a + rim)
+		// * vertex lighting * 2 * (1 + team color * team-mask alpha).
+		IDirect3DTexture8* ShaderTextures[4] = {NULL, NULL, NULL, NULL};
+		const DWORD ShaderPixels[4] = {
+			D3DCOLOR_ARGB(255, 64, 48, 32), D3DCOLOR_ARGB(255, 0, 0, 0),
+			D3DCOLOR_ARGB(255, 0, 0, 16), D3DCOLOR_ARGB(255, 255, 255, 255)};
+		DWORD Shader = 0;
+		typedef HRESULT (WINAPI *AssembleShaderFunction)(LPCVOID, UINT, const void*, const void*, DWORD, ID3DXBuffer**, ID3DXBuffer**);
+		HMODULE ShaderLibrary = LoadLibraryA("d3dx9_43.dll");
+		AssembleShaderFunction AssembleShader = ShaderLibrary ?
+			(AssembleShaderFunction)GetProcAddress(ShaderLibrary, "D3DXAssembleShader") : NULL;
+		ID3DXBuffer* ShaderCode = NULL;
+		ID3DXBuffer* ShaderErrors = NULL;
+		const char ShaderSource[] =
+			"ps.1.1\r\n"
+			"tex t0\r\n" "tex t1\r\n" "tex t2\r\n" "tex t3\r\n"
+			"mul r1, t1, t0.a\r\n"
+			"add r1, r1, t2\r\n"
+			"add r0, t0, r1\r\n"
+			"mul_x2 r0, r0, v0\r\n"
+			"mul r1, c0, t3.a\r\n"
+			"mul r1, r0, r1\r\n"
+			"add r0, r0, r1\r\n";
+		for (INT Index = 0; Index < 4 && !Status; ++Index)
+		{
+			if (FAILED(Device->CreateTexture(1, 1, 1, 0, D3DFMT_A8R8G8B8,
+				D3DPOOL_MANAGED, &ShaderTextures[Index])))
+				Status = 21;
+			else
+			{
+				D3DLOCKED_RECT TextureRect;
+				if (FAILED(ShaderTextures[Index]->LockRect(0, &TextureRect, NULL, 0)))
+					Status = 22;
+				else
+				{
+					*(DWORD*)TextureRect.pBits = ShaderPixels[Index];
+					ShaderTextures[Index]->UnlockRect(0);
+				}
+			}
+			Device->SetTexture(Index, (IDirect3DBaseTexture8*)ShaderTextures[Index]);
+		}
+		if (!Status && (!AssembleShader || FAILED(AssembleShader(ShaderSource, sizeof(ShaderSource) - 1,
+			NULL, NULL, 0, &ShaderCode, &ShaderErrors))))
+			Status = 23;
+		const char* ShaderError = ShaderErrors ? (const char*)ShaderErrors->GetBufferPointer() : "D3DX9 assembler unavailable";
+		if (!Status && (!ShaderCode || FAILED(Device->CreatePixelShader((const DWORD*)ShaderCode->GetBufferPointer(), &Shader))))
+		{
+			Status = 24;
+			if (ShaderErrors)
+			{
+				WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), ShaderError, ShaderErrors->GetBufferSize(), &Written, NULL);
+				WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), "\n", 1, &Written, NULL);
+			}
+		}
+		const FLOAT TeamColor[4] = {0.5f, 0.5f, 0.5f, 1.f};
+		for (INT Index = 0; Index < 3; ++Index)
+			Vertices[Index].Diffuse = D3DCOLOR_ARGB(255, 64, 64, 64);
+		Device->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
+		Device->SetPixelShader(Shader);
+		Device->SetPixelShaderConstant(0, TeamColor, 1);
+		Device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+		if (!Status && (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.f, 0)) ||
+			FAILED(Device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, Vertices, sizeof(FColorVertex)))))
+			Status = 25;
+		Readback->Release();
+		Readback = NULL;
+		if (!Status && FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
+			Status = 26;
+		if (!Status)
+		{
+			const DWORD ShaderPixel = *(const DWORD*)Locked.pBits;
+			const INT Blue = ShaderPixel & 255;
+			const INT Green = (ShaderPixel >> 8) & 255;
+			const INT Red = (ShaderPixel >> 16) & 255;
+			if (Blue < 35 || Blue > 37 || Green < 35 || Green > 37 || Red < 47 || Red > 49)
+				Status = 27;
+			Readback->UnlockRect();
+			char ShaderOutput[128];
+			const int ShaderLength = wsprintfA(ShaderOutput, "D3D8 team specular+rim pixel ARGB=%08x expected BGR approximately 36,36,48\n", ShaderPixel);
+			WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), ShaderOutput, ShaderLength, &Written, NULL);
+		}
+		for (INT Stage = 0; Stage < 4 && !Status; ++Stage)
+		{
+			char SampleSource[256];
+			const int SampleLength = wsprintfA(SampleSource,
+				"ps.1.1\r\ntex t0\r\ntex t1\r\ntex t2\r\ntex t3\r\nmov r0, t%d\r\n", Stage);
+			ID3DXBuffer* SampleCode = NULL;
+			ID3DXBuffer* SampleErrors = NULL;
+			DWORD SampleShader = 0;
+			if (FAILED(AssembleShader(SampleSource, SampleLength, NULL, NULL, 0, &SampleCode, &SampleErrors)) ||
+				FAILED(Device->CreatePixelShader((const DWORD*)SampleCode->GetBufferPointer(), &SampleShader)))
+			{
+				Status = 28;
+				break;
+			}
+			Device->SetPixelShader(SampleShader);
+			if (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.f, 0)) ||
+				FAILED(Device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, Vertices, sizeof(FColorVertex))))
+				Status = 29;
+			Readback->Release();
+			Readback = NULL;
+			if (!Status && FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
+				Status = 30;
+			if (!Status)
+			{
+				const DWORD SamplePixel = *(const DWORD*)Locked.pBits;
+				Readback->UnlockRect();
+				if (SamplePixel != ShaderPixels[Stage])
+					Status = 31;
+			}
+			Device->SetPixelShader(0);
+			Device->DeletePixelShader(SampleShader);
+			SampleCode->Release();
+			if (SampleErrors)
+				SampleErrors->Release();
+		}
+		// Re-run the original shader without team color to isolate its rim term.
+		const FLOAT ZeroColor[4] = {0.f, 0.f, 0.f, 1.f};
+		Device->SetPixelShader(Shader);
+		Device->SetPixelShaderConstant(0, ZeroColor, 1);
+		if (!Status && (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.f, 0)) ||
+			FAILED(Device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, Vertices, sizeof(FColorVertex)))))
+			Status = 32;
+		Readback->Release();
+		Readback = NULL;
+		if (!Status && FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
+			Status = 33;
+		if (!Status)
+		{
+			const DWORD RimPixel = *(const DWORD*)Locked.pBits;
+			const INT Blue = RimPixel & 255;
+			const INT Green = (RimPixel >> 8) & 255;
+			const INT Red = (RimPixel >> 16) & 255;
+			if (Blue < 23 || Blue > 25 || Green < 23 || Green > 25 || Red < 31 || Red > 33)
+				Status = 34;
+			Readback->UnlockRect();
+			char RimOutput[128];
+			const int RimLength = wsprintfA(RimOutput, "D3D8 neutral-team specular+rim pixel ARGB=%08x expected BGR approximately 24,24,32\n", RimPixel);
+			WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), RimOutput, RimLength, &Written, NULL);
+		}
+		Device->SetPixelShader(0);
+		for (INT Index = 0; Index < 4; ++Index)
+		{
+			Device->SetTexture(Index, NULL);
+			if (ShaderTextures[Index])
+				ShaderTextures[Index]->Release();
+		}
+		if (Shader)
+			Device->DeletePixelShader(Shader);
+		if (ShaderCode)
+			ShaderCode->Release();
+		if (ShaderErrors)
+			ShaderErrors->Release();
+		if (ShaderLibrary)
+			FreeLibrary(ShaderLibrary);
+		if (Status)
+			goto Cleanup;
 	}
 	if (FAILED(Device->Present(NULL, NULL, NULL, NULL)) && !Status)
 		Status = 10;

@@ -177,7 +177,7 @@ void main()
         else if (SkinShader == 20)
             Base = (Diffuse * Base * 2.0 + Specular + Rim) * (1.0 + Options4 * TeamMask.a);
         else if (SkinShader == 21 || SkinShader == 22)
-            Base = (Diffuse + Specular) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
+            Base = (Diffuse + Specular + Rim) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
         else if (SpecularLighting)
             Base = (Diffuse + Specular) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
         else

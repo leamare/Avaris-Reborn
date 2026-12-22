@@ -25,7 +25,7 @@ def main():
     required_tools = {name: shutil.which(name) for name in ("clang-cl", "lld-link", "wine", "xvfb-run", "timeout")}
     missing = [name for name, path in required_tools.items() if not path]
     wine_root = Path("/usr/lib/wine/i386-windows")
-    required_files = [wine_root / name for name in ("libd3d8.a", "libkernel32.a", "libuser32.a")]
+    required_files = [wine_root / name for name in ("libd3d8.a", "libkernel32.a", "libuser32.a", "libmsvcrt.a")]
     required_dirs = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
     if missing or not all(path.is_file() for path in required_files) or not all(path.is_dir() for path in required_dirs):
         print(f"SKIP: missing Wine probe dependencies: {', '.join(missing)}")
@@ -36,7 +36,7 @@ def main():
     helper_object = arguments.output / "D3DReadback.obj"
     executable = arguments.output / "D3D8WineProbe.exe"
     compile_command = [
-        required_tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/O1", "/EHsc", "/GS-",
+        required_tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/O1", "/Oi-", "/EHsc", "/GS-",
         f"/I{root / 'src/DirectX8/Inc'}", f"/I{root / 'src/D3DDrv/Src'}", "/I/usr/include/wine/windows", "/I/usr/include/wine/msvcrt",
         f"/Fo{object_file}", str(source),
     ]

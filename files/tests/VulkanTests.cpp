@@ -742,6 +742,49 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	FVulkanFrame TeamSpecularLit;
+	TeamSpecularLit.Vertices = Skin.Vertices;
+	TeamSpecularLit.Indices = Skin.Indices;
+	TeamSpecularLit.DrawCalls.push_back(FVulkanDrawCall());
+	FVulkanDrawCall& TeamSpecularCall = TeamSpecularLit.DrawCalls.back();
+	TeamSpecularCall.IndexCount = 6;
+	TeamSpecularCall.ShaderType = 21;
+	const uint8_t TeamSpecularDiffusePixel[] = {32, 48, 64, 255};
+	const uint8_t TeamSpecularPixel[] = {0, 0, 0, 255};
+	const uint8_t TeamSpecularRimPixel[] = {16, 0, 0, 255};
+	const FVulkanTexture* TeamSpecularDiffuse = Context.CreateTexture(1, 1, TeamSpecularDiffusePixel, sizeof(TeamSpecularDiffusePixel), 0);
+	for (int Channel = 0; Channel < 4; ++Channel)
+	{
+		if (TeamSpecularDiffuse->Pixels[Channel] != TeamSpecularDiffusePixel[Channel])
+			return 1;
+	}
+	TeamSpecularCall.Texture = TeamSpecularDiffuse;
+	TeamSpecularCall.SpecularTexture = Context.CreateTexture(1, 1, TeamSpecularPixel, sizeof(TeamSpecularPixel), 0);
+	TeamSpecularCall.SelfIlluminationTexture = Context.CreateTexture(1, 1, TeamSpecularRimPixel, sizeof(TeamSpecularRimPixel), 0);
+	TeamSpecularCall.SpecularMaskTexture = Context.WhiteTexture;
+	TeamSpecularCall.CombineOperation = -1;
+	for (FVulkanVertex& Vertex : TeamSpecularLit.Vertices)
+		Vertex.Color = 0xff404040U;
+	TeamSpecularCall.ShaderColor[0] = 0.5f;
+	TeamSpecularCall.ShaderColor[1] = 0.5f;
+	TeamSpecularCall.ShaderColor[2] = 0.5f;
+	TeamSpecularCall.ShaderColor[3] = 1.f;
+	Context.RequestReadback();
+	const bool TeamSpecularRead = Context.Render(TeamSpecularLit) && Context.ReadPixels(Pixels);
+	// BGR: ((32+16)*64*2/255 + 48) * 1.5 = 36.1,
+	// G: (48*64*2/255 + 48) * 1.5 = 36.1,
+	// R: (64*64*2/255 + 64) * 1.5 = 48.1.
+	const bool TeamSpecularMatch = TeamSpecularRead && Pixels[LeftSample] >= 35 && Pixels[LeftSample] <= 37 &&
+		Pixels[LeftSample + 1] >= 35 && Pixels[LeftSample + 1] <= 37 && Pixels[LeftSample + 2] >= 47 && Pixels[LeftSample + 2] <= 49;
+	if (!TeamSpecularMatch)
+	{
+		fprintf(stderr, "Team specular-lit skin shader dropped rim input: BGR=%u,%u,%u; expected approximately 36,36,48\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
 
 	FVulkanFrame Team = Skin;
 	Team.DrawCalls.back().ShaderType = 27;
