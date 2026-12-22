@@ -170,6 +170,23 @@ int main()
 	FVulkanFrame DepthBiasOutcome;
 	const float DepthRed[4] = {1.f, 0.f, 0.f, 1.f};
 	const float DepthGreen[4] = {0.f, 1.f, 0.f, 1.f};
+	for (int Write : {0, 1})
+	{
+		FVulkanFrame DepthReset;
+		AddDepthTriangle(DepthReset, 0.25f, DepthRed);
+		AddDepthTriangle(DepthReset, 1.f, DepthRed, 0, Write);
+		DepthReset.DrawCalls.back().ColorWriteEnable = 0;
+		AddDepthTriangle(DepthReset, 0.75f, DepthGreen);
+		Context.RequestReadback();
+		if (!Context.Render(DepthReset) || !Context.ReadPixels(Pixels))
+			return 1;
+		if (Pixels[Center] != 0 || Pixels[Center + 1] != (Write ? 255 : 0) || Pixels[Center + 2] != (Write ? 0 : 255))
+		{
+			fprintf(stderr, "Depth comparison disabled, write=%d: BGR=%u,%u,%u; expected %s\n", Write,
+				Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Write ? "green" : "red");
+			return 1;
+		}
+	}
 	AddDepthTriangle(DepthBiasOutcome, 0.5f, DepthRed);
 	AddDepthTriangle(DepthBiasOutcome, 0.50005f, DepthGreen);
 	DepthBiasOutcome.DrawCalls.back().DepthBias = 1;

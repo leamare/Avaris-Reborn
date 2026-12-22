@@ -593,9 +593,9 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	BlendState.pAttachments = &Blend;
 	VkPipelineDepthStencilStateCreateInfo DepthState{};
 	DepthState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-	DepthState.depthTestEnable = DepthTest != 0;
-	DepthState.depthWriteEnable = DepthTest && DepthWrite;
-	DepthState.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
+	DepthState.depthTestEnable = DepthTest != 0 || DepthWrite != 0;
+	DepthState.depthWriteEnable = DepthWrite != 0;
+	DepthState.depthCompareOp = DepthTest ? VK_COMPARE_OP_LESS_OR_EQUAL : VK_COMPARE_OP_ALWAYS;
 	DepthState.stencilTestEnable = StencilTest;
 	VkStencilOpState StencilOperation{};
 	StencilOperation.failOp = StencilFail;

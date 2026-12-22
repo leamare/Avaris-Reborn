@@ -847,6 +847,15 @@ int RunTests(int argc, char** argv)
 			return 1;
 		}
 	}
+	CullBlend->FrameBufferBlending = FB_Invisible;
+	CullBlend->ZTest = 0;
+	OrdinaryInterface.SetMaterial(CullBlend, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().Layer != 0)
+	{
+		std::fprintf(stderr, "FAIL: invisible depth reset queued after the scene resolve\n");
+		return 1;
+	}
 	UColorModifier* CullColor = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
 	CullColor->Material = OrdinaryMaterial;
 	CullColor->RenderTwoSided = 1;
