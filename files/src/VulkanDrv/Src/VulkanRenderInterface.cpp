@@ -97,6 +97,8 @@ void FVulkanRenderInterface::BeginFrame()
 	Frame.DrawCalls.clear();
 	ActiveOcclusionFirst = -1;
 	memcpy(Frame.ClearColor, FVulkanFrame().ClearColor, sizeof(Frame.ClearColor));
+	PreserveVertexBindings();
+	PreserveIndexBinding();
 	Streams.clear();
 	StreamCacheValid = false;
 	DecodedVerticesValid = false;
@@ -111,16 +113,48 @@ void FVulkanRenderInterface::BeginFrame()
 
 void FVulkanRenderInterface::PushState()
 {
-	StateStack.push_back(State);
+	StateStack.push_back({State, Material, TraceMaterialName});
+}
+
+void FVulkanRenderInterface::PreserveVertexBindings()
+{
+	if (StateStack.empty() || StateStack.back().Vertices)
+		return;
+	StateStack.back().Vertices.emplace(FVertexBindings{std::move(Streams), std::move(DecodedVertices),
+		CurrentVertexShaderEnum, DecodedVerticesValid});
+}
+
+void FVulkanRenderInterface::PreserveIndexBinding()
+{
+	if (StateStack.empty() || StateStack.back().Index)
+		return;
+	StateStack.back().Index.emplace(FIndexBinding{std::move(Indices), IndexSize, BaseVertex});
 }
 
 void FVulkanRenderInterface::PopState()
 {
-	if (!StateStack.empty())
+	if (StateStack.empty())
+		return;
+	FSavedState& Saved = StateStack.back();
+	State = Saved.State;
+	Material = Saved.Material;
+	TraceMaterialName = std::move(Saved.TraceMaterialName);
+	if (Saved.Vertices)
 	{
-		State = StateStack.back();
-		StateStack.pop_back();
+		Streams = std::move(Saved.Vertices->Streams);
+		DecodedVertices = std::move(Saved.Vertices->Decoded);
+		CurrentVertexShaderEnum = Saved.Vertices->Shader;
+		DecodedVerticesValid = Saved.Vertices->DecodedValid;
+		StreamCacheValid = false;
 	}
+	if (Saved.Index)
+	{
+		Indices = std::move(Saved.Index->Bytes);
+		IndexSize = Saved.Index->Size;
+		BaseVertex = Saved.Index->BaseVertex;
+		IndexCacheValid = false;
+	}
+	StateStack.pop_back();
 }
 
 UBOOL FVulkanRenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
@@ -1240,6 +1274,35 @@ void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
 	NextCacheId = (NextCacheId + 1) % INVALID_CACHEID;
 }
 
+void FVulkanRenderInterface::FMaterialState::ClearTexture(const FVulkanTexture* Candidate)
+{
+	const FVulkanTexture** Bindings[] = {&Texture, &Texture2, &MaskTexture, &SpecularTexture,
+		&SelfIlluminationTexture, &SpecularMaskTexture, &OpacityTexture, &ProjectedTexture, &DetailPassTexture};
+	for (auto Binding : Bindings)
+		if (*Binding == Candidate)
+			*Binding = nullptr;
+	for (auto& TerrainTexture : TerrainTextures)
+		if (TerrainTexture == Candidate)
+			TerrainTexture = nullptr;
+}
+
+void FVulkanRenderInterface::ReleaseBoundTexture(const FVulkanTexture* Texture)
+{
+	if (!Texture)
+		return;
+	if (State.LightmapTexture == Texture)
+		State.LightmapTexture = nullptr;
+	Material.ClearTexture(Texture);
+	for (FSavedState& Saved : StateStack)
+	{
+		if (Saved.State.LightmapTexture == Texture)
+			Saved.State.LightmapTexture = nullptr;
+		Saved.Material.ClearTexture(Texture);
+	}
+	if (Device)
+		Device->GetContext()->ReleaseTexture(Texture);
+}
+
 void FVulkanRenderInterface::FlushResource(_WORD CacheId)
 {
 	auto Found = TextureIds.find(CacheId);
@@ -1250,9 +1313,8 @@ void FVulkanRenderInterface::FlushResource(_WORD CacheId)
 	auto Existing = TextureCache.find(Source);
 	if (Existing != TextureCache.end())
 	{
-		if (Device)
-			for (const auto& Variant : Existing->second)
-				Device->GetContext()->ReleaseTexture(Variant.second);
+		for (const auto& Variant : Existing->second)
+			ReleaseBoundTexture(Variant.second);
 		TextureCache.erase(Existing);
 	}
 }
@@ -1344,8 +1406,7 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 						return Variant.second;
 				}
 			}
-			if (Device)
-				Device->GetContext()->ReleaseTexture(Variant.second);
+			ReleaseBoundTexture(Variant.second);
 			Variant.second = nullptr;
 		}
 	const INT SourceMipCount = Max(1, Texture->GetNumMips());
@@ -1493,7 +1554,6 @@ void FVulkanRenderInterface::RegisterIndexBuffer(FIndexBuffer* Buffer)
 
 INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStream** InputStreams, INT NumStreams)
 {
-	CurrentVertexShaderEnum = VertexShaderEnum;
 	bool Cacheable = NumStreams > 0;
 	for (INT Index = 0; Index < NumStreams; ++Index)
 		Cacheable &= InputStreams[Index] != nullptr;
@@ -1515,6 +1575,8 @@ INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStre
 		++ReusedStreamCopies;
 		return 0;
 	}
+	PreserveVertexBindings();
+	CurrentVertexShaderEnum = VertexShaderEnum;
 	StreamCacheValid = false;
 	DecodedVerticesValid = false;
 	Streams.clear();
@@ -1548,7 +1610,6 @@ INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStre
 INT FVulkanRenderInterface::SetDynamicStream(QWORD, FVertexStream* Stream)
 {
 	StreamCacheValid = false;
-	DecodedVerticesValid = false;
 	RegisterStreamResources = false;
 	const INT Result = SetVertexStreams(VS_FixedFunction, &Stream, 1);
 	RegisterStreamResources = true;
@@ -1564,6 +1625,7 @@ INT FVulkanRenderInterface::SetIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexI
 		++ReusedIndexCopies;
 		return 0;
 	}
+	PreserveIndexBinding();
 	IndexCacheValid = false;
 	Indices.clear();
 	BaseVertex = BaseVertexIndex;
@@ -2362,6 +2424,10 @@ void FVulkanRenderInterface::FlushResources()
 	DecodedVerticesValid = false;
 	IndexCacheValid = false;
 	State.LightmapTexture = nullptr;
-	for (FState& Saved : StateStack)
-		Saved.LightmapTexture = nullptr;
+	for (FSavedState& Saved : StateStack)
+	{
+		Saved.State.LightmapTexture = nullptr;
+		Saved.Material = FMaterialState();
+		Saved.TraceMaterialName.clear();
+	}
 }

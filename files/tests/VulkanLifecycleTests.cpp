@@ -488,6 +488,80 @@ int RunTests()
 			}
 			RI.DiscardFrame();
 			RI.FlushResources();
+
+			class FProjectorMeshIndices : public FIndexBuffer
+			{
+			public:
+				const _WORD Values[3] = {0, 2, 1};
+				INT GetRevision() override { return 1; }
+				INT GetSize() override { return sizeof(Values); }
+				INT GetIndexSize() override { return sizeof(_WORD); }
+				void GetContents(void* Dest) override { appMemcpy(Dest, Values, sizeof(Values)); }
+			} MeshIndices;
+			FAuxRenderTarget Shadow(1280, 720, TEXF_RGBA8, FRenderTarget::RT_CREATE_COLOR);
+			FSolidColorTexture MeshColor(FColor(180, 70, 19, 255));
+			UProxyBitmapMaterial* MeshMaterial = new UProxyBitmapMaterial;
+			MeshMaterial->SetTextureInterface(&MeshColor);
+			FLifecycleCanvasStream MeshStream, ShadowStream;
+			FVertexStream* MeshStreams[] = {&MeshStream};
+			RI.Locked(nullptr, nullptr, nullptr);
+			RI.SetMaterial(MeshMaterial, nullptr, nullptr, nullptr);
+			RI.SetVertexStreams(VS_StaticMeshVertexColor, MeshStreams, 1);
+			RI.SetIndexBuffer(&MeshIndices, 1);
+			RI.Material.DetailPassTexture = RI.GetTexture(&TargetColor);
+			RI.PushState();
+			const bool ShadowSet = RI.SetRenderTarget(&GenericTarget);
+			RI.SetMaterial(TargetWriter, nullptr, nullptr, nullptr);
+			RI.SetDynamicStream(VS_FixedFunction, &ShadowStream);
+			RI.SetIndexBuffer(nullptr, 0);
+			RI.PushState();
+			RI.SetMaterial(MeshMaterial, nullptr, nullptr, nullptr);
+			RI.SetVertexStreams(VS_StaticMeshVertexColor, MeshStreams, 1);
+			RI.SetIndexBuffer(&MeshIndices, 1);
+			RI.PopState();
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			RI.PopState();
+			RI.PushState();
+			const bool BlurSet = RI.SetRenderTarget(&Shadow);
+			RI.SetMaterial(TargetReader, nullptr, nullptr, nullptr);
+			RI.SetDynamicStream(VS_FixedFunction, &ShadowStream);
+			RI.SetIndexBuffer(nullptr, 0);
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			const bool MeshTargetSet = RI.SetRenderTarget(nullptr);
+			TargetColor.Flush();
+			RI.PopState();
+			const bool RestoredMeshState = RI.CurrentVertexShaderEnum == VS_StaticMeshVertexColor &&
+				RI.Material.DetailPassTexture == nullptr && RI.Material.Texture != nullptr;
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 1, 0, 2);
+			RI.SetMaterial(nullptr, nullptr, nullptr, nullptr);
+			RI.Material.Texture = RI.GetTexture(&Shadow);
+			RI.SetDynamicStream(VS_FixedFunction, &ShadowStream);
+			RI.SetIndexBuffer(nullptr, 0);
+			RI.SetViewport(0, 0, 640, 720);
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			const FVulkanFrame& MeshFrame = RI.GetFrame();
+			const std::vector<uint32_t> ExpectedMeshIndices{1, 3, 2, 4, 5, 6, 5, 7, 6};
+			const bool MeshGeometry = RestoredMeshState && MeshFrame.Indices == ExpectedMeshIndices && MeshFrame.Vertices.size() == 8;
+			Gpu->RequestReadback();
+			std::vector<uint8_t> MeshPixels;
+			const bool MeshRead = ShadowSet && BlurSet && MeshTargetSet && MeshGeometry && Gpu->Render(MeshFrame) && Gpu->ReadPixels(MeshPixels);
+			const size_t MeshSample = (540 * 1280 + 960) * 4;
+			const uint8_t ExpectedMeshPixel[] = {19, 70, 180, 255};
+			const size_t ShadowSample = (360 * 1280 + 320) * 4;
+			if (!MeshRead || MeshPixels.size() < MeshSample + 4 ||
+				memcmp(MeshPixels.data() + MeshSample, ExpectedMeshPixel, 4) ||
+				memcmp(MeshPixels.data() + ShadowSample, ExpectedSample, 4))
+			{
+				std::fprintf(stderr, "FAIL: shadow/blur passes lost the parent mesh bindings: targets=%d/%d/%d indices=%d vertices=%llu read=%d BGRA=%u,%u,%u,%u\n",
+					ShadowSet, BlurSet, MeshTargetSet, MeshGeometry, (unsigned long long)MeshFrame.Vertices.size(), MeshRead,
+					MeshPixels.size() > MeshSample + 3 ? MeshPixels[MeshSample] : 0,
+					MeshPixels.size() > MeshSample + 3 ? MeshPixels[MeshSample + 1] : 0,
+					MeshPixels.size() > MeshSample + 3 ? MeshPixels[MeshSample + 2] : 0,
+					MeshPixels.size() > MeshSample + 3 ? MeshPixels[MeshSample + 3] : 0);
+				++Failures;
+			}
+			RI.DiscardFrame();
+			RI.FlushResources();
 		}
 		DetailDevice->Destroy();
 	}
@@ -744,7 +818,7 @@ int RunTests()
 	MaskedTexture->RenderInterface = 0;
 	bool StaleLightmap = RenderDevice->RenderInterface.State.LightmapTexture != nullptr;
 	for (const auto& Saved : RenderDevice->RenderInterface.StateStack)
-		StaleLightmap = StaleLightmap || Saved.LightmapTexture != nullptr;
+		StaleLightmap = StaleLightmap || Saved.State.LightmapTexture != nullptr || Saved.Material.Texture != nullptr;
 	if (!RenderDevice->RenderInterface.TextureCache.empty() || StaleLightmap || RenderDevice->RenderInterface.Pending || !RenderDevice->RenderInterface.Frame.DrawCalls.empty())
 	{
 		std::fprintf(stderr, "FAIL: renderer Exit retained %llu cached textures, stale lightmap=%d, pending=%d, draw calls=%llu\n",

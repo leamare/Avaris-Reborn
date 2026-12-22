@@ -3,6 +3,7 @@
 #include "UnNullRenderDevice.h"
 #include "VulkanContext.h"
 #include <map>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -152,6 +153,7 @@ private:
 		INT SpecularMaskWorldPosition = 0;
 		INT SpecularMultiPass = 0;
 		INT Pass = 0;
+		void ClearTexture(const FVulkanTexture* Texture);
 	};
 	struct FVulkanLight
 	{
@@ -212,6 +214,27 @@ private:
 		uint32_t Color = 0xffffffffU;
 		uint32_t Specular = 0xffffffffU;
 	};
+	struct FVertexBindings
+	{
+		std::vector<FStreamData> Streams;
+		std::vector<FDecodedVertex> Decoded;
+		QWORD Shader = 0;
+		bool DecodedValid = false;
+	};
+	struct FIndexBinding
+	{
+		std::vector<BYTE> Bytes;
+		INT Size = 0;
+		INT BaseVertex = 0;
+	};
+	struct FSavedState
+	{
+		FState State;
+		FMaterialState Material;
+		std::string TraceMaterialName;
+		std::optional<FVertexBindings> Vertices;
+		std::optional<FIndexBinding> Index;
+	};
 	std::vector<FDecodedVertex> DecodedVertices;
 	bool DecodedVerticesValid = false;
 	uint64_t DecodedStreamRebuilds = 0;
@@ -223,7 +246,7 @@ private:
 	FRenderTarget* CurrentTarget = nullptr;
 	FState State;
 	FMaterialState Material;
-	std::vector<FState> StateStack;
+	std::vector<FSavedState> StateStack;
 	std::vector<FStencilState> StencilStack;
 	std::vector<FStreamData> Streams;
 	std::vector<FVertexStream*> CachedStreamSources;
@@ -260,6 +283,9 @@ private:
 	bool Pending = false;
 	bool HasDefaultFrame = false;
 
+	void ReleaseBoundTexture(const FVulkanTexture* Texture);
+	void PreserveVertexBindings();
+	void PreserveIndexBinding();
 	void BeginFrame();
 	void TrackTexture(FBaseTexture* Texture);
 	void RegisterVertexStream(FVertexStream* Stream);
