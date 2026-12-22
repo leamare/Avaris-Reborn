@@ -51,9 +51,11 @@ while (($#)); do
 	esac
 done
 
+runtime_dir="$(realpath -m -- "$runtime_dir")"
 if [[ -f "$assets_dir/Engine.u" && ! -d "$assets_dir/System" ]]; then
 	assets_dir="$(dirname -- "$assets_dir")"
 fi
+assets_dir="$(realpath -m -- "$assets_dir")"
 if [[ ! -f "$assets_dir/System/Engine.u" ]]; then
 	printf 'No assets found at %s/System/Engine.u\n' "$assets_dir" >&2
 	exit 1
@@ -102,10 +104,22 @@ for directory in asset_directories:
 			if target.exists():
 				continue
 			target.parent.mkdir(parents=True, exist_ok=True)
-			shutil.copy2(source_file, target)
+			if source_file.suffix.lower() == ".ini":
+				shutil.copy2(source_file, target)
+			else:
+				target.symlink_to(source_file)
 PY
 
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
 export LD_LIBRARY_PATH="$runtime_dir/System${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+leading=()
+if (($#)) && [[ "$1" == "-SERVER" ]]; then
+	leading+=("$1")
+	shift
+fi
+if (($#)) && [[ "$1" != -* ]]; then
+	leading+=("$1")
+	shift
+fi
 cd "$runtime_dir/System"
-exec ./Avaris -INI=Default.ini -USERINI=User.ini -windowed -nosplash -nohomedir "$@"
+exec ./Avaris "${leading[@]}" -INI=Default.ini -USERINI=User.ini -windowed -nosplash -nohomedir "$@"

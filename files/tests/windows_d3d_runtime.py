@@ -25,6 +25,60 @@ def cmake_sources(root, name, kind="SHARED"):
     return [root / source for source in re.findall(r"src/\S+\.(?:cpp|c)", match.group(1))]
 
 
+def stage_runtime(root, output, original, prefix):
+    if output == original or original in output.parents or output in original.parents:
+        print("FAIL: the Windows runtime must be separate from the supplied assets", file=sys.stderr)
+        return 1
+    if prefix == original or original in prefix.parents or prefix in original.parents:
+        print("FAIL: the Wine prefix must be separate from the supplied assets", file=sys.stderr)
+        return 1
+    output.mkdir(parents=True, exist_ok=True)
+    system = output / "System"
+    system.mkdir(exist_ok=True)
+    default_existed = (system / "Default.ini").exists()
+    user_existed = (system / "User.ini").exists()
+    for directory in ("Animations", "Fonts", "GUIRes", "Help", "KarmaData", "Maps", "Movies", "Music", "ShaderData",
+                      "SoundData", "Sounds", "StaticMeshes", "TestMaps", "Textures"):
+        target = output / directory
+        if not target.exists():
+            target.symlink_to(original / directory, target_is_directory=True)
+    for source in (original / "System").iterdir():
+        if source.is_file() and source.suffix.lower() in (".u", ".ini"):
+            target = system / source.name
+            if not target.exists():
+                if source.suffix.lower() == ".ini":
+                    shutil.copy2(source, target)
+                else:
+                    target.symlink_to(source)
+    for directory in ("Localization", "LIPSincData"):
+        target = system / directory
+        if not target.exists():
+            target.symlink_to(original / "System" / directory, target_is_directory=True)
+    if not default_existed:
+        config = (root / "src/System/Default.ini").read_text(encoding="utf-8")
+        config = config.replace("RenderDevice=VulkanDrv.VulkanRenderDevice", "RenderDevice=D3DDrv.D3DRenderDevice")
+        config = config.replace("AudioDevice=ALAudio.ALAudioSubsystem", "AudioDevice=Engine.NullAudioDevice")
+        config = config.replace("FirstRun=0", "FirstRun=2226", 1).replace("StartupFullscreen=True", "StartupFullscreen=False")
+        (system / "Default.ini").write_text(config, encoding="utf-8")
+    if not user_existed:
+        (system / "User.ini").write_text("[Engine.PlayerController]\nbDebugMenu=False\n", encoding="utf-8")
+    for tool in ("wine", "xvfb-run", "timeout"):
+        if not shutil.which(tool):
+            print(f"SKIP: {tool} is required for the Wine comparison", file=sys.stderr)
+            return 77
+    bounded = ["timeout", "--signal=TERM", "--kill-after=5s", "90s"]
+    base_environment = dict(os.environ, WINEPREFIX=str(prefix), WINEARCH="win64", WINEDEBUG="-all",
+                            WINEDEBUGGER="winedbg --auto", LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
+                            __GLX_VENDOR_LIBRARY_NAME="mesa")
+    if not (prefix / "drive_c/windows/syswow64/kernel32.dll").is_file():
+        environment = dict(base_environment, DISPLAY="", WAYLAND_DISPLAY="")
+        result = run_logged([*bounded, "wine", "cmd.exe", "/c", "exit"], output / "wine-init.log", system, environment)
+        if result.returncode:
+            print(result.stdout[-20000:], end="")
+            return result.returncode
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build and optionally run the Windows original-D3D8 comparison engine")
     parser.add_argument("output", type=Path, help="ignored object, DLL, runtime and log directory")
@@ -32,6 +86,7 @@ def main():
     parser.add_argument("--assets", type=Path, help="read-only supplied UC2 source/assets tree")
     parser.add_argument("--run", action="store_true", help="run a real graphical Wine capture after building")
     parser.add_argument("--link-only", action="store_true", help="reuse previously compiled objects from this output directory")
+    parser.add_argument("--stage-only", action="store_true", help="stage existing build outputs and Wine without compiling or launching")
     parser.add_argument("--rebuild-module", action="append", default=[], help="recompile this module even with --link-only")
     parser.add_argument("--frames", type=int, default=70)
     parser.add_argument("--capture-frame", type=int, default=60)
@@ -39,6 +94,10 @@ def main():
     parser.add_argument("--wine-prefix", type=Path)
     parser.add_argument("--game-arg", action="append", default=[])
     arguments = parser.parse_args()
+    if arguments.run and arguments.stage_only:
+        parser.error("--run and --stage-only are mutually exclusive")
+    if arguments.stage_only and (arguments.link_only or arguments.rebuild_module):
+        parser.error("--stage-only cannot be combined with --link-only or --rebuild-module")
     if arguments.run and (arguments.capture_frame < 0 or arguments.frames <= arguments.capture_frame):
         parser.error("--run requires --frames greater than a nonnegative --capture-frame")
     if os.name != "posix":
@@ -46,6 +105,17 @@ def main():
         return 77
     root = Path(__file__).resolve().parent.parent
     output = arguments.output.resolve()
+    if arguments.stage_only:
+        original = arguments.assets.resolve() if arguments.assets else root.parent / "Avaris-UC2004"
+        if not (original / "System/Core.u").is_file():
+            print("FAIL: --stage-only requires the supplied UC2 assets", file=sys.stderr)
+            return 1
+        prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
+        result = stage_runtime(root, output, original, prefix)
+        if result:
+            return result
+        print(f"PASS: staged Windows original-D3D8 runtime at {output / 'System'}")
+        return 0
     tools = {name: shutil.which(name) for name in ("clang-cl", "lld-link")}
     if not all(tools.values()):
         print("SKIP: clang-cl and lld-link are required")
@@ -59,6 +129,13 @@ def main():
         print("SKIP: the x86 Microsoft CRT/SDK or SDL3 VC development files are missing")
         return 77
     original = arguments.assets.resolve() if arguments.assets else root.parent / "Avaris-UC2004"
+    if output == original or original in output.parents or output in original.parents:
+        print("FAIL: the Windows runtime must be separate from the supplied assets", file=sys.stderr)
+        return 1
+    prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
+    if prefix == original or original in prefix.parents or prefix in original.parents:
+        print("FAIL: the Wine prefix must be separate from the supplied assets", file=sys.stderr)
+        return 1
     dx8_lib = arguments.dx8_lib.resolve() if arguments.dx8_lib else original / "DirectX8/Lib"
     if not (dx8_lib / "d3d8.lib").is_file():
         print("SKIP: pass --dx8-lib pointing to the original DirectX 8 SDK Lib directory")
@@ -191,44 +268,14 @@ def main():
     if not arguments.run:
         print("PASS: complete Windows original-D3D8 diagnostic build; runtime comparison not requested")
         return 0
-    for directory in ("Animations", "Fonts", "GUIRes", "Help", "KarmaData", "Maps", "Movies", "Music", "ShaderData",
-                      "SoundData", "Sounds", "StaticMeshes", "TestMaps", "Textures"):
-        target = output / directory
-        if not target.exists():
-            target.symlink_to(original / directory, target_is_directory=True)
-    for source in (original / "System").iterdir():
-        if source.is_file() and source.suffix.lower() in (".u", ".ini"):
-            target = system / source.name
-            if not target.exists():
-                if source.suffix.lower() == ".ini":
-                    shutil.copy2(source, target)
-                else:
-                    target.symlink_to(source)
-    for directory in ("Localization", "LIPSincData"):
-        target = system / directory
-        if not target.exists():
-            target.symlink_to(original / "System" / directory, target_is_directory=True)
-    config = (root / "src/System/Default.ini").read_text(encoding="utf-8")
-    config = config.replace("RenderDevice=VulkanDrv.VulkanRenderDevice", "RenderDevice=D3DDrv.D3DRenderDevice")
-    config = config.replace("AudioDevice=ALAudio.ALAudioSubsystem", "AudioDevice=Engine.NullAudioDevice")
-    config = config.replace("FirstRun=0", "FirstRun=2226", 1).replace("StartupFullscreen=True", "StartupFullscreen=False")
-    (system / "Default.ini").write_text(config, encoding="utf-8")
-    (system / "User.ini").write_text("[Engine.PlayerController]\nbDebugMenu=False\n", encoding="utf-8")
     prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
-    for tool in ("wine", "xvfb-run", "timeout"):
-        if not shutil.which(tool):
-            print(f"SKIP: {tool} is required for the Wine comparison", file=sys.stderr)
-            return 77
-    bounded = ["timeout", "--signal=TERM", "--kill-after=5s", "90s"]
+    result = stage_runtime(root, output, original, prefix)
+    if result:
+        return result
     base_environment = dict(os.environ, WINEPREFIX=str(prefix), WINEARCH="win64", WINEDEBUG="-all",
                             WINEDEBUGGER="winedbg --auto", LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
                             __GLX_VENDOR_LIBRARY_NAME="mesa")
-    if not (prefix / "drive_c/windows/syswow64/kernel32.dll").is_file():
-        environment = dict(base_environment, DISPLAY="", WAYLAND_DISPLAY="")
-        result = run_logged([*bounded, "wine", "cmd.exe", "/c", "exit"], output / "wine-init.log", system, environment)
-        if result.returncode:
-            print(result.stdout[-20000:], end="")
-            return result.returncode
+    bounded = ["timeout", "--signal=TERM", "--kill-after=5s", "90s"]
     fixed_environment = dict(base_environment, DISPLAY="", WAYLAND_DISPLAY="")
     fixed_result = run_logged([*bounded, "wine", "./D3DFixedFunctionTests.exe"], output / "fixed-function-tests.log", system, fixed_environment)
     print(fixed_result.stdout, end="")
