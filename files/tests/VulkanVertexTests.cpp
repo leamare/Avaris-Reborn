@@ -1548,6 +1548,22 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	Particle->BlendBetweenSubdivisions = 1;
+	Particle->UseTFactor = 1;
+	ParticleInterface.SetMaterial(Particle, nullptr, nullptr, nullptr);
+	ParticleInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	ParticleInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& SubdivisionFrame = ParticleInterface.GetFrame();
+	const FVulkanDrawCall& SubdivisionCall = SubdivisionFrame.DrawCalls.back();
+	const FVulkanVertex& SubdivisionVertex = SubdivisionFrame.Vertices[SubdivisionFrame.Indices[SubdivisionCall.FirstIndex]];
+	if (SubdivisionVertex.UV2[0] != 0.75f || SubdivisionVertex.UV2[1] != 0.125f || SubdivisionCall.Tint[0] != 1.f ||
+		!SubdivisionCall.Texture || SubdivisionCall.Texture2 != SubdivisionCall.Texture)
+	{
+		std::fprintf(stderr, "FAIL: interpolated particle uses UV2=(%f,%f), tint=%f; expected stream1 UV and vertex color\n",
+			SubdivisionVertex.UV2[0], SubdivisionVertex.UV2[1], SubdivisionCall.Tint[0]);
+		return 1;
+	}
+
 	FSolidColorTexture TerrainColor0(FColor(64, 32, 16, 128));
 	FSolidColorTexture TerrainColor1(FColor(32, 16, 8, 128));
 	FSolidColorTexture TerrainColor2(FColor(128, 64, 32, 128));

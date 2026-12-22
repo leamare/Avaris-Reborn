@@ -796,6 +796,38 @@ int main()
 			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
 		return 1;
 	}
+	FVulkanFrame AtlasParticle = Textured;
+	AtlasParticle.ClearColor[0] = AtlasParticle.ClearColor[1] = AtlasParticle.ClearColor[2] = 0.f;
+	FVulkanDrawCall& AtlasCall = AtlasParticle.DrawCalls.back();
+	const uint8_t AtlasPixels[] = {40, 80, 120, 32, 200, 160, 80, 160};
+	AtlasCall.Texture = AtlasCall.Texture2 = Context.CreateTexture(2, 1, AtlasPixels, sizeof(AtlasPixels), 0);
+	if (!AtlasCall.Texture)
+		return 1;
+	AtlasCall.MaskTexture = nullptr;
+	AtlasCall.CombineOperation = -1;
+	AtlasCall.MaterialFlags = VMF_ParticleSubdivisionBlend;
+	AtlasCall.AlphaTest = true;
+	for (FVulkanVertex& Vertex : AtlasParticle.Vertices)
+	{
+		Vertex.Color = 0x40808080U;
+		Vertex.UV[0] = 0.25f;
+		Vertex.UV2[0] = 0.75f;
+	}
+	for (int Threshold : {48, 80})
+	{
+		AtlasCall.AlphaRef = Threshold / 255.f;
+		Context.RequestReadback();
+		if (!Context.Render(AtlasParticle) || !Context.ReadPixels(Pixels))
+			return 1;
+		const uint8_t Blended[] = {40, 50, 55, 64};
+		const uint8_t Rejected[] = {0, 0, 0, 255};
+		if (memcmp(Pixels.data() + Center, Threshold == 48 ? Blended : Rejected, 4))
+		{
+			fprintf(stderr, "Particle subdivision alpha ref %d: BGRA=%u,%u,%u,%u\n", Threshold,
+				Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+			return 1;
+		}
+	}
 	if (!Context.SetAntiAliasingMode(1))
 		return 1;
 	FVulkanFrame SelfIlluminated = Textured;

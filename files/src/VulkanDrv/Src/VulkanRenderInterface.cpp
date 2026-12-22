@@ -931,7 +931,13 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			}
 			Material.ZTest = Particle->ZTest != 0;
 			Material.ZWrite = Particle->ZWrite != 0;
-			Material.ParticleUseTFactor = Particle->UseTFactor ? 1 : 0;
+			UMaterial* Bitmap = Particle->BitmapMaterial;
+			while (UModifier* Modifier = Cast<UModifier>(Bitmap))
+				Bitmap = Modifier->Material;
+			const bool BlendSubdivisions = Particle->BlendBetweenSubdivisions && Cast<UBitmapMaterial>(Bitmap);
+			if (BlendSubdivisions)
+				Material.MaterialFlags |= VMF_ParticleSubdivisionBlend;
+			Material.ParticleUseTFactor = !BlendSubdivisions && Particle->UseTFactor ? 1 : 0;
 			Material.AlphaTest = Particle->AlphaTest != 0;
 			Material.AlphaRef = Particle->AlphaRef / 255.f;
 			Current = Particle->BitmapMaterial;
@@ -1861,6 +1867,8 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			}
 			else if (Material.SingleProjectorStatic && Material.SingleProjectorHasBase)
 				ProjectedStreamUV(Material.Texture2Transform, Output.UV2);
+			else if (Material.MaterialFlags & VMF_ParticleSubdivisionBlend)
+				TransformWorldTexture(Material.TextureTransform, IdentityTexture, false, WorldPosition, LightmapU, LightmapV, Output.UV2);
 			else
 			{
 				TransformWorldTexture(Material.Texture2Transform, IdentityTexture2, Material.Texture2WorldPosition != 0, WorldPosition, U, V, Output.UV2);
@@ -1948,7 +1956,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	ReadStreams(Transform, FirstVertex);
 	FVulkanDrawCall Call;
 	Call.Texture = Material.Texture;
-	Call.Texture2 = Material.Texture2;
+	Call.Texture2 = (Material.MaterialFlags & VMF_ParticleSubdivisionBlend) ? Material.Texture : Material.Texture2;
 	Call.MaskTexture = Material.MaskTexture;
 	Call.LightmapTexture = Material.ShaderType == 90 ? Material.ProjectedTexture : ((Material.MaterialFlags & VMF_Unlit) ? nullptr : State.LightmapTexture);
 	Call.SpecularTexture = Material.SpecularTexture;

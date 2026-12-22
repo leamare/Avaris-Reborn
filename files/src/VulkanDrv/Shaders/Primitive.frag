@@ -53,6 +53,15 @@ void main()
         OutputColor = ApplyFog(Projected);
         return;
     }
+    if ((int(Options5.x + 0.5) & 4096) != 0)
+    {
+        vec4 Particle = mix(texture(Texture, TextureUV), texture(Texture2, TextureUV2), VertexColor.a);
+        Particle.rgb *= VertexColor.rgb;
+        if (Options.x >= 0.0 && Particle.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Particle);
+        return;
+    }
     if ((int(Options5.x + 0.5) & 1024) != 0)
         Base = Tint;
     int SkinShader = int(Options3.w + 0.5);
