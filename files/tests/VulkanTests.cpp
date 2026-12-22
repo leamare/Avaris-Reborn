@@ -786,6 +786,53 @@ int main()
 		return 1;
 	}
 
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
+	TeamSpecularCall.SelfIlluminationTexture = nullptr;
+	TeamSpecularCall.OpacityTexture = Context.WhiteTexture;
+	TeamSpecularCall.BlendMode = 0;
+	for (FVulkanVertex& Vertex : TeamSpecularLit.Vertices)
+		Vertex.Color = 0xff404040U;
+	for (int Index = 0; Index < 4; ++Index)
+		TeamSpecularCall.ShaderColor[Index] = Index == 3 ? 1.f : 0.5f;
+	const uint8_t OpacityDiffusePixel[] = {64, 0, 0, 255};
+	const uint8_t OpacitySpecularPixel[] = {32, 0, 0, 255};
+	const uint8_t OpacityRimPixel[] = {16, 0, 0, 255};
+	const uint8_t OpacityAlphaPixel[] = {0, 0, 0, 192};
+	TeamSpecularDiffuse = Context.CreateTexture(1, 1, OpacityDiffusePixel, sizeof(OpacityDiffusePixel), 0);
+	TeamSpecularCall.Texture = TeamSpecularDiffuse;
+	TeamSpecularCall.SpecularTexture = Context.CreateTexture(1, 1, OpacitySpecularPixel, sizeof(OpacitySpecularPixel), 0);
+	const FVulkanTexture* OpacityRim = Context.CreateTexture(1, 1, OpacityRimPixel, sizeof(OpacityRimPixel), 0);
+	TeamSpecularCall.MaskTexture = Context.CreateTexture(1, 1, OpacityAlphaPixel, sizeof(OpacityAlphaPixel), 0);
+	for (int ShaderType = 23; ShaderType <= 26; ++ShaderType)
+	{
+		TeamSpecularCall.ShaderType = ShaderType;
+		const bool TeamOpacity = ShaderType >= 25;
+		TeamSpecularCall.SelfIlluminationTexture = TeamOpacity ? nullptr : OpacityRim;
+		TeamSpecularCall.OpacityTexture = TeamOpacity ? Context.WhiteTexture : OpacityRim;
+		TeamSpecularCall.ShaderColor[0] = 0.5f;
+		TeamSpecularCall.ShaderColor[1] = TeamOpacity ? 0.f : 0.5f;
+		TeamSpecularCall.ShaderColor[2] = TeamOpacity ? 0.f : 0.5f;
+		TeamSpecularCall.ShaderColor[3] = 1.f;
+		Context.RequestReadback();
+		const bool OpacityRead = Context.Render(TeamSpecularLit) && Context.ReadPixels(Pixels);
+		// Original opacity formulas: unlit uses diffuse*lighting+specular+rim,
+		// lit includes rim in the lighting product, and team opacity adds c0*mask.
+		// Diffuse/specular/rim are blue; the team contribution is red.
+		const int ExpectedBlue = TeamOpacity ? (ShaderType == 25 ? 64 : 48) : (ShaderType == 23 ? 64 : 28);
+		const int ExpectedRed = TeamOpacity ? 127 : 0;
+		if (!OpacityRead || Pixels[LeftSample] < ExpectedBlue - 1 || Pixels[LeftSample] > ExpectedBlue + 1 ||
+			Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] < ExpectedRed - 1 || Pixels[LeftSample + 2] > ExpectedRed + 1)
+		{
+			fprintf(stderr, "Opacity skin shader %d has wrong diffuse/specular/rim/team arithmetic: BGR=%u,%u,%u; expected approximately %d,0,%d\n",
+				ShaderType, Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2], ExpectedBlue, ExpectedRed);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+
 	FVulkanFrame Team = Skin;
 	Team.DrawCalls.back().ShaderType = 27;
 	Team.DrawCalls.back().ShaderColor[0] = Team.DrawCalls.back().ShaderColor[1] = Team.DrawCalls.back().ShaderColor[2] = 0.5f;

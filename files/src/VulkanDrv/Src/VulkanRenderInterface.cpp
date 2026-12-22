@@ -604,24 +604,45 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				}
 				if (UPSSkinShader* Skin = Cast<UPSSkinShader>(Current))
 				{
-					Material.ShaderType = Skin->BaseShaderType + (Skin->bUseLightingForSpecular ? 1 : 0);
-					Material.ShaderColor = Skin->Color;
+					FColor EffectiveSkinColor = Skin->Color;
+					if (Material.MaterialColor != FColor(255, 255, 255, 255))
+					{
+						EffectiveSkinColor = Material.MaterialColor;
+						Material.MaterialColor = FColor(255, 255, 255, 255);
+					}
+					if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current); Team && EffectiveSkinColor.A != 255)
+						Skin->PixelShaderType = PS_TeamSkinShaderSpecLightAlpha;
+					else if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
+						Skin->PixelShaderType = PS_TeamSkinShaderOpacity + (Skin->bUseLightingForSpecular ? 1 : 0);
+					else if (Cast<UPSSkinShaderOpacity>(Current))
+						Skin->PixelShaderType = PS_SkinShaderOpacity + (Skin->bUseLightingForSpecular ? 1 : 0);
+					else
+						Skin->PixelShaderType = Skin->BaseShaderType + (Skin->bUseLightingForSpecular ? 1 : 0);
+					Material.ShaderType = Skin->PixelShaderType;
+					Material.ShaderColor = EffectiveSkinColor;
 					ApplyMaterialTexture(Skin->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					ApplyMaterialTexture(Skin->RimLight, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
+					if (UPSSkinShaderOpacity* Opacity = Cast<UPSSkinShaderOpacity>(Current))
+					{
+						ApplyMaterialTexture(Opacity->Opacity, Time, Material.MaskTexture, Material.MaskTextureTransform);
+						ApplyMaterialTexture(Skin->RimLight, Time, Material.OpacityTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
+						SetBlend(FB_Overwrite);
+					}
+					else
+						ApplyMaterialTexture(Skin->RimLight, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
 					if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
 						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
 					else if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current))
 						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
 					if (UPSSkinShaderOpacity* Opacity = Cast<UPSSkinShaderOpacity>(Current))
 					{
-						ApplyMaterialTexture(Opacity->Opacity, Time, Material.MaskTexture, Material.MaskTextureTransform);
 						if (!ExplicitBlend)
 						{
 							Material.AlphaTest = true;
 							Material.AlphaRef = 127.f / 255.f;
 						}
 					}
-					SetBlend(Skin->Color.A == 255 ? FB_Overwrite : FB_AlphaBlend);
+					if (!Cast<UPSSkinShaderOpacity>(Current))
+						SetBlend(EffectiveSkinColor.A == 255 ? FB_Overwrite : FB_AlphaBlend);
 					if (ExplicitBlend)
 					{
 						Material.BlendMode = ExplicitBlendMode;

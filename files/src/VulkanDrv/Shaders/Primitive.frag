@@ -165,9 +165,11 @@ void main()
     }
     if (SkinShader >= 18 && SkinShader <= 26)
     {
+        vec4 Lighting = Base;
         vec4 Diffuse = texture(Texture, TextureUV);
         vec4 Specular = texture(SpecularTexture, TextureUV5).rgba * Diffuse.a;
-        vec4 Rim = texture(SelfIlluminationTexture, TextureUV6);
+        vec4 Rim = SkinShader == 23 || SkinShader == 24
+            ? texture(OpacityTexture, TextureUV8) : texture(SelfIlluminationTexture, TextureUV6);
         vec4 TeamMask = texture(SpecularMaskTexture, TextureUV7);
         bool SpecularLighting = SkinShader == 19 || SkinShader == 21 || SkinShader == 22 || SkinShader == 24 || SkinShader == 26;
         if (SkinShader == 18 || SkinShader == 23)
@@ -182,6 +184,13 @@ void main()
             Base = (Diffuse + Specular) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
         else
             Base = (Diffuse * Base * 2.0 + Specular) * (1.0 + Options4 * TeamMask.a);
+        if (SkinShader == 25 || SkinShader == 26)
+        {
+            Base.rgb = Diffuse.rgb * Lighting.rgb * 2.0 + Specular.rgb;
+            if (SkinShader == 26)
+                Base.rgb = (Diffuse.rgb + Specular.rgb) * Lighting.rgb * 2.0;
+            Base.rgb += Options4.rgb * TeamMask.a;
+        }
         if (SkinShader >= 23)
             Base.a = texture(MaskTexture, TextureUV3).a + Options4.a * 0.5 - 0.5;
         if (Options.x >= 0.0 && Base.a <= Options.x)

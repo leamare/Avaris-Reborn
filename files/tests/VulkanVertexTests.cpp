@@ -536,6 +536,101 @@ int RunTests(int argc, char** argv)
 	UProxyBitmapMaterial* EmissiveMaskMaterial = new UProxyBitmapMaterial;
 	DiffuseMaterial->SetTextureInterface(&DiffuseTexture);
 	EmissiveMaskMaterial->SetTextureInterface(&EmissiveMaskTexture);
+	FSolidColorTexture OpacitySkinColor(FColor(16, 32, 64, 192));
+	FSolidColorTexture OpacityRimColor(FColor(128, 64, 32, 255));
+	UProxyBitmapMaterial* OpacitySkinBitmap = new UProxyBitmapMaterial;
+	UProxyBitmapMaterial* OpacityRimBitmap = new UProxyBitmapMaterial;
+	UProxyBitmapMaterial* OpacityAlphaBitmap = new UProxyBitmapMaterial;
+	OpacitySkinBitmap->SetTextureInterface(&OpacitySkinColor);
+	OpacityRimBitmap->SetTextureInterface(&OpacityRimColor);
+	OpacityAlphaBitmap->SetTextureInterface(&EmissiveMaskTexture);
+	UPSSkinShaderOpacity* OpacitySkin = new UPSSkinShaderOpacity;
+	OpacitySkin->Diffuse = OpacitySkinBitmap;
+	OpacitySkin->Specular = DiffuseMaterial;
+	OpacitySkin->RimLight = OpacityRimBitmap;
+	OpacitySkin->Opacity = OpacityAlphaBitmap;
+	OpacitySkin->Color = FColor(255, 255, 255, 255);
+	OpacitySkin->PixelShaderType = PS_SkinShaderOpacity;
+	FVulkanRenderInterface OpacityInterface(LightmapDevice);
+	OpacityInterface.SetMaterial(OpacitySkin, nullptr, nullptr, nullptr);
+	OpacityInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	OpacityInterface.SetIndexBuffer(nullptr, 0);
+	OpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& OpacityCall = OpacityInterface.GetFrame().DrawCalls.back();
+	if (OpacityCall.ShaderType != PS_SkinShaderOpacity || OpacityCall.BlendMode != FB_Overwrite ||
+		!OpacityCall.MaskTexture || OpacityCall.MaskTexture->Pixels[3] != 4 ||
+		!OpacityCall.OpacityTexture || OpacityCall.OpacityTexture->Pixels[2] != 128)
+	{
+		std::fprintf(stderr, "FAIL: opacity skin shader selection or stage-3 rim binding: shader=%d blend=%d rim=%p alpha=%u\n",
+			OpacityCall.ShaderType, OpacityCall.BlendMode, OpacityCall.OpacityTexture,
+			OpacityCall.MaskTexture && OpacityCall.MaskTexture->Pixels.size() == 4 ? OpacityCall.MaskTexture->Pixels[3] : 0);
+		return 1;
+	}
+	OpacitySkin->bUseLightingForSpecular = 1;
+	OpacityInterface.SetMaterial(OpacitySkin, nullptr, nullptr, nullptr);
+	OpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OpacityInterface.GetFrame().DrawCalls.back().ShaderType != PS_SkinShaderSpecLightOpacity)
+	{
+		std::fprintf(stderr, "FAIL: opacity specular-lighting shader selection used BaseShaderType\n");
+		return 1;
+	}
+
+	UPSTeamSkinShaderOpacity* TeamOpacitySkin = new UPSTeamSkinShaderOpacity;
+	TeamOpacitySkin->Diffuse = OpacitySkinBitmap;
+	TeamOpacitySkin->Specular = DiffuseMaterial;
+	TeamOpacitySkin->Opacity = OpacityAlphaBitmap;
+	TeamOpacitySkin->SpecularMask = DiffuseMaterial;
+	TeamOpacitySkin->PixelShaderType = PS_TeamSkinShaderOpacity;
+	TeamOpacitySkin->Color = FColor(255, 255, 255, 255);
+	OpacityInterface.SetMaterial(TeamOpacitySkin, nullptr, nullptr, nullptr);
+	OpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OpacityInterface.GetFrame().DrawCalls.back().ShaderType != PS_TeamSkinShaderOpacity ||
+		OpacityInterface.GetFrame().DrawCalls.back().BlendMode != FB_Overwrite)
+	{
+		std::fprintf(stderr, "FAIL: team-opacity skin did not use original opaque/alpha-test state\n");
+		return 1;
+	}
+	TeamOpacitySkin->bUseLightingForSpecular = 1;
+	OpacityInterface.SetMaterial(TeamOpacitySkin, nullptr, nullptr, nullptr);
+	OpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OpacityInterface.GetFrame().DrawCalls.back().ShaderType != PS_TeamSkinShaderSpecLightOpacity)
+	{
+		std::fprintf(stderr, "FAIL: team-opacity specular-lighting shader selection used BaseShaderType\n");
+		return 1;
+	}
+	UPSTeamSkinShader* TranslucentTeamSkin = new UPSTeamSkinShader;
+	TranslucentTeamSkin->Diffuse = OpacitySkinBitmap;
+	TranslucentTeamSkin->Specular = DiffuseMaterial;
+	TranslucentTeamSkin->SpecularMask = DiffuseMaterial;
+	TranslucentTeamSkin->BaseShaderType = PS_TeamSkinShader;
+	TranslucentTeamSkin->PixelShaderType = PS_TeamSkinShader;
+	TranslucentTeamSkin->Color = FColor(255, 255, 255, 0);
+	OpacityInterface.SetMaterial(TranslucentTeamSkin, nullptr, nullptr, nullptr);
+	OpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OpacityInterface.GetFrame().DrawCalls.back().ShaderType != PS_TeamSkinShaderSpecLightAlpha ||
+		OpacityInterface.GetFrame().DrawCalls.back().BlendMode != FB_AlphaBlend)
+	{
+		std::fprintf(stderr, "FAIL: translucent team skin did not select its original alpha shader and blend\n");
+		return 1;
+	}
+
+	TranslucentTeamSkin->Color = FColor(255, 255, 255, 255);
+	TranslucentTeamSkin->PixelShaderType = PS_TeamSkinShader;
+	UColorModifier* TranslucentTeamModifier = new UColorModifier;
+	TranslucentTeamModifier->Material = TranslucentTeamSkin;
+	TranslucentTeamModifier->Color = FColor(128, 64, 32, 0);
+	OpacityInterface.SetMaterial(TranslucentTeamModifier, nullptr, nullptr, nullptr);
+	OpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& ModifiedTeamCall = OpacityInterface.GetFrame().DrawCalls.back();
+	if (ModifiedTeamCall.ShaderType != PS_TeamSkinShaderSpecLightAlpha ||
+		ModifiedTeamCall.BlendMode != FB_AlphaBlend || ModifiedTeamCall.ShaderColor[0] != 128.f / 255.f ||
+		ModifiedTeamCall.ShaderColor[1] != 64.f / 255.f || ModifiedTeamCall.ShaderColor[2] != 32.f / 255.f ||
+		ModifiedTeamCall.Tint[0] != 1.f || ModifiedTeamCall.Tint[1] != 1.f || ModifiedTeamCall.Tint[2] != 1.f)
+	{
+		std::fprintf(stderr, "FAIL: modifier-adjusted translucent team skin has wrong alpha shader, blend, or effective color\n");
+		return 1;
+	}
+
 	UPSEmissiveShader* EmissiveMaterial = new UPSEmissiveShader;
 	EmissiveMaterial->Diffuse = DiffuseMaterial;
 	EmissiveMaterial->EmissiveMask = EmissiveMaskMaterial;
