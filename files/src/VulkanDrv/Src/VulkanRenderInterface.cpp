@@ -1952,6 +1952,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.FirstVertex = FirstVertex;
 	Call.FirstIndex = Frame.Indices.size();
 	Call.CullMode = Material.TwoSided ? CM_None : State.CullMode;
+	Call.DepthBias = State.ZBias;
 	Call.BlendMode = Material.BlendMode;
 	Call.ColorWriteEnable = Material.ColorWriteEnable;
 	Call.DepthTest = Material.ZTest;

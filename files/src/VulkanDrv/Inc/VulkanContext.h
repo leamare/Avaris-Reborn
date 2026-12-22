@@ -121,6 +121,7 @@ struct FVulkanDrawCall
 	uint32_t VertexCount = 0;
 	int Topology = 0;
 	int CullMode = 2; // Engine CM_None
+	int DepthBias = 0;
 	int BlendMode = 0;
 	int ColorWriteEnable = 1;
 	int DepthTest = 1;
@@ -252,7 +253,7 @@ private:
 	bool CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data);
 	bool UploadFrameBuffer(FVulkanGeometryBuffer& Target, VkDeviceSize Size, VkBufferUsageFlags Usage, const void* Data);
 	void DestroyFrameBuffer(FVulkanGeometryBuffer& Target);
-	VkPipeline GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest = 1, int DepthWrite = 1, bool Scene = false, const FVulkanDrawCall* Stencil = nullptr, int CullMode = 2);
+	VkPipeline GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest = 1, int DepthWrite = 1, bool Scene = false, const FVulkanDrawCall* Stencil = nullptr, int CullMode = 2, int DepthBias = 0);
 
 	SDL_Window* Window = nullptr;
 	VkInstance Instance = VK_NULL_HANDLE;
@@ -290,7 +291,7 @@ private:
 	std::array<bool, 4096> OcclusionNeedsReset{};
 	std::vector<uint32_t> PendingQueryResets;
 	VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
-	std::map<uint64_t, VkPipeline> Pipelines;
+	std::map<std::pair<uint64_t, int>, VkPipeline> Pipelines;
 	std::map<std::pair<std::array<const FVulkanTexture*, 8>, bool>, VkDescriptorSet> MaterialDescriptors;
 	std::vector<std::unique_ptr<FVulkanTexture>> Textures;
 	std::vector<FVulkanTexture*> PendingTextures;

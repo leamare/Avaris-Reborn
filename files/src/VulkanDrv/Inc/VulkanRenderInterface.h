@@ -44,6 +44,7 @@ public:
 	void SetDistanceFog(UBOOL Enable, FLOAT FogStart, FLOAT FogEnd, FColor Color);
 	void EnableLighting(UBOOL UseDynamic, UBOOL UseStatic, UBOOL Modulate2X, FBaseTexture* Lightmap, UBOOL LightingOnly, const FSphere& LitSphere = FSphere(FVector(0.f, 0.f, 0.f), 0.f));
 	void SetGlobalColor(FColor Color) { State.GlobalColor = Color; }
+	void SetZBias(INT ZBias) { State.ZBias = ZBias; }
 	void SetTransform(ETransformType Type, const FMatrix& Matrix);
 	INT SetMaterial(UMaterial* Material, FString* ErrorString, UMaterial** ErrorMaterial, INT* NumPasses);
 	DWORD GetMaterialVertexShaderType(UMaterial*) { return VS_FixedFunction; }
@@ -184,6 +185,7 @@ private:
 		FLOAT OffsetX = 0.f;
 		FLOAT OffsetY = 0.f;
 		ECullMode CullMode = CM_None;
+		INT ZBias = 0;
 		const FVulkanTexture* LightmapTexture = nullptr;
 		UBOOL UseDynamicLighting = 0;
 		UBOOL UseStaticLighting = 0;

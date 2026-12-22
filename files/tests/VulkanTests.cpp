@@ -157,6 +157,36 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	FVulkanFrame BiasedGeometry = Geometry;
+	BiasedGeometry.DrawCalls.back().DepthBias = 1;
+	const size_t UnbiasedPipelineCount = Context.Pipelines.size();
+	Context.RequestReadback();
+	if (!Context.Render(BiasedGeometry) || !Context.ReadPixels(Pixels) || Pixels[Center] != 200 ||
+		Pixels[Center + 1] != 40 || Pixels[Center + 2] != 10 || Context.Pipelines.size() <= UnbiasedPipelineCount)
+	{
+		fprintf(stderr, "Depth bias did not preserve rendering and create distinct pipeline state\n");
+		return 1;
+	}
+	FVulkanFrame DepthBiasOutcome;
+	const float DepthRed[4] = {1.f, 0.f, 0.f, 1.f};
+	const float DepthGreen[4] = {0.f, 1.f, 0.f, 1.f};
+	AddDepthTriangle(DepthBiasOutcome, 0.5f, DepthRed);
+	AddDepthTriangle(DepthBiasOutcome, 0.50005f, DepthGreen);
+	DepthBiasOutcome.DrawCalls.back().DepthBias = 1;
+	Context.RequestReadback();
+	if (!Context.Render(DepthBiasOutcome) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 0 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 0)
+	{
+		fprintf(stderr, "Biased nearer-depth outcome is incorrect: BGR=%u,%u,%u; expected green\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
+		return 1;
+	}
+	if (Context.GetPipeline(0, 0, 1, 1, 1, false, nullptr, 2, 0) ==
+		Context.GetPipeline(0, 0, 1, 1, 1, false, nullptr, 2, 256))
+	{
+		fprintf(stderr, "Depth-bias pipeline key aliases unbiased and 256-biased draws\n");
+		return 1;
+	}
 	if (!Context.SetAntiAliasingMode(0))
 	{
 		fprintf(stderr, "Unable to disable AA for write-mask checks\n");

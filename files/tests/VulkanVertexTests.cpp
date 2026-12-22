@@ -285,6 +285,26 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	UVulkanRenderDevice* BiasDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface& BiasInterface = BiasDevice->RenderInterface;
+	BiasInterface.SetDynamicStream(VS_FixedFunction, &Stream);
+	BiasInterface.SetZBias(1);
+	BiasInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (BiasInterface.GetFrame().DrawCalls.back().DepthBias != 1)
+	{
+		std::fprintf(stderr, "FAIL: Vulkan draw discarded the requested depth bias\n");
+		return 1;
+	}
+	BiasInterface.SetZBias(0);
+	BiasInterface.PushState();
+	BiasInterface.SetZBias(1);
+	BiasInterface.PopState();
+	if (BiasInterface.State.ZBias != 0)
+	{
+		std::fprintf(stderr, "FAIL: depth bias did not restore through push/pop\n");
+		return 1;
+	}
+
 	struct FPositionNormal
 	{
 		FLOAT Position[3];

@@ -439,7 +439,7 @@ bool FVulkanContext::CreatePipelines()
 	return GetPipeline(0, 0, 1) != VK_NULL_HANDLE;
 }
 
-VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest, int DepthWrite, bool Scene, const FVulkanDrawCall* Stencil, int CullMode)
+VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest, int DepthWrite, bool Scene, const FVulkanDrawCall* Stencil, int CullMode, int DepthBias)
 {
 	const int StencilTest = Stencil && VulkanDepthHasStencil(DepthFormat) ? Stencil->StencilTest != 0 : 0;
 	const VkCompareOp StencilCompare = Stencil ? Stencil->StencilCompare : VK_COMPARE_OP_ALWAYS;
@@ -450,7 +450,8 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 		((DepthTest != 0) << 6) | ((DepthWrite != 0) << 7) | (uint64_t(Scene ? 1 : 0) << 8) | (uint64_t(AntiAliasingMode != 0 && !Scene ? 1 : 0) << 9) |
 		(uint64_t(StencilTest) << 10) | (uint64_t(StencilCompare) << 11) | (uint64_t(StencilFail) << 14) |
 		(uint64_t(StencilDepthFail) << 17) | (uint64_t(StencilPass) << 20) | (uint64_t(CullMode) << 25);
-	auto Existing = Pipelines.find(Key);
+	const auto CacheKey = std::make_pair(Key, DepthBias);
+	auto Existing = Pipelines.find(CacheKey);
 	if (Existing != Pipelines.end())
 		return Existing->second;
 	VkShaderModuleCreateInfo ShaderInfo{};
@@ -531,6 +532,10 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Raster.polygonMode = VK_POLYGON_MODE_FILL;
 	Raster.cullMode = CullMode == 0 ? VK_CULL_MODE_BACK_BIT : CullMode == 1 ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_NONE;
 	Raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+	Raster.depthBiasEnable = DepthBias != 0;
+	Raster.depthBiasConstantFactor = -1280.f * DepthBias;
+	Raster.depthBiasSlopeFactor = -5.f * DepthBias / 65536.f;
+	Raster.depthBiasClamp = 0.f;
 	Raster.lineWidth = 1.f;
 	VkPipelineMultisampleStateCreateInfo Multisample{};
 	Multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
@@ -624,7 +629,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	vkDestroyShaderModule(Device, VertexShader, nullptr);
 	vkDestroyShaderModule(Device, FragmentShader, nullptr);
 	if (Pipeline != VK_NULL_HANDLE)
-		Pipelines[Key] = Pipeline;
+		Pipelines[CacheKey] = Pipeline;
 	return Pipeline;
 }
 
@@ -1477,7 +1482,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			}
 			continue;
 		}
-		VkPipeline Pipeline = GetPipeline(Call.BlendMode, Call.Topology, Call.ColorWriteEnable, Call.DepthTest, Call.DepthWrite, Scene, &Call, Call.CullMode);
+		VkPipeline Pipeline = GetPipeline(Call.BlendMode, Call.Topology, Call.ColorWriteEnable, Call.DepthTest, Call.DepthWrite, Scene, &Call, Call.CullMode, Call.DepthBias);
 		if (Pipeline == VK_NULL_HANDLE)
 			return false;
 		vkCmdBindPipeline(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
