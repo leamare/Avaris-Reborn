@@ -139,6 +139,39 @@ int main()
 		return 1;
 	}
 
+	for (int CullCase = 0; CullCase < 6; ++CullCase)
+	{
+		FVulkanFrame Culled;
+		Culled.ClearColor[0] = Culled.ClearColor[1] = Culled.ClearColor[2] = 0.f;
+		Culled.Vertices = Geometry.Vertices;
+		Culled.Indices = Geometry.Indices;
+		const bool Reversed = CullCase >= 3;
+		if (Reversed)
+			std::swap(Culled.Indices[1], Culled.Indices[2]);
+		Culled.DrawCalls.push_back(FVulkanDrawCall());
+		FVulkanDrawCall& Call = Culled.DrawCalls.back();
+		Call.IndexCount = 3;
+		const int CullModes[] = {0, 1, 2}; // ECullMode: CM_CW=0, CM_CCW=1, CM_None=2
+		Call.CullMode = CullModes[CullCase % 3];
+		Call.Tint[0] = Call.Tint[1] = Call.Tint[2] = Call.Tint[3] = 1.f;
+		Context.RequestReadback();
+		const bool CulledRender = Context.Render(Culled);
+		const bool CulledRead = CulledRender && Context.ReadPixels(Pixels);
+		const bool Visible = CulledRead && Pixels[Center] == 200 && Pixels[Center + 1] == 40 && Pixels[Center + 2] == 10;
+		const bool Cleared = CulledRead && Pixels[Center] == 0 && Pixels[Center + 1] == 0 && Pixels[Center + 2] == 0;
+		const bool ExpectVisible = Call.CullMode == 2 || (Call.CullMode == 0) == Reversed;
+		if (!CulledRead || (ExpectVisible ? !Visible : !Cleared))
+		{
+			fprintf(stderr, "Vulkan cull mismatch: mode=%d reversed=%d expected=%d BGR=%u,%u,%u\n", Call.CullMode, Reversed, ExpectVisible,
+				Pixels.size() > Center + 2 ? Pixels[Center] : 0, Pixels.size() > Center + 2 ? Pixels[Center + 1] : 0,
+				Pixels.size() > Center + 2 ? Pixels[Center + 2] : 0);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+
 	VkBuffer ReusedGeometryBuffer = Context.FrameVertexBuffer.Buffer;
 	VkBuffer ReusedIndexBuffer = Context.FrameIndexBuffer.Buffer;
 	Context.RequestReadback();
@@ -1518,6 +1551,20 @@ int main()
 	if (ShadowPipeline == SceneOverwritePipeline)
 	{
 		fprintf(stderr, "Shadow/scene pipeline key collision: shadow=%p scene=%p\n", ShadowPipeline, SceneOverwritePipeline);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanDrawCall CullStencil;
+	CullStencil.StencilTest = 1;
+	CullStencil.StencilCompare = VK_COMPARE_OP_GREATER_OR_EQUAL;
+	VkPipeline StencilPipeline = Context.GetPipeline(0, 0, 1, 1, 1, false, &CullStencil, 0);
+	VkPipeline NoCullStencilPipeline = Context.GetPipeline(0, 0, 1, 1, 1, false, &CullStencil, 2);
+	if (StencilPipeline == NoCullStencilPipeline)
+	{
+		fprintf(stderr, "Cull/stencil pipeline key collision: noCull=%p cullNone=%p\n", StencilPipeline, NoCullStencilPipeline);
 		Context.Shutdown();
 		SDL_DestroyWindow(Window);
 		SDL_Quit();

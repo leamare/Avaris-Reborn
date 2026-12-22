@@ -438,6 +438,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UFinalBlend* FinalBlend = Cast<UFinalBlend>(Current))
 		{
+			Material.TwoSided |= FinalBlend->TwoSided;
 			SetBlend(FinalBlend->FrameBufferBlending);
 			Material.ColorWriteEnable = FinalBlend->ColorWriteEnable != 0;
 			Material.ZTest = FinalBlend->ZTest != 0;
@@ -449,6 +450,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UColorModifier* ColorModifier = Cast<UColorModifier>(Current))
 		{
+			Material.TwoSided |= ColorModifier->RenderTwoSided;
 			ApplyTint(ColorModifier->Color);
 			Current = ColorModifier->Material;
 			continue;
@@ -671,6 +673,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UShader* Shader = Cast<UShader>(Current))
 		{
+			Material.TwoSided |= Shader->TwoSided;
 			UMaterial* Diffuse = Shader->Diffuse;
 			UMaterial* Opacity = Shader->Opacity;
 			const FTerrainLayerOverride* OpacityLayer = TerrainLayer;
@@ -1842,6 +1845,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.ModulateScale = Material.ModulateScale;
 	Call.FirstVertex = FirstVertex;
 	Call.FirstIndex = Frame.Indices.size();
+	Call.CullMode = Material.TwoSided ? CM_None : State.CullMode;
 	Call.BlendMode = Material.BlendMode;
 	Call.ColorWriteEnable = Material.ColorWriteEnable;
 	Call.DepthTest = Material.ZTest;

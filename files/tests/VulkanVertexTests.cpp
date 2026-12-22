@@ -563,11 +563,49 @@ int RunTests(int argc, char** argv)
 	OrdinaryMaterial->SelfIlluminationMask = EmissiveMaskMaterial;
 	OrdinaryMaterial->PerformLightingOnSpecularPass = 0;
 	FVulkanRenderInterface OrdinaryInterface(LightmapDevice);
+	OrdinaryInterface.SetCullMode(CM_CW);
+	OrdinaryMaterial->TwoSided = 0;
 	OrdinaryInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
 	OrdinaryInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
 	OrdinaryInterface.SetIndexBuffer(nullptr, 0);
 	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	const FVulkanDrawCall& OrdinaryCall = OrdinaryInterface.GetFrame().DrawCalls.back();
+	if (OrdinaryCall.CullMode != CM_CW)
+	{
+		std::fprintf(stderr, "FAIL: one-sided shader discarded requested CW culling: mode=%d\n", OrdinaryCall.CullMode);
+		return 1;
+	}
+	OrdinaryMaterial->TwoSided = 1;
+	OrdinaryInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_None)
+	{
+		std::fprintf(stderr, "FAIL: two-sided shader retained CW culling: mode=%d\n", OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	OrdinaryMaterial->TwoSided = 0;
+	UFinalBlend* CullBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	CullBlend->Material = OrdinaryMaterial;
+	CullBlend->TwoSided = 1;
+	CullBlend->ZWrite = 1;
+	CullBlend->ZTest = 1;
+	OrdinaryInterface.SetMaterial(CullBlend, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_None)
+	{
+		std::fprintf(stderr, "FAIL: two-sided final blend retained CW culling: mode=%d\n", OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	UColorModifier* CullColor = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	CullColor->Material = OrdinaryMaterial;
+	CullColor->RenderTwoSided = 1;
+	OrdinaryInterface.SetMaterial(CullColor, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_None)
+	{
+		std::fprintf(stderr, "FAIL: two-sided color modifier retained CW culling: mode=%d\n", OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
 	if (!OrdinaryCall.SpecularTexture || !OrdinaryCall.SelfIlluminationTexture || !OrdinaryCall.MaskTexture ||
 		(OrdinaryCall.MaterialFlags & (VMF_Specular | VMF_SpecularMaskDiffuse | VMF_SelfIlluminationMask)) !=
 		(VMF_Specular | VMF_SpecularMaskDiffuse | VMF_SelfIlluminationMask))

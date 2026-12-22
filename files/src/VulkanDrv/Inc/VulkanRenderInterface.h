@@ -95,6 +95,7 @@ private:
 		FMatrix SelfIlluminationTextureTransform = FMatrix::Identity;
 		FMatrix SpecularMaskTextureTransform = FMatrix::Identity;
 		INT MaterialFlags = 0;
+		INT TwoSided = 0;
 		INT PlainBitmap = 0;
 		INT OverrideFogColor = 0;
 		FColor OverriddenFogColor = FColor(0, 0, 0, 0);

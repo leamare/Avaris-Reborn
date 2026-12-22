@@ -85,13 +85,14 @@ extern "C" void mainCRTStartup()
 		for (INT Index = 0; Index < 3; ++Index)
 		{
 			Vertices[Index].Position[0] = Index == 1 ? 3.f : -1.f;
-			Vertices[Index].Position[1] = Index == 2 ? 3.f : -1.f;
+			Vertices[Index].Position[1] = Index == 2 ? -3.f : 1.f;
 			Vertices[Index].Position[2] = 0.f;
 			Vertices[Index].Position[3] = 1.f;
 			Vertices[Index].Diffuse = ExpectedDiffuse;
 			Vertices[Index].Specular = ExpectedSpecular;
 		}
 		Device->SetRenderState(D3DRS_LIGHTING, FALSE);
+		Device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 		Device->SetRenderState(D3DRS_COLORVERTEX, FALSE);
 		Device->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR2);
 		Device->SetRenderState(D3DRS_AMBIENTMATERIALSOURCE, D3DMCS_COLOR2);
@@ -124,6 +125,38 @@ extern "C" void mainCRTStartup()
 		DWORD Written = 0;
 		WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), Output, OutputLength, &Written, NULL);
 		Status = ColorPixel == ExpectedDiffuse ? 0 : ColorPixel == ExpectedSpecular ? 16 : 17;
+		for (int CullCase = 0; CullCase < 4 && !Status; ++CullCase)
+		{
+			Device->SetRenderState(D3DRS_CULLMODE, CullCase % 2 == 0 ? D3DCULL_CW : D3DCULL_CCW);
+			FColorVertex CullVertices[3] = {Vertices[0], Vertices[1], Vertices[2]};
+			if (CullCase >= 2)
+			{
+				FColorVertex Swap = CullVertices[1];
+				CullVertices[1] = CullVertices[2];
+				CullVertices[2] = Swap;
+			}
+			if (FAILED(Device->Clear(0, NULL, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.f, 0)) ||
+				FAILED(Device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, CullVertices, sizeof(FColorVertex))))
+			{
+				Status = 18;
+				goto Cleanup;
+			}
+			Readback->Release();
+			Readback = NULL;
+			if (FAILED(D3DLockReadbackSurface(Device, BackBuffer, SurfaceDesc, NULL, &Readback, &Locked)))
+			{
+				Status = 19;
+				goto Cleanup;
+			}
+			const DWORD CullPixel = *(const DWORD*)Locked.pBits;
+			const DWORD ExpectedCullPixel = (CullCase == 0 || CullCase == 3) ? ExpectedDiffuse : D3DCOLOR_ARGB(255, 0, 0, 0);
+			if (CullPixel != ExpectedCullPixel)
+				Status = 20;
+			Readback->UnlockRect();
+			char CullOutput[96];
+			const int CullLength = wsprintfA(CullOutput, "D3D8 cull mode=%s pixel ARGB=%08x\n", CullCase % 2 == 0 ? "CW" : "CCW", CullPixel);
+			WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), CullOutput, CullLength, &Written, NULL);
+		}
 	}
 	if (FAILED(Device->Present(NULL, NULL, NULL, NULL)) && !Status)
 		Status = 10;

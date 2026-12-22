@@ -120,6 +120,7 @@ struct FVulkanDrawCall
 	int32_t FirstVertex = 0;
 	uint32_t VertexCount = 0;
 	int Topology = 0;
+	int CullMode = 2; // Engine CM_None
 	int BlendMode = 0;
 	int ColorWriteEnable = 1;
 	int DepthTest = 1;
@@ -249,7 +250,7 @@ private:
 	bool CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data);
 	bool UploadFrameBuffer(FVulkanGeometryBuffer& Target, VkDeviceSize Size, VkBufferUsageFlags Usage, const void* Data);
 	void DestroyFrameBuffer(FVulkanGeometryBuffer& Target);
-	VkPipeline GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest = 1, int DepthWrite = 1, bool Scene = false, const FVulkanDrawCall* Stencil = nullptr);
+	VkPipeline GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest = 1, int DepthWrite = 1, bool Scene = false, const FVulkanDrawCall* Stencil = nullptr, int CullMode = 2);
 
 	SDL_Window* Window = nullptr;
 	VkInstance Instance = VK_NULL_HANDLE;
