@@ -1641,6 +1641,23 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	for (ECullMode Cull : {CM_CW, CM_CCW})
+	{
+		ParticleInterface.SetCullMode(Cull);
+		for (INT TwoSided : {1, 0})
+		{
+			Particle->RenderTwoSided = TwoSided;
+			ParticleInterface.SetMaterial(Particle, nullptr, nullptr, nullptr);
+			ParticleInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+			const INT ActualCull = ParticleInterface.GetFrame().DrawCalls.back().CullMode;
+			if (ActualCull != (TwoSided ? CM_None : Cull))
+			{
+				std::fprintf(stderr, "FAIL: particle RenderTwoSided=%d with requested cull=%d resolved to %d\n", TwoSided, Cull, ActualCull);
+				return 1;
+			}
+		}
+	}
+
 	FSolidColorTexture TerrainColor0(FColor(64, 32, 16, 128));
 	FSolidColorTexture TerrainColor1(FColor(32, 16, 8, 128));
 	FSolidColorTexture TerrainColor2(FColor(128, 64, 32, 128));

@@ -958,6 +958,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UParticleMaterial* Particle = Cast<UParticleMaterial>(Current))
 		{
+			Material.TwoSided |= Particle->RenderTwoSided;
 			switch (Particle->ParticleBlending)
 			{
 			case PTDS_Modulated: SetBlend(FB_Modulate); break;
