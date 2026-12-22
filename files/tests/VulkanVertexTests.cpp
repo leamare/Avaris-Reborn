@@ -193,6 +193,61 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	class FTestQuadIndexBuffer : public FIndexBuffer
+	{
+	public:
+		_WORD Values[4] = {0, 1, 2, 3};
+		INT GetRevision() override { return 1; }
+		INT GetSize() override { return sizeof(Values); }
+		INT GetIndexSize() override { return sizeof(_WORD); }
+		void GetContents(void* Data) override { appMemcpy(Data, Values, sizeof(Values)); }
+	};
+	FTestQuadIndexBuffer QuadIndices;
+	FVulkanRenderInterface PrimitiveInterface(nullptr);
+	PrimitiveInterface.SetDynamicStream(VS_FixedFunction, &Stream);
+	PrimitiveInterface.SetIndexBuffer(&QuadIndices, 0);
+	PrimitiveInterface.DrawPrimitive(PT_QuadList, 0, 1);
+	const uint32_t ExpectedQuad[] = {0, 1, 2, 0, 2, 3};
+	const FVulkanFrame& QuadFrame = PrimitiveInterface.GetFrame();
+	if (QuadFrame.Indices.size() != 6 || QuadFrame.DrawCalls.back().IndexCount != 6 || QuadFrame.DrawCalls.back().FirstVertex != 0 ||
+		std::memcmp(QuadFrame.Indices.data(), ExpectedQuad, sizeof(ExpectedQuad)) != 0)
+	{
+		std::fprintf(stderr, "FAIL: quad index generation changed its sequence or vertex base\n");
+		return 1;
+	}
+	PrimitiveInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
+	const uint32_t ExpectedStrip[] = {3, 4, 5, 4, 6, 5};
+	const FVulkanFrame& StripFrame = PrimitiveInterface.GetFrame();
+	if (StripFrame.Indices.size() != 12 || StripFrame.DrawCalls.back().IndexCount != 6 ||
+		std::memcmp(StripFrame.Indices.data() + 6, ExpectedStrip, sizeof(ExpectedStrip)) != 0)
+	{
+		std::fprintf(stderr, "FAIL: triangle-strip index generation changed winding or source indices: count=%llu drawcount=%d\n",
+			(unsigned long long)StripFrame.Indices.size(), StripFrame.DrawCalls.back().IndexCount);
+		for (uint32_t Value : StripFrame.Indices)
+			std::fprintf(stderr, "%u ", Value);
+		std::fprintf(stderr, "\n");
+		return 1;
+	}
+	PrimitiveInterface.DrawPrimitive(PT_TriangleFan, 0, 2);
+	const uint32_t ExpectedFan[] = {6, 7, 8, 6, 8, 9};
+	const FVulkanFrame& FanFrame = PrimitiveInterface.GetFrame();
+	if (FanFrame.Indices.size() != 18 || FanFrame.DrawCalls.back().IndexCount != 6 ||
+		std::memcmp(FanFrame.Indices.data() + 12, ExpectedFan, sizeof(ExpectedFan)) != 0)
+	{
+		std::fprintf(stderr, "FAIL: triangle-fan index generation changed its sequence\n");
+		return 1;
+	}
+	PrimitiveInterface.SetIndexBuffer(nullptr, 0);
+	PrimitiveInterface.DrawPrimitive(PT_QuadList, 0, 1);
+	const uint32_t ExpectedNonindexedQuad[] = {9, 10, 11, 9, 11, 12};
+	const FVulkanFrame& NonindexedQuadFrame = PrimitiveInterface.GetFrame();
+	if (NonindexedQuadFrame.Indices.size() != 24 || NonindexedQuadFrame.DrawCalls.back().IndexCount != 6 ||
+		std::memcmp(NonindexedQuadFrame.Indices.data() + 18, ExpectedNonindexedQuad, sizeof(ExpectedNonindexedQuad)) != 0)
+	{
+		std::fprintf(stderr, "FAIL: nonindexed quad generation changed source indices\n");
+		return 1;
+	}
+
 	struct FPositionNormal
 	{
 		FLOAT Position[3];

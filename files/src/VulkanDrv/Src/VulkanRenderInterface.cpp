@@ -1966,37 +1966,43 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		AppendIndices(Data, FirstIndex, NumPrimitives * 3, IndexSize, VertexBase);
 		break;
 	case PT_TriangleStrip:
+		Frame.Indices.resize(Call.FirstIndex + NumPrimitives * 3);
 		for (INT Index = 0; Index < NumPrimitives; ++Index)
 		{
-			INT A = IndexAt(Data, FirstIndex + Index, IndexSize);
-			INT B = IndexAt(Data, FirstIndex + Index + 1, IndexSize);
-			INT C = IndexAt(Data, FirstIndex + Index + 2, IndexSize);
-			Frame.Indices.push_back(VertexBase + A);
-			Frame.Indices.push_back(VertexBase + (Index & 1 ? C : B));
-			Frame.Indices.push_back(VertexBase + (Index & 1 ? B : C));
+			const INT A = IndexAt(Data, FirstIndex + Index, IndexSize);
+			const INT B = IndexAt(Data, FirstIndex + Index + 1, IndexSize);
+			const INT C = IndexAt(Data, FirstIndex + Index + 2, IndexSize);
+			uint32_t* Output = Frame.Indices.data() + Call.FirstIndex + Index * 3;
+			Output[0] = VertexBase + A;
+			Output[1] = VertexBase + (Index & 1 ? C : B);
+			Output[2] = VertexBase + (Index & 1 ? B : C);
 		}
 		break;
 	case PT_TriangleFan:
+		Frame.Indices.resize(Call.FirstIndex + NumPrimitives * 3);
 		for (INT Index = 0; Index < NumPrimitives; ++Index)
 		{
-			Frame.Indices.push_back(VertexBase + IndexAt(Data, FirstIndex, IndexSize));
-			Frame.Indices.push_back(VertexBase + IndexAt(Data, FirstIndex + Index + 1, IndexSize));
-			Frame.Indices.push_back(VertexBase + IndexAt(Data, FirstIndex + Index + 2, IndexSize));
+			uint32_t* Output = Frame.Indices.data() + Call.FirstIndex + Index * 3;
+			Output[0] = VertexBase + IndexAt(Data, FirstIndex, IndexSize);
+			Output[1] = VertexBase + IndexAt(Data, FirstIndex + Index + 1, IndexSize);
+			Output[2] = VertexBase + IndexAt(Data, FirstIndex + Index + 2, IndexSize);
 		}
 		break;
 	case PT_QuadList:
+		Frame.Indices.resize(Call.FirstIndex + NumPrimitives * 6);
 		for (INT Index = 0; Index < NumPrimitives; ++Index)
 		{
-			INT A = IndexAt(Data, FirstIndex + Index * 4, IndexSize);
-			INT B = IndexAt(Data, FirstIndex + Index * 4 + 1, IndexSize);
-			INT C = IndexAt(Data, FirstIndex + Index * 4 + 2, IndexSize);
-			INT D = IndexAt(Data, FirstIndex + Index * 4 + 3, IndexSize);
-			Frame.Indices.push_back(VertexBase + A);
-			Frame.Indices.push_back(VertexBase + B);
-			Frame.Indices.push_back(VertexBase + C);
-			Frame.Indices.push_back(VertexBase + A);
-			Frame.Indices.push_back(VertexBase + C);
-			Frame.Indices.push_back(VertexBase + D);
+			const INT A = IndexAt(Data, FirstIndex + Index * 4, IndexSize);
+			const INT B = IndexAt(Data, FirstIndex + Index * 4 + 1, IndexSize);
+			const INT C = IndexAt(Data, FirstIndex + Index * 4 + 2, IndexSize);
+			const INT D = IndexAt(Data, FirstIndex + Index * 4 + 3, IndexSize);
+			uint32_t* Output = Frame.Indices.data() + Call.FirstIndex + Index * 6;
+			Output[0] = VertexBase + A;
+			Output[1] = VertexBase + B;
+			Output[2] = VertexBase + C;
+			Output[3] = VertexBase + A;
+			Output[4] = VertexBase + C;
+			Output[5] = VertexBase + D;
 		}
 		break;
 	case PT_LineList:
