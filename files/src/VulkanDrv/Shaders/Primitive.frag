@@ -62,7 +62,21 @@ void main()
         OutputColor = ApplyFog(Particle);
         return;
     }
-    if ((int(Options5.x + 0.5) & 1024) != 0)
+    int Flags = int(Options5.x + 0.5);
+    if ((Flags & 8192) != 0)
+    {
+        vec4 First = texture(Texture, TextureUV);
+        vec4 Second = texture(Texture2, TextureUV2);
+        vec3 Color = clamp(Second.rgb + Second.a * First.rgb, 0.0, 1.0);
+        if ((Flags & 1024) == 0)
+            Color *= VertexColor.rgb * ((Flags & 512) != 0 ? 2.0 : 1.0);
+        vec4 Combined = vec4(Color, First.a) * Tint;
+        if (Options.x >= 0.0 && Combined.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Combined);
+        return;
+    }
+    if ((Flags & 1024) != 0)
         Base = Tint;
     int SkinShader = int(Options3.w + 0.5);
     int TerrainLayers = int(Options7.w + 0.5);
@@ -287,7 +301,6 @@ void main()
         Base.rgb = mix(Base.rgb * 2.0, Diffuse * Options4.rgb, Blend);
         Base.a = EmissiveMask * Options4.a;
     }
-    int Flags = int(Options5.x + 0.5);
     if ((Flags & 64) != 0)
     {
         float Mask = texture(MaskTexture, TextureUV3).a;

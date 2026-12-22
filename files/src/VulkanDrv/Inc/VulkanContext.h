@@ -73,6 +73,7 @@ enum EVulkanMaterialFlags
 	VMF_IgnoreVertexColor = 1024,
 	VMF_StaticProjectorModulate = 2048,
 	VMF_ParticleSubdivisionBlend = 4096,
+	VMF_MaskedAdd = 8192,
 };
 
 struct FVulkanVertex

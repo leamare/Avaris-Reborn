@@ -796,6 +796,27 @@ int main()
 			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
 		return 1;
 	}
+	FVulkanFrame LitMaskedAdd = Textured;
+	FVulkanDrawCall& MaskedAddCall = LitMaskedAdd.DrawCalls.back();
+	const uint8_t ReflectionPixel[] = {180, 60, 180, 96};
+	const uint8_t TorchPixel[] = {210, 120, 40, 128};
+	MaskedAddCall.Texture = Context.CreateTexture(1, 1, ReflectionPixel, sizeof(ReflectionPixel), 0);
+	MaskedAddCall.Texture2 = Context.CreateTexture(1, 1, TorchPixel, sizeof(TorchPixel), 0);
+	MaskedAddCall.MaskTexture = MaskedAddCall.Texture2;
+	MaskedAddCall.CombineOperation = 6;
+	MaskedAddCall.MaterialFlags = VMF_MaskedAdd | VMF_DiffuseLighting2X;
+	for (FVulkanVertex& Vertex : LitMaskedAdd.Vertices)
+		Vertex.Color = 0xc8404040U;
+	Context.RequestReadback();
+	if (!Context.Render(LitMaskedAdd) || !Context.ReadPixels(Pixels))
+		return 1;
+	const uint8_t LitMaskedAddExpected[] = {128, 75, 65, 96};
+	if (memcmp(Pixels.data() + Center, LitMaskedAddExpected, sizeof(LitMaskedAddExpected)))
+	{
+		fprintf(stderr, "DX8 lit masked add: BGRA=%u,%u,%u,%u; expected 128,75,65,96\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		return 1;
+	}
 	FVulkanFrame AtlasParticle = Textured;
 	AtlasParticle.ClearColor[0] = AtlasParticle.ClearColor[1] = AtlasParticle.ClearColor[2] = 0.f;
 	FVulkanDrawCall& AtlasCall = AtlasParticle.DrawCalls.back();

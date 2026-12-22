@@ -1849,6 +1849,31 @@ int RunTests(int argc, char** argv)
 		DetailCleanup();
 		return 1;
 	}
+	UCombiner* MaskedAdd = ConstructObject<UCombiner>(UCombiner::StaticClass());
+	MaskedAdd->Material1 = DiffuseMaterial;
+	MaskedAdd->Material2 = SelfMaterial;
+	MaskedAdd->Mask = SelfMaterial;
+	MaskedAdd->CombineOperation = CO_Add_With_Mask_Modulation;
+	MaskedAdd->AlphaOperation = AO_Use_Mask;
+	UShader* MaskedAddShader = ConstructObject<UShader>(UShader::StaticClass());
+	MaskedAddShader->Diffuse = MaskedAdd;
+	FVulkanRenderInterface MaskedAddInterface(LightmapDevice);
+	MaskedAddInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	for (INT Mode = 0; Mode < 4; ++Mode)
+	{
+		MaskedAdd->InvertMask = Mode == 3;
+		MaskedAddInterface.EnableLighting(0, Mode != 0, Mode >= 2, nullptr, 0);
+		MaskedAddInterface.SetMaterial(MaskedAddShader, nullptr, nullptr, nullptr);
+		MaskedAddInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanDrawCall& MaskedAddCall = MaskedAddInterface.GetFrame().DrawCalls.back();
+		const INT LightingFlags = VMF_MaskedAdd | VMF_IgnoreVertexColor | VMF_DiffuseLighting2X;
+		const INT Expected[] = {VMF_MaskedAdd | VMF_IgnoreVertexColor, VMF_MaskedAdd, VMF_MaskedAdd | VMF_DiffuseLighting2X, 0};
+		if ((MaskedAddCall.MaterialFlags & LightingFlags) != Expected[Mode])
+		{
+			std::fprintf(stderr, "FAIL: DX8 masked-add mode %d selected flags=%d, expected %d\n", Mode, MaskedAddCall.MaterialFlags, Expected[Mode]);
+			return 1;
+		}
+	}
 	DetailShader->Diffuse = DiffuseWithDetail;
 	DetailDevice->DetailTextures = 0;
 	DetailInterface.SetMaterial(DetailShader, nullptr, nullptr, nullptr);

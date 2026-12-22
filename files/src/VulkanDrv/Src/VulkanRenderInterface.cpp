@@ -772,6 +772,32 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (Cast<UBitmapMaterial>(DiffuseBase))
 					Material.MaterialFlags |= VMF_DiffuseLighting2X;
 			}
+			if (!TerrainLayer && !Opacity && !Shader->SelfIllumination && !Shader->Specular && !Shader->Detail &&
+				!State.LightmapTexture && Material.ShaderType < 0)
+			{
+				UMaterial* DiffuseBase = Diffuse;
+				while (UTexModifier* Modifier = Cast<UTexModifier>(DiffuseBase))
+					DiffuseBase = Modifier->Material;
+				if (UCombiner* Combiner = Cast<UCombiner>(DiffuseBase); Combiner &&
+					Combiner->CombineOperation == CO_Add_With_Mask_Modulation && Combiner->AlphaOperation == AO_Use_Mask &&
+					!Combiner->InvertMask && Combiner->Mask == Combiner->Material2 && Cast<UBitmapMaterial>(Combiner->Material2))
+				{
+					UMaterial* First = Combiner->Material1;
+					while (UTexModifier* Modifier = Cast<UTexModifier>(First))
+						First = Modifier->Material;
+					if (Cast<UBitmapMaterial>(First))
+					{
+						Material.MaterialFlags |= VMF_MaskedAdd;
+						if (State.UseStaticLighting || State.UseDynamicLighting)
+						{
+							if (State.LightingModulate2X)
+								Material.MaterialFlags |= VMF_DiffuseLighting2X;
+						}
+						else
+							Material.MaterialFlags |= VMF_IgnoreVertexColor;
+					}
+				}
+			}
 			if (Shader->SelfIllumination && !Shader->SelfIlluminationMask)
 			{
 				Material.MaterialFlags |= VMF_Unlit;
