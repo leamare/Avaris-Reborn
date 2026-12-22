@@ -46,6 +46,13 @@ vec4 ApplyFog(vec4 Color)
 void main()
 {
     vec4 Base = VertexColor * Tint;
+    if ((int(Options5.x + 0.5) & 2048) != 0)
+    {
+        vec4 Projected = texture(Texture, TextureUV);
+        Projected.rgb = mix(vec3(127.0 / 255.0), Projected.rgb, VertexColor.a);
+        OutputColor = ApplyFog(Projected);
+        return;
+    }
     if ((int(Options5.x + 0.5) & 1024) != 0)
         Base = Tint;
     int SkinShader = int(Options3.w + 0.5);

@@ -474,6 +474,42 @@ int main()
 		return 1;
 	}
 
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
+	FVulkanFrame ProjectorModulation;
+	const float ProjectorBackdrop[] = {0.6f, 0.4f, 0.2f, 1.f};
+	AddDepthTriangle(ProjectorModulation, 0.5f, ProjectorBackdrop, 0, 0);
+	const uint8_t ProjectorPixel[] = {32, 64, 192, 77};
+	const FVulkanTexture* ProjectorTexture = Context.CreateTexture(1, 1, ProjectorPixel, sizeof(ProjectorPixel), 0);
+	if (!ProjectorTexture)
+		return 1;
+	for (int Alpha : {0, 128, 255})
+	{
+		FVulkanFrame Modulated = ProjectorModulation;
+		const float WhiteTint[] = {1.f, 1.f, 1.f, 1.f};
+		AddDepthTriangle(Modulated, 0.5f, WhiteTint, 0, 0);
+		for (size_t Vertex = Modulated.Vertices.size() - 3; Vertex < Modulated.Vertices.size(); ++Vertex)
+			Modulated.Vertices[Vertex].Color = (uint32_t(Alpha) << 24) | 0x001a4d00U;
+		FVulkanDrawCall& Call = Modulated.DrawCalls.back();
+		Call.Texture = ProjectorTexture;
+		Call.MaterialFlags = VMF_StaticProjectorModulate;
+		Call.BlendMode = 1;
+		Context.RequestReadback();
+		if (!Context.Render(Modulated) || !Context.ReadPixels(Pixels))
+			return 1;
+		for (int Channel = 0; Channel < 3; ++Channel)
+		{
+			const float Source = 127.f + (ProjectorPixel[Channel] - 127.f) * Alpha / 255.f;
+			const float Expected = ProjectorBackdrop[2 - Channel] * Source * 2.f;
+			if (Pixels[Center + Channel] < Expected - 1.5f || Pixels[Center + Channel] > Expected + 1.5f)
+			{
+				fprintf(stderr, "Static modulated projector attenuation %d channel %d was %u; expected %.2f\n",
+					Alpha, Channel, Pixels[Center + Channel], Expected);
+				return 1;
+			}
+		}
+	}
+
 	FVulkanFrame ShadowAccumulation;
 	if (!Context.SetAntiAliasingMode(0))
 	{

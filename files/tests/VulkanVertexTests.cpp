@@ -1196,6 +1196,38 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	auto UsesStaticProjectorModulation = [&]()
+	{
+		StaticProjectorInterface.SetMaterial(StaticProjector, nullptr, nullptr, nullptr);
+		StaticProjectorInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		return (StaticProjectorInterface.GetFrame().DrawCalls.back().MaterialFlags & VMF_StaticProjectorModulate) != 0;
+	};
+	StaticProjector->BaseMaterialBlending = PB_None;
+	const bool SimpleStatic = UsesStaticProjectorModulation();
+	UShader* ProjectorBase = ConstructObject<UShader>(UShader::StaticClass());
+	ProjectorBase->Diffuse = ProjectedBitmap;
+	ProjectorBase->Opacity = ProjectedBitmap;
+	StaticProjector->BaseMaterial = ProjectorBase;
+	const bool WithOpacity = UsesStaticProjectorModulation();
+	StaticProjector->BaseMaterial = ProjectedBitmap;
+	StaticProjector->BaseMaterialBlending = PB_AlphaBlend;
+	const bool WithBaseBlend = UsesStaticProjectorModulation();
+	StaticProjector->BaseMaterialBlending = PB_None;
+	StaticProjector->Projected = ProjectorBase;
+	const bool ComplexProjected = UsesStaticProjectorModulation();
+	StaticProjector->Projected = ProjectedModifier;
+	StaticProjector->FrameBufferBlending = PB_Add;
+	const bool Additive = UsesStaticProjectorModulation();
+	StaticProjector->FrameBufferBlending = PB_Modulate;
+	StaticProjector->bStaticProjector = 0;
+	const bool Dynamic = UsesStaticProjectorModulation();
+	if (!SimpleStatic || WithOpacity || WithBaseBlend || ComplexProjected || Additive || Dynamic)
+	{
+		std::fprintf(stderr, "FAIL: static projector modulation selection: simple=%d opacity=%d base=%d complex=%d additive=%d dynamic=%d\n",
+			SimpleStatic, WithOpacity, WithBaseBlend, ComplexProjected, Additive, Dynamic);
+		return 1;
+	}
+
 	SingleProjector->BaseMaterial = ProjectedBitmap;
 	SingleProjector->BaseMaterialBlending = PB_AlphaBlend;
 	ProjectorInterface.SetMaterial(SingleProjector, nullptr, nullptr, nullptr);
@@ -1339,6 +1371,7 @@ int RunTests(int argc, char** argv)
 	EnvironmentShader->SelfIlluminationMask = MultiSpecMask;
 	EnvironmentShader->SpecularityMask = MultiSpecMask;
 	MultiSpecMask->Material = SkinEnvironment;
+	MultiSpecMask->TexCoordSource = TCS_NoChange;
 	for (INT EnvironmentMode : EnvironmentModes)
 	{
 		SkinEnvironment->EnvMapType = EnvironmentMode;
@@ -1388,6 +1421,41 @@ int RunTests(int argc, char** argv)
 	{
 		std::fprintf(stderr, "FAIL: world reflection modifier order produced UV=%f,%f; expected -3,0\n",
 			ChainedWorldVertex.UV[0], ChainedWorldVertex.UV[1]);
+		return 1;
+	}
+
+	UTexMatrix* IdentityWorld = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+	IdentityWorld->Material = UntintedMaterial;
+	IdentityWorld->Matrix = FMatrix::Identity;
+	IdentityWorld->TexCoordSource = TCS_WorldCoords;
+	UShader* IdentityWorldShader = ConstructObject<UShader>(UShader::StaticClass());
+	IdentityWorldShader->Diffuse = IdentityWorld;
+	FVulkanRenderInterface IdentityWorldInterface(ProjectorDevice);
+	IdentityWorldInterface.SetTransform(TT_LocalToWorld, FTranslationMatrix(FVector(10.f, 20.f, 30.f)));
+	IdentityWorldInterface.SetMaterial(IdentityWorldShader, nullptr, nullptr, nullptr);
+	IdentityWorldInterface.SetDynamicStream(VS_FixedFunction, &EnvironmentStream);
+	IdentityWorldInterface.SetIndexBuffer(nullptr, 0);
+	IdentityWorldInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& IdentityWorldVertex = IdentityWorldInterface.GetFrame().Vertices[0];
+	if (std::fabs(IdentityWorldVertex.UV[0] - 11.f) > 0.00001f || std::fabs(IdentityWorldVertex.UV[1] - 20.f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: identity world-coordinate matrix returned mesh UVs: UV=%f,%f; expected 11,20\n",
+			IdentityWorldVertex.UV[0], IdentityWorldVertex.UV[1]);
+		return 1;
+	}
+
+	UTexMatrix* StreamSource = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+	StreamSource->Material = IdentityWorld;
+	StreamSource->Matrix = FMatrix::Identity;
+	StreamSource->TexCoordSource = TCS_Stream0;
+	IdentityWorldShader->Diffuse = StreamSource;
+	IdentityWorldInterface.SetMaterial(IdentityWorldShader, nullptr, nullptr, nullptr);
+	IdentityWorldInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& StreamSourceVertex = IdentityWorldInterface.GetFrame().Vertices[3];
+	if (std::fabs(StreamSourceVertex.UV[0] - 0.5f) > 0.00001f || std::fabs(StreamSourceVertex.UV[1] - 0.25f) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: inner world modifier overrode the outer stream source: UV=%f,%f\n",
+			StreamSourceVertex.UV[0], StreamSourceVertex.UV[1]);
 		return 1;
 	}
 

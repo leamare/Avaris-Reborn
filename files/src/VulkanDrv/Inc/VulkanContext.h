@@ -71,6 +71,7 @@ enum EVulkanMaterialFlags
 	VMF_TerrainLayerTransparent = 256,
 	VMF_TerrainShaderLayer = 512,
 	VMF_IgnoreVertexColor = 1024,
+	VMF_StaticProjectorModulate = 2048,
 };
 
 struct FVulkanVertex

@@ -446,6 +446,7 @@ FMatrix FVulkanRenderInterface::SphereMapTransform(const FMatrix& Modifier)
 void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer)
 {
 	UMaterial* Current = Input;
+	bool NeedTexCoordSource = true;
 	if (TerrainLayer && TerrainLayer->Transform)
 	{
 		Material.TextureTransform = *TerrainLayer->Transform;
@@ -491,15 +492,22 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Material.TextureTransform = Material.TextureTransform * *Matrix;
 				Material.TextureWorldPosition = 1;
 			}
-			else if (UTexEnvMap* Environment = Cast<UTexEnvMap>(Current); Environment)
+			else
 			{
-				Material.TextureEnvMap = Environment->EnvMapType;
-				if (FMatrix* Matrix = Environment->GetMatrix(Time))
+				UTexEnvMap* Environment = Cast<UTexEnvMap>(Current);
+				FMatrix* Matrix = TexModifier->GetMatrix(Time);
+				const bool SelectSource = NeedTexCoordSource && TexModifier->TexCoordSource != TCS_NoChange;
+				if (SelectSource)
+				{
+					NeedTexCoordSource = false;
+					Material.TextureWorldPosition = TexModifier->TexCoordSource == TCS_WorldCoords;
+					if (Environment)
+						Material.TextureEnvMap = Environment->EnvMapType;
+				}
+				if (Matrix)
 					Material.TextureTransform = Material.TextureTransform *
-						(Environment->EnvMapType == EM_SphereMap ? SphereMapTransform(*Matrix) : *Matrix);
+						(SelectSource && Environment && Environment->EnvMapType == EM_SphereMap ? SphereMapTransform(*Matrix) : *Matrix);
 			}
-			else if (FMatrix* Matrix = TexModifier->GetMatrix(Time))
-				Material.TextureTransform = Material.TextureTransform * *Matrix;
 			Current = TexModifier->Material;
 			continue;
 		}
@@ -864,9 +872,28 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			Material.SingleProjectorMatrix = Projector->Matrix;
 			Material.SingleProjectorPerspective = Projector->bProjected;
 			UMaterial* BaseDiffuse = Projector->BaseMaterial;
+			UMaterial* BaseOpacity = nullptr;
 			if (UShader* BaseShader = Cast<UShader>(BaseDiffuse))
+			{
 				BaseDiffuse = BaseShader->Diffuse;
+				BaseOpacity = BaseShader->Opacity;
+			}
+			else if (UTexture* BaseBitmap = Cast<UTexture>(BaseDiffuse); BaseBitmap && (BaseBitmap->bMasked || BaseBitmap->bAlphaTexture))
+				BaseOpacity = BaseBitmap;
 			Material.SingleProjectorHasBase = Projector->BaseMaterialBlending != PB_None && BaseDiffuse;
+			if (Material.SingleProjectorStatic && Projector->BaseMaterialBlending == PB_None && !BaseOpacity && Projector->FrameBufferBlending == PB_Modulate)
+			{
+				UMaterial* ProjectedBitmap = Projector->Projected;
+				for (INT Depth = 0; Depth < 12; ++Depth)
+				{
+					UModifier* Modifier = Cast<UModifier>(ProjectedBitmap);
+					if (!Modifier)
+						break;
+					ProjectedBitmap = Modifier->Material;
+				}
+				if (Cast<UBitmapMaterial>(ProjectedBitmap))
+					Material.MaterialFlags |= VMF_StaticProjectorModulate | VMF_Unlit;
+			}
 			if (Projector->BaseMaterialBlending != PB_None && BaseDiffuse)
 				ApplyMaterialTexture(BaseDiffuse, Time, Material.Texture, Material.TextureTransform);
 			else
