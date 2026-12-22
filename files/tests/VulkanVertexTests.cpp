@@ -1168,6 +1168,7 @@ int RunTests(int argc, char** argv)
 		Vertex.U = 0.5f;
 		Vertex.V = 0.25f;
 	}
+	EnvironmentVertices[0].Position = FVector(1.f, 0.f, 0.f);
 	const FVertexComponent EnvironmentLayout[] = {
 		FVertexComponent(CT_Float3, FVF_Position), FVertexComponent(CT_Float3, FVF_Normal),
 		FVertexComponent(CT_Float2, FVF_TexCoord0)};
@@ -1189,7 +1190,84 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	UShader* EnvironmentShader = ConstructObject<UShader>(UShader::StaticClass());
+	EnvironmentShader->Diffuse = UntintedMaterial;
+	EnvironmentShader->Specular = SkinEnvironment;
+	FVulkanRenderInterface OrdinaryEnvironmentInterface(ProjectorDevice);
+	OrdinaryEnvironmentInterface.SetTransform(TT_WorldToCamera, FRotationMatrix(FRotator(0, 16384, 0)));
+	OrdinaryEnvironmentInterface.SetMaterial(EnvironmentShader, nullptr, nullptr, nullptr);
+	OrdinaryEnvironmentInterface.SetDynamicStream(VS_FixedFunction, &EnvironmentStream);
+	OrdinaryEnvironmentInterface.SetIndexBuffer(nullptr, 0);
+	OrdinaryEnvironmentInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanVertex& OrdinaryEnvironmentVertex = OrdinaryEnvironmentInterface.GetFrame().Vertices[0];
+	if (std::fabs(OrdinaryEnvironmentVertex.UV[0] - 0.5f) > 0.00001f || std::fabs(OrdinaryEnvironmentVertex.UV[1] - 0.25f) > 0.00001f ||
+		std::fabs(OrdinaryEnvironmentVertex.UV5[0] - 0.5f) > 0.00001f || std::fabs(OrdinaryEnvironmentVertex.UV5[1]) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: ordinary shader specular environment used mesh UVs: base=%f,%f specular=%f,%f; expected 0.5,0.25 and 0.5,0.0\n",
+			OrdinaryEnvironmentVertex.UV[0], OrdinaryEnvironmentVertex.UV[1], OrdinaryEnvironmentVertex.UV5[0], OrdinaryEnvironmentVertex.UV5[1]);
+		return 1;
+	}
+
+	const INT EnvironmentModes[] = {EM_WorldSpace, EM_CameraSpace, EM_SphereMap, EM_SphereMapOld, EM_ProjectSpace};
+	EnvironmentShader->Diffuse = SkinEnvironment;
+	EnvironmentShader->SelfIllumination = SkinEnvironment;
+	EnvironmentShader->SelfIlluminationMask = MultiSpecMask;
+	EnvironmentShader->SpecularityMask = MultiSpecMask;
+	MultiSpecMask->Material = SkinEnvironment;
+	for (INT EnvironmentMode : EnvironmentModes)
+	{
+		SkinEnvironment->EnvMapType = EnvironmentMode;
+		OrdinaryEnvironmentInterface.SetTransform(TT_LocalToWorld, FMatrix::Identity);
+		OrdinaryEnvironmentInterface.SetTransform(TT_WorldToCamera, FMatrix::Identity);
+		OrdinaryEnvironmentInterface.SetTransform(TT_CameraToScreen, FMatrix::Identity);
+		OrdinaryEnvironmentInterface.SetMaterial(EnvironmentShader, nullptr, nullptr, nullptr);
+		OrdinaryEnvironmentInterface.SetDynamicStream(VS_FixedFunction, &EnvironmentStream);
+		OrdinaryEnvironmentInterface.SetIndexBuffer(nullptr, 0);
+		OrdinaryEnvironmentInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanFrame& EnvironmentFrame = OrdinaryEnvironmentInterface.GetFrame();
+		if (EnvironmentFrame.DrawCalls.size() < 2)
+		{
+			std::fprintf(stderr, "FAIL: environment multipass produced %llu draws\n", (unsigned long long)EnvironmentFrame.DrawCalls.size());
+			return 1;
+		}
+		const FVulkanVertex& BaseVertex = EnvironmentFrame.Vertices[EnvironmentFrame.Indices[EnvironmentFrame.DrawCalls[EnvironmentFrame.DrawCalls.size() - 2].FirstIndex]];
+		const FVulkanVertex& ModeVertex = EnvironmentFrame.Vertices[EnvironmentFrame.Indices[EnvironmentFrame.DrawCalls.back().FirstIndex]];
+		const FLOAT ExpectedX = EnvironmentMode == EM_WorldSpace || EnvironmentMode == EM_CameraSpace ? -1.f : 1.f;
+		const FLOAT ExpectedY = EnvironmentMode == EM_WorldSpace || EnvironmentMode == EM_CameraSpace ? 0.f : 0.5f;
+		const FLOAT* Channels[] = {BaseVertex.UV, BaseVertex.UV5, BaseVertex.UV6, BaseVertex.UV3, BaseVertex.UV7, ModeVertex.UV, ModeVertex.UV3};
+		for (INT Channel = 0; Channel < 7; ++Channel)
+			if (std::fabs(Channels[Channel][0] - ExpectedX) > 0.00001f || std::fabs(Channels[Channel][1] - ExpectedY) > 0.00001f)
+			{
+				std::fprintf(stderr, "FAIL: environment mode %d channel %d produced UV=%f,%f; expected %f,%f (modes %d,%d,%d,%d)\n",
+					EnvironmentMode, Channel, Channels[Channel][0], Channels[Channel][1], ExpectedX, ExpectedY,
+					OrdinaryEnvironmentInterface.Material.SpecularEnvMap, OrdinaryEnvironmentInterface.Material.SelfIllumEnvMap,
+					OrdinaryEnvironmentInterface.Material.MaskEnvMap, OrdinaryEnvironmentInterface.Material.SpecularMaskEnvMap);
+				return 1;
+			}
+	}
+
+	UTexMatrix* WorldMatrix = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+	WorldMatrix->Material = SkinEnvironment;
+	WorldMatrix->Matrix = FScaleMatrix(FVector(2.f, 3.f, 1.f));
+	WorldMatrix->TexCoordSource = TCS_NoChange;
+	SkinEnvironment->EnvMapType = EM_WorldSpace;
+	EnvironmentShader->Specular = WorldMatrix;
+	OrdinaryEnvironmentInterface.SetTransform(TT_WorldToCamera, FRotationMatrix(FRotator(0, 16384, 0)));
+	OrdinaryEnvironmentInterface.SetMaterial(EnvironmentShader, nullptr, nullptr, nullptr);
+	OrdinaryEnvironmentInterface.SetDynamicStream(VS_FixedFunction, &EnvironmentStream);
+	OrdinaryEnvironmentInterface.SetIndexBuffer(nullptr, 0);
+	OrdinaryEnvironmentInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanFrame& ChainedWorldFrame = OrdinaryEnvironmentInterface.GetFrame();
+	const FVulkanVertex& ChainedWorldVertex = ChainedWorldFrame.Vertices[ChainedWorldFrame.Indices[ChainedWorldFrame.DrawCalls.back().FirstIndex]];
+	if (std::fabs(ChainedWorldVertex.UV[0] + 3.f) > 0.00001f || std::fabs(ChainedWorldVertex.UV[1]) > 0.00001f)
+	{
+		std::fprintf(stderr, "FAIL: world reflection modifier order produced UV=%f,%f; expected -3,0\n",
+			ChainedWorldVertex.UV[0], ChainedWorldVertex.UV[1]);
+		return 1;
+	}
+
 	UPSDistortionMaterial* EnvironmentDistortion = ConstructObject<UPSDistortionMaterial>(UPSDistortionMaterial::StaticClass());
+	SkinEnvironment->EnvMapType = EM_SphereMap;
 	EnvironmentDistortion->DistortionMaterial = UntintedMaterial;
 	EnvironmentDistortion->Mask = SkinEnvironment;
 	EnvironmentDistortion->DistortionAmount = 25.f;

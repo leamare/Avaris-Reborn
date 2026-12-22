@@ -464,11 +464,12 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Material.TextureTransform = Material.TextureTransform * *Matrix;
 				Material.TextureWorldPosition = 1;
 			}
-			else if (UTexEnvMap* Environment = Cast<UTexEnvMap>(Current); Environment && Environment->EnvMapType == EM_SphereMap)
+			else if (UTexEnvMap* Environment = Cast<UTexEnvMap>(Current); Environment)
 			{
-				Material.TextureEnvMap = EM_SphereMap;
+				Material.TextureEnvMap = Environment->EnvMapType;
 				if (FMatrix* Matrix = Environment->GetMatrix(Time))
-					Material.TextureTransform = Material.TextureTransform * SphereMapTransform(*Matrix);
+					Material.TextureTransform = Material.TextureTransform *
+						(Environment->EnvMapType == EM_SphereMap ? SphereMapTransform(*Matrix) : *Matrix);
 			}
 			else if (FMatrix* Matrix = TexModifier->GetMatrix(Time))
 				Material.TextureTransform = Material.TextureTransform * *Matrix;
@@ -736,8 +737,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			{
 				Material.MaterialFlags |= VMF_SelfIlluminationMask;
 				INT SelfIlluminationWorld = 0, MaskWorld = 0;
-				ApplyMaterialTexture(Shader->SelfIllumination, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, nullptr, &SelfIlluminationWorld, TerrainLayer);
-				ApplyMaterialTexture(Shader->SelfIlluminationMask, Time, Material.MaskTexture, Material.MaskTextureTransform, nullptr, &MaskWorld, TerrainLayer);
+				ApplyMaterialTexture(Shader->SelfIllumination, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap, &SelfIlluminationWorld, TerrainLayer);
+				ApplyMaterialTexture(Shader->SelfIlluminationMask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap, &MaskWorld, TerrainLayer);
 				Material.SelfIlluminationWorldPosition = SelfIlluminationWorld;
 				Material.MaskWorldPosition = MaskWorld;
 			}
@@ -745,7 +746,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			{
 				Material.MaterialFlags |= VMF_Specular;
 				INT SpecularWorld = 0;
-				ApplyMaterialTexture(Shader->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, nullptr, &SpecularWorld, TerrainLayer);
+				ApplyMaterialTexture(Shader->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap, &SpecularWorld, TerrainLayer);
 				Material.SpecularWorldPosition = SpecularWorld;
 				if (Shader->SpecularityMask == Shader->Diffuse)
 					Material.MaterialFlags |= VMF_SpecularMaskDiffuse;
@@ -760,7 +761,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				{
 					Material.MaterialFlags |= VMF_SpecularMaskTexture;
 					INT SpecularMaskWorld = 0;
-					ApplyMaterialTexture(Shader->SpecularityMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform, nullptr, &SpecularMaskWorld, TerrainLayer);
+					ApplyMaterialTexture(Shader->SpecularityMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform, &Material.SpecularMaskEnvMap, &SpecularMaskWorld, TerrainLayer);
 					Material.SpecularMaskWorldPosition = SpecularMaskWorld;
 				}
 				if (Shader->PerformLightingOnSpecularPass && !State.UseStaticLighting && !State.UseDynamicLighting)
@@ -1564,13 +1565,20 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		for (INT Index = 0; Index < 3; ++Index)
 			if (Material.ProjectorEntries[Index])
 				ProjectorTransforms[Index] = Material.ProjectorEntries[Index]->Matrix * ProjectorTransforms[Index];
-	const bool SphereMapped = Material.MaskEnvMap == EM_SphereMap || Material.SpecularEnvMap == EM_SphereMap || Material.SelfIllumEnvMap == EM_SphereMap;
-	const FMatrix CameraNormalTransform = SphereMapped ? State.Local * State.Camera : FMatrix::Identity;
-	const bool NeedsWorldPosition = (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector ||
+	const bool HasEnvironment = Material.TextureEnvMap >= 0 || Material.MaskEnvMap >= 0 || Material.SpecularEnvMap >= 0 ||
+		Material.SelfIllumEnvMap >= 0 || Material.SpecularMaskEnvMap >= 0;
+	const bool ReflectionCoordinates = Material.TextureEnvMap == EM_WorldSpace || Material.TextureEnvMap == EM_CameraSpace || Material.TextureEnvMap == EM_ProjectSpace ||
+		Material.MaskEnvMap == EM_WorldSpace || Material.MaskEnvMap == EM_CameraSpace || Material.MaskEnvMap == EM_ProjectSpace ||
+		Material.SpecularEnvMap == EM_WorldSpace || Material.SpecularEnvMap == EM_CameraSpace || Material.SpecularEnvMap == EM_ProjectSpace ||
+		Material.SelfIllumEnvMap == EM_WorldSpace || Material.SelfIllumEnvMap == EM_CameraSpace || Material.SelfIllumEnvMap == EM_ProjectSpace ||
+		Material.SpecularMaskEnvMap == EM_WorldSpace || Material.SpecularMaskEnvMap == EM_CameraSpace || Material.SpecularMaskEnvMap == EM_ProjectSpace;
+	const FMatrix CameraTransform = HasEnvironment ? State.Local * State.Camera : FMatrix::Identity;
+	const FMatrix CameraNormalTransform = CameraTransform;
+	const bool NeedsWorldPosition = ReflectionCoordinates || (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector ||
 		Material.ShaderType == 90 || Material.TerrainWorldCoordinates != 0 || Material.TextureWorldPosition || Material.Texture2WorldPosition ||
 		Material.MaskWorldPosition || Material.SpecularWorldPosition || Material.SelfIlluminationWorldPosition ||
 		Material.SpecularMaskWorldPosition || Material.OpacityWorldPosition;
-	const bool NeedsWorldNormal = (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector || Material.ShaderType == 90;
+	const bool NeedsWorldNormal = HasEnvironment || (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector || Material.ShaderType == 90;
 	auto TransformTexture = [](const FMatrix& Matrix, bool IsIdentity, FLOAT InU, FLOAT InV, FLOAT* OutputUV)
 	{
 		if (IsIdentity)
@@ -1809,13 +1817,42 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			OutputUV[0] = Mapped.X;
 			OutputUV[1] = Mapped.Y;
 		};
-		if (Material.MaskEnvMap == EM_SphereMap)
-			SphereMapUV(Material.MaskTextureTransform, Output.UV3);
-		if (Material.SpecularEnvMap == EM_SphereMap)
-			SphereMapUV(Material.SpecularTextureTransform, Output.UV5);
-		if (Material.SelfIllumEnvMap == EM_SphereMap)
-			SphereMapUV(Material.SelfIlluminationTextureTransform, Output.UV6);
+		auto EnvironmentUV = [&](INT Type, const FMatrix& Matrix, FLOAT* OutputUV)
+		{
+			if (Type == EM_WorldSpace || Type == EM_CameraSpace)
+			{
+				const FVector CameraPosition = CameraTransform.TransformFVector(Position);
+				const FVector CameraNormal = CameraNormalTransform.TransformNormal(Normal).SafeNormal();
+				FVector Reflection = CameraPosition - CameraNormal * (2.f * (CameraPosition | CameraNormal));
+				if (Type == EM_WorldSpace)
+					Reflection = (State.Camera * Matrix).Transpose().TransformNormal(Reflection);
+				else
+					Reflection = Matrix.TransformFVector(Reflection);
+				OutputUV[0] = Reflection.X;
+				OutputUV[1] = Reflection.Y;
+			}
+			else if (Type == EM_ProjectSpace)
+			{
+				const FVector CameraPosition = CameraTransform.TransformFVector(Position);
+				const FPlane Projected = (State.Projection * Matrix).TransformFPlane(FPlane(CameraPosition, 1.f));
+				const FLOAT InvW = Abs(Projected.W) > 0.000001f ? 1.f / Projected.W : 1.f;
+				OutputUV[0] = Projected.X * InvW;
+				OutputUV[1] = Projected.Y * InvW;
+			}
+			else
+				SphereMapUV(Matrix, OutputUV);
+		};
 		TransformWorldTexture(Material.SpecularMaskTextureTransform, IdentitySpecularMask, Material.SpecularMaskWorldPosition != 0, WorldPosition, U, V, Output.UV7);
+		if (Material.TextureEnvMap >= 0)
+			EnvironmentUV(Material.TextureEnvMap, Material.TextureTransform, Output.UV);
+		if (Material.MaskEnvMap >= 0)
+			EnvironmentUV(Material.MaskEnvMap, Material.MaskTextureTransform, Output.UV3);
+		if (Material.SpecularEnvMap >= 0)
+			EnvironmentUV(Material.SpecularEnvMap, Material.SpecularTextureTransform, Output.UV5);
+		if (Material.SelfIllumEnvMap >= 0)
+			EnvironmentUV(Material.SelfIllumEnvMap, Material.SelfIlluminationTextureTransform, Output.UV6);
+		if (Material.SpecularMaskEnvMap >= 0)
+			EnvironmentUV(Material.SpecularMaskEnvMap, Material.SpecularMaskTextureTransform, Output.UV7);
 		TransformWorldTexture(Material.OpacityTextureTransform, IdentityOpacity, Material.OpacityWorldPosition != 0, WorldPosition, U, V, Output.UV8);
 		if (Material.TerrainLayerCount)
 		{
@@ -2090,6 +2127,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		Material.MaskTexture = SavedMaterial.SpecularMaskTexture;
 		Material.MaskTextureTransform = SavedMaterial.SpecularMaskTextureTransform;
 		Material.MaskWorldPosition = SavedMaterial.SpecularMaskWorldPosition;
+		Material.MaskEnvMap = SavedMaterial.SpecularMaskEnvMap;
 		Material.MaterialFlags = VMF_IgnoreVertexColor;
 		Material.TwoSided = SavedMaterial.TwoSided;
 		Material.ZWrite = 0;

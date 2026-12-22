@@ -136,6 +136,7 @@ private:
 		INT MaskEnvMap = -1;
 		INT SpecularEnvMap = -1;
 		INT SelfIllumEnvMap = -1;
+		INT SpecularMaskEnvMap = -1;
 		FMatrix Texture2Transform = FMatrix::Identity;
 		INT Texture2WorldPosition = 0;
 		FMatrix MaskTextureTransform = FMatrix::Identity;
