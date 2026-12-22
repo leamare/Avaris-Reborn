@@ -1300,7 +1300,7 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 {
 	if (!Texture)
 		return nullptr;
-	if (FAuxRenderTarget* Target = dynamic_cast<FAuxRenderTarget*>(Texture))
+	if (FRenderTarget* Target = Texture->GetRenderTargetInterface())
 	{
 		auto Existing = RenderTargets.find(Target);
 		return Existing == RenderTargets.end() ? nullptr : Existing->second;

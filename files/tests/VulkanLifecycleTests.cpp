@@ -446,6 +446,48 @@ int RunTests()
 					(unsigned long long)Gpu->GetDeferredTextureCount(), Gpu->GetError());
 				++Failures;
 			}
+
+			class FGenericTarget : public FRenderTarget
+			{
+			public:
+				INT GetWidth() override { return 1280; }
+				INT GetHeight() override { return 720; }
+				INT GetRevision() override { return 1; }
+				INT GetFirstMip() override { return 0; }
+				INT GetNumMips() override { return 1; }
+				ETextureFormat GetFormat() override { return TEXF_RGBA8; }
+			} GenericTarget;
+			FSolidColorTexture TargetColor(FColor(107, 61, 29, 137));
+			UProxyBitmapMaterial* TargetWriter = new UProxyBitmapMaterial;
+			UProxyBitmapMaterial* TargetReader = new UProxyBitmapMaterial;
+			TargetWriter->SetTextureInterface(&TargetColor);
+			TargetReader->SetTextureInterface(&GenericTarget);
+			auto& RI = DetailDevice->RenderInterface;
+			RI.Locked(nullptr, nullptr, nullptr);
+			const bool GenericSet = RI.SetRenderTarget(&GenericTarget);
+			RI.SetMaterial(TargetWriter, nullptr, nullptr, nullptr);
+			RI.SetDynamicStream(VS_FixedFunction, &Stream);
+			RI.SetIndexBuffer(nullptr, 0);
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			const bool GenericQueued = GenericSet && RI.SetRenderTarget(nullptr);
+			RI.SetMaterial(TargetReader, nullptr, nullptr, nullptr);
+			RI.SetDynamicStream(VS_FixedFunction, &Stream);
+			RI.SetIndexBuffer(nullptr, 0);
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			Gpu->RequestReadback();
+			std::vector<uint8_t> GenericPixels;
+			const bool GenericRead = GenericQueued && Gpu->Render(RI.GetFrame()) && Gpu->ReadPixels(GenericPixels);
+			const uint8_t ExpectedSample[] = {29, 61, 107, 137};
+			if (!GenericRead || GenericPixels.size() < Center + 4 ||
+				memcmp(GenericPixels.data() + Center, ExpectedSample, sizeof(ExpectedSample)))
+			{
+				std::fprintf(stderr, "FAIL: sampling generic render target: read=%d BGRA=%u,%u,%u,%u; expected 29,61,107,137 (%s)\n", GenericRead,
+					GenericPixels.size() > Center ? GenericPixels[Center] : 0, GenericPixels.size() > Center + 1 ? GenericPixels[Center + 1] : 0,
+					GenericPixels.size() > Center + 2 ? GenericPixels[Center + 2] : 0, GenericPixels.size() > Center + 3 ? GenericPixels[Center + 3] : 0, Gpu->GetError());
+				++Failures;
+			}
+			RI.DiscardFrame();
+			RI.FlushResources();
 		}
 		DetailDevice->Destroy();
 	}
