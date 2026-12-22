@@ -237,6 +237,22 @@ int RunTests(int argc, char** argv)
 		}
 	}
 
+	SplitInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (SplitInterface.DecodedStreamRebuilds != 1)
+	{
+		std::fprintf(stderr, "FAIL: unchanged stream attributes were decoded again: rebuilds=%llu expected=1\n",
+			(unsigned long long)SplitInterface.DecodedStreamRebuilds);
+		return 1;
+	}
+	if (SplitInterface.GetFrame().Vertices.size() != 6 ||
+		SplitInterface.GetFrame().Vertices[3].Position[0] != Positions[0].Position[0] ||
+		SplitInterface.GetFrame().Vertices[3].Color != Diffuse[0] ||
+		SplitInterface.GetFrame().Vertices[3].UV[0] != UVs[0][0] || SplitInterface.GetFrame().Vertices[3].UV[1] != UVs[0][1])
+	{
+		std::fprintf(stderr, "FAIL: decoded-attribute reuse changed stream output\n");
+		return 1;
+	}
+
 	PositionStream.StreamReads = 0;
 	FVulkanRenderInterface CachedInterface(nullptr);
 	FVertexStream* CachedStreams[] = {&PositionStream};

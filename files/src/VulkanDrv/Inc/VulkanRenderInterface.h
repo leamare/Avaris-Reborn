@@ -192,6 +192,22 @@ private:
 		FStencilState Stencil;
 	};
 
+	struct FDecodedVertex
+	{
+		FVector Position = FVector(0.f, 0.f, 0.f);
+		FVector Normal = FVector(0.f, 0.f, 0.f);
+		FLOAT U = 0.f;
+		FLOAT V = 0.f;
+		FLOAT ProjectedW = 1.f;
+		FLOAT LightmapU = 0.f;
+		FLOAT LightmapV = 0.f;
+		uint32_t Color = 0xffffffffU;
+		uint32_t Specular = 0xffffffffU;
+	};
+	std::vector<FDecodedVertex> DecodedVertices;
+	bool DecodedVerticesValid = false;
+	uint64_t DecodedStreamRebuilds = 0;
+
 	UVulkanRenderDevice* Device;
 	UViewport* Viewport = nullptr;
 	FViewportRenderTarget DefaultTarget;

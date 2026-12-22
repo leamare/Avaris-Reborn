@@ -98,6 +98,7 @@ void FVulkanRenderInterface::BeginFrame()
 	memcpy(Frame.ClearColor, FVulkanFrame().ClearColor, sizeof(Frame.ClearColor));
 	Streams.clear();
 	StreamCacheValid = false;
+	DecodedVerticesValid = false;
 	Indices.clear();
 	IndexCacheValid = false;
 	IndexSize = 0;
@@ -1386,6 +1387,7 @@ INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStre
 		return 0;
 	}
 	StreamCacheValid = false;
+	DecodedVerticesValid = false;
 	Streams.clear();
 	CachedStreamSources.clear();
 	CachedStreamRevisions.clear();
@@ -1417,6 +1419,7 @@ INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStre
 INT FVulkanRenderInterface::SetDynamicStream(QWORD, FVertexStream* Stream)
 {
 	StreamCacheValid = false;
+	DecodedVerticesValid = false;
 	RegisterStreamResources = false;
 	const INT Result = SetVertexStreams(VS_FixedFunction, &Stream, 1);
 	RegisterStreamResources = true;
@@ -1583,83 +1586,95 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		else
 			TransformTexture(Matrix, IsIdentity, InU, InV, OutputUV);
 	};
-	for (INT Vertex = 0; Vertex < NumVertices; ++Vertex)
+	if (!DecodedVerticesValid)
 	{
-		FVector Position(0.f, 0.f, 0.f);
-		FVector Normal(0.f, 0.f, 0.f);
-		FLOAT U = 0.f, V = 0.f;
-		FLOAT ProjectedU = 0.f, ProjectedV = 0.f, ProjectedW = 1.f;
-		FLOAT LightmapU = 0.f, LightmapV = 0.f;
-		uint32_t Color = 0xffffffffU;
-		uint32_t Specular = 0xffffffffU;
-		for (const FStreamData& Stream : Streams)
+		DecodedVertices.clear();
+		DecodedVertices.resize(NumVertices);
+		++DecodedStreamRebuilds;
+		for (INT Vertex = 0; Vertex < NumVertices; ++Vertex)
 		{
-			if (!Stream.Stride || Vertex >= (INT)Stream.Bytes.size() / Stream.Stride)
-				continue;
-			const BYTE* Source = Stream.Bytes.data() + Vertex * Stream.Stride;
-			for (INT ComponentIndex = 0; ComponentIndex < Stream.Components; ++ComponentIndex)
+			FDecodedVertex& Decoded = DecodedVertices[Vertex];
+			for (const FStreamData& Stream : Streams)
 			{
-				const FVertexComponent& Component = Stream.Layout[ComponentIndex];
-				FLOAT Values[4] = {0.f, 0.f, 0.f, 1.f};
-				if ((Component.Function == FVF_Diffuse || Component.Function == FVF_Specular) && Component.Type == CT_Color)
-				{
-					if (Component.Function == FVF_Diffuse)
-						memcpy(&Color, Source, sizeof(Color));
-					else
-						memcpy(&Specular, Source, sizeof(Specular));
-					Source += sizeof(Color);
+				if (!Stream.Stride || Vertex >= (INT)Stream.Bytes.size() / Stream.Stride)
 					continue;
-				}
-				ReadFloats(Component, Source, Values);
-				if (Component.Function == FVF_Position)
+				const BYTE* Source = Stream.Bytes.data() + Vertex * Stream.Stride;
+				for (INT ComponentIndex = 0; ComponentIndex < Stream.Components; ++ComponentIndex)
 				{
-					Position.X = Values[0];
-					Position.Y = Values[1];
-					Position.Z = Values[2];
+					const FVertexComponent& Component = Stream.Layout[ComponentIndex];
+					FLOAT Values[4] = {0.f, 0.f, 0.f, 1.f};
+					if ((Component.Function == FVF_Diffuse || Component.Function == FVF_Specular) && Component.Type == CT_Color)
+					{
+						if (Component.Function == FVF_Diffuse)
+							memcpy(&Decoded.Color, Source, sizeof(Decoded.Color));
+						else
+							memcpy(&Decoded.Specular, Source, sizeof(Decoded.Specular));
+						Source += sizeof(Decoded.Color);
+						continue;
+					}
+					ReadFloats(Component, Source, Values);
+					if (Component.Function == FVF_Position)
+					{
+						Decoded.Position.X = Values[0];
+						Decoded.Position.Y = Values[1];
+						Decoded.Position.Z = Values[2];
+					}
+					else if (Component.Function == FVF_TexCoord0)
+					{
+						Decoded.U = Values[0];
+						Decoded.V = Values[1];
+						Decoded.ProjectedW = Component.Type == CT_Float3 || Component.Type == CT_Float4 ? Values[2] : 1.f;
+					}
+					else if (Component.Function == FVF_Normal)
+					{
+						Decoded.Normal = FVector(Values[0], Values[1], Values[2]);
+					}
+					else if (Component.Function == FVF_TexCoord1)
+					{
+						Decoded.LightmapU = Values[0];
+						Decoded.LightmapV = Values[1];
+					}
+					else if (Component.Function == FVF_Diffuse)
+					{
+						Decoded.Color = FColor(FPlane(Values[0], Values[1], Values[2], Values[3])).DWColor();
+					}
+					else if (Component.Function == FVF_Specular)
+					{
+						Decoded.Specular = FColor(FPlane(Values[0], Values[1], Values[2], Values[3])).DWColor();
+					}
+					INT Size = 0;
+					switch (Component.Type)
+					{
+					case CT_Float1: Size = 4; break;
+					case CT_Float2: Size = 8; break;
+					case CT_Float3: Size = 12; break;
+					case CT_Float4: Size = 16; break;
+					case CT_PByte1: Size = 1; break;
+					case CT_PByte2: Size = 2; break;
+					case CT_PByte3: Size = 3; break;
+					case CT_PByte4: Size = 4; break;
+					case CT_NormShort1: case CT_Short1: Size = 2; break;
+					case CT_NormShort2: case CT_Short2: Size = 4; break;
+					case CT_NormShort3: case CT_Short3: Size = 6; break;
+					case CT_NormShort4: case CT_Short4: Size = 8; break;
+					case CT_Color: case CT_RGBA4: case CT_NormPacked3: Size = 4; break;
+					}
+					Source += Size;
 				}
-				else if (Component.Function == FVF_TexCoord0)
-				{
-					U = ProjectedU = Values[0];
-					V = ProjectedV = Values[1];
-					ProjectedW = Component.Type == CT_Float3 || Component.Type == CT_Float4 ? Values[2] : 1.f;
-				}
-				else if (Component.Function == FVF_Normal)
-				{
-					Normal = FVector(Values[0], Values[1], Values[2]);
-				}
-				else if (Component.Function == FVF_TexCoord1)
-				{
-					LightmapU = Values[0];
-					LightmapV = Values[1];
-				}
-				else if (Component.Function == FVF_Diffuse)
-				{
-					Color = FColor(FPlane(Values[0], Values[1], Values[2], Values[3])).DWColor();
-				}
-				else if (Component.Function == FVF_Specular)
-				{
-					Specular = FColor(FPlane(Values[0], Values[1], Values[2], Values[3])).DWColor();
-				}
-				INT Size = 0;
-				switch (Component.Type)
-				{
-				case CT_Float1: Size = 4; break;
-				case CT_Float2: Size = 8; break;
-				case CT_Float3: Size = 12; break;
-				case CT_Float4: Size = 16; break;
-				case CT_PByte1: Size = 1; break;
-				case CT_PByte2: Size = 2; break;
-				case CT_PByte3: Size = 3; break;
-				case CT_PByte4: Size = 4; break;
-				case CT_NormShort1: case CT_Short1: Size = 2; break;
-				case CT_NormShort2: case CT_Short2: Size = 4; break;
-				case CT_NormShort3: case CT_Short3: Size = 6; break;
-				case CT_NormShort4: case CT_Short4: Size = 8; break;
-				case CT_Color: case CT_RGBA4: case CT_NormPacked3: Size = 4; break;
-				}
-				Source += Size;
 			}
 		}
+		DecodedVerticesValid = true;
+	}
+	for (INT Vertex = 0; Vertex < NumVertices; ++Vertex)
+	{
+		const FDecodedVertex& Decoded = DecodedVertices[Vertex];
+		const FVector& Position = Decoded.Position;
+		const FVector& Normal = Decoded.Normal;
+		const FLOAT U = Decoded.U, V = Decoded.V;
+		const FLOAT ProjectedU = Decoded.U, ProjectedV = Decoded.V, ProjectedW = Decoded.ProjectedW;
+		const FLOAT LightmapU = Decoded.LightmapU, LightmapV = Decoded.LightmapV;
+		uint32_t Color = Decoded.Color;
+		uint32_t Specular = Decoded.Specular;
 		if (Material.ParticleUseTFactor == 1)
 			Color = 0xffffffffU;
 		const FVector WorldPosition = NeedsWorldPosition ? State.Local.TransformFVector(Position) : FVector(0.f, 0.f, 0.f);
@@ -2108,6 +2123,7 @@ void FVulkanRenderInterface::FlushResources()
 	CachedIndexBuffer = nullptr;
 	Material = FMaterialState();
 	StreamCacheValid = false;
+	DecodedVerticesValid = false;
 	IndexCacheValid = false;
 	State.LightmapTexture = nullptr;
 	for (FState& Saved : StateStack)
