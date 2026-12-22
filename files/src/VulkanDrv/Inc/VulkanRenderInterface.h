@@ -100,6 +100,7 @@ private:
 		INT MaterialFlags = 0;
 		INT TwoSided = 0;
 		INT PlainBitmap = 0;
+		bool WrappedBitmap = false;
 		INT OverrideFogColor = 0;
 		FColor OverriddenFogColor = FColor(0, 0, 0, 0);
 		FLOAT Specularity = 1.f;

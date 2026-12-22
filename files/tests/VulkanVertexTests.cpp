@@ -572,6 +572,35 @@ int RunTests(int argc, char** argv)
 		}
 	}
 
+	UTexMatrix* LitBitmapMatrix = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+	LitBitmapMatrix->Material = PlainBitmap;
+	LitBitmapMatrix->Matrix = FMatrix::Identity;
+	UFinalBlend* LitBitmapBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	LitBitmapBlend->Material = LitBitmapMatrix;
+	LitBitmapBlend->FrameBufferBlending = FB_Brighten;
+	for (INT Mode = 0; Mode < 4; ++Mode)
+	{
+		PlainBitmapInterface.EnableLighting(Mode == 2, Mode == 1 || Mode == 3, 1, Mode == 3 ? &BitmapLightmap : nullptr, 0);
+		PlainBitmapInterface.SetMaterial(LitBitmapBlend, nullptr, nullptr, nullptr);
+		PlainBitmapInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanDrawCall& Call = PlainBitmapInterface.GetFrame().DrawCalls.back();
+		if (bool(Call.MaterialFlags & VMF_DiffuseLighting2X) != (Mode == 1 || Mode == 2) ||
+			(Call.MaterialFlags & VMF_IgnoreVertexColor) || Call.BlendMode != FB_Brighten)
+		{
+			std::fprintf(stderr, "FAIL: wrapped bitmap lighting mode %d selected flags=%d and blend=%d\n", Mode, Call.MaterialFlags, Call.BlendMode);
+			return 1;
+		}
+	}
+	LitBitmapBlend->Material = ConstructObject<UVertexColor>(UVertexColor::StaticClass());
+	PlainBitmapInterface.EnableLighting(0, 1, 1, nullptr, 0);
+	PlainBitmapInterface.SetMaterial(LitBitmapBlend, nullptr, nullptr, nullptr);
+	PlainBitmapInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (PlainBitmapInterface.GetFrame().DrawCalls.back().MaterialFlags & VMF_DiffuseLighting2X)
+	{
+		std::fprintf(stderr, "FAIL: wrapped non-bitmap material selected bitmap lighting\n");
+		return 1;
+	}
+
 	UVulkanRenderDevice* FogDevice = new UVulkanRenderDevice;
 	FVulkanRenderInterface FogInterface(FogDevice);
 	FTestCanvasStream FogStream;
