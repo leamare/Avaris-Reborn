@@ -2,9 +2,36 @@ diff --git a/Avaris-UC2004/Core/Src/UnCorSc.cpp b/src/Core/Src/UnCorSc.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnCorSc.cpp
 rename to src/Core/Src/UnCorSc.cpp
-index 07c194dc4d21a21045677ef481fec89191dfd7cc..76ceb0346a36b9ddcbff8419bfcc56e15eb75818 100644
+index 07c194dc4d21a21045677ef481fec89191dfd7cc..05beee8aad646550b0f714b394350cacc9c5eaa1 100644
 --- a/Avaris-UC2004/Core/Src/UnCorSc.cpp
 +++ b/src/Core/Src/UnCorSc.cpp
+@@ -391,7 +391,7 @@ EGotoState UObject::GotoState( FName NewState, UBOOL bReset, UBOOL bSkipNotifica
+ 			in order to clear this state's stacknode from the UDebugger's callstack
+ 			-- UDebugger */
+ 			if ( StateFrame->Node == StateFrame->StateNode &&
+-				StateFrame->Code && *StateFrame->Code == EX_DebugInfo )
++				StateFrame->HasCode() && *StateFrame->Code == EX_DebugInfo )
+ 				StateFrame->Step(this,NULL);
+ 		}
+ 		else if ( GDebugger )
+@@ -5320,7 +5320,7 @@ void UObject::CallFunction( FFrame& Stack, RESULT_DECL, UFunction* Function )
+ 		// when the DebugInfo gets read out of the bytecode, it'll be called
+ 		// AFTER the function returns, which is not useful. This is one of the
+ 		// few places I check for debug information.
+-		if ( *Stack.Code == EX_DebugInfo )
++		if ( Stack.HasCode() && *Stack.Code == EX_DebugInfo )
+ 			Stack.Step( Stack.Object, NULL );
+ #endif
+ 
+@@ -5379,7 +5379,7 @@ void UObject::ProcessInternal( FFrame& Stack, RESULT_DECL )
+ 
+ #ifndef _XBOX
+ 		//DEBUGGER: Necessary for the call stack. Grab an optional 'PREVSTACK' debug info.
+-		if ( *Stack.Code == EX_DebugInfo )
++		if ( Stack.HasCode() && *Stack.Code == EX_DebugInfo )
+ 			Stack.Step( Stack.Object, Result );
+ #endif
+ 		
 @@ -5637,7 +5637,7 @@ void UObject::execGetDelegateInfo(FFrame &Stack,RESULT_DECL)
  		// get the current function name
  		*FuncName =	Delegate->FunctionName;

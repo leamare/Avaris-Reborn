@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRe
 similarity index 95%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..f9760871da1ef445735c780e06052981e9936778 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d6eab1709 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
 @@ -7,6 +7,8 @@
@@ -14,6 +14,15 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..f9760871da1ef445735c780e06052981
  
  #ifdef _XBOX
  #define LOAD_PIXEL_SHADERS_HEADERS
+@@ -602,7 +604,7 @@ UBOOL UD3DRenderDevice::Init()
+ 	debugf(NAME_DevD3D,TEXT("D3D Device: dwRevision=%i"),    DeviceIdentifier.Revision);
+ 	unguard;
+ 
+-    appSprintf( GMachineVideo, TEXT("%s (%i)"), appFromAnsi(DeviceIdentifier.Description), (INT)(LOWORD(DeviceIdentifier.DriverVersion.LowPart)) );
++    appSnprintf( GMachineVideo, ARRAY_COUNT(GMachineVideo), TEXT("%s (%i)"), appFromAnsi(DeviceIdentifier.Description), (INT)(LOWORD(DeviceIdentifier.DriverVersion.LowPart)) );
+ 
+ 	// Hardware-specific initialization and workarounds for driver and hardware! bugs.
+ 	CubemapTextureAddressing	= D3DTADDRESS_CLAMP;
 @@ -855,7 +857,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
  	Direct3DDevice8->PersistDisplay();
  #else

@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
-similarity index 93%
+similarity index 92%
 rename from Avaris-UC2004/Core/Src/UnUnix.cpp
 rename to src/Core/Src/UnUnix.cpp
-index 412397353b7d77203205cc5424572b458378e091..a524c55235bd14a092d191c9eb2c731ddab568d4 100644
+index 412397353b7d77203205cc5424572b458378e091..20c4e0e2c02a55b8d1aec261d4052ae8f03d0333 100644
 --- a/Avaris-UC2004/Core/Src/UnUnix.cpp
 +++ b/src/Core/Src/UnUnix.cpp
 @@ -12,6 +12,10 @@
@@ -141,8 +141,42 @@ index 412397353b7d77203205cc5424572b458378e091..a524c55235bd14a092d191c9eb2c731d
  #else
  	*A=*B=*C=*D=0;
  #endif
-@@ -2082,11 +2055,7 @@ void appPlatformInit()
-         appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), (int) mhz) );
+@@ -2012,12 +1985,12 @@ void appPlatformInit()
+ 		debugf( NAME_Init, TEXT("CPU Detected: %s (%s)"), Model, Brand );
+ 		debugf( NAME_Init, TEXT("CPU Features:%s"), FeatStr );
+ 
+-        appSprintf( GMachineCPU, TEXT("%s %s"), Brand, Model );
++        appSnprintf( GMachineCPU, ARRAY_COUNT(GMachineCPU), TEXT("%s %s"), Brand, Model );
+ 	}
+ 	catch( ... )
+ 	{
+ 		debugf( NAME_Init, TEXT("Couldn't detect CPU: Probably 486 or non-Intel processor") );
+-        appSprintf( GMachineCPU, TEXT("Unknown CPU") );
++        appSnprintf( GMachineCPU, ARRAY_COUNT(GMachineCPU), TEXT("Unknown CPU") );
+ 	}
+ 
+ 	// CPU speed.
+@@ -2066,12 +2039,12 @@ void appPlatformInit()
+ 		}
+ 
+ 		debugf( NAME_Init, TEXT("CPU Speed=%f MHz"), 0.000001 / GSecondsPerCycle );
+-        appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ) );
++        appStrncat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ), ARRAY_COUNT(GMachineCPU) );
+ 	}
+ 	catch( ... )
+ 	{
+ 		debugf( NAME_Init, TEXT("Timestamp not supported (Possibly 486 or Cyrix processor)") );
+-        appStrcat( GMachineCPU, TEXT(" Unknown clock") );
++        appStrncat( GMachineCPU, TEXT(" Unknown clock"), ARRAY_COUNT(GMachineCPU) );
+ 		GSecondsPerCycle = 1;
+ 	}
+ 
+@@ -2079,21 +2052,17 @@ void appPlatformInit()
+ 	int mhz = GetCPUSpeed();  // (Carbon function.)
+ 	GSecondsPerCycle = 0.000001 * ((float) mhz);
+ 	debugf( NAME_Init, TEXT("CPU Speed=%d MHz"), (int) mhz);
+-        appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), (int) mhz) );
++        appStrncat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), (int) mhz), ARRAY_COUNT(GMachineCPU) );
  
  #else
 -	if( !Parse(appCmdLine(),TEXT("CPUSPEED="),CpuSpeed) )
@@ -154,6 +188,14 @@ index 412397353b7d77203205cc5424572b458378e091..a524c55235bd14a092d191c9eb2c731d
  #endif
  
  	if( Parse(appCmdLine(),TEXT("CPUSPEED="),CpuSpeed) )
+ 	{
+ 		GSecondsPerCycle = 0.000001/CpuSpeed;
+ 		debugf( NAME_Init, TEXT("CPU Speed Overridden=%f MHz"), 0.000001 / GSecondsPerCycle );
+-        appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ) );
++        appStrncat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ), ARRAY_COUNT(GMachineCPU) );
+ 	}
+ 	unguard;
+ 
 @@ -2518,6 +2487,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
  	Stuff.
  -----------------------------------------------------------------------------*/

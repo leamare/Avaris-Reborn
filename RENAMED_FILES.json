@@ -340,14 +340,6 @@
     "to": "src/Core/Inc/UnPSX2.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnScript.h",
-    "to": "src/Core/Inc/UnScript.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnStack.h",
-    "to": "src/Core/Inc/UnStack.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnThreadingWindows.h",
     "to": "src/Core/Inc/UnThreadingWindows.h"
   },

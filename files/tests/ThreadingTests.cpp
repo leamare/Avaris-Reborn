@@ -112,6 +112,21 @@ int main()
 
 	Expect(GSynchronizeFactory != NULL, "synchronization factory exists");
 	Expect(GThreadFactory != NULL, "thread factory exists");
+
+	alignas(UStruct) BYTE CodeNodeStorage[sizeof(UStruct)] = {};
+	UStruct* CodeNode = ::new (static_cast<void*>(CodeNodeStorage)) UStruct(NULL);
+	CodeNode->Script.Add(1);
+	CodeNode->Script(0) = EX_DebugInfo;
+	FFrame CodeFrame(NULL, CodeNode, 0, NULL);
+	Expect(CodeFrame.HasCode(), "frame recognizes valid bytecode before optional debug info");
+	CodeFrame.Code++;
+	Expect(!CodeFrame.HasCode(), "frame rejects the exact one-past-end bytecode pointer");
+	CodeFrame.Code = NULL;
+	Expect(!CodeFrame.HasCode(), "frame rejects a null bytecode pointer");
+	CodeNode->Script.Empty();
+	CodeFrame.Code = (BYTE*)CodeNode;
+	Expect(!CodeFrame.HasCode(), "frame rejects empty script storage");
+
 	if (Failures)
 		return 1;
 

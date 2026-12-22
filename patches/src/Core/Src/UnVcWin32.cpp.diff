@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
-similarity index 94%
+similarity index 93%
 rename from Avaris-UC2004/Core/Src/UnVcWin32.cpp
 rename to src/Core/Src/UnVcWin32.cpp
-index 8861031cf0b710d672a2cf900dc8c27006e662ad..10c93b2ee5789992a0931319bf8eaec9704bed10 100644
+index 8861031cf0b710d672a2cf900dc8c27006e662ad..0a5cde64952061f7f0d496d30a38473007c75089 100644
 --- a/Avaris-UC2004/Core/Src/UnVcWin32.cpp
 +++ b/src/Core/Src/UnVcWin32.cpp
 @@ -109,7 +109,7 @@ CORE_API UNICHAR* winAnsiToTCHAR(char* str)
@@ -139,3 +139,28 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..10c93b2ee5789992a0931319bf8eaec9
  
  			GSecondsPerCycle = Min<DOUBLE>( GSecondsPerCycle, 1.0 / (1000.f * ( C2 - C1 ) / (EndMsec - StartMsec)) );
  		}
+@@ -1657,13 +1647,13 @@ void appPlatformInit()
+ 		timeEndPeriod( 1 );
+ #endif
+ 		debugf( NAME_Init, TEXT("CPU Speed=%f MHz"), 0.000001 / GSecondsPerCycle );
+-        appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ) );
++        appStrncat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ), ARRAY_COUNT(GMachineCPU) );
+ 
+ 	if( Parse(appCmdLine(),TEXT("CPUSPEED="),CpuSpeed) )
+ 	{
+ 		GSecondsPerCycle = 0.000001/CpuSpeed;
+ 		debugf( NAME_Init, TEXT("CPU Speed Overridden=%f MHz"), 0.000001 / GSecondsPerCycle );
+-        appStrcat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ) );
++        appStrncat( GMachineCPU, *FString::Printf(TEXT(" @ %d MHz"), appRound(0.000001 / GSecondsPerCycle) ), ARRAY_COUNT(GMachineCPU) );
+ 	}
+ 	unguard;
+ 
+@@ -1673,7 +1663,7 @@ void appPlatformInit()
+ 	GlobalMemoryStatus(&M);
+ 	GPhysicalMemory=M.dwTotalPhys;
+ 	debugf( NAME_Init, TEXT("Memory total: Phys=%iK Pagef=%iK Virt=%iK"), M.dwTotalPhys/1024, M.dwTotalPageFile/1024, M.dwTotalVirtual/1024 );
+-    appStrcat( GMachineCPU, *FString::Printf(TEXT(" with %dMB RAM"), M.dwTotalPhys/(1024 * 1024) ) );
++    appStrncat( GMachineCPU, *FString::Printf(TEXT(" with %dMB RAM"), M.dwTotalPhys/(1024 * 1024) ), ARRAY_COUNT(GMachineCPU) );
+ 	unguard;
+ 
+ #ifndef _XBOX
