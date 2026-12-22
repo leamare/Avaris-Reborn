@@ -248,6 +248,43 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	UVulkanRenderDevice* QueryDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface& QueryInterface = QueryDevice->RenderInterface;
+	QueryInterface.SetDynamicStream(VS_FixedFunction, &Stream);
+	if (!QueryInterface.BeginOcclusionQuery())
+	{
+		std::fprintf(stderr, "FAIL: actor query could not begin\n");
+		return 1;
+	}
+	QueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	QueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	QueryInterface.EndOcclusionQuery(7);
+	const FVulkanFrame& ActorQueryFrame = QueryInterface.GetFrame();
+	if (ActorQueryFrame.DrawCalls.size() != 2 || ActorQueryFrame.DrawCalls[0].OcclusionQueryStart != 7 ||
+		ActorQueryFrame.DrawCalls[0].OcclusionQuery != -1 || ActorQueryFrame.DrawCalls[1].OcclusionQueryStart != -1 ||
+		ActorQueryFrame.DrawCalls[1].OcclusionQuery != 7)
+	{
+		std::fprintf(stderr, "FAIL: engine begin/end query did not bracket all actor passes\n");
+		return 1;
+	}
+
+	QueryInterface.BeginOcclusionQuery();
+	QueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	QueryInterface.State.Projection.M[2][3] = 1.f;
+	QueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const UBOOL MixedLayerResult = QueryInterface.EndOcclusionQuery(8);
+	DWORD MixedLayerPixels = 0;
+	const UBOOL MixedLayerComplete = QueryInterface.GetOcclusionQueryResults(8, MixedLayerPixels);
+	const FVulkanFrame& MixedLayerFrame = QueryInterface.GetFrame();
+	if (!MixedLayerResult || !MixedLayerComplete || MixedLayerPixels != 1 ||
+		QueryInterface.ActiveOcclusionFirst != -1 || MixedLayerFrame.DrawCalls.size() != 4 ||
+		MixedLayerFrame.DrawCalls[2].OcclusionQueryStart != -1 || MixedLayerFrame.DrawCalls[2].OcclusionQuery != -1 ||
+		MixedLayerFrame.DrawCalls[3].OcclusionQueryStart != -1 || MixedLayerFrame.DrawCalls[3].OcclusionQuery != -1)
+	{
+		std::fprintf(stderr, "FAIL: mixed-layer actor query emitted an invalid split range\n");
+		return 1;
+	}
+
 	struct FPositionNormal
 	{
 		FLOAT Position[3];

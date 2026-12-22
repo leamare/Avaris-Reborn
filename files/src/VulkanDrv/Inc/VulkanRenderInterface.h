@@ -25,7 +25,7 @@ public:
 	FRenderTarget* GetRenderTarget();
 	FRenderTargetPool* GetRenderTargetPool() { return &TargetPool; }
 	UBOOL IsDefaultRenderTarget();
-	UBOOL BeginOcclusionQuery() { return 1; }
+	UBOOL BeginOcclusionQuery();
 	UBOOL EndOcclusionQuery(DWORD Query);
 	UBOOL GetOcclusionQueryResults(DWORD Query, DWORD& Pixels);
 	void SetViewport(INT X, INT Y, INT Width, INT Height);
@@ -236,6 +236,8 @@ private:
 	QWORD CurrentVertexShaderEnum = 0;
 	FVulkanFrame Frame;
 	FVulkanFrame DefaultFrame;
+	INT ActiveOcclusionFirst = -1;
+	std::set<DWORD> FallbackVisibleQueries;
 	std::map<FRenderTarget*, const FVulkanTexture*> RenderTargets;
 	std::map<FBaseTexture*, std::vector<std::pair<FVulkanSamplerState, const FVulkanTexture*>>> TextureCache;
 	std::map<_WORD, FBaseTexture*> TextureIds;

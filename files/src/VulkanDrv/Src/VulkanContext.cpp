@@ -1438,10 +1438,21 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 	vkCmdBindVertexBuffers(CommandBuffer, 0, 1, &VertexBuffer, &Offset);
 	if (IndexBuffer != VK_NULL_HANDLE)
 		vkCmdBindIndexBuffer(CommandBuffer, IndexBuffer, 0, VK_INDEX_TYPE_UINT32);
+	int ActiveQuery = -1;
 	for (const FVulkanDrawCall& Call : Calls)
 	{
 		if (Call.ShaderType == 13 && !CaptureScene())
 			return false;
+		if (Call.OcclusionQueryStart >= 0)
+		{
+			ActiveQuery = Call.OcclusionQueryStart;
+			vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
+		}
+		else if (Call.OcclusionQuery >= 0 && ActiveQuery < 0)
+		{
+			ActiveQuery = Call.OcclusionQuery;
+			vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
+		}
 		if (Call.ClearDepth || Call.ClearStencil)
 		{
 			VkClearAttachment Attachment{};
@@ -1459,10 +1470,13 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			Rect.baseArrayLayer = 0;
 			Rect.layerCount = 1;
 			vkCmdClearAttachments(CommandBuffer, 1, &Attachment, 1, &Rect);
+			if (Call.OcclusionQuery >= 0 && ActiveQuery == Call.OcclusionQuery)
+			{
+				vkCmdEndQuery(CommandBuffer, OcclusionPool, ActiveQuery);
+				ActiveQuery = -1;
+			}
 			continue;
 		}
-		if (Call.OcclusionQuery >= 0)
-			vkCmdBeginQuery(CommandBuffer, OcclusionPool, Call.OcclusionQuery, 0);
 		VkPipeline Pipeline = GetPipeline(Call.BlendMode, Call.Topology, Call.ColorWriteEnable, Call.DepthTest, Call.DepthWrite, Scene, &Call, Call.CullMode);
 		if (Pipeline == VK_NULL_HANDLE)
 			return false;
@@ -1509,8 +1523,11 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			vkCmdDrawIndexed(CommandBuffer, Call.IndexCount, 1, Call.FirstIndex, Call.FirstVertex, 0);
 		else if (Call.VertexCount)
 			vkCmdDraw(CommandBuffer, Call.VertexCount, 1, Call.FirstVertex, 0);
-		if (Call.OcclusionQuery >= 0)
-			vkCmdEndQuery(CommandBuffer, OcclusionPool, Call.OcclusionQuery);
+		if (Call.OcclusionQuery >= 0 && ActiveQuery == Call.OcclusionQuery)
+		{
+			vkCmdEndQuery(CommandBuffer, OcclusionPool, ActiveQuery);
+			ActiveQuery = -1;
+		}
 	}
 	return true;
 }

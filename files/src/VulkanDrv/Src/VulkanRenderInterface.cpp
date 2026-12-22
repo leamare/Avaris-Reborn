@@ -95,6 +95,7 @@ void FVulkanRenderInterface::BeginFrame()
 	Frame.Vertices.clear();
 	Frame.Indices.clear();
 	Frame.DrawCalls.clear();
+	ActiveOcclusionFirst = -1;
 	memcpy(Frame.ClearColor, FVulkanFrame().ClearColor, sizeof(Frame.ClearColor));
 	Streams.clear();
 	StreamCacheValid = false;
@@ -172,16 +173,42 @@ void FVulkanRenderInterface::ResetRenderTarget()
 	SetRenderTarget(nullptr);
 }
 
+UBOOL FVulkanRenderInterface::BeginOcclusionQuery()
+{
+	if (ActiveOcclusionFirst >= 0)
+		return 0;
+	ActiveOcclusionFirst = Frame.DrawCalls.size();
+	return 1;
+}
+
 UBOOL FVulkanRenderInterface::EndOcclusionQuery(DWORD Query)
 {
-	if (Query >= 4096 || Frame.DrawCalls.empty())
+	if (Query >= 4096 || ActiveOcclusionFirst < 0 || ActiveOcclusionFirst >= (INT)Frame.DrawCalls.size())
+	{
+		ActiveOcclusionFirst = -1;
 		return 0;
+	}
+	const INT Layer = Frame.DrawCalls[ActiveOcclusionFirst].Layer;
+	for (INT Index = ActiveOcclusionFirst + 1; Index < (INT)Frame.DrawCalls.size(); ++Index)
+		if (Frame.DrawCalls[Index].Layer != Layer)
+		{
+			FallbackVisibleQueries.insert(Query);
+			ActiveOcclusionFirst = -1;
+			return 1;
+		}
+	Frame.DrawCalls[ActiveOcclusionFirst].OcclusionQueryStart = Query;
 	Frame.DrawCalls.back().OcclusionQuery = Query;
+	ActiveOcclusionFirst = -1;
 	return Device->GetContext()->BeginOcclusionQuery(Query);
 }
 
 UBOOL FVulkanRenderInterface::GetOcclusionQueryResults(DWORD Query, DWORD& Pixels)
 {
+	if (FallbackVisibleQueries.erase(Query))
+	{
+		Pixels = 1;
+		return 1;
+	}
 	uint64_t Result = 0;
 	if (!Device->GetContext()->GetOcclusionQueryResults(Query, Result))
 		return 0;

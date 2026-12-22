@@ -153,6 +153,45 @@ int RunTests()
 			std::fprintf(stderr, "FAIL: real V8U8 texture did not displace the sampled scene: %s\n", Gpu->GetError());
 			++Failures;
 		}
+		{
+			FVulkanRenderInterface& Queries = BumpDevice->RenderInterface;
+			Queries.BeginFrame();
+			Queries.SetViewport(0, 0, 1280, 720);
+			FLifecycleCanvasStream QueryStream;
+			for (FCanvasVertex& Vertex : QueryStream.Vertices)
+				Vertex.Position.Z = 0.9f;
+			Queries.SetDynamicStream(VS_FixedFunction, &QueryStream);
+			Queries.DrawPrimitive(PT_TriangleList, 0, 1);
+			for (FCanvasVertex& Vertex : QueryStream.Vertices)
+				Vertex.Position.Z = 0.5f;
+			Queries.SetDynamicStream(VS_FixedFunction, &QueryStream);
+			const bool QueryBegan = Queries.BeginOcclusionQuery();
+			Queries.DrawPrimitive(PT_TriangleList, 0, 1);
+			for (FCanvasVertex& Vertex : QueryStream.Vertices)
+				Vertex.Position.Z = 0.75f;
+			Queries.SetDynamicStream(VS_FixedFunction, &QueryStream);
+			Queries.DrawPrimitive(PT_TriangleList, 0, 1);
+			const bool QuerySubmitted = Queries.EndOcclusionQuery(9);
+			const bool QueryRendered = QueryBegan && QuerySubmitted && Gpu->Render(Queries.GetFrame());
+			DWORD QueryPixels = 0;
+			bool QueryComplete = false;
+			for (INT Attempt = 0; Attempt < 4; ++Attempt)
+			{
+				if (Queries.GetOcclusionQueryResults(9, QueryPixels))
+				{
+					QueryComplete = true;
+					break;
+				}
+				Gpu->Present();
+			}
+			if (!QueryRendered || !QueryComplete || QueryPixels == 0)
+			{
+				std::fprintf(stderr, "FAIL: interface-driven two-pass query submitted=%d rendered=%d complete=%d pixels=%u\n",
+					QuerySubmitted, QueryRendered, QueryComplete, QueryPixels);
+				++Failures;
+			}
+			Queries.BeginFrame();
+		}
 		FSolidColorTexture SpecularBase(FColor(10, 20, 30, 255));
 		FSolidColorTexture SpecularSelf(FColor(100, 100, 100, 255));
 		FSolidColorTexture SpecularSelfMask(FColor(255, 255, 255, 0));

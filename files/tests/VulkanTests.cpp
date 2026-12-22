@@ -1645,6 +1645,94 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	FVulkanFrame TwoPassQuery;
+	AddDepthTriangle(TwoPassQuery, 0.9f, QueryTint);
+	AddDepthTriangle(TwoPassQuery, 0.5f, QueryTint);
+	AddDepthTriangle(TwoPassQuery, 0.75f, QueryTint, 1, 0);
+	TwoPassQuery.DrawCalls[1].ColorWriteEnable = 0;
+	TwoPassQuery.DrawCalls[1].OcclusionQueryStart = 3;
+	TwoPassQuery.DrawCalls[2].ColorWriteEnable = 0;
+	TwoPassQuery.DrawCalls.back().OcclusionQuery = 3;
+	Context.BeginOcclusionQuery(3);
+	if (!Context.Render(TwoPassQuery) || !Context.Present())
+	{
+		fprintf(stderr, "Unable to submit two-pass actor occlusion query\n");
+		return 1;
+	}
+	uint64_t TwoPassPixels = 0;
+	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(3, TwoPassPixels); ++Attempt)
+		Context.Present();
+	FVulkanFrame VisiblePassOnly = TwoPassQuery;
+	VisiblePassOnly.DrawCalls[1].OcclusionQueryStart = -1;
+	VisiblePassOnly.DrawCalls[1].OcclusionQuery = 4;
+	VisiblePassOnly.DrawCalls[2].OcclusionQuery = -1;
+	Context.BeginOcclusionQuery(4);
+	if (!Context.Render(VisiblePassOnly) || !Context.Present())
+		return 1;
+	uint64_t FirstPassPixels = 0;
+	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(4, FirstPassPixels); ++Attempt)
+		Context.Present();
+	FVulkanFrame LastPassOnly = TwoPassQuery;
+	LastPassOnly.DrawCalls[1].OcclusionQueryStart = -1;
+	LastPassOnly.DrawCalls[2].OcclusionQuery = 5;
+	Context.BeginOcclusionQuery(5);
+	if (!Context.Render(LastPassOnly) || !Context.Present())
+		return 1;
+	uint64_t LastPassPixels = 1;
+	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(5, LastPassPixels); ++Attempt)
+		Context.Present();
+	printf("ACTOR QUERY range=%llu first=%llu last=%llu\n",
+		(unsigned long long)TwoPassPixels, (unsigned long long)FirstPassPixels, (unsigned long long)LastPassPixels);
+	if (FirstPassPixels == 0 || TwoPassPixels == 0 || LastPassPixels != 0)
+	{
+		fprintf(stderr, "Actor query ignored its visible first pass and reported only the depth-failing last pass\n");
+		return 1;
+	}
+
+	for (int ClearFirst = 0; ClearFirst < 2; ++ClearFirst)
+	{
+		const int Query = 6 + ClearFirst;
+		FVulkanFrame ClearQuery = Textured;
+		ClearQuery.DrawCalls.back().Texture = nullptr;
+		ClearQuery.DrawCalls.back().ColorWriteEnable = 0;
+		FVulkanDrawCall Clear;
+		Clear.ClearDepth = 1;
+		Clear.ClearDepthValue = 1.f;
+		Clear.ColorWriteEnable = 0;
+		if (ClearFirst)
+		{
+			Clear.OcclusionQueryStart = Query;
+			ClearQuery.DrawCalls.back().OcclusionQuery = Query;
+			ClearQuery.DrawCalls.insert(ClearQuery.DrawCalls.begin(), Clear);
+		}
+		else
+		{
+			ClearQuery.DrawCalls.back().OcclusionQueryStart = Query;
+			Clear.OcclusionQuery = Query;
+			ClearQuery.DrawCalls.push_back(Clear);
+		}
+		Context.BeginOcclusionQuery(Query);
+		if (!Context.Render(ClearQuery) || !Context.Present())
+			return 1;
+		uint64_t ClearPixels = 0;
+		bool ClearComplete = false;
+		for (int Attempt = 0; Attempt < 4; ++Attempt)
+		{
+			if (Context.GetOcclusionQueryResults(Query, ClearPixels))
+			{
+				ClearComplete = true;
+				break;
+			}
+			Context.Present();
+		}
+		if (!ClearComplete || ClearPixels == 0)
+		{
+			fprintf(stderr, "Clear command broke actor query balance: clearFirst=%d complete=%d pixels=%llu\n",
+				ClearFirst, ClearComplete, (unsigned long long)ClearPixels);
+			return 1;
+		}
+	}
+
 	const FVulkanTexture* Offscreen = Context.CreateRenderTarget(64, 64);
 	std::vector<uint8_t> TargetPixels;
 	if (!Offscreen || !Context.RenderToTexture(Offscreen, Textured) || !Context.ReadTargetPixels(Offscreen, TargetPixels) ||

@@ -139,6 +139,7 @@ struct FVulkanDrawCall
 	int ClearStencil = 0;
 	uint32_t ClearStencilValue = 0;
 	int OcclusionQuery = -1;
+	int OcclusionQueryStart = -1;
 	int StencilTest = 0;
 	VkCompareOp StencilCompare = VK_COMPARE_OP_ALWAYS;
 	VkStencilOp StencilFail = VK_STENCIL_OP_KEEP;
