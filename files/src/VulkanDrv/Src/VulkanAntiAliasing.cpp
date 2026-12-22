@@ -317,7 +317,7 @@ bool FVulkanAntiAliasing::Initialize(VkDevice InDevice, VkPhysicalDevice InPhysi
 	Dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
 	Dependency.dstSubpass = 0;
 	Dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-	Dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+	Dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
 	Dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 	VkRenderPassCreateInfo PassInfo{};
 	PassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
@@ -349,6 +349,7 @@ bool FVulkanAntiAliasing::Initialize(VkDevice InDevice, VkPhysicalDevice InPhysi
 	ColorAttachment.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	ColorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	DepthAttachment.loadOp = Mode == 2 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
+	DepthAttachment.stencilLoadOp = Mode == 2 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
 	DepthAttachment.initialLayout = Mode == 2 ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 	Attachments[0] = ColorAttachment;
 	Attachments[1] = DepthAttachment;
@@ -360,6 +361,7 @@ bool FVulkanAntiAliasing::Initialize(VkDevice InDevice, VkPhysicalDevice InPhysi
 	}
 	ColorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
 	DepthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+	DepthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
 	DepthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 	Attachments[0] = ColorAttachment;
 	Attachments[1] = DepthAttachment;

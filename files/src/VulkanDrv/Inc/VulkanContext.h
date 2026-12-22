@@ -229,6 +229,7 @@ private:
 	bool CreateSceneResources();
 	bool CreatePipelines();
 	bool RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, bool Scene, VkBuffer VertexBuffer, VkBuffer IndexBuffer);
+	void ResetPendingQueries();
 	bool CaptureScene();
 	bool ResumeRenderPass();
 	const FVulkanTexture* GetSceneSnapshot(int Width, int Height);
@@ -265,9 +266,10 @@ private:
 	VkCommandPool CommandPool = VK_NULL_HANDLE;
 	VkCommandBuffer CommandBuffer = VK_NULL_HANDLE;
 	VkSemaphore AcquireSemaphore = VK_NULL_HANDLE;
-	VkSemaphore RenderSemaphore = VK_NULL_HANDLE;
 	VkFence FrameFence = VK_NULL_HANDLE;
 	std::vector<VkImage> Images;
+	std::vector<VkImageLayout> ImageLayouts;
+	std::vector<VkSemaphore> RenderSemaphores;
 	std::vector<VkImageView> ImageViews;
 	std::vector<VkImage> DepthImages;
 	std::vector<VkDeviceMemory> DepthMemories;
@@ -285,6 +287,7 @@ private:
 	VkDescriptorPool DescriptorPool = VK_NULL_HANDLE;
 	VkQueryPool OcclusionPool = VK_NULL_HANDLE;
 	std::array<bool, 4096> OcclusionNeedsReset{};
+	std::vector<uint32_t> PendingQueryResets;
 	VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
 	std::map<uint64_t, VkPipeline> Pipelines;
 	std::map<std::pair<std::array<const FVulkanTexture*, 8>, bool>, VkDescriptorSet> MaterialDescriptors;

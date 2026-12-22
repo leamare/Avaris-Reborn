@@ -188,6 +188,13 @@ bool FVulkanContext::CreateSwapchain()
 	Images.resize(ActualImageCount);
 	if (!Check(vkGetSwapchainImagesKHR(Device, Swapchain, &ActualImageCount, Images.data()), "vkGetSwapchainImagesKHR"))
 		return false;
+	ImageLayouts.assign(Images.size(), VK_IMAGE_LAYOUT_UNDEFINED);
+	VkSemaphoreCreateInfo SemaphoreInfo{};
+	SemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+	RenderSemaphores.resize(Images.size());
+	for (VkSemaphore& Semaphore : RenderSemaphores)
+		if (!Check(vkCreateSemaphore(Device, &SemaphoreInfo, nullptr, &Semaphore), "vkCreateSemaphore presentation"))
+			return false;
 	ImageViews.clear();
 	ImageViews.reserve(Images.size());
 	for (VkImage Image : Images)
@@ -393,6 +400,7 @@ bool FVulkanContext::CreateGraphicsResources()
 	if (!Check(vkCreateQueryPool(Device, &QueryInfo, nullptr, &OcclusionPool), "vkCreateQueryPool occlusion"))
 		return false;
 	OcclusionNeedsReset.fill(true);
+	PendingQueryResets.clear();
 	VkPushConstantRange PushRange{};
 	PushRange.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
 	PushRange.size = 128;
@@ -1161,6 +1169,7 @@ void FVulkanContext::DestroyGraphicsResources()
 	if (OcclusionPool != VK_NULL_HANDLE)
 		vkDestroyQueryPool(Device, OcclusionPool, nullptr);
 	OcclusionPool = VK_NULL_HANDLE;
+	PendingQueryResets.clear();
 	if (DescriptorPool != VK_NULL_HANDLE)
 		vkDestroyDescriptorPool(Device, DescriptorPool, nullptr);
 	DescriptorPool = VK_NULL_HANDLE;
@@ -1199,6 +1208,11 @@ void FVulkanContext::DestroySwapchain()
 	for (VkImageView View : ImageViews)
 		vkDestroyImageView(Device, View, nullptr);
 	ImageViews.clear();
+	for (VkSemaphore Semaphore : RenderSemaphores)
+		vkDestroySemaphore(Device, Semaphore, nullptr);
+	RenderSemaphores.clear();
+	ImageLayouts.clear();
+	Images.clear();
 	if (Swapchain != VK_NULL_HANDLE)
 		vkDestroySwapchainKHR(Device, Swapchain, nullptr);
 	Swapchain = VK_NULL_HANDLE;
@@ -1244,8 +1258,7 @@ bool FVulkanContext::Initialize(SDL_Window* InWindow)
 			goto fail;
 		VkSemaphoreCreateInfo SemaphoreInfo{};
 		SemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-		if (!Check(vkCreateSemaphore(Device, &SemaphoreInfo, nullptr, &AcquireSemaphore), "vkCreateSemaphore") ||
-			!Check(vkCreateSemaphore(Device, &SemaphoreInfo, nullptr, &RenderSemaphore), "vkCreateSemaphore"))
+		if (!Check(vkCreateSemaphore(Device, &SemaphoreInfo, nullptr, &AcquireSemaphore), "vkCreateSemaphore"))
 			goto fail;
 		VkFenceCreateInfo FenceInfo{};
 		FenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
@@ -1596,7 +1609,10 @@ bool FVulkanContext::RenderToTexture(const FVulkanTexture* Target, const FVulkan
 	VkCommandBufferBeginInfo BeginInfo{};
 	BeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 	BeginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer offscreen") || !UploadTextures())
+	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer offscreen"))
+		return false;
+	ResetPendingQueries();
+	if (!UploadTextures())
 		return false;
 	VkBuffer VertexBuffer = VK_NULL_HANDLE, IndexBuffer = VK_NULL_HANDLE;
 	VkDeviceMemory VertexMemory = VK_NULL_HANDLE, IndexMemory = VK_NULL_HANDLE;
@@ -1726,11 +1742,36 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	if (AcquireResult != VK_SUCCESS && AcquireResult != VK_SUBOPTIMAL_KHR)
 		return Check(AcquireResult, "vkAcquireNextImageKHR");
 	ActiveImageIndex = ImageIndex;
+	if (ImageIndex >= RenderSemaphores.size() || ImageIndex >= ImageLayouts.size())
+	{
+		Error = "Invalid swapchain image synchronization state";
+		return false;
+	}
+	VkSemaphore& RenderSemaphore = RenderSemaphores[ImageIndex];
 	VkCommandBufferBeginInfo BeginInfo{};
 	BeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 	BeginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer"))
 		return false;
+	ResetPendingQueries();
+	if (AntiAliasingMode != 0)
+	{
+		VkImageMemoryBarrier Barrier{};
+		Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+		Barrier.srcAccessMask = 0;
+		Barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+		Barrier.oldLayout = ImageLayouts[ImageIndex];
+		Barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+		Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		Barrier.image = Images[ImageIndex];
+		Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		Barrier.subresourceRange.levelCount = 1;
+		Barrier.subresourceRange.layerCount = 1;
+		vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+			0, 0, nullptr, 0, nullptr, 1, &Barrier);
+		ImageLayouts[ImageIndex] = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	}
 	if (!UploadTextures())
 		return false;
 	const FVulkanFrame* DefaultFrame = InFrame;
@@ -1803,6 +1844,7 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 			return false;
 	}
 	vkCmdEndRenderPass(CommandBuffer);
+	ImageLayouts[ActiveImageIndex] = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	if (ReadbackRequested)
 	{
 		ReadbackRequested = false;
@@ -1884,15 +1926,19 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	return true;
 }
 
+void FVulkanContext::ResetPendingQueries()
+{
+	for (uint32_t Query : PendingQueryResets)
+		vkCmdResetQueryPool(CommandBuffer, OcclusionPool, Query, 1);
+	PendingQueryResets.clear();
+}
+
 bool FVulkanContext::BeginOcclusionQuery(uint32_t Query)
 {
 	if (Query >= OcclusionNeedsReset.size() || OcclusionPool == VK_NULL_HANDLE)
 		return false;
-	if (OcclusionNeedsReset[Query])
-	{
-		vkResetQueryPool(Device, OcclusionPool, Query, 1);
-		OcclusionNeedsReset[Query] = false;
-	}
+	PendingQueryResets.push_back(Query);
+	OcclusionNeedsReset[Query] = false;
 	return true;
 }
 
@@ -2074,8 +2120,6 @@ void FVulkanContext::Shutdown()
 			vkDestroyCommandPool(Device, CommandPool, nullptr);
 		if (AcquireSemaphore != VK_NULL_HANDLE)
 			vkDestroySemaphore(Device, AcquireSemaphore, nullptr);
-		if (RenderSemaphore != VK_NULL_HANDLE)
-			vkDestroySemaphore(Device, RenderSemaphore, nullptr);
 		if (FrameFence != VK_NULL_HANDLE)
 			vkDestroyFence(Device, FrameFence, nullptr);
 		vkDestroyDevice(Device, nullptr);
@@ -2083,7 +2127,6 @@ void FVulkanContext::Shutdown()
 	CommandPool = VK_NULL_HANDLE;
 	CommandBuffer = VK_NULL_HANDLE;
 	AcquireSemaphore = VK_NULL_HANDLE;
-	RenderSemaphore = VK_NULL_HANDLE;
 	FrameFence = VK_NULL_HANDLE;
 	Device = VK_NULL_HANDLE;
 	PhysicalDevice = VK_NULL_HANDLE;

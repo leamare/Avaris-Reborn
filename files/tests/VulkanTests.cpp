@@ -109,6 +109,25 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	if (Context.RenderSemaphores.size() != Context.Images.size() || Context.ImageLayouts.size() != Context.Images.size())
+	{
+		fprintf(stderr, "Swapchain synchronization resources do not match the image count\n");
+		return 1;
+	}
+	for (size_t Index = 0; Index < Context.Images.size(); ++Index)
+	{
+		if (Context.RenderSemaphores[Index] == VK_NULL_HANDLE || Context.ImageLayouts[Index] != VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
+		{
+			fprintf(stderr, "Invalid presentation semaphore or tracked image layout at index %llu\n", (unsigned long long)Index);
+			return 1;
+		}
+		for (size_t Other = Index + 1; Other < Context.Images.size(); ++Other)
+			if (Context.RenderSemaphores[Index] == Context.RenderSemaphores[Other])
+			{
+				fprintf(stderr, "Two swapchain images share a presentation semaphore\n");
+				return 1;
+			}
+	}
 	FVulkanFrame Geometry;
 	const uint32_t Color = 200 | (40 << 8) | (10 << 16) | (255 << 24);
 	Geometry.Vertices = {
@@ -1233,6 +1252,20 @@ int main()
 				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
 			DistortionPassed = false;
 		}
+		if (Mode == 2)
+		{
+			Distort.Layer = 1;
+			Distort.Texture = NeutralDistortion;
+			Distort.MaskTexture = GlassSpecular;
+			Context.RequestReadback();
+			const bool OverlayRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
+			if (!OverlayRead || Pixels[OffsetSample] != 32 || Pixels[OffsetSample + 1] != 128 || Pixels[OffsetSample + 2] != 255)
+			{
+				fprintf(stderr, "SSAA overlay distortion continuation failed: BGR=%u,%u,%u; expected 32,128,255\n",
+					Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
+				DistortionPassed = false;
+			}
+		}
 	}
 	if (!DistortionPassed || !Context.Resize(1280, 720) || !Context.SetAntiAliasingMode(1))
 	{
@@ -1515,6 +1548,38 @@ int main()
 	uint64_t HiddenPixels = 1;
 	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(1, HiddenPixels); ++Attempt)
 		Context.Present();
+	FVulkanFrame ReusedQuery = Textured;
+	ReusedQuery.DrawCalls.back().Texture = nullptr;
+	ReusedQuery.DrawCalls.back().ColorWriteEnable = 0;
+	ReusedQuery.DrawCalls.back().DepthWrite = 0;
+	ReusedQuery.DrawCalls.back().OcclusionQuery = 1;
+	if (!Context.BeginOcclusionQuery(1) || !Context.Render(ReusedQuery) || !Context.Present())
+	{
+		fprintf(stderr, "Unable to reuse an occlusion query immediately after reading its result\n");
+		return 1;
+	}
+	uint64_t ReusedPixels = 0;
+	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(1, ReusedPixels); ++Attempt)
+		Context.Present();
+	if (ReusedPixels == 0)
+	{
+		fprintf(stderr, "Immediately reused occlusion query returned no visible pixels\n");
+		return 1;
+	}
+	if (!Context.BeginOcclusionQuery(1) || !Context.Render(ReusedQuery) || !Context.Present() ||
+		!Context.BeginOcclusionQuery(1) || !Context.Render(ReusedQuery) || !Context.Present())
+	{
+		fprintf(stderr, "Unable to reuse an occlusion query without reading its previous result\n");
+		return 1;
+	}
+	uint64_t UnreadReusedPixels = 0;
+	for (int Attempt = 0; Attempt < 4 && !Context.GetOcclusionQueryResults(1, UnreadReusedPixels); ++Attempt)
+		Context.Present();
+	if (UnreadReusedPixels == 0)
+	{
+		fprintf(stderr, "Query reused with an unread previous result returned no visible pixels\n");
+		return 1;
+	}
 	FVulkanFrame VisibleQuery = Textured;
 	VisibleQuery.DrawCalls.back().Texture = nullptr;
 	VisibleQuery.DrawCalls.back().ColorWriteEnable = 0;
@@ -1543,7 +1608,6 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
-
 	const FVulkanTexture* Offscreen = Context.CreateRenderTarget(64, 64);
 	std::vector<uint8_t> TargetPixels;
 	if (!Offscreen || !Context.RenderToTexture(Offscreen, Textured) || !Context.ReadTargetPixels(Offscreen, TargetPixels) ||
@@ -1562,6 +1626,21 @@ int main()
 		SDL_DestroyWindow(Window);
 		SDL_Quit();
 		return 1;
+	}
+	for (int Reuse = 0; Reuse < 2; ++Reuse)
+	{
+		if (!Context.BeginOcclusionQuery(1) || !Context.RenderToTexture(Offscreen, ReusedQuery) ||
+			!Context.ReadTargetPixels(Offscreen, TargetPixels))
+		{
+			fprintf(stderr, "Unable to submit offscreen occlusion query reuse %d\n", Reuse);
+			return 1;
+		}
+		uint64_t OffscreenQueryPixels = 0;
+		if (!Context.GetOcclusionQueryResults(1, OffscreenQueryPixels) || OffscreenQueryPixels == 0)
+		{
+			fprintf(stderr, "Offscreen occlusion query reuse %d returned no visible pixels\n", Reuse);
+			return 1;
+		}
 	}
 
 	const FVulkanTexture* BatchedA = Context.CreateRenderTarget(64, 64);
@@ -1636,6 +1715,8 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	if (!Context.SetAntiAliasingMode(1))
+		return 1;
 	VkPipeline ShadowPipeline = Context.GetPipeline(8, 0, 1, 1, 1, false);
 	VkPipeline SceneOverwritePipeline = Context.GetPipeline(0, 0, 1, 1, 1, true);
 	if (ShadowPipeline == SceneOverwritePipeline)
@@ -1646,6 +1727,8 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
 
 	FVulkanDrawCall CullStencil;
 	CullStencil.StencilTest = 1;
