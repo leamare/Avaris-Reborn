@@ -862,6 +862,39 @@ int RunTests(int argc, char** argv)
 	}
 
 	OrdinaryMaterial->SelfIllumination = nullptr;
+	OrdinaryMaterial->SelfIlluminationMask = nullptr;
+	FVulkanRenderInterface DiffuseLightingInterface(LightmapDevice);
+	DiffuseLightingInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	for (INT Mode = 0; Mode < 4; ++Mode)
+	{
+		DiffuseLightingInterface.EnableLighting(Mode == 3, Mode == 1 || Mode == 2, Mode != 1, nullptr, 0);
+		DiffuseLightingInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
+		DiffuseLightingInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanDrawCall& LightingCall = DiffuseLightingInterface.GetFrame().DrawCalls.back();
+		if (bool(LightingCall.MaterialFlags & VMF_DiffuseLighting2X) != (Mode >= 2))
+		{
+			std::fprintf(stderr, "FAIL: ordinary bitmap shader mode %d has incorrect 2x diffuse lighting selection (flags=%d)\n", Mode, LightingCall.MaterialFlags);
+			return 1;
+		}
+	}
+	OrdinaryMaterial->Opacity = DiffuseMaterial;
+	DiffuseLightingInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
+	DiffuseLightingInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const INT OpacityLightingFlags = DiffuseLightingInterface.GetFrame().DrawCalls.back().MaterialFlags;
+	OrdinaryMaterial->Opacity = nullptr;
+	OrdinaryMaterial->SelfIllumination = SelfMaterial;
+	DiffuseLightingInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
+	DiffuseLightingInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const INT UnlitLightingFlags = DiffuseLightingInterface.GetFrame().DrawCalls.back().MaterialFlags;
+	DiffuseLightingInterface.SetMaterial(OpacitySkin, nullptr, nullptr, nullptr);
+	DiffuseLightingInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const INT PixelShaderLightingFlags = DiffuseLightingInterface.GetFrame().DrawCalls.back().MaterialFlags;
+	if ((OpacityLightingFlags | UnlitLightingFlags | PixelShaderLightingFlags) & VMF_DiffuseLighting2X)
+	{
+		std::fprintf(stderr, "FAIL: fixed-function 2x diffuse lighting leaked into an excluded material\n");
+		return 1;
+	}
+	OrdinaryMaterial->SelfIllumination = nullptr;
 	OrdinaryMaterial->SpecularityMask = EmissiveMaskMaterial;
 	OrdinaryInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
 	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
@@ -1607,7 +1640,7 @@ int RunTests(int argc, char** argv)
 	const FVulkanVertex& AlphaVertex = TerrainInterface.GetFrame().Vertices[6];
 	if (AlphaTerrain.ShaderType != -1 || AlphaTerrain.TerrainLayerCount != 0 || AlphaTerrain.BlendMode != FB_AlphaBlend ||
 		AlphaTerrain.DepthWrite || !AlphaTerrain.AlphaTest || AlphaTerrain.AlphaRef != 0.f ||
-		!(AlphaTerrain.MaterialFlags & VMF_TerrainShaderLayer) || !AlphaTerrain.SpecularTexture || !AlphaTerrain.SpecularMaskTexture ||
+		!(AlphaTerrain.MaterialFlags & VMF_DiffuseLighting2X) || !AlphaTerrain.SpecularTexture || !AlphaTerrain.SpecularMaskTexture ||
 		!AlphaTerrain.OpacityTexture || std::fabs(AlphaVertex.UV[0] - 6.5f) > 0.00001f || std::fabs(AlphaVertex.UV[1] - 5.f) > 0.00001f ||
 		std::fabs(AlphaVertex.UV5[0] - 6.5f) > 0.00001f || std::fabs(AlphaVertex.UV7[0] - 6.5f) > 0.00001f ||
 		AlphaVertex.UV8[0] != 0.5f || AlphaVertex.UV8[1] != 0.25f)

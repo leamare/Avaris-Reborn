@@ -775,6 +775,29 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	FVulkanFrame LitSpecular = Specular;
+	FVulkanDrawCall& LitSpecularCall = LitSpecular.DrawCalls.back();
+	const uint8_t LitDiffusePixel[] = {64, 64, 64, 128};
+	const uint8_t LitSpecularPixel[] = {80, 80, 80, 255};
+	LitSpecularCall.Texture = Context.CreateTexture(1, 1, LitDiffusePixel, sizeof(LitDiffusePixel), 0);
+	LitSpecularCall.SpecularTexture = Context.CreateTexture(1, 1, LitSpecularPixel, sizeof(LitSpecularPixel), 0);
+	LitSpecularCall.MaskTexture = nullptr;
+	LitSpecularCall.MaterialFlags |= VMF_DiffuseLighting2X;
+	for (FVulkanVertex& Vertex : LitSpecular.Vertices)
+		Vertex.Color = 0x80808080U;
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
+	Context.RequestReadback();
+	if (!Context.Render(LitSpecular) || !Context.ReadPixels(Pixels))
+		return 1;
+	if (Pixels[Center] != 84 || Pixels[Center + 1] != 84 || Pixels[Center + 2] != 84 || Pixels[Center + 3] != 64)
+	{
+		fprintf(stderr, "2x diffuse before masked specular: BGRA=%u,%u,%u,%u; expected 84,84,84,64\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		return 1;
+	}
+	if (!Context.SetAntiAliasingMode(1))
+		return 1;
 	FVulkanFrame SelfIlluminated = Textured;
 	SelfIlluminated.DrawCalls.back().CombineOperation = -1;
 	SelfIlluminated.DrawCalls.back().SelfIlluminationTexture = TwoColorTexture;

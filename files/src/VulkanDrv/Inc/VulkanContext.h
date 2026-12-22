@@ -69,7 +69,7 @@ enum EVulkanMaterialFlags
 	VMF_SelfIlluminationMask = 64,
 	VMF_SpecularLighting = 128,
 	VMF_TerrainLayerTransparent = 256,
-	VMF_TerrainShaderLayer = 512,
+	VMF_DiffuseLighting2X = 512,
 	VMF_IgnoreVertexColor = 1024,
 	VMF_StaticProjectorModulate = 2048,
 };

@@ -536,7 +536,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (!Material.Texture || (!Terrain->FirstPass && !Material.OpacityTexture))
 					Material.Invalid = 1;
 				if (State.LightingModulate2X && (State.UseStaticLighting || State.UseDynamicLighting) && !(Material.MaterialFlags & VMF_Unlit))
-					Material.MaterialFlags |= VMF_TerrainShaderLayer;
+					Material.MaterialFlags |= VMF_DiffuseLighting2X;
 				return;
 			}
 			Material.TerrainLayerCount = Terrain->RenderMethod == RM_AlphaMap ? 1 : Count;
@@ -762,6 +762,15 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				Material.OpacityWorldPosition = WorldPosition;
 				if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Opacity))
 					Material.OpacityScale = Constant->GetColor(Time).A / 255.f;
+			}
+			if (!TerrainLayer && !Opacity && !Shader->SelfIllumination && Material.ShaderType < 0 &&
+				State.LightingModulate2X && (State.UseStaticLighting || State.UseDynamicLighting))
+			{
+				UMaterial* DiffuseBase = Diffuse;
+				while (UModifier* Modifier = Cast<UModifier>(DiffuseBase))
+					DiffuseBase = Modifier->Material;
+				if (Cast<UBitmapMaterial>(DiffuseBase))
+					Material.MaterialFlags |= VMF_DiffuseLighting2X;
 			}
 			if (Shader->SelfIllumination && !Shader->SelfIlluminationMask)
 			{
