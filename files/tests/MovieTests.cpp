@@ -1,6 +1,8 @@
 #include "VulkanMovie.h"
 
 #include <cstdint>
+#include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -19,9 +21,57 @@ static std::vector<uint8_t> Frame(const FFMpegMoviePlayer& Player)
 	return Data ? std::vector<uint8_t>(Data, Data + Player.GetWidth() * Player.GetHeight() * 4) : std::vector<uint8_t>();
 }
 
+static bool CheckStagedMoviePaths(const char* Fixture)
+{
+	namespace fs = std::filesystem;
+	const fs::path Original = fs::current_path();
+	const fs::path Workspace = fs::absolute(Fixture).string() + ".paths";
+	if (!Check(fs::create_directory(Workspace), "movie path fixture directory already exists"))
+		return false;
+	const fs::path Runtime = Workspace / "runtime";
+	const fs::path Assets = Workspace / "assets";
+	const fs::path Movie = Assets / "Textures/Movies/Fixture.avi";
+	const fs::path External = Workspace / "assets-other/External.avi";
+	fs::create_directories(Runtime / "System");
+	fs::create_directories(Runtime / "Textures/Movies");
+	fs::create_directories(Movie.parent_path());
+	fs::create_directories(External.parent_path());
+	fs::copy_file(Fixture, Movie);
+	fs::copy_file(Fixture, External);
+	fs::copy_file(Fixture, Runtime / "System/Local.avi");
+	fs::create_symlink(Movie, Runtime / "Textures/Movies/Fixture.avi");
+	fs::create_symlink(External, Runtime / "Textures/Movies/External.avi");
+	fs::create_symlink(Movie, Runtime / "Textures/Movies/WrongName.avi");
+	fs::current_path(Runtime / "System");
+	unsetenv("AVARIS_ASSETS_DIR");
+	const std::string Unapproved = ResolveMoviePath("D:\\Textures\\Movies\\Fixture.avi");
+	const bool NoRoot = Unapproved.empty();
+	setenv("AVARIS_ASSETS_DIR", Assets.c_str(), 1);
+	const std::string Staged = ResolveMoviePath("D:\\Textures\\Movies\\Fixture.avi");
+	const bool Safe = ResolveMoviePath("D:\\Textures\\Movies\\External.avi").empty() &&
+		ResolveMoviePath("D:\\Textures\\Movies\\WrongName.avi").empty() && ResolveMoviePath(External.string()).empty();
+	const bool Local = ResolveMoviePath("Local.avi") == (Runtime / "System/Local.avi").string();
+	const bool Reopen = ResolveMoviePath(Movie.string()) == Movie.string();
+	bool Decoded = false;
+	{
+		FFMpegMoviePlayer Player;
+		bool Finished = false;
+		Decoded = Staged == Movie.string() && Player.OpenFile(Staged.c_str(), false) && Player.AdvanceFrame(0.f, false, Finished);
+	}
+	unsetenv("AVARIS_ASSETS_DIR");
+	fs::current_path(Original);
+	fs::remove_all(Workspace);
+	if (!NoRoot || !Safe || !Decoded || !Reopen)
+		std::fprintf(stderr, "MovieTests: unapproved=%s staged=%s expected=%s\n", Unapproved.c_str(), Staged.c_str(), Movie.c_str());
+	return Check(NoRoot, "an unapproved external movie was accepted") &
+		Check(Safe, "an unrelated or mismatched movie path was accepted") &
+		Check(Local, "movie resolution lost local playback") &
+		Check(Decoded && Reopen, "launcher-staged movie could not be resolved, decoded or reopened");
+}
+
 int main(int argc, char** argv)
 {
-	if (!Check(argc == 2, "expected a generated video path"))
+	if (!Check(argc == 2, "expected a generated video path") || !CheckStagedMoviePaths(argv[1]))
 		return 1;
 	bool Finished = false;
 	FFMpegMoviePlayer File;

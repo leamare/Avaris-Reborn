@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <limits>
@@ -372,23 +373,35 @@ std::string ResolveMoviePath(const std::string& Filename)
 	const fs::path Base = fs::current_path(Error);
 	if (Error)
 		return {};
-	const fs::path Root = fs::weakly_canonical(Base.parent_path(), Error);
-	if (Error)
-		return {};
+	const fs::path Root = Base.parent_path();
+	const auto IsWithin = [](const fs::path& Parent, const fs::path& Path)
+	{
+		return !Parent.empty() && std::mismatch(Parent.begin(), Parent.end(), Path.begin(), Path.end()).first == Parent.end();
+	};
+	fs::path Assets;
+	if (const char* Configured = std::getenv("AVARIS_ASSETS_DIR"))
+	{
+		const fs::path Path(Configured);
+		if (Path.is_absolute())
+		{
+			Assets = fs::canonical(Path, Error);
+			if (Error || !fs::is_directory(Assets, Error))
+				Assets.clear();
+		}
+	}
 	const fs::path Candidates[] = {Base / Name, Root / Name, Root / "Movies" / Name, Root / "Textures" / "Movies" / Name};
 	for (const fs::path& Candidate : Candidates)
 	{
-		const fs::path Resolved = fs::weakly_canonical(Candidate, Error);
-		if (Error)
-		{
-			Error.clear();
+		const fs::path Resolved = fs::canonical(Candidate, Error);
+		if (Error || !fs::is_regular_file(Resolved, Error) || Error)
 			continue;
-		}
-		if (std::mismatch(Root.begin(), Root.end(), Resolved.begin()).first != Root.end())
-			continue;
-		if (fs::is_regular_file(Resolved, Error) && !Error)
+		if (IsWithin(Root, Resolved))
 			return Resolved.string();
-		Error.clear();
+		if (!IsWithin(Assets, Resolved))
+			continue;
+		const fs::path Staged = Candidate.lexically_normal();
+		if (Staged == Resolved || (IsWithin(Root, Staged) && Assets / Staged.lexically_relative(Root) == Resolved))
+			return Resolved.string();
 	}
 	return {};
 }
