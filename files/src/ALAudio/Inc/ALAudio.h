@@ -34,7 +34,6 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 		std::vector<FXactCue> Cues;
 		FXactWaveBank Waves;
 		std::map<int, ALuint> Buffers;
-		std::map<std::string, int> OrderedWaveIndices;
 	};
 	struct FEffect
 	{

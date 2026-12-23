@@ -136,15 +136,12 @@ namespace
 	}
 }
 
-int SelectXactWaveChoice(const FXactCue& Cue, int& OrderedIndex)
+int SelectXactWaveChoice(const FXactCue& Cue, uint16_t Roll)
 {
-	if (Cue.WaveChoices.empty())
-		return -1;
-	if (Cue.PlaylistMode != 0)
-		return 0;
-	const int Selected = OrderedIndex % Cue.WaveChoices.size();
-	OrderedIndex = (Selected + 1) % Cue.WaveChoices.size();
-	return Selected;
+	for (size_t Index = 0; Index < Cue.WaveChoices.size(); ++Index)
+		if (Roll >= Cue.WaveChoices[Index].First && Roll <= Cue.WaveChoices[Index].Last)
+			return int(Index);
+	return -1;
 }
 
 bool LoadXactSoundCues(const char* Filename, std::vector<FXactCue>& Output, std::string& Error)

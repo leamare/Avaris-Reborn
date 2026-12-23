@@ -331,6 +331,8 @@ int main(int argc, char** argv)
 	}
 	const FName ProbeCue(TEXT("A_Probe.Ping"));
 	Base->PlaySoundCue(nullptr, ProbeCue, 0, 0.f);
+	float LowPitch = 0.f;
+	GetSourcef(Audio->Effects[0].Source, AL_PITCH, &LowPitch);
 	const bool VictimReplaced = Audio->Effects.size() == 32 && Audio->Effects.front().Cue == ProbeCue &&
 		Audio->Effects.front().Source == OriginalSources[0] && Audio->Effects[1].Source == OriginalSources[1];
 	bool SequentialReplacement = true;
@@ -345,47 +347,68 @@ int main(int argc, char** argv)
 		std::fprintf(stderr, "FAIL: overflow cues did not reuse fixed slots in order: count=%llu first=%d sequential=%d\n",
 			(unsigned long long)Audio->Effects.size(), VictimReplaced, SequentialReplacement);
 	const FName SequenceCue(TEXT("A_Sequence.Order"));
-	ALuint SequenceBuffers[4] = {};
 	bool SequencePlayed = true;
-	for (INT Index = 0; Index < 4; ++Index)
+	bool SawFirstWave = false;
+	bool SawSecondWave = false;
+	for (INT Index = 0; Index < 64; ++Index)
 	{
+		const size_t BeforeCount = Audio->Effects.size();
 		Base->PlaySoundCue(nullptr, SequenceCue, 0, 0.f);
-		const size_t EffectIndex = 4 + Index;
-		if (Audio->Effects.size() <= EffectIndex || Audio->Effects[EffectIndex].Cue != SequenceCue)
+		if (Audio->Effects.empty())
+		{
+			SequencePlayed = false;
+			break;
+		}
+		size_t EffectIndex = Audio->Effects.size() - 1;
+		if (Audio->Effects.size() == BeforeCount)
+		{
+			EffectIndex = (Audio->NextEffectEviction + BeforeCount - 1) % BeforeCount;
+		}
+		if (Audio->Effects[EffectIndex].Cue != SequenceCue)
 		{
 			SequencePlayed = false;
 			break;
 		}
 		ALint Buffer = 0;
 		GetSourcei(Audio->Effects[EffectIndex].Source, AL_BUFFER, &Buffer);
-		SequenceBuffers[Index] = ALuint(Buffer);
+		const auto CueBank = Audio->Banks.find("A_Sequence");
+		if (CueBank != Audio->Banks.end())
+		{
+			const auto Wave0 = CueBank->second.Buffers.find(0);
+			const auto Wave1 = CueBank->second.Buffers.find(1);
+			SawFirstWave |= Wave0 != CueBank->second.Buffers.end() && ALint(Wave0->second) == Buffer;
+			SawSecondWave |= Wave1 != CueBank->second.Buffers.end() && ALint(Wave1->second) == Buffer;
+		}
 	}
-	const bool SequenceMatches = SequencePlayed && SequenceBuffers[0] && SequenceBuffers[1] &&
-		SequenceBuffers[0] != SequenceBuffers[1] && SequenceBuffers[2] == SequenceBuffers[0] && SequenceBuffers[3] == SequenceBuffers[1];
+	const bool SequenceMatches = SequencePlayed && SawFirstWave && SawSecondWave;
 	if (!SequenceMatches)
-		std::fprintf(stderr, "FAIL: ordered cue buffers %u,%u,%u,%u did not cycle 0,1,0,1\n",
-			SequenceBuffers[0], SequenceBuffers[1], SequenceBuffers[2], SequenceBuffers[3]);
+		std::fprintf(stderr, "FAIL: weighted cue did not play both authored wave buffers: played=%d first=%d second=%d\n",
+			SequencePlayed, SawFirstWave, SawSecondWave);
 	const FName HighCue(TEXT("A_Probe.Pong"));
 	const FName NeutralCue(TEXT("A_Probe.Neutral"));
 	Base->PlaySoundCue(nullptr, HighCue, 0, 0.f);
 	Base->PlaySoundCue(nullptr, NeutralCue, 0, 0.f);
-	float LowPitch = 0.f, HighPitch = 0.f, NeutralPitch = 0.f;
-	if (Audio->Effects.size() == 32 && Audio->Effects[0].Cue == ProbeCue &&
-		Audio->Effects[8].Cue == HighCue && Audio->Effects[9].Cue == NeutralCue)
+	float HighPitch = 0.f, NeutralPitch = 0.f;
+	ALuint HighSource = 0;
+	for (const auto& Active : Audio->Effects)
 	{
-		GetSourcef(Audio->Effects[0].Source, AL_PITCH, &LowPitch);
-		GetSourcef(Audio->Effects[8].Source, AL_PITCH, &HighPitch);
-		GetSourcef(Audio->Effects[9].Source, AL_PITCH, &NeutralPitch);
+		if (Active.Cue == HighCue)
+		{
+			HighSource = Active.Source;
+			GetSourcef(Active.Source, AL_PITCH, &HighPitch);
+		}
+		else if (Active.Cue == NeutralCue)
+			GetSourcef(Active.Source, AL_PITCH, &NeutralPitch);
 	}
 	const bool PitchMatches = LowPitch == 0.5f && HighPitch >= 2.f * std::sqrt(2.f) && HighPitch <= 4.f && NeutralPitch == 1.f;
 	if (!PitchMatches)
 		std::fprintf(stderr, "FAIL: authored pitch ratios %.6f, %.6f, %.6f; expected 0.5, [2.828427, 4], 1\n", LowPitch, HighPitch, NeutralPitch);
 	float VariableGain = 0.f, UpdatedGain = 0.f;
-	if (Audio->Effects.size() == 32 && Audio->Effects[8].Cue == HighCue)
+	if (HighSource)
 	{
-		GetSourcef(Audio->Effects[8].Source, AL_GAIN, &VariableGain);
+		GetSourcef(HighSource, AL_GAIN, &VariableGain);
 		Base->SetCategoryVolume(UAudioSubsystem::VOLUME_FX, Base->GetCategoryVolume(UAudioSubsystem::VOLUME_FX) * 0.5f);
-		GetSourcef(Audio->Effects[8].Source, AL_GAIN, &UpdatedGain);
+		GetSourcef(HighSource, AL_GAIN, &UpdatedGain);
 	}
 	const bool GainMatches = VariableGain >= 0.630956f && VariableGain <= 0.794329f && std::fabs(UpdatedGain - VariableGain * 0.5f) < 0.00001f;
 	if (!GainMatches)

@@ -289,19 +289,25 @@ int main(int argc, char** argv)
 				return 1;
 			}
 		}
-		FXactCue Ordered = *Shrapnel;
-		int OrderedIndex = 0;
-		for (int Repeat = 0; Repeat < 21; ++Repeat)
-			if (SelectXactWaveChoice(Ordered, OrderedIndex) != Repeat % 10)
+		if (SelectXactWaveChoice(*Shrapnel, 0) != 0 || SelectXactWaveChoice(*Shrapnel, 999) != 0 ||
+			SelectXactWaveChoice(*Shrapnel, 1000) != 1 || SelectXactWaveChoice(*Shrapnel, 9000) != 9 ||
+			SelectXactWaveChoice(*Shrapnel, 10000) != 9)
+		{
+			fprintf(stderr, "FAIL: retail shrapnel weighted selector missed inclusive choice boundaries\n");
+			return 1;
+		}
+		FXactCue Weighted = *Shrapnel;
+		Weighted.WaveChoices = {{10, 0, 0, 6999}, {11, 0, 7000, 8499}, {12, 0, 8500, 10000}};
+		const std::pair<uint16_t, int> WeightBoundaries[] = {{0, 0}, {6999, 0}, {7000, 1}, {8499, 1}, {8500, 2}, {10000, 2}};
+		for (const auto& Boundary : WeightBoundaries)
+			if (SelectXactWaveChoice(Weighted, Boundary.first) != Boundary.second)
 			{
-				fprintf(stderr, "FAIL: ordered wave playlist selected the wrong choice at play %d\n", Repeat);
+				fprintf(stderr, "FAIL: weighted selector returned the wrong range for roll %u\n", Boundary.first);
 				return 1;
 			}
-		Ordered.PlaylistMode = 4;
-		OrderedIndex = 0;
-		if (SelectXactWaveChoice(Ordered, OrderedIndex) != 0 || OrderedIndex != 0)
+		if (SelectXactWaveChoice(Weighted, 10001) != -1 || SelectXactWaveChoice(FXactCue(), 0) != -1)
 		{
-			fprintf(stderr, "FAIL: unsupported wave playlist mode did not retain first-wave fallback\n");
+			fprintf(stderr, "FAIL: weighted selector accepted a roll with no authored choice\n");
 			return 1;
 		}
 		printf("Real weapon cues retain -496 centibel authored gain %.9f\n", ExpectedGain);

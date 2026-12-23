@@ -288,10 +288,10 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 		return;
 	int WaveIndex = Cue->Wave;
 	std::string WaveBankName = Cue->WaveBankName;
-	if (Cue->PlaylistMode == 0 && !Cue->WaveChoices.empty())
+	if (!Cue->WaveChoices.empty())
 	{
-		int& OrderedIndex = CueBank->OrderedWaveIndices[Cue->Name];
-		const int ChoiceIndex = SelectXactWaveChoice(*Cue, OrderedIndex);
+		const uint16_t Roll = uint16_t(std::uniform_int_distribution<int>(0, 10000)(CueRandom));
+		const int ChoiceIndex = SelectXactWaveChoice(*Cue, Roll);
 		if (ChoiceIndex >= 0)
 		{
 			WaveIndex = Cue->WaveChoices[ChoiceIndex].Wave;
