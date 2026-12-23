@@ -706,10 +706,11 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 	HitAlphaFinalBlend->FrameBufferBlending = FB_Modulate;
+	const size_t HitAlphaModulateDrawCount = HitAlphaInterface.GetFrame().DrawCalls.size();
 	if (HitAlphaInterface.SetMaterial(HitAlphaFinalBlend, nullptr, nullptr, nullptr) != 1)
 		return 1;
 	HitAlphaInterface.DrawPrimitive(PT_TriangleList, 0, 1);
-	if (HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_Modulate)
+	if (HitAlphaInterface.GetFrame().DrawCalls.size() != HitAlphaModulateDrawCount + 1 || HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_Modulate)
 	{
 		std::fprintf(stderr, "FAIL: alpha-enabled ColorModifier replaced explicit outer non-overwrite blending\n");
 		return 1;
@@ -773,9 +774,12 @@ int RunTests(int argc, char** argv)
 	FVulkanRenderInterface HitAlphaTextureInterface(HitAlphaDevice);
 	HitAlphaTextureInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
 	HitAlphaTextureInterface.SetIndexBuffer(nullptr, 0);
+	const size_t HitAlphaTextureDrawCount = HitAlphaTextureInterface.GetFrame().DrawCalls.size();
 	if (HitAlphaTextureInterface.SetMaterial(HitAlphaTextureModifier, nullptr, nullptr, nullptr) != 1)
 		return 1;
 	HitAlphaTextureInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (HitAlphaTextureInterface.GetFrame().DrawCalls.size() != HitAlphaTextureDrawCount + 1)
+		return 1;
 	const FVulkanDrawCall& HitAlphaTextureCall = HitAlphaTextureInterface.GetFrame().DrawCalls.back();
 	if (HitAlphaTextureCall.BlendMode != FB_AlphaBlend || !HitAlphaTextureCall.AlphaTest || HitAlphaTextureCall.AlphaRef != 0.f || !HitAlphaTextureCall.DepthWrite)
 	{
@@ -794,9 +798,12 @@ int RunTests(int argc, char** argv)
 	FVulkanRenderInterface HitOpacityInterface(HitAlphaDevice);
 	HitOpacityInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
 	HitOpacityInterface.SetIndexBuffer(nullptr, 0);
+	const size_t HitOpacityDrawCount = HitOpacityInterface.GetFrame().DrawCalls.size();
 	if (HitOpacityInterface.SetMaterial(HitOpacityModifier, nullptr, nullptr, nullptr) != 1)
 		return 1;
 	HitOpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (HitOpacityInterface.GetFrame().DrawCalls.size() != HitOpacityDrawCount + 1)
+		return 1;
 	const FVulkanDrawCall& HitOpacityCall = HitOpacityInterface.GetFrame().DrawCalls.back();
 	if (HitOpacityCall.BlendMode != FB_AlphaBlend || !HitOpacityCall.AlphaTest || HitOpacityCall.DepthWrite)
 	{
@@ -814,9 +821,12 @@ int RunTests(int argc, char** argv)
 	FVulkanRenderInterface HitTranslucentInterface(HitAlphaDevice);
 	HitTranslucentInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
 	HitTranslucentInterface.SetIndexBuffer(nullptr, 0);
+	const size_t HitTranslucentDrawCount = HitTranslucentInterface.GetFrame().DrawCalls.size();
 	if (HitTranslucentInterface.SetMaterial(HitTranslucentModifier, nullptr, nullptr, nullptr) != 1)
 		return 1;
 	HitTranslucentInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (HitTranslucentInterface.GetFrame().DrawCalls.size() != HitTranslucentDrawCount + 1)
+		return 1;
 	const FVulkanDrawCall& HitTranslucentCall = HitTranslucentInterface.GetFrame().DrawCalls.back();
 	if (HitTranslucentCall.BlendMode != FB_Translucent || HitTranslucentCall.DepthWrite)
 	{
