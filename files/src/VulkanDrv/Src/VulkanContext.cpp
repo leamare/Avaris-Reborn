@@ -1168,6 +1168,19 @@ void FVulkanContext::DestroyFrameBuffer(FVulkanGeometryBuffer& Target)
 	Target = FVulkanGeometryBuffer();
 }
 
+static VkDeviceSize VulkanMipSize(const FVulkanTexture& Texture, uint32_t Level)
+{
+	const uint32_t Width = std::max(1, Texture.Width >> Level);
+	const uint32_t Height = std::max(1, Texture.Height >> Level);
+	if (Texture.Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ||
+		Texture.Format == VK_FORMAT_BC2_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC3_UNORM_BLOCK)
+	{
+		const uint32_t BlockBytes = Texture.Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ? 8 : 16;
+		return VkDeviceSize((Width + 3) / 4) * ((Height + 3) / 4) * BlockBytes;
+	}
+	return VkDeviceSize(Width) * Height * 4;
+}
+
 bool FVulkanContext::UploadTextures()
 {
 	for (FVulkanTexture* Texture : PendingTextures)
@@ -1204,8 +1217,10 @@ bool FVulkanContext::UploadTextures()
 		vkCmdPipelineBarrier(CommandBuffer, Texture->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
 			0, 0, nullptr, 0, nullptr, 1, &Barrier);
 		std::vector<VkBufferImageCopy> Copies(size_t(Texture->MipCount) * Texture->ArrayLayers);
-		const VkDeviceSize BaseMipBytes = size_t(Texture->Width) * Texture->Height * 4;
-		const VkDeviceSize ExtraMipBytes = Texture->ArrayLayers > 1 ? Texture->AdditionalMips.size() / Texture->ArrayLayers : 0;
+		const VkDeviceSize BaseMipBytes = VulkanMipSize(*Texture, 0);
+		VkDeviceSize ExtraMipBytes = 0;
+		for (uint32_t Level = 1; Level < Texture->MipCount; ++Level)
+			ExtraMipBytes += VulkanMipSize(*Texture, Level);
 		for (uint32_t Layer = 0; Layer < Texture->ArrayLayers; ++Layer)
 		{
 			VkDeviceSize FaceMipOffset = 0;
@@ -1220,7 +1235,7 @@ bool FVulkanContext::UploadTextures()
 				Copy.imageSubresource.layerCount = 1;
 				Copy.imageExtent = {uint32_t(std::max(1, Texture->Width >> Level)), uint32_t(std::max(1, Texture->Height >> Level)), 1};
 				if (Level > 0)
-					FaceMipOffset += size_t(std::max(1, Texture->Width >> Level)) * std::max(1, Texture->Height >> Level) * 4;
+					FaceMipOffset += VulkanMipSize(*Texture, Level);
 			}
 		}
 		vkCmdCopyBufferToImage(CommandBuffer, Buffer, Texture->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, Copies.size(), Copies.data());

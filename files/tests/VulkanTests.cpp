@@ -904,6 +904,64 @@ int main()
 			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2]);
 		return 1;
 	}
+	auto CheckCompressedMips = [&](VkFormat Format, uint32_t BlockBytes, const char* Label)
+	{
+		const uint16_t Colors[] = {0xf800, 0x07e0, 0x001f, 0xffe0};
+		const uint8_t ExpectedBGR[4][3] = {{0, 0, 255}, {0, 255, 0}, {255, 0, 0}, {0, 255, 255}};
+		std::vector<std::vector<uint8_t>> Mips;
+		for (size_t Level = 0; Level < 4; ++Level)
+		{
+			std::vector<uint8_t> Block(BlockBytes, 0);
+			if (BlockBytes == 16)
+			{
+				Block[0] = Block[1] = 0xff;
+				if (Format == VK_FORMAT_BC2_UNORM_BLOCK)
+					std::fill(Block.begin(), Block.begin() + 8, 0xff);
+			}
+			const size_t ColorOffset = BlockBytes == 8 ? 0 : 8;
+			Block[ColorOffset] = Colors[Level] & 0xff;
+			Block[ColorOffset + 1] = Colors[Level] >> 8;
+			if (Level == 0)
+			{
+				Mips.emplace_back(BlockBytes * 4);
+				for (size_t Index = 0; Index < 4; ++Index)
+					memcpy(Mips.back().data() + Index * BlockBytes, Block.data(), BlockBytes);
+			}
+			else
+				Mips.push_back(std::move(Block));
+		}
+		for (uint32_t Level = 0; Level < 4; ++Level)
+		{
+			FVulkanSamplerState Sampler = {};
+			Sampler.Filter = VK_FILTER_NEAREST;
+			Sampler.MipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+			Sampler.MaxLod = float(Level);
+			const FVulkanTexture* Texture = Context.CreateCompressedTexture(8, 8, Format, Mips[0].data(), Mips[0].size(), Level, Sampler);
+			if (!Texture || !Context.AddTextureMips(Texture, Mips))
+			{
+				fprintf(stderr, "Unable to retain %s mip level %u: %s\n", Label, Level, Context.GetError());
+				return false;
+			}
+			Minified.DrawCalls.back().Texture = Texture;
+			Context.RequestReadback();
+			if (!Context.Render(Minified) || !Context.ReadPixels(Pixels) ||
+				Pixels[Center] != ExpectedBGR[Level][0] || Pixels[Center + 1] != ExpectedBGR[Level][1] ||
+				Pixels[Center + 2] != ExpectedBGR[Level][2])
+			{
+				fprintf(stderr, "%s mip level %u had BGR=%u,%u,%u expected=%u,%u,%u error=%s\n", Label, Level,
+					Pixels.size() > Center + 2 ? Pixels[Center] : 0, Pixels.size() > Center + 2 ? Pixels[Center + 1] : 0,
+					Pixels.size() > Center + 2 ? Pixels[Center + 2] : 0, ExpectedBGR[Level][0], ExpectedBGR[Level][1],
+					ExpectedBGR[Level][2], Context.GetError());
+				return false;
+			}
+		}
+		return true;
+	};
+	if (!CheckCompressedMips(VK_FORMAT_BC1_RGB_UNORM_BLOCK, 8, "BC1 RGB") ||
+		!CheckCompressedMips(VK_FORMAT_BC1_RGBA_UNORM_BLOCK, 8, "BC1 RGBA") ||
+		!CheckCompressedMips(VK_FORMAT_BC2_UNORM_BLOCK, 16, "BC2") ||
+		!CheckCompressedMips(VK_FORMAT_BC3_UNORM_BLOCK, 16, "BC3"))
+		return 1;
 	if (!Context.SetAntiAliasingMode(1))
 		return 1;
 
