@@ -320,9 +320,11 @@ bool FVulkanContext::CreateRenderPass()
 	VkSubpassDependency Dependency{};
 	Dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
 	Dependency.dstSubpass = 0;
-	Dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-	Dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-	Dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+	Dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+		VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+	Dependency.dstStageMask = Dependency.srcStageMask;
+	Dependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+	Dependency.dstAccessMask = Dependency.srcAccessMask | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
 	VkRenderPassCreateInfo CreateInfo{};
 	CreateInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
 	CreateInfo.attachmentCount = 2;
@@ -1773,12 +1775,12 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer"))
 		return false;
 	ResetPendingQueries();
-	if (AntiAliasingMode != 0)
+	if (AntiAliasingMode != 0 && ImageLayouts[ImageIndex] != VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
 	{
 		VkImageMemoryBarrier Barrier{};
 		Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
 		Barrier.srcAccessMask = 0;
-		Barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+		Barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 		Barrier.oldLayout = ImageLayouts[ImageIndex];
 		Barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 		Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -1787,9 +1789,8 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 		Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 		Barrier.subresourceRange.levelCount = 1;
 		Barrier.subresourceRange.layerCount = 1;
-		vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+		vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
 			0, 0, nullptr, 0, nullptr, 1, &Barrier);
-		ImageLayouts[ImageIndex] = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	}
 	if (!UploadTextures())
 		return false;
@@ -1855,7 +1856,6 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 			return false;
 	}
 	vkCmdEndRenderPass(CommandBuffer);
-	ImageLayouts[ActiveImageIndex] = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	if (ReadbackRequested)
 	{
 		ReadbackRequested = false;
@@ -1913,6 +1913,7 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	SubmitInfo.pSignalSemaphores = &RenderSemaphore;
 	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit"))
 		return false;
+	ImageLayouts[ImageIndex] = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	++GraphicsSubmitCount;
 	Frame = DefaultFrame;
 	for (const FTargetPass& Pass : TargetPasses)
