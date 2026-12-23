@@ -424,21 +424,165 @@ int RunTests(int argc, char** argv)
 
 	const FPositionNormal LifetimeA[3] = {{{1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}};
 	const FPositionNormal LifetimeB[3] = {{{7.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{7.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}, {{7.f, 0.f, 0.f}, {0.f, 0.f, 1.f}}};
+	{
+		FVulkanRenderInterface Reuse(nullptr);
+		FTestVertexStream A(LifetimeA, sizeof(LifetimeA), sizeof(FPositionNormal), PositionLayout, 2);
+		FTestVertexStream B(LifetimeB, sizeof(LifetimeB), sizeof(FPositionNormal), PositionLayout, 2);
+		auto DrawStatic = [&](FVertexStream& Stream, QWORD Shader = VS_FixedFunction)
+		{
+			FVertexStream* Binding = &Stream;
+			Reuse.SetVertexStreams(Shader, &Binding, 1);
+			const size_t First = Reuse.Frame.Vertices.size();
+			Reuse.DrawPrimitive(PT_TriangleList, 0, 1);
+			return Reuse.Frame.Vertices[First];
+		};
+		Reuse.Locked(nullptr, nullptr, nullptr);
+		const FVulkanVertex Original = DrawStatic(A);
+		Reuse.PushState();
+		const FVulkanVertex Other = DrawStatic(B);
+		const FVulkanVertex Cached = DrawStatic(A);
+		if (Reuse.DecodedStreamRebuilds != 2 || Other.Position[0] != 7.f || memcmp(&Original, &Cached, sizeof(Original)))
+		{
+			std::fprintf(stderr, "FAIL: nonconsecutive static rebind decoded again or changed vertex output: rebuilds=%llu\n",
+				(unsigned long long)Reuse.DecodedStreamRebuilds);
+			return 1;
+		}
+		Reuse.SetDynamicStream(VS_FixedFunction, &B);
+		Reuse.DrawPrimitive(PT_TriangleList, 0, 1);
+		Reuse.PopState();
+		const size_t Parent = Reuse.Frame.Vertices.size();
+		Reuse.DrawPrimitive(PT_TriangleList, 0, 1);
+		if (Reuse.DecodedStreamRebuilds != 3 || memcmp(&Original, &Reuse.Frame.Vertices[Parent], sizeof(Original)))
+		{
+			std::fprintf(stderr, "FAIL: dynamic decode or nested parent restore lost decoded state\n");
+			return 1;
+		}
+		const FLOAT Changed = 12.f;
+		memcpy(A.Bytes.data(), &Changed, sizeof(Changed));
+		++A.Revision;
+		const FVulkanVertex Revised = DrawStatic(A);
+		DrawStatic(A, VS_StaticMeshVertexColor);
+		Reuse.GetFrame();
+		Reuse.Locked(nullptr, nullptr, nullptr);
+		const FVulkanVertex Rebound = DrawStatic(A);
+		if (Reuse.DecodedStreamRebuilds != 5 || Revised.Position[0] != Changed || memcmp(&Revised, &Rebound, sizeof(Revised)))
+		{
+			std::fprintf(stderr, "FAIL: revised/shader-switched static bindings used stale data or lost valid cross-frame reuse\n");
+			return 1;
+		}
+		Reuse.FlushResources();
+		DrawStatic(A);
+		if (Reuse.DecodedStreamRebuilds != 6 || Reuse.DecodedStreamCache.size() != 1)
+		{
+			std::fprintf(stderr, "FAIL: resource flush retained a decoded cache hit or stale entry\n");
+			return 1;
+		}
+		DrawStatic(B);
+		const FLOAT Recycled = 17.f;
+		memcpy(A.Bytes.data(), &Recycled, sizeof(Recycled));
+		if (DrawStatic(A).Position[0] != Recycled)
+		{
+			std::fprintf(stderr, "FAIL: matching revision retained mismatched bytes after rebinding\n");
+			return 1;
+		}
+		DrawStatic(B);
+		std::swap(A.Layout[0], A.Layout[1]);
+		if (DrawStatic(A).Position[0] != 0.f)
+		{
+			std::fprintf(stderr, "FAIL: matching bytes retained an incompatible stream layout\n");
+			return 1;
+		}
+		Reuse.PushState();
+		for (size_t Slot = 0; Slot <= Reuse.MaxDecodedStreamEntries; ++Slot)
+		{
+			++B.Revision;
+			DrawStatic(B);
+		}
+		Reuse.PopState();
+		const size_t AfterEviction = Reuse.Frame.Vertices.size();
+		Reuse.DrawPrimitive(PT_TriangleList, 0, 1);
+		if (Reuse.DecodedStreamCache.size() != Reuse.MaxDecodedStreamEntries || Reuse.DecodedStreamBytes > Reuse.MaxDecodedStreamBytes ||
+			Reuse.Frame.Vertices[AfterEviction].Position[0] != 0.f)
+		{
+			std::fprintf(stderr, "FAIL: decoded cache exceeded its capacity or evicted the saved parent binding\n");
+			return 1;
+		}
+		Reuse.PushState();
+		DrawStatic(B);
+		Reuse.FlushResources();
+		Reuse.PopState();
+		const size_t AfterFlush = Reuse.Frame.Vertices.size();
+		Reuse.DrawPrimitive(PT_TriangleList, 0, 1);
+		if (!Reuse.DecodedStreamCache.empty() || Reuse.DecodedStreamBytes || Reuse.Frame.Vertices[AfterFlush].Position[0] != 0.f)
+		{
+			std::fprintf(stderr, "FAIL: nested flush retained cache ownership or lost the parent raw binding\n");
+			return 1;
+		}
+		std::vector<FPositionNormal> BudgetData(54000, LifetimeB[0]);
+		FTestVertexStream BudgetStream(BudgetData.data(), BudgetData.size() * sizeof(FPositionNormal), sizeof(FPositionNormal), PositionLayout, 2);
+		DrawStatic(BudgetStream);
+		Reuse.PushState();
+		++BudgetStream.Revision;
+		DrawStatic(BudgetStream);
+		Reuse.PushState();
+		++BudgetStream.Revision;
+		DrawStatic(BudgetStream);
+		if (Reuse.DecodedStreamCache.size() != 2 || Reuse.DecodedStreamBytes > Reuse.MaxDecodedStreamBytes || Reuse.SharedDecodedVertices)
+		{
+			std::fprintf(stderr, "FAIL: cumulative byte limit evicted a borrowed entry or admitted a third large stream\n");
+			return 1;
+		}
+		Reuse.PopState();
+		Reuse.PopState();
+		++BudgetStream.Revision;
+		DrawStatic(BudgetStream);
+		if (!Reuse.SharedDecodedVertices || Reuse.DecodedStreamCache.size() != 2 || Reuse.DecodedStreamBytes > Reuse.MaxDecodedStreamBytes)
+		{
+			std::fprintf(stderr, "FAIL: cumulative byte limit failed to replace an unborrowed entry\n");
+			return 1;
+		}
+		Reuse.FlushResources();
+		std::vector<FPositionNormal> Oversized(120000, LifetimeB[0]);
+		FTestVertexStream Big(Oversized.data(), Oversized.size() * sizeof(FPositionNormal), sizeof(FPositionNormal), PositionLayout, 2);
+		if (DrawStatic(Big).Position[0] != 7.f || !Reuse.DecodedStreamCache.empty())
+		{
+			std::fprintf(stderr, "FAIL: stream larger than the decoded cache budget was retained or decoded incorrectly\n");
+			return 1;
+		}
+	}
 	UVulkanRenderDevice* LifetimeDevice = new UVulkanRenderDevice;
 	FVulkanRenderInterface& LifetimeInterface = *(FVulkanRenderInterface*)LifetimeDevice->Lock(nullptr, nullptr, nullptr);
 	FTestVertexStream* FirstStream = new FTestVertexStream(LifetimeA, sizeof(LifetimeA), sizeof(FPositionNormal), PositionLayout, 2);
 	FVertexStream* LifetimeStreams[] = {FirstStream};
 	LifetimeInterface.SetVertexStreams(VS_FixedFunction, LifetimeStreams, 1);
+	LifetimeInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	LifetimeInterface.PushState();
+	FTestCanvasStream TemporaryStream;
+	LifetimeInterface.SetDynamicStream(VS_FixedFunction, &TemporaryStream);
+	const size_t SavedBytes = LifetimeInterface.DecodedStreamBytes;
 	FirstStream->~FTestVertexStream();
+	if (!SavedBytes || LifetimeInterface.DecodedStreamBytes != SavedBytes || LifetimeInterface.DecodedStreamCache.size() != 1 ||
+		!LifetimeInterface.DecodedStreamCache.front().Sources.empty())
+	{
+		std::fprintf(stderr, "FAIL: resource destruction left a borrowed cache entry searchable or dropped it from the budget\n");
+		return 1;
+	}
 	FTestVertexStream* SecondStream = new(FirstStream) FTestVertexStream(LifetimeB, sizeof(LifetimeB), sizeof(FPositionNormal), PositionLayout, 2);
 	LifetimeStreams[0] = SecondStream;
 	LifetimeInterface.SetVertexStreams(VS_FixedFunction, LifetimeStreams, 1);
 	LifetimeInterface.SetIndexBuffer(nullptr, 0);
 	LifetimeInterface.DrawPrimitive(PT_TriangleList, 0, 1);
-	if (SecondStream->StreamReads != 1 || LifetimeInterface.GetFrame().Vertices[0].Position[0] != 7.f)
+	if (SecondStream->StreamReads != 1 || LifetimeInterface.Frame.Vertices[3].Position[0] != 7.f)
 	{
 		std::fprintf(stderr, "FAIL: same-address stream replacement reused stale bytes: reads=%d position=%f expected=7\n",
-			SecondStream->StreamReads, LifetimeInterface.GetFrame().Vertices[0].Position[0]);
+			SecondStream->StreamReads, LifetimeInterface.Frame.Vertices[3].Position[0]);
+		return 1;
+	}
+	LifetimeInterface.PopState();
+	LifetimeInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (LifetimeInterface.Frame.Vertices[6].Position[0] != 1.f)
+	{
+		std::fprintf(stderr, "FAIL: destroying a saved stream changed the parent's already bound snapshot\n");
 		return 1;
 	}
 	SecondStream->~FTestVertexStream();
@@ -1786,7 +1930,7 @@ int RunTests(int argc, char** argv)
 		TerrainCleanup();
 		return 1;
 	}
-	InvalidTerrain->Layers.Add(1);
+	InvalidTerrain->Layers.AddZeroed(1);
 	InvalidTerrain->RenderMethod = RM_WeightMap;
 	if (InvalidInterface.SetMaterial(InvalidTerrain, nullptr, nullptr, &InvalidPasses) != 0 || InvalidPasses != 0)
 	{

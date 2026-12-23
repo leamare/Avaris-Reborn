@@ -509,6 +509,8 @@ int RunTests()
 			RI.SetVertexStreams(VS_StaticMeshVertexColor, MeshStreams, 1);
 			RI.SetIndexBuffer(&MeshIndices, 1);
 			RI.Material.DetailPassTexture = RI.GetTexture(&TargetColor);
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 1, 0, 2);
+			const auto ParentDecoded = RI.SharedDecodedVertices;
 			RI.PushState();
 			const bool ShadowSet = RI.SetRenderTarget(&GenericTarget);
 			RI.SetMaterial(TargetWriter, nullptr, nullptr, nullptr);
@@ -530,8 +532,8 @@ int RunTests()
 			const bool MeshTargetSet = RI.SetRenderTarget(nullptr);
 			TargetColor.Flush();
 			RI.PopState();
-			const bool RestoredMeshState = RI.CurrentVertexShaderEnum == VS_StaticMeshVertexColor &&
-				RI.Material.DetailPassTexture == nullptr && RI.Material.Texture != nullptr;
+			const bool RestoredMeshState = ParentDecoded && RI.SharedDecodedVertices == ParentDecoded &&
+				RI.CurrentVertexShaderEnum == VS_StaticMeshVertexColor && RI.Material.DetailPassTexture == nullptr && RI.Material.Texture != nullptr;
 			RI.DrawPrimitive(PT_TriangleStrip, 0, 1, 0, 2);
 			RI.SetMaterial(nullptr, nullptr, nullptr, nullptr);
 			RI.Material.Texture = RI.GetTexture(&Shadow);
@@ -540,8 +542,8 @@ int RunTests()
 			RI.SetViewport(0, 0, 640, 720);
 			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
 			const FVulkanFrame& MeshFrame = RI.GetFrame();
-			const std::vector<uint32_t> ExpectedMeshIndices{1, 3, 2, 4, 5, 6, 5, 7, 6};
-			const bool MeshGeometry = RestoredMeshState && MeshFrame.Indices == ExpectedMeshIndices && MeshFrame.Vertices.size() == 8;
+			const std::vector<uint32_t> ExpectedMeshIndices{1, 3, 2, 5, 7, 6, 8, 9, 10, 9, 11, 10};
+			const bool MeshGeometry = RestoredMeshState && MeshFrame.Indices == ExpectedMeshIndices && MeshFrame.Vertices.size() == 12;
 			Gpu->RequestReadback();
 			std::vector<uint8_t> MeshPixels;
 			const bool MeshRead = ShadowSet && BlurSet && MeshTargetSet && MeshGeometry && Gpu->Render(MeshFrame) && Gpu->ReadPixels(MeshPixels);

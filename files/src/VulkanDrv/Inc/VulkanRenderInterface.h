@@ -2,7 +2,9 @@
 
 #include "UnNullRenderDevice.h"
 #include "VulkanContext.h"
+#include <list>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <vector>
@@ -214,10 +216,22 @@ private:
 		uint32_t Color = 0xffffffffU;
 		uint32_t Specular = 0xffffffffU;
 	};
+	struct FDecodedStreamEntry
+	{
+		QWORD Shader;
+		std::vector<FVertexStream*> Sources;
+		std::vector<INT> Revisions;
+		std::vector<FStreamData> Raw;
+		std::shared_ptr<const std::vector<FDecodedVertex>> Decoded;
+		size_t Bytes;
+	};
+	static constexpr size_t MaxDecodedStreamEntries = 64;
+	static constexpr size_t MaxDecodedStreamBytes = 8 * 1024 * 1024;
 	struct FVertexBindings
 	{
 		std::vector<FStreamData> Streams;
 		std::vector<FDecodedVertex> Decoded;
+		std::shared_ptr<const std::vector<FDecodedVertex>> SharedDecoded;
 		QWORD Shader = 0;
 		bool DecodedValid = false;
 	};
@@ -236,6 +250,9 @@ private:
 		std::optional<FIndexBinding> Index;
 	};
 	std::vector<FDecodedVertex> DecodedVertices;
+	std::shared_ptr<const std::vector<FDecodedVertex>> SharedDecodedVertices;
+	std::list<FDecodedStreamEntry> DecodedStreamCache;
+	size_t DecodedStreamBytes = 0;
 	bool DecodedVerticesValid = false;
 	uint64_t DecodedStreamRebuilds = 0;
 
@@ -298,6 +315,9 @@ private:
 	void AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase);
 	void AppendLineIndices(INT First, INT Count, INT Base);
 	INT IndexAt(const BYTE* Data, INT Index, INT Size) const;
+	bool CanCacheDecodedStreams() const;
+	bool RestoreDecodedStreams();
+	void CacheDecodedStreams();
 	void ReadStreams(const FMatrix& Transform, INT& FirstVertex);
 	void ApplyTint(FColor Color);
 };

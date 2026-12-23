@@ -101,6 +101,7 @@ void FVulkanRenderInterface::BeginFrame()
 	PreserveIndexBinding();
 	Streams.clear();
 	StreamCacheValid = false;
+	SharedDecodedVertices.reset();
 	DecodedVerticesValid = false;
 	Indices.clear();
 	IndexCacheValid = false;
@@ -121,7 +122,7 @@ void FVulkanRenderInterface::PreserveVertexBindings()
 	if (StateStack.empty() || StateStack.back().Vertices)
 		return;
 	StateStack.back().Vertices.emplace(FVertexBindings{std::move(Streams), std::move(DecodedVertices),
-		CurrentVertexShaderEnum, DecodedVerticesValid});
+		std::move(SharedDecodedVertices), CurrentVertexShaderEnum, DecodedVerticesValid});
 }
 
 void FVulkanRenderInterface::PreserveIndexBinding()
@@ -143,6 +144,7 @@ void FVulkanRenderInterface::PopState()
 	{
 		Streams = std::move(Saved.Vertices->Streams);
 		DecodedVertices = std::move(Saved.Vertices->Decoded);
+		SharedDecodedVertices = std::move(Saved.Vertices->SharedDecoded);
 		CurrentVertexShaderEnum = Saved.Vertices->Shader;
 		DecodedVerticesValid = Saved.Vertices->DecodedValid;
 		StreamCacheValid = false;
@@ -1342,7 +1344,20 @@ void FVulkanRenderInterface::FlushResource(_WORD CacheId, ECacheHint Hint)
 		auto Found = StreamResources.find(CacheId);
 		if (Found == StreamResources.end())
 			return;
-		Found->second->SetCacheId(INVALID_CACHEID, nullptr);
+		FVertexStream* Source = Found->second;
+		Source->SetCacheId(INVALID_CACHEID, nullptr);
+		for (auto It = DecodedStreamCache.begin(); It != DecodedStreamCache.end();)
+		{
+			if (std::find(It->Sources.begin(), It->Sources.end(), Source) == It->Sources.end())
+				++It;
+			else if (It->Decoded.use_count() > 1)
+				(It++)->Sources.clear();
+			else
+			{
+				DecodedStreamBytes -= It->Bytes;
+				It = DecodedStreamCache.erase(It);
+			}
+		}
 		StreamResources.erase(Found);
 		StreamCacheValid = false;
 		return;
@@ -1578,6 +1593,7 @@ INT FVulkanRenderInterface::SetVertexStreams(QWORD VertexShaderEnum, FVertexStre
 	PreserveVertexBindings();
 	CurrentVertexShaderEnum = VertexShaderEnum;
 	StreamCacheValid = false;
+	SharedDecodedVertices.reset();
 	DecodedVerticesValid = false;
 	Streams.clear();
 	CachedStreamSources.clear();
@@ -1723,6 +1739,62 @@ static INT ReadFloats(const FVertexComponent& Component, const BYTE* Data, FLOAT
 	}
 }
 
+bool FVulkanRenderInterface::CanCacheDecodedStreams() const
+{
+	return StreamCacheValid && !Streams.empty() && CachedStreamSources.size() == Streams.size();
+}
+
+bool FVulkanRenderInterface::RestoreDecodedStreams()
+{
+	for (auto It = DecodedStreamCache.begin(); It != DecodedStreamCache.end(); ++It)
+	{
+		if (It->Shader != CurrentVertexShaderEnum || It->Sources != CachedStreamSources || It->Revisions != CachedStreamRevisions)
+			continue;
+		bool Matches = true;
+		for (size_t Index = 0; Index < Streams.size() && Matches; ++Index)
+		{
+			const FStreamData& Current = Streams[Index];
+			const FStreamData& Cached = It->Raw[Index];
+			Matches = Current.Stride == Cached.Stride && Current.Components == Cached.Components && Current.Bytes == Cached.Bytes;
+			for (INT Component = 0; Component < Current.Components && Matches; ++Component)
+				Matches = Current.Layout[Component].Type == Cached.Layout[Component].Type &&
+					Current.Layout[Component].Function == Cached.Layout[Component].Function;
+		}
+		if (!Matches)
+			continue;
+		SharedDecodedVertices = It->Decoded;
+		DecodedStreamCache.splice(DecodedStreamCache.begin(), DecodedStreamCache, It);
+		return true;
+	}
+	return false;
+}
+
+void FVulkanRenderInterface::CacheDecodedStreams()
+{
+	size_t Bytes = sizeof(FDecodedStreamEntry) + DecodedVertices.capacity() * sizeof(FDecodedVertex) +
+		CachedStreamSources.size() * sizeof(FVertexStream*) + CachedStreamRevisions.size() * sizeof(INT) +
+		Streams.size() * sizeof(FStreamData);
+	for (const FStreamData& Stream : Streams)
+		Bytes += Stream.Bytes.size();
+	if (Bytes > MaxDecodedStreamBytes)
+		return;
+	while (DecodedStreamCache.size() >= MaxDecodedStreamEntries || DecodedStreamBytes > MaxDecodedStreamBytes - Bytes)
+	{
+		auto It = DecodedStreamCache.end();
+		while (It != DecodedStreamCache.begin())
+			if ((--It)->Decoded.use_count() == 1)
+				break;
+		if (It->Decoded.use_count() != 1)
+			return;
+		DecodedStreamBytes -= It->Bytes;
+		DecodedStreamCache.erase(It);
+	}
+	SharedDecodedVertices = std::make_shared<const std::vector<FDecodedVertex>>(std::move(DecodedVertices));
+	DecodedStreamCache.push_front({CurrentVertexShaderEnum, CachedStreamSources, CachedStreamRevisions, Streams,
+		SharedDecodedVertices, Bytes});
+	DecodedStreamBytes += Bytes;
+}
+
 void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVertex)
 {
 	FirstVertex = Frame.Vertices.size();
@@ -1801,7 +1873,8 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		else
 			TransformTexture(Matrix, IsIdentity, InU, InV, OutputUV);
 	};
-	if (!DecodedVerticesValid)
+	const bool Cacheable = NumVertices > 0 && CanCacheDecodedStreams();
+	if (!DecodedVerticesValid && !(Cacheable && RestoreDecodedStreams()))
 	{
 		DecodedVertices.clear();
 		DecodedVertices.resize(NumVertices);
@@ -1878,11 +1951,14 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 				}
 			}
 		}
-		DecodedVerticesValid = true;
+		if (Cacheable)
+			CacheDecodedStreams();
 	}
+	DecodedVerticesValid = true;
+	const FDecodedVertex* VertexData = SharedDecodedVertices ? SharedDecodedVertices->data() : DecodedVertices.data();
 	for (INT Vertex = 0; Vertex < NumVertices; ++Vertex)
 	{
-		const FDecodedVertex& Decoded = DecodedVertices[Vertex];
+		const FDecodedVertex& Decoded = VertexData[Vertex];
 		const FVector& Position = Decoded.Position;
 		const FVector& Normal = Decoded.Normal;
 		const FLOAT U = Decoded.U, V = Decoded.V;
@@ -2421,11 +2497,19 @@ void FVulkanRenderInterface::FlushResources()
 	CachedIndexBuffer = nullptr;
 	Material = FMaterialState();
 	StreamCacheValid = false;
+	SharedDecodedVertices.reset();
 	DecodedVerticesValid = false;
+	DecodedStreamCache.clear();
+	DecodedStreamBytes = 0;
 	IndexCacheValid = false;
 	State.LightmapTexture = nullptr;
 	for (FSavedState& Saved : StateStack)
 	{
+		if (Saved.Vertices && Saved.Vertices->SharedDecoded)
+		{
+			Saved.Vertices->SharedDecoded.reset();
+			Saved.Vertices->DecodedValid = false;
+		}
 		Saved.State.LightmapTexture = nullptr;
 		Saved.Material = FMaterialState();
 		Saved.TraceMaterialName.clear();
