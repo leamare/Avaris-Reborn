@@ -98,6 +98,13 @@ static bool CheckWaveTableFixture(const char* Filename)
 			std::fprintf(stderr, "FAIL: valid wave table did not retain its mode, ordered ranges and cross-bank choice\n");
 			return false;
 		}
+		if (Loaded && (SelectXactWaveChoice(Cues.front(), 0) != 0 || SelectXactWaveChoice(Cues.front(), 6999) != 0 ||
+			SelectXactWaveChoice(Cues.front(), 7000) != 1 || SelectXactWaveChoice(Cues.front(), 10000) != 1 ||
+			SelectXactWaveChoice(Cues.front(), 10001) != -1))
+		{
+			std::fprintf(stderr, "FAIL: synthetic wave-table selector boundaries do not match inclusive authored ranges\n");
+			return false;
+		}
 	}
 	return true;
 }

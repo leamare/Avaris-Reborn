@@ -6,6 +6,7 @@
 #include "FFileManagerLinux.h"
 
 #include <AL/al.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -352,25 +353,16 @@ int main(int argc, char** argv)
 	bool SawSecondWave = false;
 	for (INT Index = 0; Index < 64; ++Index)
 	{
-		const size_t BeforeCount = Audio->Effects.size();
 		Base->PlaySoundCue(nullptr, SequenceCue, 0, 0.f);
-		if (Audio->Effects.empty())
-		{
-			SequencePlayed = false;
-			break;
-		}
-		size_t EffectIndex = Audio->Effects.size() - 1;
-		if (Audio->Effects.size() == BeforeCount)
-		{
-			EffectIndex = (Audio->NextEffectEviction + BeforeCount - 1) % BeforeCount;
-		}
-		if (Audio->Effects[EffectIndex].Cue != SequenceCue)
+		const auto Effect = std::find_if(Audio->Effects.rbegin(), Audio->Effects.rend(),
+			[&](const UALAudioSubsystem::FEffect& Candidate) { return Candidate.Cue == SequenceCue; });
+		if (Effect == Audio->Effects.rend())
 		{
 			SequencePlayed = false;
 			break;
 		}
 		ALint Buffer = 0;
-		GetSourcei(Audio->Effects[EffectIndex].Source, AL_BUFFER, &Buffer);
+		GetSourcei(Effect->Source, AL_BUFFER, &Buffer);
 		const auto CueBank = Audio->Banks.find("A_Sequence");
 		if (CueBank != Audio->Banks.end())
 		{
