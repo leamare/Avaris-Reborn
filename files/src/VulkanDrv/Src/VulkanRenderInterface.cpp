@@ -853,6 +853,24 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			{
 				Material.MaterialFlags |= VMF_Specular;
 				INT SpecularWorld = 0;
+				bool CubeResolved = false;
+				if (!TerrainLayer)
+				{
+					UTexEnvMap* Environment = Cast<UTexEnvMap>(Shader->Specular);
+					UTexture* Source = Environment ? Cast<UTexture>(Environment->Material) : nullptr;
+					FBaseTexture* Resource = Source ? Source->GetRenderInterface() : nullptr;
+					if (Environment && Resource && Resource->GetCubemapInterface())
+					{
+						Material.ReflectionCubeTexture = GetTexture(Resource);
+						Material.SpecularEnvMap = Environment->EnvMapType;
+						if (FMatrix* Matrix = Environment->GetMatrix(Time))
+							Material.SpecularTextureTransform = *Matrix;
+						CubeResolved = Material.ReflectionCubeTexture != nullptr;
+						if (CubeResolved)
+							Material.MaterialFlags |= VMF_CubeSpecular | VMF_SpecularUnmasked;
+					}
+				}
+				if (!CubeResolved)
 				ApplyMaterialTexture(Shader->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap, &SpecularWorld, TerrainLayer);
 				Material.SpecularWorldPosition = SpecularWorld;
 				if (Shader->SpecularityMask == Shader->Diffuse)
@@ -1282,7 +1300,7 @@ void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
 void FVulkanRenderInterface::FMaterialState::ClearTexture(const FVulkanTexture* Candidate)
 {
 	const FVulkanTexture** Bindings[] = {&Texture, &Texture2, &MaskTexture, &SpecularTexture,
-		&SelfIlluminationTexture, &SpecularMaskTexture, &OpacityTexture, &ProjectedTexture, &DetailPassTexture};
+		&SelfIlluminationTexture, &SpecularMaskTexture, &OpacityTexture, &ProjectedTexture, &DetailPassTexture, &ReflectionCubeTexture};
 	for (auto Binding : Bindings)
 		if (*Binding == Candidate)
 			*Binding = nullptr;
@@ -1386,6 +1404,45 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 		return Existing == RenderTargets.end() ? nullptr : Existing->second;
 	}
 	TrackTexture(Texture);
+	if (FCubemap* Cubemap = Texture->GetCubemapInterface())
+	{
+		if (Texture->GetWidth() <= 0 || Texture->GetWidth() != Texture->GetHeight())
+			return nullptr;
+		const INT Width = Texture->GetWidth();
+		const INT MipCount = Max(1, Texture->GetNumMips());
+		const INT FirstMip = Clamp<INT>(Texture->GetFirstMip(), 0, MipCount - 1);
+		const INT StoredMipCount = MipCount - FirstMip;
+		const INT BaseWidth = Max(1, Width >> FirstMip);
+		std::array<std::vector<std::vector<uint8_t>>, 6> Faces;
+		for (INT Face = 0; Face < 6; ++Face)
+		{
+			FTexture* SourceFace = Cubemap->GetFace(Face);
+			if (!SourceFace || SourceFace->GetNumMips() < FirstMip + StoredMipCount)
+				return nullptr;
+			Faces[Face].resize(StoredMipCount);
+			for (INT Level = 0; Level < StoredMipCount; ++Level)
+			{
+				const INT FaceWidth = Max(1, BaseWidth >> Level);
+				Faces[Face][Level].resize(size_t(FaceWidth) * FaceWidth * 4);
+				SourceFace->GetTextureData(FirstMip + Level, Faces[Face][Level].data(), FaceWidth * 4, TEXF_RGBA8, 0);
+			}
+		}
+		const INT Revision = Texture->GetRevision();
+		auto ExistingCube = TextureCache.find(Texture);
+		if (ExistingCube != TextureCache.end())
+			for (auto& Variant : ExistingCube->second)
+				if (Variant.second && Variant.first == FVulkanSamplerState() && Variant.second->Revision == Revision &&
+					Variant.second->Width == BaseWidth && Variant.second->MipCount == (uint32_t)StoredMipCount)
+					return Variant.second;
+		const FVulkanTexture* UploadedCube = Device->GetContext()->CreateCubeTexture(BaseWidth, Faces, Revision);
+		if (UploadedCube)
+		{
+			const_cast<FVulkanTexture*>(UploadedCube)->DebugName = Cubemap->GetUCubemap()
+				? appToAnsi(Cubemap->GetUCubemap()->GetFullName()) : "native/cubemap";
+			TextureCache[Texture].push_back(std::make_pair(FVulkanSamplerState(), UploadedCube));
+		}
+		return UploadedCube;
+	}
 	if (!Texture->GetTextureInterface())
 		return nullptr;
 	FVulkanSamplerState SamplerState;
@@ -2141,7 +2198,22 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		if (Material.MaskEnvMap >= 0)
 			EnvironmentUV(Material.MaskEnvMap, Material.MaskTextureTransform, Output.UV3);
 		if (Material.SpecularEnvMap >= 0)
+		{
 			EnvironmentUV(Material.SpecularEnvMap, Material.SpecularTextureTransform, Output.UV5);
+			if (Material.ReflectionCubeTexture && (Material.SpecularEnvMap == EM_WorldSpace || Material.SpecularEnvMap == EM_CameraSpace))
+			{
+				const FVector CameraPosition = CameraTransform.TransformFVector(Position);
+				const FVector CameraNormal = CameraNormalTransform.TransformNormal(Normal).SafeNormal();
+				FVector Reflection = CameraPosition - CameraNormal * (2.f * (CameraPosition | CameraNormal));
+				if (Material.SpecularEnvMap == EM_WorldSpace)
+					Reflection = (State.Camera * Material.SpecularTextureTransform).Transpose().TransformNormal(Reflection);
+				else
+					Reflection = Material.SpecularTextureTransform.TransformNormal(Reflection);
+				Output.ReflectionDirection[0] = Reflection.X;
+				Output.ReflectionDirection[1] = Reflection.Y;
+				Output.ReflectionDirection[2] = Reflection.Z;
+			}
+		}
 		if (Material.SelfIllumEnvMap >= 0)
 			EnvironmentUV(Material.SelfIllumEnvMap, Material.SelfIlluminationTextureTransform, Output.UV6);
 		if (Material.SpecularMaskEnvMap >= 0)
@@ -2187,6 +2259,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.SelfIlluminationTexture = Material.SelfIlluminationTexture;
 	Call.SpecularMaskTexture = Material.SpecularMaskTexture;
 	Call.OpacityTexture = Material.OpacityTexture;
+	Call.ReflectionCubeTexture = Material.ReflectionCubeTexture;
 	if (Material.TerrainLayerCount)
 	{
 		const FVulkanTexture* FVulkanDrawCall::* TerrainBindings[8] = {
@@ -2329,6 +2402,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		Trace.Textures[4] = Call.SelfIlluminationTexture ? Call.SelfIlluminationTexture->DebugName.c_str() : "";
 		Trace.Textures[5] = Call.SpecularMaskTexture ? Call.SpecularMaskTexture->DebugName.c_str() : "";
 		Trace.Textures[6] = Call.OpacityTexture ? Call.OpacityTexture->DebugName.c_str() : "";
+		Trace.Textures[7] = Call.ReflectionCubeTexture ? Call.ReflectionCubeTexture->DebugName.c_str() : "";
 		Trace.Transform = &Transform.M[0][0];
 		Trace.Pass = Material.Pass;
 		Trace.Primitive = PrimitiveType;
@@ -2370,7 +2444,19 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		if (Call.VertexCount)
 			Trace.VerticesHash = RenderTrace::Hash(Frame.Vertices.data() + FirstVertex, Call.VertexCount * sizeof(FVulkanVertex));
 		if (Call.IndexCount)
+		{
 			Trace.IndicesHash = RenderTrace::Hash(Frame.Indices.data() + Call.FirstIndex, Call.IndexCount * sizeof(uint32_t));
+			Trace.IndexMin = std::numeric_limits<INT>::max();
+			Trace.IndexMax = -1;
+			for (uint32_t Index = 0; Index < Call.IndexCount; ++Index)
+			{
+				const uint32_t Value = Frame.Indices[Call.FirstIndex + Index];
+				Trace.IndexMin = Min(Trace.IndexMin, INT(Value));
+				Trace.IndexMax = Max(Trace.IndexMax, INT(Value));
+				if (Value < uint32_t(FirstVertex) || Value >= uint32_t(FirstVertex + Call.VertexCount))
+					++Trace.IndexOutOfRange;
+			}
+		}
 		if (!Indices.empty())
 			Trace.SourceIndicesHash = RenderTrace::Hash(Indices.data(), Indices.size());
 		static const INT SourceFactors[9] = {2, 9, 5, 2, 2, 1, 2, 1, 5};

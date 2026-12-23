@@ -17,9 +17,10 @@ DRAW_FIELDS = (
     "sourceFirstIndex", "sourceIndexCount", "sourceFirstVertex", "sourceVertexCount",
     "sourceIndicesHash",
 )
+OPTIONAL_DRAW_FIELDS = ("indexMin", "indexMax", "indexOutOfRange")
 TEXTURE_FIELDS = (
     "texture", "texture2", "maskTexture", "lightmapTexture", "specularTexture",
-    "selfIlluminationTexture", "specularMaskTexture", "opacityTexture",
+    "selfIlluminationTexture", "specularMaskTexture", "opacityTexture", "reflectionCubeTexture",
 )
 STREAM_FIELDS = ("stride", "layout", "bytes", "hash")
 
@@ -98,7 +99,9 @@ def compare_traces(reference, candidate, limit=100):
                 continue
             reference_draw = reference_draws[draw_id]
             candidate_draw = candidate_draws[draw_id]
-            for field in DRAW_FIELDS:
+            for field in DRAW_FIELDS + OPTIONAL_DRAW_FIELDS:
+                if field in OPTIONAL_DRAW_FIELDS and (field not in reference_draw or field not in candidate_draw):
+                    continue
                 if not values_equal(reference_draw.get(field), candidate_draw.get(field)):
                     report(
                         f"frame {frame} draw {draw_id} {field}: "
@@ -225,6 +228,25 @@ class CompareRenderTraceTests(unittest.TestCase):
         reference = {0: [self.start, self.draw, self.stream, self.end]}
         candidate = {0: [self.start, self.draw, self.stream]}
         self.assertTrue(any("frame-end" in difference for difference in compare_traces(reference, candidate)))
+
+    def test_generated_index_range_mismatch_is_reported(self):
+        self.draw.update({"indexMin": 4, "indexMax": 9, "indexOutOfRange": 0})
+        candidate = self.draw.copy()
+        candidate["indexOutOfRange"] = 2
+        differences = self.compare(candidate)
+        self.assertTrue(any("indexOutOfRange" in difference for difference in differences))
+
+    def test_one_sided_generated_index_metadata_is_ignored(self):
+        candidate = self.draw.copy()
+        candidate.update({"indexMin": 0, "indexMax": 3, "indexOutOfRange": 0})
+        self.assertEqual(self.compare(candidate), [])
+
+    def test_generated_index_range_mismatch_is_reported_when_both_present(self):
+        self.draw.update({"indexMin": 0, "indexMax": 3, "indexOutOfRange": 0})
+        candidate = self.draw.copy()
+        candidate["indexMax"] = 4
+        differences = self.compare(candidate)
+        self.assertTrue(any("indexMax" in difference for difference in differences))
 
     def test_source_index_selection_mismatch_is_reported(self):
         candidate = self.draw.copy()

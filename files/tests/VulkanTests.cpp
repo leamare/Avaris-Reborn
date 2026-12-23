@@ -83,6 +83,127 @@ int main()
 		SDL_Quit();
 		return 1;
 	}
+	std::array<std::vector<std::vector<uint8_t>>, 6> CubeFaces;
+	const uint8_t CubeColors[6][4] = {
+		{255, 0, 0, 255}, {0, 255, 0, 255}, {0, 0, 255, 255},
+		{255, 255, 0, 255}, {255, 0, 255, 255}, {0, 255, 255, 255}};
+	for (int Face = 0; Face < 6; ++Face)
+	{
+		CubeFaces[Face].resize(2);
+		CubeFaces[Face][0].resize(2 * 2 * 4);
+		for (int Pixel = 0; Pixel < 4; ++Pixel)
+			memcpy(CubeFaces[Face][0].data() + Pixel * 4, CubeColors[Face], 4);
+		CubeFaces[Face][1] = {static_cast<uint8_t>(40 + Face), static_cast<uint8_t>(50 + Face), static_cast<uint8_t>(60 + Face), 255};
+	}
+	FVulkanSamplerState CubemapSampler;
+	CubemapSampler.LodBias = 1.f;
+	CubemapSampler.MaxLod = 1.f;
+	const FVulkanTexture* CubeTexture = Context.CreateCubeTexture(2, CubeFaces, 1, CubemapSampler);
+	if (!CubeTexture || !CubeTexture->CubeCompatible || CubeTexture->ArrayLayers != 6 || CubeTexture->MipCount != 2 ||
+		CubeTexture->Pixels.size() != 6 * 2 * 2 * 4 || CubeTexture->AdditionalMips.size() != 6 * 4)
+	{
+		fprintf(stderr, "Cubemap upload failed: texture=%p cube=%d layers=%u mips=%u baseBytes=%llu extraBytes=%llu error=%s\n", CubeTexture,
+			CubeTexture ? CubeTexture->CubeCompatible : 0, CubeTexture ? CubeTexture->ArrayLayers : 0, CubeTexture ? CubeTexture->MipCount : 0,
+			(unsigned long long)(CubeTexture ? CubeTexture->Pixels.size() : 0), (unsigned long long)(CubeTexture ? CubeTexture->AdditionalMips.size() : 0), Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	for (int Face = 0; Face < 6; ++Face)
+		if (memcmp(CubeTexture->Pixels.data() + Face * 2 * 2 * 4, CubeColors[Face], 4) != 0 ||
+			memcmp(CubeTexture->AdditionalMips.data() + Face * 4, CubeFaces[Face][1].data(), 4) != 0)
+		{
+			fprintf(stderr, "Cubemap face %d base/mip order or content mismatch\n", Face);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	Context.RequestReadback();
+	if (!Context.Present() || CubeTexture->Image == VK_NULL_HANDLE || CubeTexture->View == VK_NULL_HANDLE ||
+		CubeTexture->Sampler == VK_NULL_HANDLE || !Context.ReadPixels(Pixels))
+	{
+		fprintf(stderr, "Cubemap Vulkan resource upload/view creation failed: image=%p view=%p sampler=%p error=%s\n",
+			(void*)CubeTexture->Image, (void*)CubeTexture->View, (void*)CubeTexture->Sampler, Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	const uint8_t CubeBaseColor[] = {0, 64, 0, 255};
+	const FVulkanTexture* CubeBaseTexture = Context.CreateTexture(1, 1, CubeBaseColor, sizeof(CubeBaseColor), 0);
+	FVulkanSamplerState BaseOnlyCubeSampler;
+	BaseOnlyCubeSampler.MaxLod = 0.f;
+	const FVulkanTexture* BaseOnlyCube = Context.CreateCubeTexture(2, CubeFaces, 2, BaseOnlyCubeSampler);
+	const size_t CubeSampleCenter = (720 / 2 * 1280 + 1280 / 2) * 4;
+	FVulkanFrame CubeSampleFrame;
+	for (int VertexIndex = 0; VertexIndex < 3; ++VertexIndex)
+	{
+		FVulkanVertex Vertex{};
+		Vertex.Position[0] = VertexIndex == 1 ? 3.f : -1.f;
+		Vertex.Position[1] = VertexIndex == 2 ? 3.f : -1.f;
+		Vertex.Position[2] = 0.2f;
+		Vertex.Position[3] = 1.f;
+		Vertex.Color = 0xffffffffU;
+		Vertex.ReflectionDirection[0] = 1.f;
+		Vertex.ReflectionDirection[1] = VertexIndex == 1 ? 30000.f : -10000.f;
+		Vertex.ReflectionDirection[2] = VertexIndex == 2 ? 30000.f : -10000.f;
+		CubeSampleFrame.Vertices.push_back(Vertex);
+		CubeSampleFrame.Indices.push_back(VertexIndex);
+	}
+	FVulkanDrawCall CubeSampleCall;
+	CubeSampleCall.IndexCount = 3;
+	CubeSampleCall.VertexCount = 3;
+	CubeSampleCall.DepthTest = 0;
+	CubeSampleCall.DepthWrite = 0;
+	CubeSampleCall.Texture = CubeBaseTexture;
+	CubeSampleCall.MaterialFlags = VMF_CubeSpecular;
+	CubeSampleCall.ReflectionCubeTexture = CubeTexture;
+	CubeSampleFrame.DrawCalls.push_back(CubeSampleCall);
+	Context.RequestReadback();
+	CubeSampleFrame.DrawCalls.back().ReflectionCubeTexture = BaseOnlyCube;
+	Context.RequestReadback();
+	const bool BaseMipRendered = Context.Render(CubeSampleFrame);
+	std::vector<uint8_t> BaseMipPixels;
+	const bool BaseMipRead = BaseMipRendered && Context.ReadPixels(BaseMipPixels);
+	CubeSampleFrame.DrawCalls.back().ReflectionCubeTexture = CubeTexture;
+	Context.RequestReadback();
+	const bool CubeRendered = Context.Render(CubeSampleFrame);
+	const bool CubeRead = CubeRendered && Context.ReadPixels(Pixels);
+	if (!BaseMipRead || !CubeRead ||
+		(Pixels[CubeSampleCenter] == BaseMipPixels[CubeSampleCenter] && Pixels[CubeSampleCenter + 1] == BaseMipPixels[CubeSampleCenter + 1] &&
+			Pixels[CubeSampleCenter + 2] == BaseMipPixels[CubeSampleCenter + 2]))
+	{
+		fprintf(stderr, "Cubemap mip-biased sample did not differ from the base-only sampler: base BGR=%u,%u,%u mip BGR=%u,%u,%u rendered=%d read=%d error=%s\n",
+			BaseMipRead && BaseMipPixels.size() > CubeSampleCenter + 2 ? BaseMipPixels[CubeSampleCenter] : 0,
+			BaseMipRead && BaseMipPixels.size() > CubeSampleCenter + 2 ? BaseMipPixels[CubeSampleCenter + 1] : 0,
+			BaseMipRead && BaseMipPixels.size() > CubeSampleCenter + 2 ? BaseMipPixels[CubeSampleCenter + 2] : 0,
+			CubeRead && Pixels.size() > CubeSampleCenter + 2 ? Pixels[CubeSampleCenter] : 0, CubeRead && Pixels.size() > CubeSampleCenter + 2 ? Pixels[CubeSampleCenter + 1] : 0, CubeRead && Pixels.size() > CubeSampleCenter + 2 ? Pixels[CubeSampleCenter + 2] : 0, CubeRendered, CubeRead,
+			Context.GetError());
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	for (FVulkanVertex& Vertex : CubeSampleFrame.Vertices)
+	{
+		Vertex.ReflectionDirection[0] = 0.f;
+		Vertex.ReflectionDirection[1] = 0.f;
+		Vertex.ReflectionDirection[2] = -1.f;
+	}
+	Context.RequestReadback();
+	if (!Context.Render(CubeSampleFrame) || !Context.ReadPixels(Pixels) ||
+		Pixels[CubeSampleCenter] != CubeColors[5][0] || Pixels[CubeSampleCenter + 1] != CubeColors[5][1] || Pixels[CubeSampleCenter + 2] != CubeColors[5][2])
+	{
+		fprintf(stderr, "Cubemap -Z face mapping mismatch: BGR=%u,%u,%u expected=%u,%u,%u\n", Pixels[CubeSampleCenter], Pixels[CubeSampleCenter + 1], Pixels[CubeSampleCenter + 2],
+			CubeColors[5][0], CubeColors[5][1], CubeColors[5][2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
 	for (int Frame = 0; Frame < 3; ++Frame)
 	{
 		if (Frame == 2)

@@ -179,8 +179,8 @@ INT RenderTrace::Draw(const FRenderTraceDraw& Draw)
 	WriteString(State->File, Draw.Material);
 	std::fputs(",\"texture\":", State->File);
 	WriteString(State->File, Draw.Texture);
-	const ANSICHAR* TextureNames[7] = {"texture2", "maskTexture", "lightmapTexture", "specularTexture", "selfIlluminationTexture", "specularMaskTexture", "opacityTexture"};
-	for (INT Index = 0; Index < 7; ++Index)
+	const ANSICHAR* TextureNames[8] = {"texture2", "maskTexture", "lightmapTexture", "specularTexture", "selfIlluminationTexture", "specularMaskTexture", "opacityTexture", "reflectionCubeTexture"};
+	for (INT Index = 0; Index < 8; ++Index)
 	{
 		std::fprintf(State->File, ",\"%s\":", TextureNames[Index]);
 		WriteString(State->File, Draw.Textures[Index]);
@@ -228,11 +228,12 @@ INT RenderTrace::Draw(const FRenderTraceDraw& Draw)
 	std::fprintf(State->File,
 		"],\"firstIndex\":%d,\"primitiveCount\":%d,\"indexCount\":%d,\"sourceFirstIndex\":%d,\"sourceIndexCount\":%d,"
 		"\"sourceFirstVertex\":%d,\"sourceVertexCount\":%d,\"firstVertex\":%d,\"vertexCount\":%d,"
-		"\"verticesHash\":\"%016llx\",\"indicesHash\":\"%016llx\",\"sourceIndicesHash\":\"%016llx\"}\n",
+		"\"verticesHash\":\"%016llx\",\"indicesHash\":\"%016llx\",\"sourceIndicesHash\":\"%016llx\","
+		"\"indexMin\":%d,\"indexMax\":%d,\"indexOutOfRange\":%d}\n",
 		Draw.FirstIndex, Draw.PrimitiveCount, Draw.IndexCount, Draw.SourceFirstIndex, Draw.SourceIndexCount,
 		Draw.SourceFirstVertex, Draw.SourceVertexCount, Draw.FirstVertex, Draw.VertexCount,
 		(unsigned long long)Draw.VerticesHash, (unsigned long long)Draw.IndicesHash,
-		(unsigned long long)Draw.SourceIndicesHash);
+		(unsigned long long)Draw.SourceIndicesHash, Draw.IndexMin, Draw.IndexMax, Draw.IndexOutOfRange);
 	return Id;
 }
 

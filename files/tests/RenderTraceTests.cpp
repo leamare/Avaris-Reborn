@@ -46,6 +46,7 @@ int main(int argc, char** argv)
 	FRenderTraceDraw Draw;
 	Draw.Material = "Mat\"\\Name";
 	Draw.Texture = "Diffuse";
+	Draw.Textures[7] = "ReflectionCube";
 	Draw.Primitive = 3;
 	Draw.Pass = 2;
 	Draw.Shader = 74;
@@ -60,7 +61,15 @@ int main(int argc, char** argv)
 	RenderTrace::SourceRange(Draw, 1, 4, 7, 6, 8, 0, 0);
 	Draw.VerticesHash = ExpectedHash;
 	Draw.IndicesHash = ExpectedHash;
+	Draw.IndexMin = 7;
+	Draw.IndexMax = 9;
+	Draw.IndexOutOfRange = 0;
 	const INT DrawId = RenderTrace::Draw(Draw);
+	FRenderTraceDraw InvalidDraw = Draw;
+	InvalidDraw.IndexMin = 2;
+	InvalidDraw.IndexMax = 11;
+	InvalidDraw.IndexOutOfRange = 3;
+	const INT InvalidDrawId = RenderTrace::Draw(InvalidDraw);
 	RenderTrace::MaterialStage(DrawId, 2, 1, "Lightmap", 4, 0, 1, 2, 5, 3, 4, 6, 1, 2, nullptr);
 	RenderTrace::Stream(DrawId, 0, 24, "0:2;1:2", &Byte, 1);
 	FRenderTraceDeviceState Device;
@@ -85,7 +94,10 @@ int main(int argc, char** argv)
 	std::ifstream Input(argv[1]);
 	const std::string Text((std::istreambuf_iterator<char>(Input)), std::istreambuf_iterator<char>());
 	std::remove(argv[1]);
-	const bool Passed = DrawId == 0 &&
+	const bool Passed = DrawId == 0 && InvalidDrawId == 1 &&
+		Text.find("\"indexMin\":7,\"indexMax\":9,\"indexOutOfRange\":0") != std::string::npos &&
+		Text.find("\"indexMin\":2,\"indexMax\":11,\"indexOutOfRange\":3") != std::string::npos &&
+		Text.find("\"reflectionCubeTexture\":\"ReflectionCube\"") != std::string::npos &&
 		NativeA == NativeRepeated && NativeA != NativeB &&
 		NativeA == "native/0/64x32/5" && NativeB == "native/1/128x64/6" &&
 		NativeAfterFrame == NativeA && NativeC == "native/2/256x128/7" &&
@@ -101,7 +113,9 @@ int main(int argc, char** argv)
 		Text.find("\"sourceFirstIndex\":4,\"sourceIndexCount\":6,\"sourceFirstVertex\":7,\"sourceVertexCount\":8") != std::string::npos &&
 		Text.find("{\"event\":\"stream\",\"frame\":0,\"draw\":0,\"stream\":0,\"stride\":24") != std::string::npos &&
 		Text.find("{\"event\":\"deviceState\",\"frame\":0,\"draw\":0,\"vertexShader\":\"00000142\",\"textureFactor\":\"00000000\",\"lighting\":0,\"colorVertex\":1,\"diffuseSource\":2") != std::string::npos &&
-		Text.find("{\"event\":\"endFrame\",\"frame\":0,\"draws\":1}") != std::string::npos;
+		Text.find("\"indexMin\":7,\"indexMax\":9,\"indexOutOfRange\":0") != std::string::npos &&
+		Text.find("\"indexMin\":2,\"indexMax\":11,\"indexOutOfRange\":3") != std::string::npos &&
+		Text.find("{\"event\":\"endFrame\",\"frame\":0,\"draws\":2}") != std::string::npos;
 	if (!Passed)
 	{
 		std::fprintf(stderr, "FAIL: canonical trace output mismatch\n%s\n", Text.c_str());

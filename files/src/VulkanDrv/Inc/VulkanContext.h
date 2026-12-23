@@ -36,7 +36,9 @@ struct FVulkanTexture
 	VkImage Image = VK_NULL_HANDLE;
 	VkDeviceMemory Memory = VK_NULL_HANDLE;
 	VkImageView View = VK_NULL_HANDLE;
+	VkImageView CubeView = VK_NULL_HANDLE;
 	VkSampler Sampler = VK_NULL_HANDLE;
+	VkSampler CubeSampler = VK_NULL_HANDLE;
 	VkDescriptorSet Descriptor = VK_NULL_HANDLE;
 	VkImageLayout Layout = VK_IMAGE_LAYOUT_UNDEFINED;
 	FVulkanSamplerState SamplerState;
@@ -50,6 +52,8 @@ struct FVulkanTexture
 	std::vector<uint8_t> AdditionalMips;
 	std::vector<VkDeviceSize> MipOffsets;
 	uint32_t MipCount = 1;
+	uint32_t ArrayLayers = 1;
+	bool CubeCompatible = false;
 	bool RenderTarget = false;
 	bool TransferSource = false;
 	VkImage DepthImage = VK_NULL_HANDLE;
@@ -75,6 +79,7 @@ enum EVulkanMaterialFlags
 	VMF_ParticleSubdivisionBlend = 4096,
 	VMF_MaskedAdd = 8192,
 	VMF_DynamicProjectorModulate = 16384,
+	VMF_CubeSpecular = 32768,
 };
 
 struct FVulkanVertex
@@ -91,6 +96,7 @@ struct FVulkanVertex
 	float UV8[2];
 	float ProjectorAttenuation[4] = {1.f, 1.f, 1.f, 1.f};
 	float FogDepth = 0.f;
+	float ReflectionDirection[3] = {0.f, 0.f, 1.f};
 };
 
 struct FVulkanDrawCall
@@ -103,6 +109,7 @@ struct FVulkanDrawCall
 	const FVulkanTexture* SelfIlluminationTexture = nullptr;
 	const FVulkanTexture* SpecularMaskTexture = nullptr;
 	const FVulkanTexture* OpacityTexture = nullptr;
+	const FVulkanTexture* ReflectionCubeTexture = nullptr;
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
 	float DistortionAmount = 0.f;
@@ -208,13 +215,16 @@ public:
 
 	const FVulkanTexture* CreateTexture(int Width, int Height, const void* Pixels, size_t Size, int Revision, const FVulkanSamplerState& SamplerState = FVulkanSamplerState());
 	const FVulkanTexture* CreateCompressedTexture(int Width, int Height, VkFormat Format, const void* Pixels, size_t Size, int Revision, const FVulkanSamplerState& SamplerState = FVulkanSamplerState());
+	const FVulkanTexture* CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
+		const FVulkanSamplerState& SamplerState = FVulkanSamplerState());
 	bool AddTextureMips(const FVulkanTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips);
 	bool UpdateTexture(const FVulkanTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision);
 	void ReleaseTexture(const FVulkanTexture* Texture);
 	size_t GetTextureCount() const { return Textures.size(); }
 	size_t GetPendingTextureCount() const { return PendingTextures.size(); }
 	size_t GetDeferredTextureCount() const { return DeferredTextures.size(); }
-	VkDescriptorSet GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture = nullptr, const FVulkanTexture* SpecularTexture = nullptr, const FVulkanTexture* SelfIlluminationTexture = nullptr, const FVulkanTexture* SpecularMaskTexture = nullptr, const FVulkanTexture* OpacityTexture = nullptr, bool UseLightmapSampler = true);
+	VkDescriptorSet GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture = nullptr, const FVulkanTexture* SpecularTexture = nullptr, const FVulkanTexture* SelfIlluminationTexture = nullptr, const FVulkanTexture* SpecularMaskTexture = nullptr, const FVulkanTexture* OpacityTexture = nullptr, bool UseLightmapSampler = true,
+		const FVulkanTexture* ReflectionCubeTexture = nullptr);
 
 	bool IsValid() const { return Device != nullptr; }
 	const char* GetError() const { return Error.c_str(); }
@@ -301,7 +311,7 @@ private:
 	std::vector<uint32_t> PendingQueryResets;
 	VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
 	std::map<std::pair<uint64_t, int>, VkPipeline> Pipelines;
-	std::map<std::pair<std::array<const FVulkanTexture*, 8>, bool>, VkDescriptorSet> MaterialDescriptors;
+	std::map<std::pair<std::array<const FVulkanTexture*, 9>, bool>, VkDescriptorSet> MaterialDescriptors;
 	std::vector<std::unique_ptr<FVulkanTexture>> Textures;
 	std::vector<FVulkanTexture*> PendingTextures;
 	std::vector<std::pair<VkBuffer, VkDeviceMemory>> DeferredBuffers;

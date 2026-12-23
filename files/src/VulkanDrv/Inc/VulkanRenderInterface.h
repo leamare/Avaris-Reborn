@@ -87,6 +87,7 @@ private:
 		const FVulkanTexture* SelfIlluminationTexture = nullptr;
 		const FVulkanTexture* SpecularMaskTexture = nullptr;
 		const FVulkanTexture* OpacityTexture = nullptr;
+		const FVulkanTexture* ReflectionCubeTexture = nullptr;
 		const FVulkanTexture* ProjectedTexture = nullptr;
 		FMatrix ProjectedTextureTransform = FMatrix::Identity;
 		FMatrix SingleProjectorMatrix = FMatrix::Identity;

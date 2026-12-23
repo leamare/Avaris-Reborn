@@ -4,6 +4,7 @@
 #include <SDL3/SDL_vulkan.h>
 #include <algorithm>
 #include <cstring>
+#include <limits>
 
 #include "PrimitiveVert.h"
 #include "PrimitiveFrag.h"
@@ -375,18 +376,18 @@ bool FVulkanContext::CreateGraphicsResources()
 	Binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 	Binding.descriptorCount = 1;
 	Binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-	VkDescriptorSetLayoutBinding Bindings[8] = {Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding};
-	for (int Index = 1; Index < 8; ++Index)
+	VkDescriptorSetLayoutBinding Bindings[9] = {Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding};
+	for (int Index = 1; Index < 9; ++Index)
 		Bindings[Index].binding = Index;
 	VkDescriptorSetLayoutCreateInfo LayoutInfo{};
 	LayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-	LayoutInfo.bindingCount = 8;
+	LayoutInfo.bindingCount = 9;
 	LayoutInfo.pBindings = Bindings;
 	if (!Check(vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &DescriptorLayout), "vkCreateDescriptorSetLayout"))
 		return false;
 	VkDescriptorPoolSize PoolSize{};
 	PoolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	PoolSize.descriptorCount = 4096 * 8;
+	PoolSize.descriptorCount = 4096 * 9;
 	VkDescriptorPoolCreateInfo PoolInfo{};
 	PoolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 	PoolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
@@ -480,7 +481,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	VkVertexInputBindingDescription Binding{};
 	Binding.stride = sizeof(FVulkanVertex);
 	Binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
-	VkVertexInputAttributeDescription Attributes[12]{};
+	VkVertexInputAttributeDescription Attributes[13]{};
 	Attributes[0].location = 0;
 	Attributes[0].format = VK_FORMAT_R32G32B32A32_SFLOAT;
 	Attributes[1].location = 1;
@@ -516,11 +517,14 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Attributes[11].location = 11;
 	Attributes[11].format = VK_FORMAT_R32_SFLOAT;
 	Attributes[11].offset = offsetof(FVulkanVertex, FogDepth);
+	Attributes[12].location = 12;
+	Attributes[12].format = VK_FORMAT_R32G32B32_SFLOAT;
+	Attributes[12].offset = offsetof(FVulkanVertex, ReflectionDirection);
 	VkPipelineVertexInputStateCreateInfo VertexInput{};
 	VertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 	VertexInput.vertexBindingDescriptionCount = 1;
 	VertexInput.pVertexBindingDescriptions = &Binding;
-	VertexInput.vertexAttributeDescriptionCount = 12;
+	VertexInput.vertexAttributeDescriptionCount = 13;
 	VertexInput.pVertexAttributeDescriptions = Attributes;
 	VkPipelineInputAssemblyStateCreateInfo Assembly{};
 	Assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
@@ -676,6 +680,83 @@ const FVulkanTexture* FVulkanContext::CreateTexture(int Width, int Height, const
 	return Result;
 }
 
+const FVulkanTexture* FVulkanContext::CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
+	const FVulkanSamplerState& SamplerState)
+{
+	if (Width <= 0 || size_t(Width) > std::numeric_limits<size_t>::max() / size_t(Width) / 4)
+	{
+		Error = "Invalid cubemap face dimensions";
+		return nullptr;
+	}
+	const size_t FaceCount = FaceMips[0].size();
+	size_t MaxMipCount = 1;
+	for (size_t Dimension = size_t(Width); Dimension > 1; Dimension /= 2)
+		++MaxMipCount;
+	if (!FaceCount || FaceCount > MaxMipCount)
+	{
+		Error = "Cubemap mip count exceeds its dimensions";
+		return nullptr;
+	}
+	std::vector<size_t> MipSizes(FaceCount);
+	size_t FaceBytes = 0;
+	size_t MipWidth = size_t(Width);
+	for (size_t Level = 0; Level < FaceCount; ++Level)
+	{
+		if (MipWidth > std::numeric_limits<size_t>::max() / MipWidth / 4)
+		{
+			Error = "Cubemap mip dimensions overflow";
+			return nullptr;
+		}
+		MipSizes[Level] = MipWidth * MipWidth * 4;
+		if (FaceBytes > std::numeric_limits<size_t>::max() - MipSizes[Level])
+		{
+			Error = "Cubemap mip data size overflow";
+			return nullptr;
+		}
+		FaceBytes += MipSizes[Level];
+		MipWidth = std::max<size_t>(1, MipWidth / 2);
+	}
+	for (const auto& Face : FaceMips)
+	{
+		if (Face.size() != FaceCount)
+		{
+			Error = "Cubemap faces have different mip counts";
+			return nullptr;
+		}
+		for (size_t Level = 0; Level < FaceCount; ++Level)
+			if (Face[Level].size() != MipSizes[Level])
+			{
+				Error = "Cubemap requires equally sized RGBA8 mip levels on all faces";
+				return nullptr;
+			}
+	}
+	if (FaceBytes > std::numeric_limits<size_t>::max() / FaceMips.size())
+	{
+		Error = "Cubemap total data size overflow";
+		return nullptr;
+	}
+	std::unique_ptr<FVulkanTexture> Texture(new FVulkanTexture);
+	Texture->Width = Width;
+	Texture->Height = Width;
+	Texture->Revision = Revision;
+	Texture->SamplerState = SamplerState;
+	Texture->ArrayLayers = 6;
+	Texture->MipCount = FaceCount;
+	Texture->CubeCompatible = true;
+	Texture->Pixels.reserve(MipSizes[0] * FaceMips.size());
+	Texture->AdditionalMips.reserve((FaceBytes - MipSizes[0]) * FaceMips.size());
+	for (const auto& Face : FaceMips)
+	{
+		Texture->Pixels.insert(Texture->Pixels.end(), Face[0].begin(), Face[0].end());
+		for (size_t Level = 1; Level < FaceCount; ++Level)
+			Texture->AdditionalMips.insert(Texture->AdditionalMips.end(), Face[Level].begin(), Face[Level].end());
+	}
+	FVulkanTexture* Result = Texture.get();
+	Textures.push_back(std::move(Texture));
+	PendingTextures.push_back(Result);
+	return Result;
+}
+
 bool FVulkanContext::AddTextureMips(const FVulkanTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips)
 {
 	if (!Texture || Texture->RenderTarget || Texture->Image != VK_NULL_HANDLE || Mips.empty() || Mips[0].size() != Texture->Pixels.size())
@@ -764,7 +845,8 @@ bool FVulkanContext::FrameUsesTexture(const FVulkanTexture* Texture) const
 	{
 		for (const FVulkanDrawCall& Call : Candidate.DrawCalls)
 			if (Call.Texture == Texture || Call.Texture2 == Texture || Call.MaskTexture == Texture || Call.LightmapTexture == Texture ||
-				Call.SpecularTexture == Texture || Call.SelfIlluminationTexture == Texture || Call.SpecularMaskTexture == Texture || Call.OpacityTexture == Texture)
+				Call.SpecularTexture == Texture || Call.SelfIlluminationTexture == Texture || Call.SpecularMaskTexture == Texture || Call.OpacityTexture == Texture ||
+				Call.ReflectionCubeTexture == Texture)
 				return true;
 		return false;
 	};
@@ -786,7 +868,8 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	ImageInfo.format = Texture.Format;
 	ImageInfo.extent = {uint32_t(Texture.Width), uint32_t(Texture.Height), 1};
 	ImageInfo.mipLevels = Texture.MipCount;
-	ImageInfo.arrayLayers = 1;
+	ImageInfo.arrayLayers = Texture.ArrayLayers;
+	ImageInfo.flags = Texture.CubeCompatible ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
 	ImageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
 	ImageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
 	ImageInfo.usage = (Texture.RenderTarget
@@ -827,9 +910,16 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	ViewInfo.format = Texture.Format;
 	ViewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 	ViewInfo.subresourceRange.levelCount = Texture.MipCount;
-	ViewInfo.subresourceRange.layerCount = 1;
+	ViewInfo.subresourceRange.layerCount = Texture.CubeCompatible ? 1 : Texture.ArrayLayers;
 	if (!Check(vkCreateImageView(Device, &ViewInfo, nullptr, &Texture.View), "vkCreateImageView texture"))
 		return false;
+	if (Texture.CubeCompatible)
+	{
+		ViewInfo.viewType = VK_IMAGE_VIEW_TYPE_CUBE;
+		ViewInfo.subresourceRange.layerCount = 6;
+		if (!Check(vkCreateImageView(Device, &ViewInfo, nullptr, &Texture.CubeView), "vkCreateImageView cubemap"))
+			return false;
+	}
 	VkSamplerCreateInfo SamplerInfo{};
 	SamplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
 	SamplerInfo.magFilter = Texture.SamplerState.Filter;
@@ -842,6 +932,14 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	SamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	if (!Check(vkCreateSampler(Device, &SamplerInfo, nullptr, &Texture.Sampler), "vkCreateSampler"))
 		return false;
+	if (Texture.CubeCompatible)
+	{
+		SamplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		SamplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		SamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		if (!Check(vkCreateSampler(Device, &SamplerInfo, nullptr, &Texture.CubeSampler), "vkCreateSampler cubemap"))
+			return false;
+	}
 	VkDescriptorSetAllocateInfo SetInfo{};
 	SetInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 	SetInfo.descriptorPool = DescriptorPool;
@@ -909,9 +1007,11 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	return true;
 }
 
-VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture, const FVulkanTexture* SpecularTexture, const FVulkanTexture* SelfIlluminationTexture, const FVulkanTexture* SpecularMaskTexture, const FVulkanTexture* OpacityTexture, bool UseLightmapSampler)
+VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture, const FVulkanTexture* SpecularTexture, const FVulkanTexture* SelfIlluminationTexture, const FVulkanTexture* SpecularMaskTexture, const FVulkanTexture* OpacityTexture, bool UseLightmapSampler,
+	const FVulkanTexture* ReflectionCubeTexture)
 {
-	auto Key = std::make_pair(std::array<const FVulkanTexture*, 8>{Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture, SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture}, UseLightmapSampler);
+	auto Key = std::make_pair(std::array<const FVulkanTexture*, 9>{Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture,
+		SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture, ReflectionCubeTexture}, UseLightmapSampler);
 	auto Existing = MaterialDescriptors.find(Key);
 	if (Existing != MaterialDescriptors.end())
 		return Existing->second;
@@ -923,12 +1023,12 @@ VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, con
 	VkDescriptorSet Set = VK_NULL_HANDLE;
 	if (!Check(vkAllocateDescriptorSets(Device, &AllocateInfo, &Set), "vkAllocateDescriptorSets material"))
 		return VK_NULL_HANDLE;
-	VkDescriptorImageInfo ImageInfo[8]{};
+	VkDescriptorImageInfo ImageInfo[9]{};
 	const FVulkanTexture* Textures[8] = {Texture ? Texture : WhiteTexture, Texture2 ? Texture2 : WhiteTexture,
 		MaskTexture ? MaskTexture : WhiteTexture, LightmapTexture ? LightmapTexture : WhiteTexture,
 		SpecularTexture ? SpecularTexture : WhiteTexture, SelfIlluminationTexture ? SelfIlluminationTexture : WhiteTexture,
 		SpecularMaskTexture ? SpecularMaskTexture : WhiteTexture, OpacityTexture ? OpacityTexture : WhiteTexture};
-	VkWriteDescriptorSet Writes[8]{};
+	VkWriteDescriptorSet Writes[9]{};
 	for (int Index = 0; Index < 8; ++Index)
 	{
 		ImageInfo[Index].sampler = Index == 3 && LightmapTexture && UseLightmapSampler ? LightmapSampler : Textures[Index]->Sampler;
@@ -941,7 +1041,18 @@ VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, con
 		Writes[Index].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		Writes[Index].pImageInfo = &ImageInfo[Index];
 	}
-	vkUpdateDescriptorSets(Device, 8, Writes, 0, nullptr);
+	const FVulkanTexture* Cube = ReflectionCubeTexture && ReflectionCubeTexture->CubeCompatible ? ReflectionCubeTexture : nullptr;
+	const FVulkanTexture* FallbackCube = Cube ? Cube : nullptr;
+	ImageInfo[8].sampler = FallbackCube ? FallbackCube->CubeSampler : WhiteTexture->Sampler;
+	ImageInfo[8].imageView = FallbackCube ? FallbackCube->CubeView : WhiteTexture->View;
+	ImageInfo[8].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Writes[8].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+	Writes[8].dstSet = Set;
+	Writes[8].dstBinding = 8;
+	Writes[8].descriptorCount = 1;
+	Writes[8].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	Writes[8].pImageInfo = &ImageInfo[8];
+	vkUpdateDescriptorSets(Device, 9, Writes, 0, nullptr);
 	MaterialDescriptors[Key] = Set;
 	return Set;
 }
@@ -1089,18 +1200,28 @@ bool FVulkanContext::UploadTextures()
 		Barrier.image = Texture->Image;
 		Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 		Barrier.subresourceRange.levelCount = Texture->MipCount;
-		Barrier.subresourceRange.layerCount = 1;
+		Barrier.subresourceRange.layerCount = Texture->ArrayLayers;
 		vkCmdPipelineBarrier(CommandBuffer, Texture->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
 			0, 0, nullptr, 0, nullptr, 1, &Barrier);
-		std::vector<VkBufferImageCopy> Copies(Texture->MipCount);
-		for (uint32_t Level = 0; Level < Texture->MipCount; ++Level)
+		std::vector<VkBufferImageCopy> Copies(size_t(Texture->MipCount) * Texture->ArrayLayers);
+		const VkDeviceSize BaseMipBytes = size_t(Texture->Width) * Texture->Height * 4;
+		const VkDeviceSize ExtraMipBytes = Texture->ArrayLayers > 1 ? Texture->AdditionalMips.size() / Texture->ArrayLayers : 0;
+		for (uint32_t Layer = 0; Layer < Texture->ArrayLayers; ++Layer)
 		{
-			VkBufferImageCopy& Copy = Copies[Level];
-			Copy.bufferOffset = Level < Texture->MipOffsets.size() ? Texture->MipOffsets[Level] : 0;
-			Copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			Copy.imageSubresource.mipLevel = Level;
-			Copy.imageSubresource.layerCount = 1;
-			Copy.imageExtent = {uint32_t(std::max(1, Texture->Width >> Level)), uint32_t(std::max(1, Texture->Height >> Level)), 1};
+			VkDeviceSize FaceMipOffset = 0;
+			for (uint32_t Level = 0; Level < Texture->MipCount; ++Level)
+			{
+				VkBufferImageCopy& Copy = Copies[size_t(Layer) * Texture->MipCount + Level];
+				Copy.bufferOffset = Level == 0 ? Layer * BaseMipBytes
+					: BaseMipBytes * Texture->ArrayLayers + Layer * ExtraMipBytes + FaceMipOffset;
+				Copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+				Copy.imageSubresource.mipLevel = Level;
+				Copy.imageSubresource.baseArrayLayer = Layer;
+				Copy.imageSubresource.layerCount = 1;
+				Copy.imageExtent = {uint32_t(std::max(1, Texture->Width >> Level)), uint32_t(std::max(1, Texture->Height >> Level)), 1};
+				if (Level > 0)
+					FaceMipOffset += size_t(std::max(1, Texture->Width >> Level)) * std::max(1, Texture->Height >> Level) * 4;
+			}
 		}
 		vkCmdCopyBufferToImage(CommandBuffer, Buffer, Texture->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, Copies.size(), Copies.data());
 		Barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
@@ -1140,8 +1261,12 @@ void FVulkanContext::DestroyTextureResources(FVulkanTexture& Texture)
 	Texture.DepthView = VK_NULL_HANDLE;
 	Texture.DepthImage = VK_NULL_HANDLE;
 	Texture.DepthMemory = VK_NULL_HANDLE;
+	if (Texture.CubeSampler != VK_NULL_HANDLE)
+		vkDestroySampler(Device, Texture.CubeSampler, nullptr);
 	if (Texture.Sampler != VK_NULL_HANDLE)
 		vkDestroySampler(Device, Texture.Sampler, nullptr);
+	if (Texture.CubeView != VK_NULL_HANDLE)
+		vkDestroyImageView(Device, Texture.CubeView, nullptr);
 	if (Texture.View != VK_NULL_HANDLE)
 		vkDestroyImageView(Device, Texture.View, nullptr);
 	if (Texture.Image != VK_NULL_HANDLE)
@@ -1518,7 +1643,8 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		VkRect2D Scissor{};
 		Scissor.extent = TargetExtent;
 		vkCmdSetScissor(CommandBuffer, 0, 1, &Scissor);
-		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, Call.ShaderType == 13 ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101);
+		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, Call.ShaderType == 13 ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101,
+			Call.ReflectionCubeTexture);
 		vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &Descriptor, 0, nullptr);
 		float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3], Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f,
 			float(Call.CombineOperation), Call.ModulateScale, float(Call.AlphaOperation), 0.f, Call.MaskTexture ? 1.f : 0.f, Call.InvertMask ? 1.f : 0.f,
@@ -1707,7 +1833,7 @@ void FVulkanContext::PreserveFrame(const FVulkanFrame& InFrame, const FVulkanTex
 	for (const FVulkanDrawCall& Call : InFrame.DrawCalls)
 	{
 		const FVulkanTexture* TexturesToRetain[] = {Call.Texture, Call.Texture2, Call.MaskTexture, Call.LightmapTexture,
-			Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture};
+			Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ReflectionCubeTexture};
 		for (const FVulkanTexture* Texture : TexturesToRetain)
 			if (Texture)
 				++Retained[Texture];

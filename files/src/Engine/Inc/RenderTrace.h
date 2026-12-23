@@ -8,7 +8,7 @@ struct FRenderTraceDraw
 {
 	const ANSICHAR* Material = nullptr;
 	const ANSICHAR* Texture = nullptr;
-	const ANSICHAR* Textures[7] = {};
+	const ANSICHAR* Textures[8] = {};
 	const FLOAT* Transform = nullptr;
 	INT Primitive = 0;
 	INT Pass = 0;
@@ -51,6 +51,9 @@ struct FRenderTraceDraw
 	uint64_t VerticesHash = 0;
 	uint64_t IndicesHash = 0;
 	uint64_t SourceIndicesHash = 0;
+	INT IndexMin = -1;
+	INT IndexMax = -1;
+	INT IndexOutOfRange = 0;
 };
 
 struct FRenderTraceDeviceState

@@ -1721,6 +1721,158 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	UCubemap* ReflectionCube = ConstructObject<UCubemap>(UCubemap::StaticClass());
+	UTexture* CubeFaces[6] = {};
+	FStaticTexture* CubeFaceResources[6] = {};
+	for (INT Face = 0; Face < 6; ++Face)
+	{
+		CubeFaces[Face] = ConstructObject<UTexture>(UTexture::StaticClass());
+		CubeFaces[Face]->Format = TEXF_RGBA8;
+		CubeFaces[Face]->USize = CubeFaces[Face]->VSize = 2;
+		CubeFaces[Face]->UBits = CubeFaces[Face]->VBits = 1;
+		CubeFaces[Face]->MinLOD = 0;
+		CubeFaces[Face]->bParametric = 1;
+		new(CubeFaces[Face]->Mips) FMipmap(1, 1, 16);
+		new(CubeFaces[Face]->Mips) FMipmap(0, 0, 4);
+		CubeFaces[Face]->Mips(0).DataArray.Load();
+		CubeFaces[Face]->Mips(1).DataArray.Load();
+		const FColor FaceColors[6] = {
+			FColor(255, 0, 0, 255), FColor(0, 255, 0, 255), FColor(0, 0, 255, 255),
+			FColor(255, 255, 0, 255), FColor(255, 0, 255, 255), FColor(0, 255, 255, 255)};
+		for (INT Pixel = 0; Pixel < 4; ++Pixel)
+			memcpy(&CubeFaces[Face]->Mips(0).DataArray(Pixel * 4), &FaceColors[Face], 4);
+		const FColor MipFaceColor(0, 0, BYTE(40 + Face), 255);
+		memcpy(&CubeFaces[Face]->Mips(1).DataArray(0), &MipFaceColor, 4);
+		CubeFaceResources[Face] = new FStaticTexture(CubeFaces[Face]);
+		CubeFaces[Face]->RenderInterface = appPointerIndex(CubeFaceResources[Face]);
+		ReflectionCube->Faces[Face] = CubeFaces[Face];
+	}
+	const FVulkanTexture* ResolvedReflectionCube = RotationInterface.GetTexture(ReflectionCube->GetRenderInterface());
+	if (!ResolvedReflectionCube || !ResolvedReflectionCube->CubeCompatible || ResolvedReflectionCube->ArrayLayers != 6 ||
+		ResolvedReflectionCube->MipCount != 2 || ResolvedReflectionCube->Pixels.size() != 6 * 2 * 2 * 4 ||
+		ResolvedReflectionCube->AdditionalMips.size() != 6 * 4)
+	{
+		std::fprintf(stderr, "FAIL: Vulkan GetTexture did not preserve FCubemap mip chains: texture=%p cube=%d layers=%u mips=%u baseBytes=%llu extraBytes=%llu\n",
+			ResolvedReflectionCube, ResolvedReflectionCube ? ResolvedReflectionCube->CubeCompatible : 0,
+			ResolvedReflectionCube ? ResolvedReflectionCube->ArrayLayers : 0, ResolvedReflectionCube ? ResolvedReflectionCube->MipCount : 0,
+			(unsigned long long)(ResolvedReflectionCube ? ResolvedReflectionCube->Pixels.size() : 0),
+			(unsigned long long)(ResolvedReflectionCube ? ResolvedReflectionCube->AdditionalMips.size() : 0));
+		RotationInterface.FlushResources();
+		RotationDevice->Destroy();
+		for (INT Face = 0; Face < 6; ++Face)
+		{
+			CubeFaces[Face]->RenderInterface = 0;
+			delete CubeFaceResources[Face];
+		}
+		return 1;
+	}
+	for (INT Face = 0; Face < 6; ++Face)
+		if (memcmp(ResolvedReflectionCube->Pixels.data() + Face * 16, &CubeFaces[Face]->Mips(0).DataArray(0), 16) != 0 ||
+			memcmp(ResolvedReflectionCube->AdditionalMips.data() + Face * 4, &CubeFaces[Face]->Mips(1).DataArray(0), 4) != 0)
+		{
+			std::fprintf(stderr, "FAIL: FCubemap face %d base/mip upload order or content mismatch\n", Face);
+			RotationInterface.FlushResources();
+			RotationDevice->Destroy();
+			for (INT CleanupFace = 0; CleanupFace < 6; ++CleanupFace)
+			{
+				CubeFaces[CleanupFace]->RenderInterface = 0;
+				delete CubeFaceResources[CleanupFace];
+			}
+			return 1;
+		}
+	UCubemap* FirstMipCube = ConstructObject<UCubemap>(UCubemap::StaticClass());
+	for (INT Face = 0; Face < 6; ++Face)
+	{
+		CubeFaces[Face]->MinLOD = 1;
+		FirstMipCube->Faces[Face] = CubeFaces[Face];
+	}
+	const FVulkanTexture* FirstMipTexture = RotationInterface.GetTexture(FirstMipCube->GetRenderInterface());
+	bool FirstMipMatches = FirstMipTexture && FirstMipTexture->Width == 1 && FirstMipTexture->MipCount == 1 &&
+		FirstMipTexture->Pixels.size() == 6 * 4;
+	for (INT Face = 0; Face < 6 && FirstMipMatches; ++Face)
+		FirstMipMatches = memcmp(FirstMipTexture->Pixels.data() + Face * 4, &CubeFaces[Face]->Mips(1).DataArray(0), 4) == 0;
+	if (!FirstMipMatches)
+	{
+		std::fprintf(stderr, "FAIL: cubemap FirstMip selection did not promote all six authored lower levels\n");
+		RotationInterface.FlushResources();
+		RotationDevice->Destroy();
+		for (INT CleanupFace = 0; CleanupFace < 6; ++CleanupFace)
+		{
+			CubeFaces[CleanupFace]->RenderInterface = 0;
+			delete CubeFaceResources[CleanupFace];
+		}
+		return 1;
+	}
+	for (INT Face = 0; Face < 6; ++Face)
+		CubeFaces[Face]->MinLOD = 0;
+	RotationInterface.FlushResources();
+	RotationDevice->Destroy();
+	for (INT Face = 0; Face < 6; ++Face)
+	{
+		CubeFaces[Face]->RenderInterface = 0;
+		delete CubeFaceResources[Face];
+	}
+
+	FSolidColorTexture CubeFaceColors[] = {
+		FSolidColorTexture(FColor(255, 0, 0, 255)), FSolidColorTexture(FColor(0, 255, 0, 255)),
+		FSolidColorTexture(FColor(0, 0, 255, 255)), FSolidColorTexture(FColor(255, 255, 0, 255)),
+		FSolidColorTexture(FColor(255, 0, 255, 255)), FSolidColorTexture(FColor(0, 255, 255, 255))};
+	UCubemap* WaterCube = ConstructObject<UCubemap>(UCubemap::StaticClass());
+	UTexture* WaterCubeFaces[6] = {};
+	for (INT Face = 0; Face < 6; ++Face)
+	{
+		WaterCubeFaces[Face] = ConstructObject<UTexture>(UTexture::StaticClass());
+		WaterCubeFaces[Face]->USize = WaterCubeFaces[Face]->VSize = 128;
+		WaterCubeFaces[Face]->RenderInterface = appPointerIndex(&CubeFaceColors[Face]);
+		WaterCube->Faces[Face] = WaterCubeFaces[Face];
+	}
+	UTexEnvMap* WaterEnvironment = ConstructObject<UTexEnvMap>(UTexEnvMap::StaticClass());
+	WaterEnvironment->Material = WaterCube;
+	WaterEnvironment->EnvMapType = EM_WorldSpace;
+	UShader* WaterShader = ConstructObject<UShader>(UShader::StaticClass());
+	WaterShader->Diffuse = UntintedMaterial;
+	WaterShader->Specular = WaterEnvironment;
+	UVulkanRenderDevice* WaterDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface WaterInterface(WaterDevice);
+	WaterInterface.SetMaterial(WaterShader, nullptr, nullptr, nullptr);
+	if (!WaterInterface.Material.ReflectionCubeTexture || WaterInterface.Material.SpecularEnvMap != EM_WorldSpace)
+	{
+		std::fprintf(stderr, "FAIL: world-space cubemap Specular was not preserved: cube=%p env=%d\n",
+			WaterInterface.Material.ReflectionCubeTexture, WaterInterface.Material.SpecularEnvMap);
+		WaterInterface.FlushResources();
+		WaterDevice->Destroy();
+		return 1;
+	}
+	const FPositionNormal WaterVertices[3] = {
+		{{0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}},
+		{{0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}},
+		{{0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}},
+	};
+	FTestVertexStream WaterStream(WaterVertices, sizeof(WaterVertices), sizeof(FPositionNormal), PositionLayout, 2);
+	FVertexStream* WaterStreams[] = {&WaterStream};
+	WaterInterface.SetVertexStreams(VS_FixedFunction, WaterStreams, 1);
+	WaterInterface.SetIndexBuffer(nullptr, 0);
+	WaterInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& WaterCall = WaterInterface.GetFrame().DrawCalls.back();
+	const FVulkanVertex& WaterVertex = WaterInterface.GetFrame().Vertices[WaterCall.FirstVertex];
+	if (WaterCall.ReflectionCubeTexture != WaterInterface.Material.ReflectionCubeTexture ||
+		!(WaterCall.MaterialFlags & VMF_CubeSpecular) || WaterCall.SpecularTexture ||
+		!std::isfinite(WaterVertex.ReflectionDirection[0]) || !std::isfinite(WaterVertex.ReflectionDirection[1]) ||
+		!std::isfinite(WaterVertex.ReflectionDirection[2]) || WaterVertex.ReflectionDirection[0] != 0.f ||
+		WaterVertex.ReflectionDirection[1] != 0.f || WaterVertex.ReflectionDirection[2] != -1.f)
+	{
+		std::fprintf(stderr, "FAIL: cubemap Specular draw lost its cube/reflection vector: drawCube=%p materialCube=%p flags=%x specular=%p direction=%f,%f,%f\n",
+			WaterCall.ReflectionCubeTexture, WaterInterface.Material.ReflectionCubeTexture, WaterCall.MaterialFlags,
+			WaterCall.SpecularTexture, WaterVertex.ReflectionDirection[0], WaterVertex.ReflectionDirection[1], WaterVertex.ReflectionDirection[2]);
+		WaterInterface.FlushResources();
+		WaterDevice->Destroy();
+		return 1;
+	}
+	for (INT Face = 0; Face < 6; ++Face)
+		WaterCubeFaces[Face]->RenderInterface = 0;
+	WaterInterface.FlushResources();
+	WaterDevice->Destroy();
+
 	UTexEnvMap* SkinEnvironment = ConstructObject<UTexEnvMap>(UTexEnvMap::StaticClass());
 	SkinEnvironment->Material = UntintedMaterial;
 	SkinEnvironment->EnvMapType = EM_SphereMap;

@@ -7,6 +7,7 @@ layout(set = 0, binding = 4) uniform sampler2D SpecularTexture;
 layout(set = 0, binding = 5) uniform sampler2D SelfIlluminationTexture;
 layout(set = 0, binding = 6) uniform sampler2D SpecularMaskTexture;
 layout(set = 0, binding = 7) uniform sampler2D OpacityTexture;
+layout(set = 0, binding = 8) uniform samplerCube ReflectionCubeTexture;
 layout(push_constant) uniform Material
 {
     vec4 Tint;
@@ -29,6 +30,7 @@ layout(location = 7) in vec2 TextureUV7;
 layout(location = 8) in vec2 TextureUV8;
 layout(location = 9) in vec4 ProjectorAtten;
 layout(location = 10) in float FogDepth;
+layout(location = 11) in vec3 ReflectionDirectionOut;
 layout(location = 0) out vec4 OutputColor;
 vec4 ApplyFog(vec4 Color)
 {
@@ -323,7 +325,7 @@ void main()
     }
     if (Options6.z > 0.5)
         Base.rgb *= texture(Texture2, TextureUV2).rgb * 2.0;
-    if ((Flags & 2) != 0)
+    if ((Flags & 2) != 0 || (Flags & 32768) != 0)
     {
         float SpecularMask = 1.0;
         if ((Flags & 4) != 0)
@@ -333,7 +335,10 @@ void main()
         else if ((Flags & 32) != 0)
             SpecularMask = Options5.y;
         vec3 SpecularTerm = (Flags & 128) != 0 ? VertexColor.rgb : vec3(SpecularMask);
-        Base.rgb += texture(SpecularTexture, TextureUV5).rgb * SpecularTerm;
+        vec3 SpecularSample = (Flags & 32768) != 0
+            ? texture(ReflectionCubeTexture, ReflectionDirectionOut).rgb
+            : texture(SpecularTexture, TextureUV5).rgb;
+        Base.rgb += SpecularSample * SpecularTerm;
     }
     vec4 Second = texture(Texture2, TextureUV2);
     vec4 Mask = texture(MaskTexture, TextureUV3);
