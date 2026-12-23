@@ -312,7 +312,9 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	Effect.Positional = SrcActor && Viewport && Viewport->Actor && SrcActor != Viewport->Actor &&
 		!SrcActor->IsOwnedBy(Viewport->Actor->ViewTarget);
 	Effect.Ambient = bAmbient;
-	Effect.Distance = *Cue;
+	Effect.Distance.MinDistance = Cue->MinDistance;
+	Effect.Distance.Rolloff = Cue->Rolloff;
+	Effect.Distance.AuthoredGain = Cue->AuthoredGain;
 	auto SampleVariation = [this](int Low, int High)
 	{
 		return Low == High ? Low : std::uniform_int_distribution<int>(Min(Low, High), Max(Low, High))(CueRandom);

@@ -58,11 +58,30 @@ namespace
 	{
 		if (!Range(Offset, 4, Data.size()))
 			return false;
-		const int Count = Data[Offset];
-		for (int Index = 0; Index < Count; ++Index)
-			if (ReadWave(Data, Offset + 4 + Index * 8, Cue))
-				return true;
-		return false;
+		const size_t Count = Data[Offset];
+		const size_t BankCount = Read16(Data.data() + 0x22);
+		if (!Count || Read16(Data.data() + Offset + 2) != Count * 2 || !Range(Offset + 4, Count * 8, Data.size()))
+			return false;
+		std::vector<FXactWaveChoice> Choices;
+		Choices.reserve(Count);
+		unsigned Next = 0;
+		for (size_t Index = 0; Index < Count; ++Index)
+		{
+			const uint8_t* Entry = Data.data() + Offset + 4 + Index * 8;
+			const FXactWaveChoice Choice{ReadS16(Entry), ReadS16(Entry + 2), Read16(Entry + 4), Read16(Entry + 6)};
+			if (Choice.Wave < 0 || Choice.WaveBank < 0 || size_t(Choice.WaveBank) >= BankCount ||
+				Choice.First != Next || Choice.Last < Choice.First || Choice.Last > 10000)
+				return false;
+			Choices.push_back(Choice);
+			Next = unsigned(Choice.Last) + 1;
+		}
+		if (Next != 10001)
+			return false;
+		Cue.Wave = Choices.front().Wave;
+		Cue.WaveBank = Choices.front().WaveBank;
+		Cue.PlaylistMode = Data[Offset + 1];
+		Cue.WaveChoices = std::move(Choices);
+		return true;
 	}
 
 	bool ResolveCueEntry(const std::vector<uint8_t>& Data, int Entry, FXactCue& Cue)

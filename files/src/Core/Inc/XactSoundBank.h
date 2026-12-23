@@ -2,6 +2,14 @@
 
 #include "XactAudio.h"
 
+struct FXactWaveChoice
+{
+	int Wave = 0;
+	int WaveBank = 0;
+	uint16_t First = 0;
+	uint16_t Last = 0;
+};
+
 struct FXactCue
 {
 	std::string Name;
@@ -16,6 +24,8 @@ struct FXactCue
 	int16_t PitchHigh = 0;
 	int16_t VolumeLow = 0;
 	int16_t VolumeHigh = 0;
+	uint8_t PlaylistMode = 0;
+	std::vector<FXactWaveChoice> WaveChoices;
 };
 
 struct FXactWave

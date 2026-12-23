@@ -43,8 +43,69 @@ static std::vector<uint8_t> MusicFixture()
 	return Data;
 }
 
+static bool CheckWaveTableFixture(const char* Filename)
+{
+	constexpr size_t Record = 0x4c, Names = 0x60, Banks = 0x74, Table = Banks + 32;
+	std::vector<uint8_t> Data(Table + 20, 0);
+	std::memcpy(Data.data(), "SDBK", 4);
+	Put16(Data, 4, 11);
+	Put32(Data, 8, Banks);
+	Put16(Data, 0x1c, 1);
+	Put16(Data, 0x1e, 1);
+	Put16(Data, 0x22, 2);
+	Put32(Data, 0x38 + 4, Names);
+	Put32(Data, Record, Table);
+	Put16(Data, Record + 4, uint16_t(-512));
+	Data[Record + 11] = 0x10;
+	Data[Table] = 2;
+	Data[Table + 1] = 0x80;
+	Put16(Data, Table + 2, 4);
+	Put16(Data, Table + 4, 29);
+	Put16(Data, Table + 10, 6999);
+	Put16(Data, Table + 12, 174);
+	Put16(Data, Table + 14, 1);
+	Put16(Data, Table + 16, 7000);
+	Put16(Data, Table + 18, 10000);
+	std::memcpy(Data.data() + Names, "A_Probe\\Playlist", 17);
+	std::memcpy(Data.data() + Banks, "A_Probe", 7);
+	std::memcpy(Data.data() + Banks + 16, "A_Other", 7);
+	for (int Case = 0; Case < 4; ++Case)
+	{
+		auto Fixture = Data;
+		if (Case == 1) Fixture.resize(Table + 13);
+		if (Case == 2) Put16(Fixture, Table + 16, 6999);
+		if (Case == 3) Put16(Fixture, Table + 14, 2);
+		FILE* File = std::fopen(Filename, "wb");
+		if (!File)
+			return false;
+		const bool Written = std::fwrite(Fixture.data(), 1, Fixture.size(), File) == Fixture.size();
+		const bool Closed = std::fclose(File) == 0;
+		std::vector<FXactCue> Cues;
+		std::string Error;
+		const bool Loaded = Written && Closed && LoadXactSoundCues(Filename, Cues, Error);
+		std::remove(Filename);
+		if (!Written || !Closed || Loaded != (Case == 0))
+		{
+			std::fprintf(stderr, "FAIL: wave-table fixture case %d loaded=%d: %s\n", Case, Loaded, Error.c_str());
+			return false;
+		}
+		if (Loaded && (Cues.size() != 1 || Cues.front().PlaylistMode != 0x80 ||
+			Cues.front().Wave != 29 || Cues.front().WaveBankName != "A_Probe" || Cues.front().WaveChoices.size() != 2 ||
+			Cues.front().WaveChoices[0].First != 0 || Cues.front().WaveChoices[0].Last != 6999 ||
+			Cues.front().WaveChoices[1].Wave != 174 || Cues.front().WaveChoices[1].WaveBank != 1 ||
+			Cues.front().WaveChoices[1].First != 7000 || Cues.front().WaveChoices[1].Last != 10000))
+		{
+			std::fprintf(stderr, "FAIL: valid wave table did not retain its mode, ordered ranges and cross-bank choice\n");
+			return false;
+		}
+	}
+	return true;
+}
+
 int main(int argc, char** argv)
 {
+	if (argc == 3 && !std::strcmp(argv[1], "--cue-fixture") && !CheckWaveTableFixture(argv[2]))
+		return 1;
 	FXactMusic Music;
 	std::string Error;
 	const std::vector<uint8_t> Fixture = MusicFixture();
@@ -209,6 +270,22 @@ int main(int argc, char** argv)
 			{
 				fprintf(stderr, "Weapon cue %s ignored authored gain: got %f expected %f\n", Name,
 					Cue == Cues.end() ? -1.f : Cue->AuthoredGain, ExpectedGain);
+				return 1;
+			}
+		}
+		const auto Shrapnel = std::find_if(Cues.begin(), Cues.end(), [](const FXactCue& Cue) { return Cue.Name == "A_Weapon\\FC_ShrapnelImpact"; });
+		if (Shrapnel == Cues.end() || Shrapnel->PlaylistMode != 0 || Shrapnel->Wave != 101 || Shrapnel->WaveChoices.size() != 10)
+		{
+			fprintf(stderr, "FAIL: retail shrapnel cue did not retain all ten wave choices and its first-wave fallback\n");
+			return 1;
+		}
+		for (size_t Index = 0; Index < Shrapnel->WaveChoices.size(); ++Index)
+		{
+			const auto& Choice = Shrapnel->WaveChoices[Index];
+			if (Choice.Wave != int(101 + Index) || Choice.WaveBank != 0 || Choice.First != Index * 1000 ||
+				Choice.Last != (Index == 9 ? 10000 : Index * 1000 + 999))
+			{
+				fprintf(stderr, "FAIL: retail shrapnel choice %zu has unexpected wave or range\n", Index);
 				return 1;
 			}
 		}

@@ -401,7 +401,7 @@ if(BUILD_TESTING)
 
   add_executable(XactAudioTests tests/XactAudioTests.cpp)
   target_link_libraries(XactAudioTests PRIVATE avaris_build_flags avaris_xact)
-  add_test(NAME XactAudioTests COMMAND XactAudioTests)
+  add_test(NAME XactAudioTests COMMAND XactAudioTests --cue-fixture ${CMAKE_CURRENT_BINARY_DIR}/XactCueFixture.xsb)
 
   add_executable(AudioAttenuationTests tests/AudioAttenuationTests.cpp)
   target_link_libraries(AudioAttenuationTests PRIVATE avaris_build_flags avaris_alcuedistance avaris_xact OpenAL::OpenAL)
