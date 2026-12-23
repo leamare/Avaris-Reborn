@@ -668,6 +668,40 @@ int RunTests(int argc, char** argv)
 			}
 	}
 
+	FSolidColorTexture HitAlphaColor(FColor(255, 255, 255, 255));
+	UProxyBitmapMaterial* HitAlphaBitmap = new UProxyBitmapMaterial;
+	HitAlphaBitmap->SetTextureInterface(&HitAlphaColor);
+	UColorModifier* HitAlphaModifier = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	HitAlphaModifier->Material = HitAlphaBitmap;
+	HitAlphaModifier->AlphaBlend = 1;
+	HitAlphaModifier->Color = FColor(255, 255, 255, 128);
+	UVulkanRenderDevice* HitAlphaDevice = new UVulkanRenderDevice;
+	FVulkanRenderInterface HitAlphaInterface(HitAlphaDevice);
+	FTestCanvasStream HitAlphaStream;
+	HitAlphaInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
+	HitAlphaInterface.SetIndexBuffer(nullptr, 0);
+	if (HitAlphaInterface.SetMaterial(HitAlphaModifier, nullptr, nullptr, nullptr) != 1)
+	{
+		std::fprintf(stderr, "FAIL: direct alpha color modifier was not a material\n");
+		return 1;
+	}
+	HitAlphaInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_AlphaBlend || HitAlphaInterface.GetFrame().DrawCalls.back().Tint[3] != 128.f / 255.f)
+	{
+		std::fprintf(stderr, "FAIL: alpha-enabled ColorModifier did not select source-alpha blending: blend=%d alpha=%f\n",
+			HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode, HitAlphaInterface.GetFrame().DrawCalls.back().Tint[3]);
+		return 1;
+	}
+	UFinalBlend* HitAlphaFinalBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	HitAlphaFinalBlend->Material = HitAlphaModifier;
+	HitAlphaFinalBlend->FrameBufferBlending = FB_Overwrite;
+	HitAlphaInterface.SetMaterial(HitAlphaFinalBlend, nullptr, nullptr, nullptr);
+	HitAlphaInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_Overwrite)
+	{
+		std::fprintf(stderr, "FAIL: ColorModifier overrode the explicit outer FinalBlend mode\n");
+		return 1;
+	}
 	FSolidColorTexture BitmapColor(FColor(255, 255, 255, 255));
 	FSolidColorTexture BitmapLightmap(FColor(255, 255, 255, 255));
 	UProxyBitmapMaterial* PlainBitmap = new UProxyBitmapMaterial;

@@ -516,6 +516,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		if (UColorModifier* ColorModifier = Cast<UColorModifier>(Current))
 		{
 			Material.TwoSided |= ColorModifier->RenderTwoSided;
+			if (ColorModifier->AlphaBlend && !Material.BlendExplicit)
+				SetBlend(FB_AlphaBlend);
 			ApplyTint(ColorModifier->Color);
 			Current = ColorModifier->Material;
 			continue;
