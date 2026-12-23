@@ -73,6 +73,7 @@ namespace
 		const size_t Offset = 0x38 + size_t(SimpleCount) * 20 + Entry * 20;
 		const uint8_t Flags = Data[Offset + 11];
 		Cue.AuthoredGain = std::pow(10.f, -float(ReadS16(Data.data() + Offset + 4) + 512) * (16.f / 2000.f));
+		Cue.AuthoredPitch = std::exp2(ReadS16(Data.data() + Offset + 6) / 4096.f);
 		Cue.MinDistance = Data[Offset + 14];
 		Cue.Rolloff = Data[Offset + 15] ? Data[Offset + 15] : 1.f;
 		if (Flags & 0x10)

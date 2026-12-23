@@ -11,6 +11,7 @@ struct FXactCue
 	float Rolloff = 1.f;
 	float AuthoredGain = 1.f;
 	std::string WaveBankName;
+	float AuthoredPitch = 1.f;
 };
 
 struct FXactWave

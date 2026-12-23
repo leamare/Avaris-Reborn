@@ -334,7 +334,7 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	alSourcei(Effect.Source, AL_SOURCE_RELATIVE, Effect.Positional ? AL_FALSE : AL_TRUE);
 	ApplyCueDistance(Effect.Source, *Cue);
 	alSourcef(Effect.Source, AL_GAIN, Effect.Gain);
-	alSourcef(Effect.Source, AL_PITCH, 1.f);
+	alSourcef(Effect.Source, AL_PITCH, Cue->AuthoredPitch);
 	if (Effect.Positional)
 	{
 		const FVector ALPosition = UnrealToOpenAL(SrcActor->Location);
