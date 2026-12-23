@@ -286,25 +286,37 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	const auto Cue = std::find_if(CueBank->Cues.begin(), CueBank->Cues.end(), [&](const FXactCue& Candidate) { return Candidate.Name == Friendly; });
 	if (Cue == CueBank->Cues.end())
 		return;
-	FCueBank* WaveBank = Cue->WaveBankName.empty() || Cue->WaveBankName == TCHAR_TO_ANSI(*BankName)
+	int WaveIndex = Cue->Wave;
+	std::string WaveBankName = Cue->WaveBankName;
+	if (Cue->PlaylistMode == 0 && !Cue->WaveChoices.empty())
+	{
+		int& OrderedIndex = CueBank->OrderedWaveIndices[Cue->Name];
+		const int ChoiceIndex = SelectXactWaveChoice(*Cue, OrderedIndex);
+		if (ChoiceIndex >= 0)
+		{
+			WaveIndex = Cue->WaveChoices[ChoiceIndex].Wave;
+			WaveBankName = Cue->WaveChoices[ChoiceIndex].WaveBankName;
+		}
+	}
+	FCueBank* WaveBank = WaveBankName.empty() || WaveBankName == TCHAR_TO_ANSI(*BankName)
 		? CueBank
-		: GetBank(Cue->WaveBankName);
-	if (!WaveBank)
+		: GetBank(WaveBankName);
+	if (!WaveBank || WaveIndex < 0 || WaveIndex >= int(WaveBank->Waves.Waves.size()))
 		return;
 	FCueBank& Bank = *WaveBank;
 	ALuint Buffer = 0;
-	auto ExistingBuffer = Bank.Buffers.find(Cue->Wave);
+	auto ExistingBuffer = Bank.Buffers.find(WaveIndex);
 	if (ExistingBuffer != Bank.Buffers.end())
 		Buffer = ExistingBuffer->second;
 	else
 	{
 		FXactMusic Effect;
 		std::string Error;
-		if (!DecodeXactEffect(Bank.Waves, Cue->Wave, Effect, Error))
+		if (!DecodeXactEffect(Bank.Waves, WaveIndex, Effect, Error))
 			return;
 		alGenBuffers(1, &Buffer);
 		alBufferData(Buffer, Effect.Channels == 2 ? AL_FORMAT_STEREO16 : AL_FORMAT_MONO16, Effect.Samples.data(), ALsizei(Effect.Samples.size() * sizeof(int16_t)), Effect.SampleRate);
-		Bank.Buffers.emplace(Cue->Wave, Buffer);
+		Bank.Buffers.emplace(WaveIndex, Buffer);
 	}
 	FEffect Effect;
 	Effect.Actor = SrcActor;
@@ -451,14 +463,16 @@ FLOAT UALAudioSubsystem::GetSoundCueDuration(FName SoundCue)
 	const auto Cue = std::find_if(CueBank->Cues.begin(), CueBank->Cues.end(), [&](const FXactCue& Candidate) { return Candidate.Name == Friendly; });
 	if (Cue == CueBank->Cues.end())
 		return 0.f;
-	FCueBank* WaveBank = Cue->WaveBankName.empty() || Cue->WaveBankName == TCHAR_TO_ANSI(*BankName)
+	const int WaveIndex = Cue->WaveChoices.empty() ? Cue->Wave : Cue->WaveChoices.front().Wave;
+	const std::string& WaveBankName = Cue->WaveChoices.empty() ? Cue->WaveBankName : Cue->WaveChoices.front().WaveBankName;
+	FCueBank* WaveBank = WaveBankName.empty() || WaveBankName == TCHAR_TO_ANSI(*BankName)
 		? CueBank
-		: GetBank(Cue->WaveBankName);
-	if (!WaveBank || Cue->Wave < 0 || Cue->Wave >= int(WaveBank->Waves.Waves.size()))
+		: GetBank(WaveBankName);
+	if (!WaveBank || WaveIndex < 0 || WaveIndex >= int(WaveBank->Waves.Waves.size()))
 		return 0.f;
 	FXactMusic Effect;
 	std::string Error;
-	if (!DecodeXactEffect(WaveBank->Waves, Cue->Wave, Effect, Error) || Effect.Channels <= 0 || Effect.SampleRate <= 0)
+	if (!DecodeXactEffect(WaveBank->Waves, WaveIndex, Effect, Error) || Effect.Channels <= 0 || Effect.SampleRate <= 0)
 		return 0.f;
 	return FLOAT(Effect.Samples.size() / Effect.Channels) / Effect.SampleRate;
 }

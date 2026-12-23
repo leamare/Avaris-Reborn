@@ -89,7 +89,7 @@ static bool CheckWaveTableFixture(const char* Filename)
 			std::fprintf(stderr, "FAIL: wave-table fixture case %d loaded=%d: %s\n", Case, Loaded, Error.c_str());
 			return false;
 		}
-		if (Loaded && (Cues.size() != 1 || Cues.front().PlaylistMode != 0x80 ||
+		if (Loaded && (Cues.size() != 1 || Cues.front().PlaylistMode != 4 ||
 			Cues.front().Wave != 29 || Cues.front().WaveBankName != "A_Probe" || Cues.front().WaveChoices.size() != 2 ||
 			Cues.front().WaveChoices[0].First != 0 || Cues.front().WaveChoices[0].Last != 6999 ||
 			Cues.front().WaveChoices[1].Wave != 174 || Cues.front().WaveChoices[1].WaveBank != 1 ||
@@ -288,6 +288,21 @@ int main(int argc, char** argv)
 				fprintf(stderr, "FAIL: retail shrapnel choice %zu has unexpected wave or range\n", Index);
 				return 1;
 			}
+		}
+		FXactCue Ordered = *Shrapnel;
+		int OrderedIndex = 0;
+		for (int Repeat = 0; Repeat < 21; ++Repeat)
+			if (SelectXactWaveChoice(Ordered, OrderedIndex) != Repeat % 10)
+			{
+				fprintf(stderr, "FAIL: ordered wave playlist selected the wrong choice at play %d\n", Repeat);
+				return 1;
+			}
+		Ordered.PlaylistMode = 4;
+		OrderedIndex = 0;
+		if (SelectXactWaveChoice(Ordered, OrderedIndex) != 0 || OrderedIndex != 0)
+		{
+			fprintf(stderr, "FAIL: unsupported wave playlist mode did not retain first-wave fallback\n");
+			return 1;
 		}
 		printf("Real weapon cues retain -496 centibel authored gain %.9f\n", ExpectedGain);
 	}

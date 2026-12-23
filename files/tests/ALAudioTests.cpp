@@ -123,6 +123,88 @@ static bool WriteSoundFixtures(const std::filesystem::path& Root)
 	return Written;
 }
 
+static bool WriteSequenceFixtures(const std::filesystem::path& Root)
+{
+	const size_t IndexStart = 0x38;
+	const size_t ComplexRecordStart = IndexStart + 20;
+	const size_t NameStart = ComplexRecordStart + 20;
+	const size_t BankNameOffset = NameStart + 16;
+	const size_t SoundStart = BankNameOffset + 64;
+	const size_t SequenceRecord = SoundStart + 20;
+	const size_t SequenceEvent = SequenceRecord + 20;
+	const size_t VariationTable = SequenceEvent + 8 + 20;
+	std::vector<uint8_t> Sound(VariationTable + 20, 0);
+	Sound[0] = 'S'; Sound[1] = 'D'; Sound[2] = 'B'; Sound[3] = 'K';
+	Put16(Sound, 4, 11);
+	Put32(Sound, 8, BankNameOffset);
+	Put16(Sound, 0x1c, 1);
+	Put16(Sound, 0x1e, 1);
+	Put16(Sound, 0x22, 1);
+	std::memcpy(Sound.data() + BankNameOffset, "A_Sequence", 11);
+	const size_t CueIndex = IndexStart;
+	const size_t CueNameOffset = NameStart;
+	Put16(Sound, CueIndex + 2, 0);
+	Put32(Sound, CueIndex + 4, CueNameOffset);
+	std::memcpy(Sound.data() + CueNameOffset, "A_Sequence\\Order", 18);
+	Put32(Sound, CueIndex + 8, 0);
+	Put32(Sound, ComplexRecordStart, SoundStart);
+	Put32(Sound, SequenceRecord, SoundStart);
+	Sound[SoundStart] = 1;
+	Put32(Sound, SoundStart + 1, SequenceEvent);
+	Sound[SequenceEvent] = 1;
+	Sound[SequenceEvent + 4] = 20;
+	Sound[SequenceEvent + 5] = 4;
+	Put32(Sound, SequenceEvent + 8, VariationTable);
+	Sound[SequenceRecord + 11] = 0x10;
+	Sound[SoundStart + 14] = 100;
+	Sound[SoundStart + 15] = 1;
+	Sound[VariationTable] = 2;
+	Sound[VariationTable + 1] = 0;
+	Put16(Sound, VariationTable + 2, 4);
+	Put16(Sound, VariationTable + 4, 0);
+	Put16(Sound, VariationTable + 10, 4999);
+	Put16(Sound, VariationTable + 12, 1);
+	Put16(Sound, VariationTable + 14, 0);
+	Put16(Sound, VariationTable + 16, 5000);
+	Put16(Sound, VariationTable + 18, 10000);
+
+	std::vector<uint8_t> Waves(2048 + 512, 0);
+	Waves[0] = 'W'; Waves[1] = 'B'; Waves[2] = 'N'; Waves[3] = 'D';
+	Put32(Waves, 4, 3);
+	Put32(Waves, 8, 40);
+	Put32(Waves, 16, 80);
+	Put32(Waves, 32, 2048);
+	Put32(Waves, 36, 512);
+	Put32(Waves, 40, 1);
+	Put32(Waves, 44, 2);
+	Put32(Waves, 64, 24);
+	Put32(Waves, 72, 512);
+	for (int Index = 0; Index < 2; ++Index)
+	{
+		const size_t Entry = 80 + size_t(Index) * 24;
+		Put32(Waves, Entry + 4, 0x80000000u | (22050u << 5) | 4u);
+		Put32(Waves, Entry + 8, Index * 256);
+		Put32(Waves, Entry + 12, 256);
+		std::fill(Waves.begin() + 2048 + Index * 256, Waves.begin() + 2048 + (Index + 1) * 256, Index ? 0x30 : 0x10);
+	}
+	FILE* SoundFile = std::fopen((Root / "Sounds" / "A_Sequence.xsb").string().c_str(), "wb");
+	FILE* WaveFile = std::fopen((Root / "Sounds" / "A_Sequence.xwb").string().c_str(), "wb");
+	bool Written = SoundFile && WaveFile &&
+		std::fwrite(Sound.data(), 1, Sound.size(), SoundFile) == Sound.size() &&
+		std::fwrite(Waves.data(), 1, Waves.size(), WaveFile) == Waves.size();
+	if (SoundFile)
+		std::fclose(SoundFile);
+	if (WaveFile)
+		std::fclose(WaveFile);
+	if (Written)
+	{
+		std::vector<FXactCue> Cues;
+		std::string Error;
+		Written = LoadXactSoundCues((Root / "Sounds" / "A_Sequence.xsb").string().c_str(), Cues, Error) &&
+			Cues.size() == 1 && Cues.front().PlaylistMode == 0 && Cues.front().WaveChoices.size() == 2;
+	}
+	return Written;
+}
 
 int main(int argc, char** argv)
 {
@@ -231,7 +313,7 @@ int main(int argc, char** argv)
 	const std::filesystem::path FixtureRoot = argc >= 3 ? std::filesystem::path(argv[2]) : std::filesystem::path();
 	const bool FixtureReady = !FixtureRoot.empty() && (std::filesystem::create_directories(FixtureRoot / "Sounds"),
 		std::filesystem::create_directories(FixtureRoot / "System"),
-		WriteMusicFixture(FixtureRoot / "Sounds" / "M_Probe.xwb") && WriteSoundFixtures(FixtureRoot));
+		WriteMusicFixture(FixtureRoot / "Sounds" / "M_Probe.xwb") && WriteSoundFixtures(FixtureRoot) && WriteSequenceFixtures(FixtureRoot));
 	if (FixtureReady)
 		std::filesystem::current_path(FixtureRoot / "System");
 	Base->CleanUp();
@@ -262,27 +344,48 @@ int main(int argc, char** argv)
 	if (!ConcurrencyMatches)
 		std::fprintf(stderr, "FAIL: overflow cues did not reuse fixed slots in order: count=%llu first=%d sequential=%d\n",
 			(unsigned long long)Audio->Effects.size(), VictimReplaced, SequentialReplacement);
+	const FName SequenceCue(TEXT("A_Sequence.Order"));
+	ALuint SequenceBuffers[4] = {};
+	bool SequencePlayed = true;
+	for (INT Index = 0; Index < 4; ++Index)
+	{
+		Base->PlaySoundCue(nullptr, SequenceCue, 0, 0.f);
+		const size_t EffectIndex = 4 + Index;
+		if (Audio->Effects.size() <= EffectIndex || Audio->Effects[EffectIndex].Cue != SequenceCue)
+		{
+			SequencePlayed = false;
+			break;
+		}
+		ALint Buffer = 0;
+		GetSourcei(Audio->Effects[EffectIndex].Source, AL_BUFFER, &Buffer);
+		SequenceBuffers[Index] = ALuint(Buffer);
+	}
+	const bool SequenceMatches = SequencePlayed && SequenceBuffers[0] && SequenceBuffers[1] &&
+		SequenceBuffers[0] != SequenceBuffers[1] && SequenceBuffers[2] == SequenceBuffers[0] && SequenceBuffers[3] == SequenceBuffers[1];
+	if (!SequenceMatches)
+		std::fprintf(stderr, "FAIL: ordered cue buffers %u,%u,%u,%u did not cycle 0,1,0,1\n",
+			SequenceBuffers[0], SequenceBuffers[1], SequenceBuffers[2], SequenceBuffers[3]);
 	const FName HighCue(TEXT("A_Probe.Pong"));
 	const FName NeutralCue(TEXT("A_Probe.Neutral"));
 	Base->PlaySoundCue(nullptr, HighCue, 0, 0.f);
 	Base->PlaySoundCue(nullptr, NeutralCue, 0, 0.f);
 	float LowPitch = 0.f, HighPitch = 0.f, NeutralPitch = 0.f;
 	if (Audio->Effects.size() == 32 && Audio->Effects[0].Cue == ProbeCue &&
-		Audio->Effects[4].Cue == HighCue && Audio->Effects[5].Cue == NeutralCue)
+		Audio->Effects[8].Cue == HighCue && Audio->Effects[9].Cue == NeutralCue)
 	{
 		GetSourcef(Audio->Effects[0].Source, AL_PITCH, &LowPitch);
-		GetSourcef(Audio->Effects[4].Source, AL_PITCH, &HighPitch);
-		GetSourcef(Audio->Effects[5].Source, AL_PITCH, &NeutralPitch);
+		GetSourcef(Audio->Effects[8].Source, AL_PITCH, &HighPitch);
+		GetSourcef(Audio->Effects[9].Source, AL_PITCH, &NeutralPitch);
 	}
 	const bool PitchMatches = LowPitch == 0.5f && HighPitch >= 2.f * std::sqrt(2.f) && HighPitch <= 4.f && NeutralPitch == 1.f;
 	if (!PitchMatches)
 		std::fprintf(stderr, "FAIL: authored pitch ratios %.6f, %.6f, %.6f; expected 0.5, [2.828427, 4], 1\n", LowPitch, HighPitch, NeutralPitch);
 	float VariableGain = 0.f, UpdatedGain = 0.f;
-	if (Audio->Effects.size() == 32 && Audio->Effects[4].Cue == HighCue)
+	if (Audio->Effects.size() == 32 && Audio->Effects[8].Cue == HighCue)
 	{
-		GetSourcef(Audio->Effects[4].Source, AL_GAIN, &VariableGain);
+		GetSourcef(Audio->Effects[8].Source, AL_GAIN, &VariableGain);
 		Base->SetCategoryVolume(UAudioSubsystem::VOLUME_FX, Base->GetCategoryVolume(UAudioSubsystem::VOLUME_FX) * 0.5f);
-		GetSourcef(Audio->Effects[4].Source, AL_GAIN, &UpdatedGain);
+		GetSourcef(Audio->Effects[8].Source, AL_GAIN, &UpdatedGain);
 	}
 	const bool GainMatches = VariableGain >= 0.630956f && VariableGain <= 0.794329f && std::fabs(UpdatedGain - VariableGain * 0.5f) < 0.00001f;
 	if (!GainMatches)
@@ -306,7 +409,7 @@ int main(int argc, char** argv)
 	FName::StaticExit();
 	if (FixtureReady)
 		std::filesystem::remove_all(FixtureRoot);
-	const bool Passed = StalePreserved && RepeatedPreserved && StopPersisted && SpatialMatches && PausePreserved && ConcurrencyMatches && PitchMatches && GainMatches && LevelCleaned && FadeMatches;
+	const bool Passed = StalePreserved && RepeatedPreserved && StopPersisted && SpatialMatches && PausePreserved && ConcurrencyMatches && SequenceMatches && PitchMatches && GainMatches && LevelCleaned && FadeMatches;
 	if (Passed)
 		std::puts("ALAudioTests: reference lifecycle, spatial, fade and concurrency checks passed");
 	return Passed ? 0 : 1;

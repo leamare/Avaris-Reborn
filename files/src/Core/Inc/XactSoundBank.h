@@ -8,6 +8,7 @@ struct FXactWaveChoice
 	int WaveBank = 0;
 	uint16_t First = 0;
 	uint16_t Last = 0;
+	std::string WaveBankName;
 };
 
 struct FXactCue
@@ -45,6 +46,7 @@ struct FXactWaveBank
 	uint32_t Format = 0;
 };
 
+int SelectXactWaveChoice(const FXactCue& Cue, int& OrderedIndex);
 bool LoadXactSoundCues(const char* Filename, std::vector<FXactCue>& Output, std::string& Error);
 bool LoadXactWaveBank(const char* Filename, FXactWaveBank& Output, std::string& Error);
 bool DecodeXactEffect(const FXactWaveBank& Bank, int Wave, FXactMusic& Output, std::string& Error);

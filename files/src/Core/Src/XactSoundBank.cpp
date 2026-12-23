@@ -79,7 +79,7 @@ namespace
 			return false;
 		Cue.Wave = Choices.front().Wave;
 		Cue.WaveBank = Choices.front().WaveBank;
-		Cue.PlaylistMode = Data[Offset + 1];
+		Cue.PlaylistMode = Data[Offset + 1] >> 5;
 		Cue.WaveChoices = std::move(Choices);
 		return true;
 	}
@@ -136,6 +136,17 @@ namespace
 	}
 }
 
+int SelectXactWaveChoice(const FXactCue& Cue, int& OrderedIndex)
+{
+	if (Cue.WaveChoices.empty())
+		return -1;
+	if (Cue.PlaylistMode != 0)
+		return 0;
+	const int Selected = OrderedIndex % Cue.WaveChoices.size();
+	OrderedIndex = (Selected + 1) % Cue.WaveChoices.size();
+	return Selected;
+}
+
 bool LoadXactSoundCues(const char* Filename, std::vector<FXactCue>& Output, std::string& Error)
 {
 	Output.clear();
@@ -171,6 +182,9 @@ bool LoadXactSoundCues(const char* Filename, std::vector<FXactCue>& Output, std:
 			const int BankCount = Read16(Data.data() + 0x22);
 			if (Cue.WaveBank < BankCount)
 				Cue.WaveBankName = ReadName(Data, BanksOffset + Cue.WaveBank * 16);
+			for (FXactWaveChoice& Choice : Cue.WaveChoices)
+				if (Choice.WaveBank < BankCount)
+					Choice.WaveBankName = ReadName(Data, BanksOffset + Choice.WaveBank * 16);
 			Output.push_back(Cue);
 		}
 	}

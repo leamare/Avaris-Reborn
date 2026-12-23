@@ -409,7 +409,7 @@ if(BUILD_TESTING)
 
   add_executable(ALAudioTests tests/ALAudioTests.cpp)
   target_include_directories(ALAudioTests PRIVATE src/Engine/Src src/ALAudio/Inc)
-  target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
+  target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib avaris_xact)
   add_dependencies(ALAudioTests ALAudio)
   add_test(NAME ALAudioTests COMMAND ALAudioTests $<TARGET_FILE:ALAudio> ${CMAKE_CURRENT_BINARY_DIR}/ALAudioFixture)
   set_tests_properties(ALAudioTests PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")
