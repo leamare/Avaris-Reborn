@@ -1,6 +1,7 @@
 #include "ALAudio.h"
 #include "XactAudio.h"
 #include <algorithm>
+#include <cmath>
 
 IMPLEMENT_PACKAGE(ALAudio);
 IMPLEMENT_CLASS(UALAudioSubsystem);
@@ -42,6 +43,7 @@ UBOOL UALAudioSubsystem::Init()
 		GLog->Logf(TEXT("OpenAL could not allocate music playback objects"));
 		return 0;
 	}
+	CueRandom.seed(appCycles());
 	GLog->Logf(TEXT("OpenAL audio initialized: %s"), appFromAnsi(alcGetString(Device, ALC_DEVICE_SPECIFIER)));
 	return 1;
 }
@@ -311,7 +313,13 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 		!SrcActor->IsOwnedBy(Viewport->Actor->ViewTarget);
 	Effect.Ambient = bAmbient;
 	Effect.Distance = *Cue;
-	Effect.Volume = Volume > 0.f ? Volume : 1.f;
+	auto SampleVariation = [this](int Low, int High)
+	{
+		return Low == High ? Low : std::uniform_int_distribution<int>(Min(Low, High), Max(Low, High))(CueRandom);
+	};
+	const int PitchOffset = SampleVariation(Cue->PitchLow, Cue->PitchHigh);
+	const int VolumeOffset = SampleVariation(Cue->VolumeLow, Cue->VolumeHigh);
+	Effect.Volume = (Volume > 0.f ? Volume : 1.f) * std::pow(10.f, VolumeOffset / 2000.f);
 	Effect.Gain = CategoryVolumes[VOLUME_FX] * Effect.Volume * Cue->AuthoredGain;
 	if (Effect.Positional && Viewport && Viewport->Actor && Viewport->Actor->ViewTarget && Volume <= 0.f &&
 		(SrcActor->Location - Viewport->Actor->ViewTarget->Location).Size() > Cue->MinDistance * (2.f + 2.f / Cue->Rolloff))
@@ -334,7 +342,7 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	alSourcei(Effect.Source, AL_SOURCE_RELATIVE, Effect.Positional ? AL_FALSE : AL_TRUE);
 	ApplyCueDistance(Effect.Source, *Cue);
 	alSourcef(Effect.Source, AL_GAIN, Effect.Gain);
-	alSourcef(Effect.Source, AL_PITCH, Cue->AuthoredPitch);
+	alSourcef(Effect.Source, AL_PITCH, Cue->AuthoredPitch * std::exp2(PitchOffset / 4096.f));
 	if (Effect.Positional)
 	{
 		const FVector ALPosition = UnrealToOpenAL(SrcActor->Location);

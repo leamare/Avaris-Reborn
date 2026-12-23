@@ -12,6 +12,10 @@ struct FXactCue
 	float AuthoredGain = 1.f;
 	std::string WaveBankName;
 	float AuthoredPitch = 1.f;
+	int16_t PitchLow = 0;
+	int16_t PitchHigh = 0;
+	int16_t VolumeLow = 0;
+	int16_t VolumeHigh = 0;
 };
 
 struct FXactWave

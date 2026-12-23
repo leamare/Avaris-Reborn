@@ -62,7 +62,9 @@ static bool WriteSoundFixtures(const std::filesystem::path& Root)
 	const size_t RecordStart = 0x38 + 3 * 20;
 	const size_t NamesStart = RecordStart + 3 * 20;
 	const size_t BankNameOffset = NamesStart + 3 * 16;
-	std::vector<uint8_t> Sound(BankNameOffset + 16, 0);
+	const size_t Track = BankNameOffset + 16;
+	const size_t Event = Track + 5;
+	std::vector<uint8_t> Sound(Event + 8 + 16, 0);
 	Sound[0] = 'S'; Sound[1] = 'D'; Sound[2] = 'B'; Sound[3] = 'K';
 	Put16(Sound, 4, 11);
 	Put32(Sound, 8, BankNameOffset);
@@ -84,6 +86,16 @@ static bool WriteSoundFixtures(const std::filesystem::path& Root)
 		Sound[Record + 14] = 100;
 		Sound[Record + 15] = 1;
 	}
+	Put32(Sound, RecordStart + 20, Track);
+	Sound[RecordStart + 20 + 11] = 0;
+	Sound[Track] = 1;
+	Put32(Sound, Track + 1, Event);
+	Sound[Event] = 1;
+	Sound[Event + 4] = 16;
+	Put16(Sound, Event + 12, 2048);
+	Put16(Sound, Event + 14, 4096);
+	Put16(Sound, Event + 16, uint16_t(-400));
+	Put16(Sound, Event + 18, uint16_t(-200));
 	std::vector<uint8_t> Waves(2048 + 256, 0);
 	Waves[0] = 'W'; Waves[1] = 'B'; Waves[2] = 'N'; Waves[3] = 'D';
 	Put32(Waves, 4, 3);
@@ -262,9 +274,19 @@ int main(int argc, char** argv)
 		GetSourcef(Audio->Effects[4].Source, AL_PITCH, &HighPitch);
 		GetSourcef(Audio->Effects[5].Source, AL_PITCH, &NeutralPitch);
 	}
-	const bool PitchMatches = LowPitch == 0.5f && HighPitch == 2.f && NeutralPitch == 1.f;
+	const bool PitchMatches = LowPitch == 0.5f && HighPitch >= 2.f * std::sqrt(2.f) && HighPitch <= 4.f && NeutralPitch == 1.f;
 	if (!PitchMatches)
-		std::fprintf(stderr, "FAIL: authored pitch ratios %.6f, %.6f, %.6f; expected 0.5, 2, 1\n", LowPitch, HighPitch, NeutralPitch);
+		std::fprintf(stderr, "FAIL: authored pitch ratios %.6f, %.6f, %.6f; expected 0.5, [2.828427, 4], 1\n", LowPitch, HighPitch, NeutralPitch);
+	float VariableGain = 0.f, UpdatedGain = 0.f;
+	if (Audio->Effects.size() == 32 && Audio->Effects[4].Cue == HighCue)
+	{
+		GetSourcef(Audio->Effects[4].Source, AL_GAIN, &VariableGain);
+		Base->SetCategoryVolume(UAudioSubsystem::VOLUME_FX, Base->GetCategoryVolume(UAudioSubsystem::VOLUME_FX) * 0.5f);
+		GetSourcef(Audio->Effects[4].Source, AL_GAIN, &UpdatedGain);
+	}
+	const bool GainMatches = VariableGain >= 0.630956f && VariableGain <= 0.794329f && std::fabs(UpdatedGain - VariableGain * 0.5f) < 0.00001f;
+	if (!GainMatches)
+		std::fprintf(stderr, "FAIL: authored track gain %.6f / %.6f after FX volume change\n", VariableGain, UpdatedGain);
 	Base->NotifyLevelChange();
 	const bool LevelCleaned = Audio->Effects.empty() && Audio->Viewport == nullptr;
 	if (!LevelCleaned)
@@ -284,7 +306,7 @@ int main(int argc, char** argv)
 	FName::StaticExit();
 	if (FixtureReady)
 		std::filesystem::remove_all(FixtureRoot);
-	const bool Passed = StalePreserved && RepeatedPreserved && StopPersisted && SpatialMatches && PausePreserved && ConcurrencyMatches && PitchMatches && LevelCleaned && FadeMatches;
+	const bool Passed = StalePreserved && RepeatedPreserved && StopPersisted && SpatialMatches && PausePreserved && ConcurrencyMatches && PitchMatches && GainMatches && LevelCleaned && FadeMatches;
 	if (Passed)
 		std::puts("ALAudioTests: reference lifecycle, spatial, fade and concurrency checks passed");
 	return Passed ? 0 : 1;

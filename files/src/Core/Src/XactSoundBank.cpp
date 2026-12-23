@@ -90,13 +90,28 @@ namespace
 			if (!Range(SoundOffset, 8, Data.size()))
 				return false;
 			const uint8_t Type = Data[SoundOffset];
+			const size_t EventSize = Data[SoundOffset + 4];
 			const uint8_t Subflags = Data[SoundOffset + 5];
-			if ((Type == 0 || Type == 1) && (Subflags == 0 || Subflags == 0x40) && ReadWave(Data, SoundOffset + 8, Cue))
-				return true;
-			if ((Type == 0 || Type == 1) && (Subflags == 4 || Subflags == 0x44) &&
-				ReadWaveTable(Data, Read32(Data.data() + SoundOffset + 8), Cue))
-				return true;
-			SoundOffset += 8 + Data[SoundOffset + 4];
+			const size_t Payload = SoundOffset + 8;
+			if (!Range(Payload, EventSize, Data.size()))
+				return false;
+			if ((Type == 0 || Type == 1) && EventSize >= 4)
+			{
+				if ((Subflags == 0 || Subflags == 0x40) && ReadWave(Data, Payload, Cue))
+				{
+					if (Type == 1 && EventSize == 16)
+					{
+						Cue.PitchLow = ReadS16(Data.data() + Payload + 4);
+						Cue.PitchHigh = ReadS16(Data.data() + Payload + 6);
+						Cue.VolumeLow = ReadS16(Data.data() + Payload + 8);
+						Cue.VolumeHigh = ReadS16(Data.data() + Payload + 10);
+					}
+					return true;
+				}
+				if ((Subflags == 4 || Subflags == 0x44) && ReadWaveTable(Data, Read32(Data.data() + Payload), Cue))
+					return true;
+			}
+			SoundOffset = Payload + EventSize;
 		}
 		return false;
 	}

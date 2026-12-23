@@ -6,6 +6,7 @@
 #include <AL/al.h>
 #include <AL/alc.h>
 #include <map>
+#include <random>
 #include <vector>
 
 #ifndef ALAUDIO_API
@@ -49,6 +50,7 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	std::map<std::string, FCueBank> Banks;
 	std::vector<FEffect> Effects;
 	size_t NextEffectEviction = 0;
+	std::minstd_rand CueRandom;
 	FCueBank* GetBank(const std::string& Name);
 
 	UALAudioSubsystem() = default;
