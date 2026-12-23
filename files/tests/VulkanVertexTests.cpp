@@ -680,13 +680,14 @@ int RunTests(int argc, char** argv)
 	FTestCanvasStream HitAlphaStream;
 	HitAlphaInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
 	HitAlphaInterface.SetIndexBuffer(nullptr, 0);
+	const size_t HitAlphaDrawCount = HitAlphaInterface.GetFrame().DrawCalls.size();
 	if (HitAlphaInterface.SetMaterial(HitAlphaModifier, nullptr, nullptr, nullptr) != 1)
 	{
 		std::fprintf(stderr, "FAIL: direct alpha color modifier was not a material\n");
 		return 1;
 	}
 	HitAlphaInterface.DrawPrimitive(PT_TriangleList, 0, 1);
-	if (HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_AlphaBlend || HitAlphaInterface.GetFrame().DrawCalls.back().Tint[3] != 128.f / 255.f)
+	if (HitAlphaInterface.GetFrame().DrawCalls.size() != HitAlphaDrawCount + 1 || HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_AlphaBlend || HitAlphaInterface.GetFrame().DrawCalls.back().Tint[3] != 128.f / 255.f)
 	{
 		std::fprintf(stderr, "FAIL: alpha-enabled ColorModifier did not select source-alpha blending: blend=%d alpha=%f\n",
 			HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode, HitAlphaInterface.GetFrame().DrawCalls.back().Tint[3]);
@@ -695,11 +696,132 @@ int RunTests(int argc, char** argv)
 	UFinalBlend* HitAlphaFinalBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
 	HitAlphaFinalBlend->Material = HitAlphaModifier;
 	HitAlphaFinalBlend->FrameBufferBlending = FB_Overwrite;
-	HitAlphaInterface.SetMaterial(HitAlphaFinalBlend, nullptr, nullptr, nullptr);
+	const size_t HitAlphaFinalBlendDrawCount = HitAlphaInterface.GetFrame().DrawCalls.size();
+	if (HitAlphaInterface.SetMaterial(HitAlphaFinalBlend, nullptr, nullptr, nullptr) != 1)
+		return 1;
 	HitAlphaInterface.DrawPrimitive(PT_TriangleList, 0, 1);
-	if (HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_Overwrite)
+	if (HitAlphaInterface.GetFrame().DrawCalls.size() != HitAlphaFinalBlendDrawCount + 1 || HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_AlphaBlend)
 	{
-		std::fprintf(stderr, "FAIL: ColorModifier overrode the explicit outer FinalBlend mode\n");
+		std::fprintf(stderr, "FAIL: alpha-enabled ColorModifier did not upgrade outer overwrite FinalBlend\n");
+		return 1;
+	}
+	HitAlphaFinalBlend->FrameBufferBlending = FB_Modulate;
+	if (HitAlphaInterface.SetMaterial(HitAlphaFinalBlend, nullptr, nullptr, nullptr) != 1)
+		return 1;
+	HitAlphaInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (HitAlphaInterface.GetFrame().DrawCalls.back().BlendMode != FB_Modulate)
+	{
+		std::fprintf(stderr, "FAIL: alpha-enabled ColorModifier replaced explicit outer non-overwrite blending\n");
+		return 1;
+	}
+
+	UTexture* HitMaskedTexture = new UTexture;
+	HitMaskedTexture->Format = TEXF_RGBA8;
+	HitMaskedTexture->USize = HitMaskedTexture->VSize = 2;
+	HitMaskedTexture->UBits = HitMaskedTexture->VBits = 1;
+	HitMaskedTexture->LODSet = LODSET_Interface;
+	HitMaskedTexture->MinLOD = 0;
+	HitMaskedTexture->bParametric = 0;
+	HitMaskedTexture->AnimCur = nullptr;
+	HitMaskedTexture->AnimNext = nullptr;
+	HitMaskedTexture->bMasked = 1;
+	HitMaskedTexture->bAlphaTexture = 0;
+	new(HitMaskedTexture->Mips) FMipmap;
+	HitMaskedTexture->Mips(0).USize = HitMaskedTexture->Mips(0).VSize = 2;
+	HitMaskedTexture->Mips(0).DataArray.Add(16);
+	for (INT Index = 0; Index < 16; ++Index)
+		HitMaskedTexture->Mips(0).DataArray(Index) = 255;
+	UColorModifier* HitMaskedModifier = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	HitMaskedModifier->Material = HitMaskedTexture;
+	HitMaskedModifier->AlphaBlend = 1;
+	FVulkanRenderInterface HitMaskedInterface(HitAlphaDevice);
+	HitMaskedInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
+	HitMaskedInterface.SetIndexBuffer(nullptr, 0);
+	const size_t HitMaskedDrawCount = HitMaskedInterface.GetFrame().DrawCalls.size();
+	if (HitMaskedInterface.SetMaterial(HitMaskedModifier, nullptr, nullptr, nullptr) != 1)
+		return 1;
+	HitMaskedInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (HitMaskedInterface.GetFrame().DrawCalls.size() != HitMaskedDrawCount + 1)
+		return 1;
+	const FVulkanDrawCall& HitMaskedCall = HitMaskedInterface.GetFrame().DrawCalls.back();
+	if (HitMaskedCall.BlendMode != FB_AlphaBlend || !HitMaskedCall.AlphaTest || HitMaskedCall.AlphaRef != 127.f / 255.f || !HitMaskedCall.DepthWrite)
+	{
+		std::fprintf(stderr, "FAIL: outer ColorModifier lost inner masked texture state: blend=%d alphaTest=%d alphaRef=%f zWrite=%d\n",
+			HitMaskedCall.BlendMode, HitMaskedCall.AlphaTest, HitMaskedCall.AlphaRef, HitMaskedCall.DepthWrite);
+		return 1;
+	}
+
+	UTexture* HitAlphaTexture = new UTexture;
+	HitAlphaTexture->Format = TEXF_RGBA8;
+	HitAlphaTexture->USize = HitAlphaTexture->VSize = 2;
+	HitAlphaTexture->UBits = HitAlphaTexture->VBits = 1;
+	HitAlphaTexture->LODSet = LODSET_Interface;
+	HitAlphaTexture->MinLOD = 0;
+	HitAlphaTexture->bParametric = 0;
+	HitAlphaTexture->AnimCur = nullptr;
+	HitAlphaTexture->AnimNext = nullptr;
+	HitAlphaTexture->bMasked = 0;
+	HitAlphaTexture->bAlphaTexture = 1;
+	new(HitAlphaTexture->Mips) FMipmap;
+	HitAlphaTexture->Mips(0).USize = HitAlphaTexture->Mips(0).VSize = 2;
+	HitAlphaTexture->Mips(0).DataArray.Add(16);
+	for (INT Index = 0; Index < 16; ++Index)
+		HitAlphaTexture->Mips(0).DataArray(Index) = 255;
+	UColorModifier* HitAlphaTextureModifier = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	HitAlphaTextureModifier->Material = HitAlphaTexture;
+	HitAlphaTextureModifier->AlphaBlend = 1;
+	FVulkanRenderInterface HitAlphaTextureInterface(HitAlphaDevice);
+	HitAlphaTextureInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
+	HitAlphaTextureInterface.SetIndexBuffer(nullptr, 0);
+	if (HitAlphaTextureInterface.SetMaterial(HitAlphaTextureModifier, nullptr, nullptr, nullptr) != 1)
+		return 1;
+	HitAlphaTextureInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& HitAlphaTextureCall = HitAlphaTextureInterface.GetFrame().DrawCalls.back();
+	if (HitAlphaTextureCall.BlendMode != FB_AlphaBlend || !HitAlphaTextureCall.AlphaTest || HitAlphaTextureCall.AlphaRef != 0.f || !HitAlphaTextureCall.DepthWrite)
+	{
+		std::fprintf(stderr, "FAIL: outer ColorModifier lost inner alpha-texture state: blend=%d alphaTest=%d alphaRef=%f zWrite=%d\n",
+			HitAlphaTextureCall.BlendMode, HitAlphaTextureCall.AlphaTest, HitAlphaTextureCall.AlphaRef, HitAlphaTextureCall.DepthWrite);
+		return 1;
+	}
+
+	UShader* HitOpacityShader = new UShader;
+	HitOpacityShader->Diffuse = HitAlphaBitmap;
+	HitOpacityShader->Opacity = HitAlphaBitmap;
+	HitOpacityShader->OutputBlending = OB_Normal;
+	UColorModifier* HitOpacityModifier = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	HitOpacityModifier->Material = HitOpacityShader;
+	HitOpacityModifier->AlphaBlend = 1;
+	FVulkanRenderInterface HitOpacityInterface(HitAlphaDevice);
+	HitOpacityInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
+	HitOpacityInterface.SetIndexBuffer(nullptr, 0);
+	if (HitOpacityInterface.SetMaterial(HitOpacityModifier, nullptr, nullptr, nullptr) != 1)
+		return 1;
+	HitOpacityInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& HitOpacityCall = HitOpacityInterface.GetFrame().DrawCalls.back();
+	if (HitOpacityCall.BlendMode != FB_AlphaBlend || !HitOpacityCall.AlphaTest || HitOpacityCall.DepthWrite)
+	{
+		std::fprintf(stderr, "FAIL: outer ColorModifier lost inner opacity shader state: blend=%d alphaTest=%d zWrite=%d\n",
+			HitOpacityCall.BlendMode, HitOpacityCall.AlphaTest, HitOpacityCall.DepthWrite);
+		return 1;
+	}
+
+	UShader* HitTranslucentShader = new UShader;
+	HitTranslucentShader->Diffuse = HitAlphaBitmap;
+	HitTranslucentShader->OutputBlending = OB_Translucent;
+	UColorModifier* HitTranslucentModifier = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	HitTranslucentModifier->Material = HitTranslucentShader;
+	HitTranslucentModifier->AlphaBlend = 1;
+	FVulkanRenderInterface HitTranslucentInterface(HitAlphaDevice);
+	HitTranslucentInterface.SetDynamicStream(VS_FixedFunction, &HitAlphaStream);
+	HitTranslucentInterface.SetIndexBuffer(nullptr, 0);
+	if (HitTranslucentInterface.SetMaterial(HitTranslucentModifier, nullptr, nullptr, nullptr) != 1)
+		return 1;
+	HitTranslucentInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& HitTranslucentCall = HitTranslucentInterface.GetFrame().DrawCalls.back();
+	if (HitTranslucentCall.BlendMode != FB_Translucent || HitTranslucentCall.DepthWrite)
+	{
+		std::fprintf(stderr, "FAIL: outer ColorModifier replaced inner translucent shader state: blend=%d zWrite=%d\n",
+			HitTranslucentCall.BlendMode, HitTranslucentCall.DepthWrite);
 		return 1;
 	}
 	FSolidColorTexture BitmapColor(FColor(255, 255, 255, 255));

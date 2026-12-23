@@ -516,8 +516,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		if (UColorModifier* ColorModifier = Cast<UColorModifier>(Current))
 		{
 			Material.TwoSided |= ColorModifier->RenderTwoSided;
-			if (ColorModifier->AlphaBlend && !Material.BlendExplicit)
-				SetBlend(FB_AlphaBlend);
+			Material.ModifierAlphaBlend |= ColorModifier->AlphaBlend;
 			ApplyTint(ColorModifier->Color);
 			Current = ColorModifier->Material;
 			continue;
@@ -1246,6 +1245,8 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 		Material.SpecularMultiPass = 1;
 		Material.MaterialFlags &= ~(VMF_Specular | VMF_SpecularMaskDiffuse | VMF_SpecularMaskTexture | VMF_SpecularUnmasked | VMF_SpecularMaskConstant);
 	}
+	if (Material.ModifierAlphaBlend && Material.BlendMode == FB_Overwrite)
+		SetBlend(FB_AlphaBlend);
 	const INT Result = Material.Invalid ? 0 : 1 + Material.SpecularMultiPass;
 	if (NumPasses)
 		*NumPasses = Result;

@@ -117,6 +117,7 @@ private:
 		FColor MaterialColor = FColor(255, 255, 255, 255);
 		INT BlendMode = 0;
 		bool BlendExplicit = false;
+		bool ModifierAlphaBlend = false;
 		INT ColorWriteEnable = 1;
 		INT ZTest = 1;
 		INT ZWrite = 1;
