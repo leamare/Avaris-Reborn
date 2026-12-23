@@ -85,7 +85,18 @@ UBOOL UVulkanRenderDevice::SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL
 		}
 		SDLViewport->Window = Window;
 	}
-	if (Fullscreen)
+	const bool Wayland = SDL_strcmp(SDL_GetCurrentVideoDriver(), "wayland") == 0;
+	if (Fullscreen && Wayland)
+	{
+		if (!SDL_SetWindowFullscreenMode(Window, nullptr) || !SDL_SetWindowFullscreen(Window, true) ||
+			!SDL_SyncWindow(Window) || !(SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN))
+		{
+			GLog->Logf(TEXT("SDL Wayland desktop fullscreen failed: %s"), appFromAnsi(SDL_GetError()));
+			return 0;
+		}
+		SDL_GetWindowSizeInPixels(Window, &NewX, &NewY);
+	}
+	else if (Fullscreen)
 	{
 		SDL_DisplayID Display = SDL_GetDisplayForWindow(Window);
 		if (!Display)
@@ -128,7 +139,7 @@ UBOOL UVulkanRenderDevice::SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL
 		SDL_SetWindowFullscreen(Window, false);
 		SDL_SetWindowBordered(Window, true);
 		if (!SDL_SetWindowSize(Window, NewX, NewY) ||
-			!SDL_SetWindowPosition(Window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED))
+			(!Wayland && !SDL_SetWindowPosition(Window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED)))
 		{
 			GLog->Logf(TEXT("SDL window resize failed: %s"), appFromAnsi(SDL_GetError()));
 			return 0;
