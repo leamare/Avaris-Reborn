@@ -1,11 +1,11 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp b/src/D3DDrv/Src/D3DMaterialState.cpp
-similarity index 93%
+similarity index 92%
 rename from Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 rename to src/D3DDrv/Src/D3DMaterialState.cpp
-index 64a3b142d961d4adff4986a89a27be03263f1106..5edf55586c1dc224cea89ae9cbf818f2dacc5291 100644
+index 64a3b142d961d4adff4986a89a27be03263f1106..8c906da2cbc20261dab10fdd90b3ab9de5bad235 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 +++ b/src/D3DDrv/Src/D3DMaterialState.cpp
-@@ -1450,6 +1450,128 @@ void FD3DRenderInterface::HandlePSVertexShader( UMaterial* InMaterial, FD3DMater
+@@ -1450,6 +1450,152 @@ void FD3DRenderInterface::HandlePSVertexShader( UMaterial* InMaterial, FD3DMater
  	unguard;
  }
  
@@ -68,15 +68,19 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..5edf55586c1dc224cea89ae9cbf818f2
 +{
 +	guard(FD3DRenderInterface::SetPCDistortionMaterial);
 +
-+	if( InShader->PixelShaderType != PS_Distortion || RenDev->PixelShaderVersion < 14 )
++	if( InShader->PixelShaderType < PS_Distortion || InShader->PixelShaderType > PS_SubtractiveDistortion || RenDev->PixelShaderVersion < 14 )
 +		return 0;
-+	UPSDistortionMaterial* Distortion = Cast<UPSDistortionMaterial>( InShader );
-+	if( !Distortion || !Distortion->DistortionMaterial || !Distortion->Mask )
++	UPSDistortionBaseMaterial* Distortion = Cast<UPSDistortionBaseMaterial>( InShader );
++	UPSDistortionMaterial* Plain = Cast<UPSDistortionMaterial>( InShader );
++	UPSBlendedDistortionMaterial* Blended = Cast<UPSBlendedDistortionMaterial>( InShader );
++	// Plain distortion is masked by Mask, blended distortion by the diffuse alpha.
++	UMaterial* Mask = InShader->PixelShaderType == PS_Distortion ? (Plain ? Plain->Mask : NULL) : (Blended ? Blended->Diffuse : NULL);
++	if( !Distortion || !Distortion->DistortionMaterial || !Mask )
 +		return 0;
 +
 +	FD3DModifierInfo DistortionModifier, MaskModifier;
 +	UBitmapMaterial* DistortionBitmap = CheckMaterial<UBitmapMaterial,MRH_BitmapMaterial>(this, Distortion->DistortionMaterial, &DistortionModifier);
-+	UBitmapMaterial* MaskBitmap = CheckMaterial<UBitmapMaterial,MRH_BitmapMaterial>(this, Distortion->Mask, &MaskModifier);
++	UBitmapMaterial* MaskBitmap = CheckMaterial<UBitmapMaterial,MRH_BitmapMaterial>(this, Mask, &MaskModifier);
 +	if( !DistortionBitmap || !MaskBitmap )
 +		return 0;
 +
@@ -85,7 +89,27 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..5edf55586c1dc224cea89ae9cbf818f2
 +	if( !Scene )
 +		return 0;
 +
-+	MaterialState->PixelShader = PS_Distortion;
++	if( InShader->PixelShaderType == PS_Distortion )
++		MaterialState->PixelShader = PS_Distortion;
++	else
++	{
++		// The Xbox picks the colour formula by shader type and the framebuffer
++		// blend by DiffuseBlendMode; the combine step here follows the blend.
++		static const EPixelShader BlendShaders[DIST_MAX] = { PS_AdditiveDistortion, PS_ModulatedDistortion, PS_SubtractiveDistortion };
++		const INT Mode = Blended->DiffuseBlendMode < DIST_MAX ? Blended->DiffuseBlendMode : DIST_Add;
++		MaterialState->PixelShader = BlendShaders[Mode];
++		const FColor& Color = Blended->ConstantColor;
++		FLOAT ColorConstants[8] =
++		{
++			Color.R * ONE_OVER_255, Color.G * ONE_OVER_255, Color.B * ONE_OVER_255, Color.A * ONE_OVER_255,
++			0.f, 0.f, 1.f, InShader->PixelShaderType == PS_ModulatedDistortion ? 0.f : 1.f
++		};
++		RenDev->DeferredState.SetPixelShaderConstant( 1, ColorConstants, 2 );
++		// The Xbox colour pass is alpha tested on its output alpha, so a zero
++		// constant alpha leaves only the distortion pass.
++		if( Color.A == 0 )
++			MaterialState->PixelShader = PS_Distortion;
++	}
 +	SetShaderBitmap( MaterialState->Stages[0], DistortionBitmap );
 +	ApplyTexModifier( MaterialState->Stages[0], &DistortionModifier );
 +	SetShaderBitmap( MaterialState->Stages[1], MaskBitmap );
@@ -134,7 +158,7 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..5edf55586c1dc224cea89ae9cbf818f2
  // scion sz - 
  // FD3DRenderInterface::SetShaderMaterial
  //
-@@ -1466,7 +1588,10 @@ UBOOL FD3DRenderInterface::SetPixelShaderMaterial( UPixelShaderMaterial* InShade
+@@ -1466,7 +1612,10 @@ UBOOL FD3DRenderInterface::SetPixelShaderMaterial( UPixelShaderMaterial* InShade
  	HandlePSVertexShader( InShader, MaterialState );
  
  #ifndef _XBOX
@@ -146,7 +170,7 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..5edf55586c1dc224cea89ae9cbf818f2
  #endif
  	{
  		// -- set the desired pixel shader 
-@@ -4759,24 +4884,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
+@@ -4759,24 +4908,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
  
  #else
  

@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRenderDevice.cpp
-similarity index 94%
+similarity index 93%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..04da86ca7ca865b9389717407ef70a29a123d4c9 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..1e44e95edd1287b739307d0281a88f153ce74416 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
 @@ -7,6 +7,8 @@
@@ -200,7 +200,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..04da86ca7ca865b9389717407ef70a29
  
  	unguard;
  }
-@@ -4079,6 +4110,95 @@ public:
+@@ -4079,6 +4110,155 @@ public:
  	{
  	}
  };
@@ -293,10 +293,70 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..04da86ca7ca865b9389717407ef70a29
 +	{
 +	}
 +};
++
++/*
++ * PC versions of Additive/Modulated/SubtractiveDistortion.psh. The Xbox draws
++ * them in two passes: the distorted back buffer masked by the diffuse alpha,
++ * then the diffuse blended on top by DiffuseBlendMode. Here both passes run in
++ * one shader. Stage 1 is the diffuse, c1 the constant colour, c2.a selects
++ * whether the colour is scaled by diffuse alpha * vertex alpha (Additive and
++ * Subtractive shaders) or not (Modulated shader), c2.b = 1.
++ */
++#define BLENDED_DISTORTION_PS14_HEAD \
++		"ps.1.4\n" \
++		"texld r0, t0\n" \
++		"texcrd r3.rgb, t2_dw.xyw\n" \
++		"mov r2.rgb, r3\n" \
++		"mad r2.rg, r0_bx2, c0, r3\n" \
++		"phase\n" \
++		"texld r1, t1\n" \
++		"texld r2, r2\n" \
++		"texld r3, r3\n" \
++		"lrp r2.rgb, v0.a, r2, r3\n" \
++		"+mul r4.a, r1.a, v0.a\n" \
++		"mul r0.rgb, r1, c1\n" \
++		"+lrp r4.a, c2.a, r4.a, c2.b\n" \
++		"mul r0.rgb, r0, r4.a\n"
++
++class FAdditiveDistortionPS14 : public FD3DPixelShader
++{
++public:
++	FAdditiveDistortionPS14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_AdditiveDistortion,
++		BLENDED_DISTORTION_PS14_HEAD
++		"add r0.rgb, r2, r0\n" \
++		"+mov r0.a, r1.a\n" )
++	{
++	}
++};
++
++class FModulatedDistortionPS14 : public FD3DPixelShader
++{
++public:
++	FModulatedDistortionPS14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_ModulatedDistortion,
++		BLENDED_DISTORTION_PS14_HEAD
++		"mul_x2 r0.rgb, r2, r0\n" \
++		"+mov r0.a, r1.a\n" )
++	{
++	}
++};
++
++class FSubtractiveDistortionPS14 : public FD3DPixelShader
++{
++public:
++	FSubtractiveDistortionPS14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_SubtractiveDistortion,
++		BLENDED_DISTORTION_PS14_HEAD
++		"sub r0.rgb, r2, r0\n" \
++		"+mov r0.a, r1.a\n" )
++	{
++	}
++};
  #endif
  
  // scion sz - load from arrays
-@@ -4451,7 +4571,16 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+@@ -4451,11 +4631,28 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
  		return NEW FUseTexIndexMasked(this);
  	case PS_DiffuseOpacity:
  		return NEW FDiffuseOpacity(this);
@@ -312,4 +372,16 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..04da86ca7ca865b9389717407ef70a29
 +		return NEW FDistortionPS(this);
  //	case PS_DistortionBlended:
  	case PS_ModulatedDistortion:
++		if( PixelShaderVersion >= 14 )
++			return NEW FModulatedDistortionPS14(this);
++		return NEW FDistortionPS(this);
  	case PS_AdditiveDistortion:
++		if( PixelShaderVersion >= 14 )
++			return NEW FAdditiveDistortionPS14(this);
++		return NEW FDistortionPS(this);
+ 	case PS_SubtractiveDistortion:
++		if( PixelShaderVersion >= 14 )
++			return NEW FSubtractiveDistortionPS14(this);
+ 		return NEW FDistortionPS(this);
+ 	case PS_ColorRemap:
+ 	case PS_ColorRemapMasked:
