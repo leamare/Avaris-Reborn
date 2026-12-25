@@ -1,6 +1,7 @@
 #include "EnginePrivate.h"
 #include "VulkanDrv.h"
 #include "VulkanRenderInterface.h"
+#include "MoviePlayback.h"
 #include "VulkanMovie.h"
 #include "RenderTrace.h"
 #include <SDL3/SDL.h>
@@ -52,14 +53,6 @@ static VkStencilOp VulkanStencilOp(EStencilOp Op)
 	case SO_Decrement: return VK_STENCIL_OP_DECREMENT_AND_WRAP;
 	default: return VK_STENCIL_OP_KEEP;
 	}
-}
-
-static bool MovieBackgroundLoaded(UMovieMaterial* Movie)
-{
-	if (!Movie->ThreadSynch)
-		return Movie->bDoneBackgroundLoading != 0;
-	FScopeLock Lock((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
-	return Movie->bDoneBackgroundLoading != 0;
 }
 
 FVulkanRenderInterface::FVulkanRenderInterface(UVulkanRenderDevice* InDevice)
@@ -1105,63 +1098,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			return;
 		if (UMovieMaterial* Movie = Cast<UMovieMaterial>(Current))
 		{
-			FMoviePlayer* Player = Movie->MovieDecoder ? (FMoviePlayer*)appPointerFromIndex(Movie->MovieDecoder) : nullptr;
-			if (Movie->bReset)
+			if (UpdateMovieMaterial(Movie, Time, TEXT("Vulkan")))
 			{
-				Movie->bHasError = Movie->bReset = 0;
-				if (Player && !Player->Reset())
-					Movie->bHasError = 1;
-			}
-			if (!Player && !Movie->bHasError)
-			{
-				const std::string Filename = ResolveMoviePath(appToAnsi(*Movie->MovieFileName));
-				if (Filename.empty())
-				{
-					GLog->Logf(TEXT("Vulkan movie not found: %s"), *Movie->MovieFileName);
-					Movie->bHasError = 1;
-					Current = Movie->LoadingFallback ? Movie->LoadingFallback : Movie->DefaultMaterial;
-					continue;
-				}
-				Movie->MovieFileName = Filename.c_str();
-				if (Movie->bDecodeFromMemory && !MovieBackgroundLoaded(Movie))
-				{
-					Movie->LoadInMemoryMovie();
-					Current = Movie->LoadingFallback ? Movie->LoadingFallback : Movie->DefaultMaterial;
-					continue;
-				}
-				FFMpegMoviePlayer* Decoder = new FFMpegMoviePlayer;
-				const bool Opened = Movie->bDecodeFromMemory
-					? Decoder->OpenMemory(appPointerFromIndex(Movie->InMemoryDecodingBlock), Movie->InMemoryBlockSize, Movie->bPlayLooping != 0)
-					: Decoder->OpenFile(Filename.c_str(), Movie->bPlayLooping != 0);
-				if (Opened)
-				{
-					Movie->MovieDecoder = appPointerIndex(Decoder);
-					Player = (FMoviePlayer*)appPointerFromIndex(Movie->MovieDecoder);
-				}
-				else
-				{
-					GLog->Logf(TEXT("Vulkan movie failed: %s (%s)"), *Movie->MovieFileName, appFromAnsi(Decoder->GetError()));
-					Movie->bHasError = 1;
-					delete Decoder;
-				}
-			}
-			if (Player && !Movie->bHasError && (Movie->bNeedsFrameUpdate || !Player->HasFrame()))
-			{
-				bool Finished = false;
-				Player->AdvanceFrame(Time, Movie->bManualFramerateSynch != 0, Finished);
-				if (Finished && OBJ_DELEGATE_IS_SET(Movie, OnDonePlaying))
-					Movie->delegateOnDonePlaying();
-				if (!Finished && !Player->HasFrame() && ((FFMpegMoviePlayer*)Player)->GetError()[0])
-				{
-					GLog->Logf(TEXT("Vulkan movie playback failed: %s (%s)"), *Movie->MovieFileName, appFromAnsi(((FFMpegMoviePlayer*)Player)->GetError()));
-					Movie->bHasError = 1;
-				}
-			}
-			if (Player && !Movie->bHasError && Player->HasFrame())
-			{
-				Movie->USize = Player->GetWidth();
-				Movie->VSize = Player->GetHeight();
-				Movie->LastD3DTexture = Movie->MovieDecoder;
 				Material.Texture = GetTexture(Movie->GetRenderInterface(), Movie);
 				if (Movie->Mask)
 				{

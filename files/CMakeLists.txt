@@ -91,7 +91,7 @@ target_compile_definitions(ALAudio PRIVATE GPackage=GPackageALAudio ThisPackage=
 target_link_libraries(ALAudio PRIVATE avaris_build_flags PUBLIC Engine avaris_xact avaris_alcuedistance OpenAL::OpenAL)
 set_target_properties(ALAudio PROPERTIES PREFIX "")
 
-add_library(VulkanDrv SHARED src/VulkanDrv/Src/VulkanDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp)
+add_library(VulkanDrv SHARED src/VulkanDrv/Src/VulkanDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp src/VulkanDrv/Src/MoviePlayback.cpp)
 target_include_directories(VulkanDrv PUBLIC src/VulkanDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(VulkanDrv PRIVATE GPackage=GPackageVulkanDrv ThisPackage=VulkanDrv)
 target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_movie SDL3::SDL3 Vulkan::Vulkan)

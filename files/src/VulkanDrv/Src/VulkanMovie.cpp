@@ -288,8 +288,14 @@ bool FFMpegMoviePlayer::DecodeNext(double TimeSeconds)
 				return Fail("Movie has no decodable frames");
 			const int SeekResult = av_seek_frame(Format, VideoStream, 0, AVSEEK_FLAG_BACKWARD);
 			if (SeekResult < 0)
-				return Fail("Unable to loop the movie: " + FFmpegError(SeekResult));
-			avcodec_flush_buffers(Codec);
+			{
+				// The XMV demuxer cannot seek; reopen the movie from the start instead.
+				if (!OpenInput())
+					return false;
+				Started = true;
+			}
+			else
+				avcodec_flush_buffers(Codec);
 			Draining = false;
 			LastTime = -1.0;
 			StartTime = TimeSeconds;

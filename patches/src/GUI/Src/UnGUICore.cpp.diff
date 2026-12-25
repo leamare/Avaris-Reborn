@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/GUI/Src/UnGUICore.cpp b/src/GUI/Src/UnGUICore.cpp
-similarity index 94%
+similarity index 93%
 rename from Avaris-UC2004/GUI/Src/UnGUICore.cpp
 rename to src/GUI/Src/UnGUICore.cpp
-index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b92637367bf11007 100644
+index 4c066b790895794a34b0b99d45bbbe826ea4f064..9d0202bfd729ecd5dba34f01c96acb567c1cfe14 100644
 --- a/Avaris-UC2004/GUI/Src/UnGUICore.cpp
 +++ b/src/GUI/Src/UnGUICore.cpp
 @@ -99,7 +99,7 @@ TCHAR* GetXCodeName( BYTE XCode )
@@ -37,7 +37,32 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b9263736
  	}
  	unguard;
  }
-@@ -1095,11 +1102,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -889,6 +896,8 @@ BYTE UGUIController::GetXCode( BYTE iKey )
+ 	return iKey;
+ }
+ 
++static UBOOL GMenuInputFromMouseKeyboard = 0;
++
+ // -- NOTE: The UGUIController always swallows input when it's active;
+ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+ {
+@@ -964,6 +973,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+ 		ActivePage->delegateGetMenuInputMode() == MIM_Bound )
+ 		return true;
+ 
++	// Show the software cursor while keyboard/mouse drives the menus; hide it on gamepad input.
++	if ( (iKey >= IK_Joy1 && iKey <= IK_Joy16) || (iKey >= IK_JoyU && iKey <= IK_JoySlider2) || (iKey >= IK_JoyX && iKey <= IK_JoyR) )
++	{
++		if ( State == IST_Press || (State == IST_Axis && bValidDelta) )
++			GMenuInputFromMouseKeyboard = 0;
++	}
++	else if ( State == IST_Press || (State == IST_Axis && (iKey == IK_MouseX || iKey == IK_MouseY) && Delta != 0.f) )
++		GMenuInputFromMouseKeyboard = 1;
++
+ 	INT ViewportIndex = 
+ 		// this is necessary to be able to use design mode on the start menu on xbox 
+ #ifndef FINAL_RELEASE
+@@ -1095,11 +1113,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  		if (iKey==IK_MouseX)
  		{
  			dX = Delta;
@@ -53,7 +78,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b9263736
  			MouseY-= (dY * MenuMouseSens);
  		}
  
-@@ -1262,6 +1273,14 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1262,6 +1284,14 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  
  	if (iKey==IK_LeftMouse)
  	{
@@ -68,7 +93,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b9263736
  		if (State==IST_Press  || State==IST_Repeat)			// Process Mouse Presses
  		{
  			MousePressed(0);
-@@ -1386,8 +1405,15 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
+@@ -1386,8 +1416,15 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
  		return;
  
  	UViewport* Viewport = CastChecked<UViewport>(ViewportOwner);
@@ -86,20 +111,29 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b9263736
  
  	// If we are using the Windows Mouse.. pass it along before any rendering
  	Viewport->bShowWindowsMouse = Viewport->bWindowsMouseAvailable;
-@@ -1525,6 +1551,12 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1525,7 +1562,20 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  	}
  
  	// Render the Mouse Cursor if we are not using the windows cusor.  Otherwise set the cursor index
+-	if (!bHideMouseCursor && !ViewportOwner->bShowWindowsMouse)
 +	CastChecked<UViewport>(ViewportOwner)->UpdateMousePosition();
 +	MouseX = ViewportOwner->WindowsMouseX;
 +	MouseY = ViewportOwner->WindowsMouseY;
++	// An uncaptured mouse only reports its position; treat movement as mouse input too.
++	static FLOAT LastWindowsMouseX = -1.f, LastWindowsMouseY = -1.f;
++	if ( LastWindowsMouseX >= 0.f && (MouseX != LastWindowsMouseX || MouseY != LastWindowsMouseY) )
++		GMenuInputFromMouseKeyboard = 1;
++	LastWindowsMouseX = MouseX;
++	LastWindowsMouseY = MouseY;
 +	if (CastChecked<UViewport>(ViewportOwner)->Canvas && CastChecked<UViewport>(ViewportOwner)->Canvas->GetCanvasUtil())
 +		CastChecked<UViewport>(ViewportOwner)->Canvas->GetCanvasUtil()->MapToLogical(MouseX, MouseY);
 +
- 	if (!bHideMouseCursor && !ViewportOwner->bShowWindowsMouse)
++	// SDL hides the OS cursor, so draw the software one whenever keyboard/mouse is in use.
++	if (GMenuInputFromMouseKeyboard || (!bHideMouseCursor && !ViewportOwner->bShowWindowsMouse))
  	{
  
-@@ -1592,13 +1624,14 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+ 		UMaterial* MouseMat;
+@@ -1592,13 +1642,14 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  	else
  	{
  		LastMouseX = MouseX;
@@ -116,7 +150,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b9263736
  	if ( DeleteStack.Num() )
  		eventClearDeleteStack();
  
-@@ -3251,7 +3284,7 @@ FLOAT UGUIComponent::RelativeHeight( FLOAT Value ) const
+@@ -3251,7 +3302,7 @@ FLOAT UGUIComponent::RelativeHeight( FLOAT Value ) const
  // - SaveCanvasState and RestoreCanvasState are called before and after the actual component is rendered to make sure the
  //   canvas is kept in the proper state for any other action.
  
@@ -125,7 +159,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..d465283b911462fdee96c2b5b9263736
  {
  	if (SavedCanvasStateDepth++ > 0) return;
  	SaveX	  = Canvas->CurX;
-@@ -3261,7 +3294,7 @@ FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
+@@ -3261,7 +3312,7 @@ FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
  	SaveFont  = Canvas->Font;
  }
  

@@ -77,13 +77,14 @@ from pathlib import Path
 root = Path(sys.argv[1])
 runtime = Path(sys.argv[2])
 sys.path.insert(0, str(root / "tests"))
-from windows_d3d_runtime import cmake_sources
+from windows_d3d_runtime import cmake_sources, FFMPEG_DLLS, MOVIE_SOURCES
 from compile_windows_core import SOURCES as CORE_SOURCES
 
 modules = (
     ("Core", [root / "src/Core/Src" / name for name in CORE_SOURCES]),
     ("Engine", cmake_sources(root, "Engine")),
     ("D3DDrv", sorted((root / "src/D3DDrv/Src").glob("*.cpp"))),
+    ("D3DMovie", [root / source for source in MOVIE_SOURCES]),
     ("IpDrv", cmake_sources(root, "IpDrv") + [root / "src/IpDrv/Src/TcpNetDriverXbox.cpp"]),
     ("UnrealGame", cmake_sources(root, "UnrealGame")),
     ("UCGameplay", cmake_sources(root, "UCGameplay")),
@@ -98,15 +99,20 @@ missing = []
 for module, sources in modules:
     for source in sources:
         path = runtime / "objects" / module / f"{source.stem}.obj"
-        if not path.is_file():
+        if not path.is_file() or path.stat().st_mtime < source.stat().st_mtime:
             missing.append(path)
+headers = [path for pattern in ("src/*/Inc/*.h", "src/*/Src/*.h", "src/*/Src/*.inc") for path in root.glob(pattern)]
+newest_header = max((path.stat().st_mtime for path in headers), default=0)
+objects = [path for path in (runtime / "objects").glob("*/*.obj")]
+if objects and min(path.stat().st_mtime for path in objects) < newest_header:
+    missing.append(runtime / "objects")
 for name in ("Avaris.exe", "Core.dll", "Engine.dll", "D3DDrv.dll", "IpDrv.dll", "UnrealGame.dll",
-             "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "SDL3.dll", "D3DFixedFunctionTests.exe"):
+             "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "SDL3.dll", "D3DFixedFunctionTests.exe", *FFMPEG_DLLS):
     path = runtime / "System" / name
     if not path.is_file():
         missing.append(path)
 for path in missing:
-    print(f"Missing Windows build output: {path}", file=sys.stderr)
+    print(f"Missing or stale Windows build output: {path}", file=sys.stderr)
 sys.exit(1 if missing else 0)
 PY
 }

@@ -7,8 +7,10 @@
 #include "VulkanDrv.h"
 #undef private
 #include "VulkanMovie.h"
+#include "MoviePlayback.h"
 
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <vector>
 
@@ -140,6 +142,32 @@ int main(int argc, char** argv)
 	std::printf("memory initial=%d reset=%d failed=%d failureReset=%d replay=%d cancelledReset=%d replayAfterCancel=%d\n",
 		(int)InitialMemoryPlayback, (int)ResetState, (int)FailedExpected, (int)FailureReset,
 		(int)MemoryReplay, (int)CancelledReset, (int)ReplayAfterCancel);
+	// Menu previews (Portrait_*) replay after their last frame; other non-looping movies finish.
+	bool PreviewLoops = false, OtherFinishes = false;
+	for (const char* Name : {"Portrait_Loop.avi", "Plain_Once.avi"})
+	{
+		const std::filesystem::path Copy = std::filesystem::absolute(std::filesystem::path(argv[1]).parent_path() / Name);
+		std::filesystem::copy_file(argv[1], Copy, std::filesystem::copy_options::overwrite_existing);
+		UMovieMaterial* Clip = new UMovieMaterial;
+		Clip->MovieFileName = Copy.string().c_str();
+		Clip->bNeedsFrameUpdate = 1;
+		FMoviePlayer* Start = UpdateMovieMaterial(Clip, 0.f, TEXT("Test"));
+		const std::vector<BYTE> First = Start ? std::vector<BYTE>((const BYTE*)Start->GetFrameData(), (const BYTE*)Start->GetFrameData() + Start->GetWidth() * Start->GetHeight() * 4) : std::vector<BYTE>();
+		const bool LastFrame = UpdateMovieMaterial(Clip, 10.f, TEXT("Test")) != nullptr;
+		FMoviePlayer* After = UpdateMovieMaterial(Clip, 11.f, TEXT("Test"));
+		const bool Restarted = After && std::vector<BYTE>((const BYTE*)After->GetFrameData(), (const BYTE*)After->GetFrameData() + After->GetWidth() * After->GetHeight() * 4) == First;
+		const bool Second = UpdateMovieMaterial(Clip, 11.25f, TEXT("Test")) != nullptr;
+		std::printf("%s start=%d last=%d afterEnd=%d restarted=%d next=%d error=%d\n", Name, Start != nullptr, (int)LastFrame,
+			After != nullptr, (int)Restarted, (int)Second, (int)Clip->bHasError);
+		if (std::strncmp(Name, "Portrait_", 9) == 0)
+			PreviewLoops = Start && LastFrame && Restarted && Second && !Clip->bHasError;
+		else
+			OtherFinishes = Start && LastFrame && !After && !Clip->bHasError;
+		Clip->Dispose();
+		delete Clip;
+	}
+	if (!PreviewLoops || !OtherFinishes)
+		std::fprintf(stderr, "FAIL: preview movie loop=%d, non-preview movie finished=%d\n", (int)PreviewLoops, (int)OtherFinishes);
 	FBaseTexture* Missing = new FMissingTexture;
 	Device->RenderInterface.GetTexture(Missing);
 	const bool WasTracked = Missing->m_pRenDev == Device && Missing->GetCacheId() != INVALID_CACHEID;
@@ -180,5 +208,6 @@ int main(int argc, char** argv)
 	if (Stale)
 		return 42;
 	return InitialMemoryPlayback && MovieMask && ResetState && MemoryReplay && WasTracked && Detached &&
-		FailedExpected && FailureReset && CancelledReset && ReplayAfterCancel && ExhaustionAssigned && ExhaustionDetached ? 0 : 43;
+		FailedExpected && FailureReset && CancelledReset && ReplayAfterCancel && ExhaustionAssigned && ExhaustionDetached &&
+		PreviewLoops && OtherFinishes ? 0 : 43;
 }

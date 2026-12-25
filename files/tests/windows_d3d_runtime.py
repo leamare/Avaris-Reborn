@@ -25,6 +25,91 @@ def cmake_sources(root, name, kind="SHARED"):
     return [root / source for source in re.findall(r"src/\S+\.(?:cpp|c)", match.group(1))]
 
 
+FFMPEG_VERSION = "9.1"
+FFMPEG_SHA256 = "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+FFMPEG_DLLS = ("avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swresample-7.dll", "swscale-10.dll")
+MOVIE_SOURCES = ("src/VulkanDrv/Src/MoviePlayback.cpp", "src/VulkanDrv/Src/VulkanMovie.cpp", "src/VulkanDrv/Src/FFmpegLoader.cpp")
+
+
+def ensure_ffmpeg(root, msvc, jobs):
+    """Build the minimal 32-bit FFmpeg (XMV demuxer, WMV2 video) the D3D8 movie path loads at runtime."""
+    dependencies = root / "build/dependencies"
+    install = dependencies / "ffmpeg-x86"
+    if all((install / "bin" / name).is_file() for name in FFMPEG_DLLS) and (install / "include/libavformat/avformat.h").is_file():
+        return install
+    for tool in ("curl", "make", "clang", "llvm-lib", "llvm-nm", "sha256sum"):
+        if not shutil.which(tool):
+            raise RuntimeError(f"{tool} is required to build FFmpeg for Windows")
+    source_root = dependencies / "ffmpeg-src"
+    source_root.mkdir(parents=True, exist_ok=True)
+    tarball = source_root / f"ffmpeg-{FFMPEG_VERSION}.tar.xz"
+    if not tarball.is_file():
+        subprocess.run(["curl", "-fsSL", "-o", str(tarball), f"https://ffmpeg.org/releases/{tarball.name}"], check=True)
+    digest = subprocess.run(["sha256sum", str(tarball)], check=True, capture_output=True, text=True).stdout.split()[0]
+    if digest != FFMPEG_SHA256:
+        raise RuntimeError(f"unexpected FFmpeg source checksum {digest}")
+    source = source_root / f"ffmpeg-{FFMPEG_VERSION}"
+    if not source.is_dir():
+        subprocess.run(["tar", "xf", str(tarball), "-C", str(source_root)], check=True)
+    wrappers = source_root / "wrap"
+    wrappers.mkdir(exist_ok=True)
+    for name, command in (("cl-x86", "clang-cl --target=i686-pc-windows-msvc"), ("link-x86", "lld-link /machine:x86"), ("lib.exe", "llvm-lib")):
+        wrapper = wrappers / name
+        wrapper.write_text(f'#!/bin/sh\nexec {command} "$@"\n', encoding="utf-8")
+        wrapper.chmod(0o755)
+    environment = dict(os.environ, PATH=f"{wrappers}:{os.environ['PATH']}", NM="llvm-nm",
+                       INCLUDE=";".join(str(msvc / path) for path in ("crt/include", "sdk/include/ucrt", "sdk/include/um", "sdk/include/shared")),
+                       LIB=";".join(str(msvc / path) for path in ("crt/lib/x86", "sdk/lib/ucrt/x86", "sdk/lib/um/x86")))
+    environment.pop("AR", None)
+    build = dependencies / "ffmpeg-build-x86"
+    build.mkdir(exist_ok=True)
+    configure = [str(source / "configure"), f"--prefix={install}", "--target-os=win32", "--arch=x86", "--enable-cross-compile",
+                 "--toolchain=msvc", "--cc=cl-x86", "--cxx=cl-x86", "--ld=link-x86", "--ar=llvm-lib", "--nm=llvm-nm", "--host-cc=clang",
+                 "--enable-shared", "--disable-static", "--disable-programs", "--disable-doc", "--disable-avdevice",
+                 "--disable-avfilter", "--disable-network", "--disable-x86asm", "--disable-debug", "--disable-everything",
+                 "--enable-demuxer=xmv", "--enable-decoder=wmv2,wmav2,adpcm_ima_wav,pcm_s16le", "--enable-protocol=file", "--enable-swscale"]
+    for command, log in ((configure, "configure.log"), (["make", f"-j{max(1, jobs)}"], "make.log"), (["make", "install"], "install.log")):
+        result = run_logged(command, build / log, build, environment)
+        if result.returncode:
+            raise RuntimeError(f"FFmpeg {command[0]} failed; see {build / log}")
+    print(f"PASS: FFmpeg {FFMPEG_VERSION} x86 DLLs")
+    return install
+
+
+def read_ini_sections(text):
+    sections = []
+    current = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            current = [stripped, []]
+            sections.append(current)
+        elif current is not None and stripped:
+            current[1].append(line)
+    return sections
+
+
+def write_user_ini(system):
+    # The engine only copies DefUser.ini (with the input bindings) when User.ini is absent,
+    # so build User.ini from it and keep any values an earlier stub or run already wrote.
+    sections = read_ini_sections((system / "DefUser.ini").read_text(encoding="utf-8", errors="replace"))
+    existing = system / "User.ini"
+    overrides = read_ini_sections(existing.read_text(encoding="utf-8", errors="replace")) if existing.exists() else []
+    overrides.append(["[Engine.PlayerController]", ["bDebugMenu=False"]])
+    for name, lines in overrides:
+        target = next((section for section in sections if section[0].lower() == name.lower()), None)
+        if target is None:
+            sections.append([name, list(lines)])
+            continue
+        for line in lines:
+            key = line.split("=", 1)[0].strip().lower()
+            if "=" in line and not key.endswith("]") and sum(1 for old in target[1] if old.split("=", 1)[0].strip().lower() == key) == 1:
+                target[1] = [line if old.split("=", 1)[0].strip().lower() == key else old for old in target[1]]
+            elif line not in target[1]:
+                target[1].append(line)
+    existing.write_text("\n\n".join(name + "\n" + "\n".join(lines) for name, lines in sections) + "\n", encoding="utf-8")
+
+
 def stage_runtime(root, output, original, prefix):
     if output == original or original in output.parents or output in original.parents:
         print("FAIL: the Windows runtime must be separate from the supplied assets", file=sys.stderr)
@@ -60,8 +145,8 @@ def stage_runtime(root, output, original, prefix):
         config = config.replace("AudioDevice=ALAudio.ALAudioSubsystem", "AudioDevice=Engine.NullAudioDevice")
         config = config.replace("FirstRun=0", "FirstRun=2226", 1).replace("StartupFullscreen=True", "StartupFullscreen=False")
         (system / "Default.ini").write_text(config, encoding="utf-8")
-    if not user_existed:
-        (system / "User.ini").write_text("[Engine.PlayerController]\nbDebugMenu=False\n", encoding="utf-8")
+    if not user_existed or "[Engine.Input]" not in (system / "User.ini").read_text(encoding="utf-8", errors="replace"):
+        write_user_ini(system)
     for tool in ("wine", "xvfb-run", "timeout"):
         if not shutil.which(tool):
             print(f"SKIP: {tool} is required for the Wine comparison", file=sys.stderr)
@@ -156,10 +241,11 @@ def main():
                "clang_rt.builtins-i386.lib", "ucrt.lib", "kernel32.lib", "user32.lib", "gdi32.lib", "advapi32.lib",
                "winmm.lib", "ws2_32.lib", "shell32.lib", "ole32.lib"]
 
-    def compile_sources(module, sources, extra_includes, core=False, c_sources=False):
+    def compile_sources(module, sources, extra_includes, core=False, c_sources=False, package=None, extra_flags=()):
         directory = output / "objects" / module
         directory.mkdir(parents=True, exist_ok=True)
-        definitions = [f"/D{module.upper()}_API=DLL_EXPORT", f"/DGPackage=GPackage{module}", f"/DThisPackage={module}"]
+        package = package or module
+        definitions = [f"/D{package.upper()}_API=DLL_EXPORT", f"/DGPackage=GPackage{package}", f"/DThisPackage={package}", *extra_flags]
         commands = []
         for source in sources:
             object_file = directory / f"{source.stem}.obj"
@@ -227,7 +313,10 @@ def main():
                           "clang_rt.builtins-i386.lib", "ucrt.lib", "kernel32.lib", "user32.lib", "advapi32.lib",
                           "winmm.lib", "ws2_32.lib", "shell32.lib", "ole32.lib"]
         link_dll("Engine", engine_objects, [core], libraries=engine_runtime)
+        ffmpeg = ensure_ffmpeg(root, msvc, arguments.jobs)
         d3d_objects = compile_sources("D3DDrv", sorted((root / "src/D3DDrv/Src").glob("*.cpp")), includes + msvc_includes)
+        d3d_objects += compile_sources("D3DMovie", [root / source for source in MOVIE_SOURCES],
+                                       includes + [ffmpeg / "include"] + msvc_includes, package="D3DDrv", extra_flags=("/std:c++17",))
         link_dll("D3DDrv", d3d_objects, [engine, core], [f"/libpath:{dx8_lib}", "/nodefaultlib:libc", "/nodefaultlib:libcp",
                  "/nodefaultlib:libci", "/nodefaultlib:libcpmt", "d3d8.lib", "d3dx8.lib", "dxguid.lib"])
         modules = [("IpDrv", [engine, core]), ("UnrealGame", [engine, core]),
@@ -252,6 +341,8 @@ def main():
             print(result.stdout[-40000:], end="")
             raise RuntimeError("Avaris link failed")
         shutil.copy2(sdl / "lib/x86/SDL3.dll", system / "SDL3.dll")
+        for name in FFMPEG_DLLS:
+            shutil.copy2(ffmpeg / "bin" / name, system / name)
         print("PASS: Avaris.exe")
         fixed_test_objects = compile_sources("D3DFixedFunctionTests", [root / "tests/D3DFixedFunctionTests.cpp"], includes + msvc_includes)
         command = ["lld-link", "/machine:x86", "/subsystem:console", "/safeseh:no", "/nodefaultlib:libcpmt",
