@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRender
 similarity index 92%
 rename from Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
 rename to src/Engine/Src/UnRenderUtil.cpp
-index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..8e2f5eab012bd7dc79d4cd39214a6dbc70e31700 100644
+index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..7e3dae25e402c8f3ce15d994f03324a57ca30554 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
 +++ b/src/Engine/Src/UnRenderUtil.cpp
 @@ -38,6 +38,7 @@ FConvexVolume::FConvexVolume()
@@ -55,7 +55,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..8e2f5eab012bd7dc79d4cd39214a6dbc
  {
  	RI = InRI;
  
-@@ -794,6 +799,81 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+@@ -794,6 +799,90 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
  	ScreenToCanvas = CanvasToScreen.Inverse();
  }
  
@@ -114,6 +114,15 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..8e2f5eab012bd7dc79d4cd39214a6dbc
 +		X = (X - VirtualOffsetX) / VirtualScale;
 +		Y = (Y - VirtualOffsetY) / VirtualScale;
 +	}
++}
++
++void FCanvasUtil::GetLogicalViewBounds(FLOAT& MinX, FLOAT& MinY, FLOAT& MaxX, FLOAT& MaxY) const
++{
++	MinX = MinY = 0.f;
++	MaxX = SavedSizeX;
++	MaxY = SavedSizeY;
++	MapToLogical(MinX, MinY);
++	MapToLogical(MaxX, MaxY);
 +}
 +
 +void FCanvasUtil::MapToPhysical(FLOAT& X, FLOAT& Y) const

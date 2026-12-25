@@ -3496,10 +3496,6 @@
     "to": "src/GUI/Src/UnGUI.cpp"
   },
   {
-    "from": "Avaris-UC2004/GUI/Src/UnGUILists.cpp",
-    "to": "src/GUI/Src/UnGUILists.cpp"
-  },
-  {
     "from": "Avaris-UC2004/GUI/Src/UnUIXInteraction.cpp",
     "to": "src/GUI/Src/UnUIXInteraction.cpp"
   },

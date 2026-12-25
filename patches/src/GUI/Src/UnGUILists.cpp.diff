@@ -1,0 +1,29 @@
+diff --git a/Avaris-UC2004/GUI/Src/UnGUILists.cpp b/src/GUI/Src/UnGUILists.cpp
+similarity index 94%
+rename from Avaris-UC2004/GUI/Src/UnGUILists.cpp
+rename to src/GUI/Src/UnGUILists.cpp
+index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..13f52d9ac2de3365ce7ef035f7f8fd22409a6b39 100644
+--- a/Avaris-UC2004/GUI/Src/UnGUILists.cpp
++++ b/src/GUI/Src/UnGUILists.cpp
+@@ -1040,3 +1040,21 @@ void UGUIScrollText::execGetWordUnderCursor( FFrame& Stack, RESULT_DECL )
+ /*-----------------------------------------------------------------------------
+ 	The End.
+ -----------------------------------------------------------------------------*/
++
++// Scripted list panels (e.g. the arena menus) replace OnClick with "commit the current
++// item", so a click must first move the selection to the row under the cursor.
++UBOOL UGUIVertList::MousePressed(UBOOL IsRepeat)
++{
++	guard(UGUIVertList::MousePressed);
++	UGUIController* C = Controller;
++	if ( !IsRepeat && C && ItemsPerPage > 1 && ItemHeight + interItemGutter > 0 &&
++		C->MouseX >= ClientBounds[0] && C->MouseX <= ClientBounds[2] &&
++		C->MouseY >= ClientBounds[1] && C->MouseY < ClientBounds[3] )
++	{
++		const INT NewIndex = Top + appFloor((C->MouseY - ClientBounds[1]) / (ItemHeight + interItemGutter));
++		if ( NewIndex != Index && NewIndex >= Top && NewIndex < Top + ItemsPerPage && NewIndex < eventItemCount() )
++			eventSetIndex(NewIndex, 0);
++	}
++	return Super::MousePressed(IsRepeat);
++	unguard;
++}

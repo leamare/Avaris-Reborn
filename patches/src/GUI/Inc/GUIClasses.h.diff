@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/GUI/Inc/GUIClasses.h b/src/GUI/Inc/GUIClasses.h
 similarity index 96%
 rename from Avaris-UC2004/GUI/Inc/GUIClasses.h
 rename to src/GUI/Inc/GUIClasses.h
-index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..ec64a2340f66e32678711e5d78d5530e45575b5c 100644
+index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..76cf551109b87e9284fcf1d045f22bbdce3a6ad7 100644
 --- a/Avaris-UC2004/GUI/Inc/GUIClasses.h
 +++ b/src/GUI/Inc/GUIClasses.h
 @@ -1391,8 +1391,8 @@ public:
@@ -16,7 +16,15 @@ index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..ec64a2340f66e32678711e5d78d5530e
  
  	virtual UGUIComponent* UnderCursor(FLOAT MouseX, FLOAT MouseY);
  
-@@ -2209,7 +2209,7 @@ public:
+@@ -1749,6 +1749,7 @@ public:
+     DECLARE_CLASS(UGUIVertList,UGUIListBase,0|CLASS_Config,GUI)
+ 	void PreDraw(UCanvas* Canvas);
+ 	void Draw(UCanvas* Canvas);
++	UBOOL MousePressed(UBOOL IsRepeat);
+ };
+ 
+ 
+@@ -2209,7 +2210,7 @@ public:
      BITFIELD bRestorable:1;
      BITFIELD bRequiresLive:1;
      BITFIELD bRequiresNetwork:1;
@@ -25,7 +33,7 @@ index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..ec64a2340f66e32678711e5d78d5530e
      BITFIELD bPendingFriendInvite:1;
      class UGUIPage* ParentPage GCC_PACK(4);
      FName OpenSound;
-@@ -2800,7 +2800,7 @@ public:
+@@ -2800,7 +2801,7 @@ public:
      BITFIELD bUnlockRaiden:1;
      BITFIELD bIgnoreTeaser:1;
      BITFIELD bShowAllMuts:1;
@@ -34,3 +42,12 @@ index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..ec64a2340f66e32678711e5d78d5530e
      BITFIELD bAttractEnabled:1;
      BITFIELD bDebugViewports:1;
      BITFIELD bOverlayDisabled:1;
+@@ -3207,7 +3208,7 @@ public:
+ 	void  NativeMessage(const FString Msg, FLOAT MsgLife);
+ 	UBOOL NativeKeyType(BYTE& iKey, TCHAR Unicode );
+ 	UBOOL NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta );
+-	void  DistributeXControllerEvent( BYTE Id, eXControllerCodes Code );
++	UBOOL DistributeXControllerEvent( BYTE Id, eXControllerCodes Code );
+ 	void  NativeTick(FLOAT DeltaTime);
+ 	void  NativePreRender(UCanvas* Canvas);
+ 	void  NativePostRender(UCanvas* Canvas);

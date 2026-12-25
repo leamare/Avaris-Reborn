@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnRenderUtil.h b/src/Engine/Inc/UnRenderUtil.h
-similarity index 93%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/UnRenderUtil.h
 rename to src/Engine/Inc/UnRenderUtil.h
-index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..4824d3e8b2c175481b11037abfed6060f607d2c6 100644
+index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..a5861f93ad43d9af96fdec15d04b199aa2dfe19a 100644
 --- a/Avaris-UC2004/Engine/Inc/UnRenderUtil.h
 +++ b/src/Engine/Inc/UnRenderUtil.h
 @@ -247,6 +247,8 @@ public:
@@ -14,7 +14,7 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..4824d3e8b2c175481b11037abfed6060
  //
  //	FCanvasUtil
  //	Utilities for rendering stuff in "canvas" space.
-@@ -277,6 +279,19 @@ public:
+@@ -277,6 +279,21 @@ public:
  
  	UBOOL						bZTest;				// scion sz - to enable z-buffer test
  
@@ -28,6 +28,8 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..4824d3e8b2c175481b11037abfed6060
 +	void BeginScaledCanvas(UCanvas* Canvas, INT Width, INT Height);
 +	void EndScaledCanvas(UCanvas* Canvas);
 +	void MapToLogical(FLOAT& X, FLOAT& Y) const;
++	// Logical-canvas rectangle covering the whole physical canvas, including side bars.
++	void GetLogicalViewBounds(FLOAT& MinX, FLOAT& MinY, FLOAT& MaxX, FLOAT& MaxY) const;
 +	void MapToPhysical(FLOAT& X, FLOAT& Y) const;
 +	void ScaleLogicalDelta(FLOAT& X, FLOAT& Y) const;
 +

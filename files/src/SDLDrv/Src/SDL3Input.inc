@@ -165,7 +165,9 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 			}
 			break;
 		case SDL_EVENT_MOUSE_WHEEL:
+			// Press then release, like WinDrv: GUI lists scroll on the release.
 			CauseInputEvent(Event.wheel.y > 0 ? IK_MouseWheelUp : IK_MouseWheelDown, IST_Press);
+			CauseInputEvent(Event.wheel.y > 0 ? IK_MouseWheelUp : IK_MouseWheelDown, IST_Release);
 			Client->Engine->MouseWheel(this, 0, Event.wheel.y);
 			break;
 		case SDL_EVENT_JOYSTICK_HAT_MOTION:
