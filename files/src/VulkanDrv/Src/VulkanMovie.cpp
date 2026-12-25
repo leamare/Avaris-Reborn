@@ -66,7 +66,10 @@ void FFMpegMoviePlayer::Close()
 	if (Format)
 		avformat_close_input(&Format);
 	if (IO)
+	{
+		av_free(IO->buffer);
 		avio_context_free(&IO);
+	}
 	if (NextFrame)
 		av_frame_free(&NextFrame);
 	if (Packet)
