@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h b/src/D3DDrv/Src/D3DR
 similarity index 96%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h
 rename to src/D3DDrv/Src/D3DRenderInterface.h
-index d1b9046df30666ee4aa738d942c19475d24f61bb..7c24759416c1668bf7dba4ae2ddadd8ad9758566 100644
+index d1b9046df30666ee4aa738d942c19475d24f61bb..b729f95789415b9b67fc7a4a09d2fa27c9757e92 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.h
 +++ b/src/D3DDrv/Src/D3DRenderInterface.h
 @@ -460,13 +460,17 @@ public:
@@ -32,3 +32,14 @@ index d1b9046df30666ee4aa738d942c19475d24f61bb..7c24759416c1668bf7dba4ae2ddadd8a
  	// Constructor.
  	FD3DRenderInterface(UD3DRenderDevice* InRenDev);
  	~FD3DRenderInterface();
+@@ -740,6 +746,10 @@ private:
+ 
+ 	// scion sz - Pixel Shader Helpers
+ 	FORCEINLINE void HandlePSVertexShader( UMaterial* InMaterial, FD3DMaterialState* MaterialState );	
++#ifndef _XBOX
++	UBOOL SetPCDistortionMaterial( UPixelShaderMaterial* InShader, FD3DMaterialState* MaterialState );
++	FD3DTexture* CopySceneForDistortion( D3DSURFACE_DESC& Desc );
++#endif
+ 
+ 	FString DescribeStage(FD3DMaterialState* MaterialState,INT StageIndex,UBOOL Alpha);
+ 	FString DescribeArg(FD3DMaterialState* MaterialState,INT StageIndex,DWORD Arg,UBOOL Alpha);

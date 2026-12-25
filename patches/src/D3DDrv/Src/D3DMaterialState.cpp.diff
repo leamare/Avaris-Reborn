@@ -1,11 +1,152 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp b/src/D3DDrv/Src/D3DMaterialState.cpp
-similarity index 95%
+similarity index 93%
 rename from Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 rename to src/D3DDrv/Src/D3DMaterialState.cpp
-index 64a3b142d961d4adff4986a89a27be03263f1106..b88f8911af63f61c50e53c259b17be4de6c32a96 100644
+index 64a3b142d961d4adff4986a89a27be03263f1106..5edf55586c1dc224cea89ae9cbf818f2dacc5291 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 +++ b/src/D3DDrv/Src/D3DMaterialState.cpp
-@@ -4759,24 +4759,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
+@@ -1450,6 +1450,128 @@ void FD3DRenderInterface::HandlePSVertexShader( UMaterial* InMaterial, FD3DMater
+ 	unguard;
+ }
+ 
++#ifndef _XBOX
++//
++// FD3DRenderInterface::CopySceneForDistortion
++// Copies the current render target into a texture the PC distortion shader
++// can sample (the Xbox samples the back buffer directly).
++//
++FD3DTexture* FD3DRenderInterface::CopySceneForDistortion( D3DSURFACE_DESC& Desc )
++{
++	guard(FD3DRenderInterface::CopySceneForDistortion);
++
++	IDirect3DSurface8* Target = NULL;
++	if( FAILED(RenDev->Direct3DDevice8->GetRenderTarget(&Target)) || !Target )
++		return NULL;
++	Target->GetDesc( &Desc );
++	if( Desc.MultiSampleType != D3DMULTISAMPLE_NONE )
++	{
++		Target->Release();
++		return NULL;
++	}
++
++	FD3DTexture*& Copy = RenDev->SceneCopyTexture;
++	if( Copy && ((UINT)Copy->CachedWidth != Desc.Width || (UINT)Copy->CachedHeight != Desc.Height || Copy->CachedFormat != Desc.Format) )
++	{
++		delete Copy;
++		Copy = NULL;
++	}
++	if( !Copy )
++	{
++		IDirect3DTexture8* Texture = NULL;
++		if( FAILED(RenDev->Direct3DDevice8->CreateTexture(Desc.Width, Desc.Height, 1, D3DUSAGE_RENDERTARGET, Desc.Format, D3DPOOL_DEFAULT, &Texture)) )
++		{
++			Target->Release();
++			return NULL;
++		}
++		Copy = new FD3DTexture( RenDev, NULL );
++		Copy->Direct3DTexture8 = Texture;
++		Copy->CachedWidth = Desc.Width;
++		Copy->CachedHeight = Desc.Height;
++		Copy->CachedFormat = Desc.Format;
++		Copy->CachedFirstMip = 0;
++		Copy->CachedNumMips = 1;
++		Texture->GetSurfaceLevel( 0, &Copy->RenderTargetSurface );
++	}
++
++	HRESULT Result = RenDev->Direct3DDevice8->CopyRects( Target, NULL, 0, Copy->RenderTargetSurface, NULL );
++	Target->Release();
++	return SUCCEEDED(Result) ? Copy : NULL;
++
++	unguard;
++}
++
++//
++// FD3DRenderInterface::SetPCDistortionMaterial
++// PC path for PSDistortionMaterial (Distortion.psh + Distortion.vsh).
++//
++UBOOL FD3DRenderInterface::SetPCDistortionMaterial( UPixelShaderMaterial* InShader, FD3DMaterialState* MaterialState )
++{
++	guard(FD3DRenderInterface::SetPCDistortionMaterial);
++
++	if( InShader->PixelShaderType != PS_Distortion || RenDev->PixelShaderVersion < 14 )
++		return 0;
++	UPSDistortionMaterial* Distortion = Cast<UPSDistortionMaterial>( InShader );
++	if( !Distortion || !Distortion->DistortionMaterial || !Distortion->Mask )
++		return 0;
++
++	FD3DModifierInfo DistortionModifier, MaskModifier;
++	UBitmapMaterial* DistortionBitmap = CheckMaterial<UBitmapMaterial,MRH_BitmapMaterial>(this, Distortion->DistortionMaterial, &DistortionModifier);
++	UBitmapMaterial* MaskBitmap = CheckMaterial<UBitmapMaterial,MRH_BitmapMaterial>(this, Distortion->Mask, &MaskModifier);
++	if( !DistortionBitmap || !MaskBitmap )
++		return 0;
++
++	D3DSURFACE_DESC Desc;
++	FD3DTexture* Scene = CopySceneForDistortion( Desc );
++	if( !Scene )
++		return 0;
++
++	MaterialState->PixelShader = PS_Distortion;
++	SetShaderBitmap( MaterialState->Stages[0], DistortionBitmap );
++	ApplyTexModifier( MaterialState->Stages[0], &DistortionModifier );
++	SetShaderBitmap( MaterialState->Stages[1], MaskBitmap );
++	ApplyTexModifier( MaterialState->Stages[1], &MaskModifier );
++
++	// Screen position of the pixel centre in the scene copy, like Distortion.vsh.
++	INT ViewX = 0, ViewY = 0, ViewWidth = 0, ViewHeight = 0;
++	GetViewport( &ViewX, &ViewY, &ViewWidth, &ViewHeight );
++	if( ViewWidth <= 0 || ViewHeight <= 0 )
++	{
++		ViewX = ViewY = 0;
++		ViewWidth = Desc.Width;
++		ViewHeight = Desc.Height;
++	}
++	const FLOAT TargetWidth = (FLOAT)Desc.Width, TargetHeight = (FLOAT)Desc.Height;
++	D3DXMATRIX ClipToTexture;
++	D3DXMatrixIdentity( &ClipToTexture );
++	ClipToTexture._11 = ViewWidth / (2.f * TargetWidth);
++	ClipToTexture._22 = -ViewHeight / (2.f * TargetHeight);
++	ClipToTexture._41 = (ViewX + ViewWidth * 0.5f + 0.5f) / TargetWidth;
++	ClipToTexture._42 = (ViewY + ViewHeight * 0.5f + 0.5f) / TargetHeight;
++
++	FD3DMaterialStateStage& SceneStage = MaterialState->Stages[2];
++	SceneStage.Texture = Scene;
++	SceneStage.TextureAddressU = D3DTADDRESS_CLAMP;
++	SceneStage.TextureAddressV = D3DTADDRESS_CLAMP;
++	SceneStage.MinFilter = D3DTEXF_POINT;
++	SceneStage.MagFilter = D3DTEXF_POINT;
++	SceneStage.MipFilter = D3DTEXF_NONE;
++	SceneStage.TexCoordIndex = D3DTSS_TCI_CAMERASPACEPOSITION;
++	SceneStage.TexCoordCount = D3DTTFF_COUNT4;
++	SceneStage.TextureTransformsEnabled = 1;
++	D3DXMatrixMultiply( (D3DXMATRIX*)&SceneStage.TextureTransformMatrix, (D3DXMATRIX*)&CurrentState->CameraToScreen, &ClipToTexture );
++	MaterialState->Stages[3] = SceneStage;
++
++	const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : 20.f;
++	const FLOAT Amount = Min<FLOAT>( Distortion->DistortionAmount, DistortionLimit );
++	FLOAT Constants[4] = { Amount / TargetWidth, Amount / TargetHeight, 0.f, 0.f };
++	RenDev->DeferredState.SetPixelShaderConstant( 0, Constants, 1 );
++	return 1;
++
++	unguard;
++}
++#endif
++
+ // scion sz - 
+ // FD3DRenderInterface::SetShaderMaterial
+ //
+@@ -1466,7 +1588,10 @@ UBOOL FD3DRenderInterface::SetPixelShaderMaterial( UPixelShaderMaterial* InShade
+ 	HandlePSVertexShader( InShader, MaterialState );
+ 
+ #ifndef _XBOX
+-	if( InShader->IsXboxOnly() == 0 )
++	if( SetPCDistortionMaterial( InShader, MaterialState ) )
++		StagesUsed = 4;
++	else if( InShader->IsXboxOnly() == 0 ||
++		(RenDev->PixelShaderVersion >= 14 && InShader->PixelShaderType >= PS_EmissiveSkinShader && InShader->PixelShaderType <= PS_EmissiveSkinShaderSpecLightAlpha) )
+ #endif
+ 	{
+ 		// -- set the desired pixel shader 
+@@ -4759,24 +4884,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
  
  #else
  

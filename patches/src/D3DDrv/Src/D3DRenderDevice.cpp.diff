@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRenderDevice.cpp
-similarity index 95%
+similarity index 94%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d6eab1709 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..04da86ca7ca865b9389717407ef70a29a123d4c9 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
 @@ -7,6 +7,8 @@
@@ -72,7 +72,17 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  		hDC		= GetDC( hWnd );
  	}
  	else
-@@ -1856,7 +1861,7 @@ FRenderInterface* UD3DRenderDevice::Lock(UViewport* Viewport,BYTE* InHitData,INT
+@@ -1474,6 +1479,9 @@ void UD3DRenderDevice::Flush(UViewport* Viewport)
+ 	DynamicVertexStream = NULL;
+ 	DynamicIndexBuffer16 = NULL;
+ 	DynamicIndexBuffer32 = NULL;
++#ifndef _XBOX
++	SceneCopyTexture = NULL;
++#endif
+ 
+ 	guard(ResourceList);
+ 	while(ResourceList)
+@@ -1856,7 +1864,7 @@ FRenderInterface* UD3DRenderDevice::Lock(UViewport* Viewport,BYTE* InHitData,INT
  	if( !CurrentFullscreen )
  	{
  		RECT ClientRect;
@@ -81,7 +91,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  		ViewportInfo.Width      = ClientRect.right;
  		ViewportInfo.Height     = ClientRect.bottom;
  	}
-@@ -1999,6 +2004,24 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -1999,6 +2007,24 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  
  	if( Direct3DDevice8 )
  	{
@@ -106,7 +116,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  
  #ifndef _XBOX
  	    // Stall HW to reduce mouse lag. (unless it's a Kyro)
-@@ -2013,7 +2036,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -2013,7 +2039,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  #ifdef _XBOX
  			appErrorf( TEXT("DUMMY") );
  #else
@@ -115,7 +125,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  		    RECT ClientRect;
      
  		    //GetClientRect( hwnd, &ClientRect );
-@@ -2027,6 +2050,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -2027,6 +2053,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  		}
  	}
  
@@ -123,7 +133,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  	STAT_INC(GStats.DWORDStats(D3DStats.STATS_PresentCalls));
  	unguard;
  }
-@@ -2039,7 +2063,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2039,7 +2066,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	guard(UD3DRenderDevice::ReadPixels);
  
  	// Retrieve the last back buffer.
@@ -141,7 +151,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  
  	HRESULT	Result = Direct3DDevice8->GetBackBuffer(0,D3DBACKBUFFER_TYPE_MONO,&BackBuffer);
  
-@@ -2054,25 +2087,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2054,25 +2090,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	if( FAILED(Result) )
  		appErrorf(TEXT("GetDesc failed: %s"),*D3DError(Result));
  
@@ -176,7 +186,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  
  #ifndef _XBOX
  	if( Viewport && Pixels )
-@@ -2109,11 +2140,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2109,11 +2143,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	}
  #endif
  
@@ -190,3 +200,116 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..cc5725e5d5c99dcf6b3f41661fd7433d
  
  	unguard;
  }
+@@ -4079,6 +4110,95 @@ public:
+ 	{
+ 	}
+ };
++
++/*
++ * PC version of Distortion.psh. Stage 0 distortion map, stage 1 mask,
++ * stages 2/3 a copy of the render target addressed by projected screen
++ * coordinates (t2). c0.xy = distortion amount in texels.
++ * The Xbox vertex shader scales the offset by the vertex alpha; ps.1.4
++ * cannot read v0 before the dependent fetch, so the distorted and the
++ * undistorted scene are blended by the vertex alpha instead.
++ */
++/*
++ * PC versions of EmissiveSkinShader*.psh. Constants above 1 are clamped in
++ * ps.1.x, so the mask is scaled by 128 (8*16 on the Xbox) with saturating
++ * adds in the first phase; phase 1 only keeps rgb, so the mask lives there.
++ */
++#define EMISSIVE_SKIN_PS14_HEAD \
++		"ps.1.4\n" \
++		"texld r3, t3\n" \
++		"mov r4.rgb, r3.a\n" \
++		"add_x4_sat r3.rgb, r3.a, r3.a\n" \
++		"add_x4_sat r3.rgb, r3, r3\n" \
++		"add_sat r3.rgb, r3, r3\n" \
++		"phase\n" \
++		"texld r0, t0\n" \
++		"texld r1, t1\n" \
++		"texld r2, t2\n" \
++		"mul_x2 r5.rgb, r0, v0\n" \
++		"mul r0.rgb, c1, r0\n" \
++		"+mov r1.a, r0.a\n" \
++		"mul r3.rgb, r3, c1.a\n" \
++		"lrp r5.rgb, r3, r0, r5\n" \
++		"mad r1.rgb, r1, r1.a, r2\n"
++
++class FEmissiveSkinShader14 : public FD3DPixelShader
++{
++public:
++	FEmissiveSkinShader14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_EmissiveSkinShader,
++		EMISSIVE_SKIN_PS14_HEAD
++		"add r0.rgb, r5, r1\n" \
++		"+mov r0.a, r3.b\n" )
++	{
++	}
++};
++
++class FEmissiveSkinShaderSpecLight14 : public FD3DPixelShader
++{
++public:
++	FEmissiveSkinShaderSpecLight14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_EmissiveSkinShaderSpecLight,
++		EMISSIVE_SKIN_PS14_HEAD
++		"mul_x2 r1.rgb, v0, r1\n" \
++		"add r0.rgb, r5, r1\n" \
++		"+mov r0.a, r4.b\n" )
++	{
++	}
++};
++
++class FEmissiveSkinShaderSpecLightAlpha14 : public FD3DPixelShader
++{
++public:
++	FEmissiveSkinShaderSpecLightAlpha14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_EmissiveSkinShaderSpecLightAlpha,
++		EMISSIVE_SKIN_PS14_HEAD
++		"mul_x2 r1.rgb, v0, r1\n" \
++		"add r0.rgb, r5, r1\n" \
++		"+mov r0.a, c1.a\n" )
++	{
++	}
++};
++
++class FDistortionPS14 : public FD3DPixelShader
++{
++public:
++	FDistortionPS14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_Distortion,
++		"ps.1.4\n" \
++		"texld r0, t0\n" \
++		"texcrd r3.rgb, t2_dw.xyw\n" \
++		"mov r2.rgb, r3\n" \
++		"mad r2.rg, r0_bx2, c0, r3\n" \
++		"phase\n" \
++		"texld r1, t1\n" \
++		"texld r2, r2\n" \
++		"texld r3, r3\n" \
++		"lrp r0.rgb, v0.a, r2, r3\n" \
++		"+mov r0.a, r1.a\n" )
++	{
++	}
++};
+ #endif
+ 
+ // scion sz - load from arrays
+@@ -4451,7 +4571,16 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+ 		return NEW FUseTexIndexMasked(this);
+ 	case PS_DiffuseOpacity:
+ 		return NEW FDiffuseOpacity(this);
++	case PS_EmissiveSkinShader:
++		return PixelShaderVersion >= 14 ? NEW FEmissiveSkinShader14(this) : NULL;
++	case PS_EmissiveSkinShaderSpecLight:
++		return PixelShaderVersion >= 14 ? NEW FEmissiveSkinShaderSpecLight14(this) : NULL;
++	case PS_EmissiveSkinShaderSpecLightAlpha:
++		return PixelShaderVersion >= 14 ? NEW FEmissiveSkinShaderSpecLightAlpha14(this) : NULL;
+ 	case PS_Distortion:
++		if( PixelShaderVersion >= 14 )
++			return NEW FDistortionPS14(this);
++		return NEW FDistortionPS(this);
+ //	case PS_DistortionBlended:
+ 	case PS_ModulatedDistortion:
+ 	case PS_AdditiveDistortion:

@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h b/src/D3DDrv/Src/D3DRenderDevice.h
+similarity index 96%
+rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h
+rename to src/D3DDrv/Src/D3DRenderDevice.h
+index 0932abb1e7956234bf4c2cbff664c85929d63006..85381f87355b0efa97cdcf41e3bec51ba9d545df 100644
+--- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h
++++ b/src/D3DDrv/Src/D3DRenderDevice.h
+@@ -311,6 +311,10 @@ public:
+ 
+ 	// Default frame buffer
+ 	FDefaultRenderTarget*			DefaultRenderTarget;
++#ifndef _XBOX
++	// Copy of the render target sampled by PC distortion materials
++	class FD3DTexture*				SceneCopyTexture;
++#endif
+ 
+ 	// Configuration.
+ 	UBOOL							UsePrecaching,

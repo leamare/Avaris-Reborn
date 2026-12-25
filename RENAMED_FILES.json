@@ -448,10 +448,6 @@
     "to": "src/D3DDrv/Src/D3DPushBuffer.h"
   },
   {
-    "from": "Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h",
-    "to": "src/D3DDrv/Src/D3DRenderDevice.h"
-  },
-  {
     "from": "Avaris-UC2004/D3DDrv/Src/D3DResourceCleanup.cpp",
     "to": "src/D3DDrv/Src/D3DResourceCleanup.cpp"
   },
