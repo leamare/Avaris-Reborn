@@ -80,6 +80,7 @@ enum EVulkanMaterialFlags
 	VMF_MaskedAdd = 8192,
 	VMF_DynamicProjectorModulate = 16384,
 	VMF_CubeSpecular = 32768,
+	VMF_ProjectorAlphaBlend = 65536,
 };
 
 struct FVulkanVertex
@@ -309,6 +310,10 @@ private:
 	VkQueryPool OcclusionPool = VK_NULL_HANDLE;
 	std::array<bool, 4096> OcclusionNeedsReset{};
 	std::vector<uint32_t> PendingQueryResets;
+	// Until its submission completes, a reused slot still reports its previous result.
+	std::array<uint64_t, 4096> OcclusionQuerySerial{};
+	uint64_t CompletedSubmitSerial = 0;
+	bool IsSubmitComplete(uint64_t Serial);
 	VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
 	std::map<std::pair<uint64_t, int>, VkPipeline> Pipelines;
 	std::map<std::pair<std::array<const FVulkanTexture*, 9>, bool>, VkDescriptorSet> MaterialDescriptors;

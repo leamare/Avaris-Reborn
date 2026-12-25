@@ -103,6 +103,9 @@ private:
 		FMatrix SpecularMaskTextureTransform = FMatrix::Identity;
 		INT MaterialFlags = 0;
 		INT TwoSided = 0;
+		INT OptimizedShaderTwoSided = 0;
+		bool HasOptimizedShader = false;
+		bool HasFinalBlend = false;
 		INT PlainBitmap = 0;
 		bool WrappedBitmap = false;
 		INT OverrideFogColor = 0;

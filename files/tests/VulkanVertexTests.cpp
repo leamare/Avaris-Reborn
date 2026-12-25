@@ -258,16 +258,49 @@ int RunTests(int argc, char** argv)
 	}
 	QueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	QueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
-	QueryInterface.EndOcclusionQuery(7);
-	const FVulkanFrame& ActorQueryFrame = QueryInterface.GetFrame();
-	if (ActorQueryFrame.DrawCalls.size() != 2 || ActorQueryFrame.DrawCalls[0].OcclusionQueryStart != 7 ||
-		ActorQueryFrame.DrawCalls[0].OcclusionQuery != -1 || ActorQueryFrame.DrawCalls[1].OcclusionQueryStart != -1 ||
-		ActorQueryFrame.DrawCalls[1].OcclusionQuery != 7)
+	if (!QueryInterface.EndOcclusionQuery(7))
 	{
-		std::fprintf(stderr, "FAIL: engine begin/end query did not bracket all actor passes\n");
+		std::fprintf(stderr, "FAIL: active Vulkan query did not start\n");
+		return 1;
+	}
+	DWORD ActorQueryPixels = 0;
+	const FVulkanFrame& ActorQueryFrame = QueryInterface.GetFrame();
+	if (!QueryInterface.GetOcclusionQueryResults(7, ActorQueryPixels) || ActorQueryPixels != 1 ||
+		ActorQueryFrame.DrawCalls.size() != 2 || ActorQueryFrame.DrawCalls[0].OcclusionQueryStart != -1 ||
+		ActorQueryFrame.DrawCalls[0].OcclusionQuery != -1 || ActorQueryFrame.DrawCalls[1].OcclusionQueryStart != -1 ||
+		ActorQueryFrame.DrawCalls[1].OcclusionQuery != -1)
+	{
+		std::fprintf(stderr, "FAIL: unavailable engine query did not keep actor visible without GPU markers\n");
 		return 1;
 	}
 
+	QueryInterface.BeginOcclusionQuery();
+	if (!QueryInterface.EndOcclusionQuery(9))
+	{
+		std::fprintf(stderr, "FAIL: empty deferred actor query did not return a visible fallback\n");
+		return 1;
+	}
+	DWORD EmptyQueryPixels = 0;
+	if (!QueryInterface.GetOcclusionQueryResults(9, EmptyQueryPixels) || EmptyQueryPixels != 1)
+	{
+		std::fprintf(stderr, "FAIL: empty actor query did not fall back to visible\n");
+		return 1;
+	}
+	FVulkanRenderInterface UnavailableQueryInterface(nullptr);
+	UnavailableQueryInterface.SetDynamicStream(VS_FixedFunction, &Stream);
+	UnavailableQueryInterface.BeginOcclusionQuery();
+	UnavailableQueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (!UnavailableQueryInterface.EndOcclusionQuery(10))
+	{
+		std::fprintf(stderr, "FAIL: unavailable Vulkan query did not fall back to visible\n");
+		return 1;
+	}
+	DWORD UnavailableQueryPixels = 0;
+	if (!UnavailableQueryInterface.GetOcclusionQueryResults(10, UnavailableQueryPixels) || UnavailableQueryPixels != 1)
+	{
+		std::fprintf(stderr, "FAIL: unavailable Vulkan query result did not fall back to visible\n");
+		return 1;
+	}
 	QueryInterface.BeginOcclusionQuery();
 	QueryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	QueryInterface.State.Projection.M[2][3] = 1.f;
@@ -1128,6 +1161,24 @@ int RunTests(int argc, char** argv)
 		std::fprintf(stderr, "FAIL: actual emissive material discarded its stage-3 mask\n");
 		return 1;
 	}
+	UPSEmissiveShader* EmissiveSpecularMaterial = new UPSEmissiveShader;
+	EmissiveSpecularMaterial->Diffuse = DiffuseMaterial;
+	EmissiveSpecularMaterial->Specular = OpacityRimBitmap;
+	EmissiveSpecularMaterial->SpecularMask = DiffuseMaterial;
+	EmissiveSpecularMaterial->EmissiveMask = EmissiveMaskMaterial;
+	FVulkanRenderInterface EmissiveSpecularInterface(LightmapDevice);
+	EmissiveSpecularInterface.SetMaterial(EmissiveSpecularMaterial, nullptr, nullptr, nullptr);
+	EmissiveSpecularInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+	EmissiveSpecularInterface.SetIndexBuffer(nullptr, 0);
+	EmissiveSpecularInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& EmissiveSpecularCall = EmissiveSpecularInterface.GetFrame().DrawCalls.back();
+	if (EmissiveSpecularCall.ShaderType != PS_EmissiveShaderSpec || !EmissiveSpecularCall.SpecularTexture ||
+		EmissiveSpecularCall.SpecularTexture->Pixels.size() != 4 || EmissiveSpecularCall.SpecularTexture->Pixels[0] != 32)
+	{
+		std::fprintf(stderr, "FAIL: emissive shader lost its stage-1 specular texture: shader=%d texture=%p\n",
+			EmissiveSpecularCall.ShaderType, EmissiveSpecularCall.SpecularTexture);
+		return 1;
+	}
 
 	UProxyBitmapMaterial* SelfMaterial = new UProxyBitmapMaterial;
 	SelfMaterial->SetTextureInterface(&DiffuseTexture);
@@ -1160,6 +1211,104 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 	OrdinaryMaterial->TwoSided = 0;
+	UPSDiffuseOpacitySpecularMask* GlassCull = new UPSDiffuseOpacitySpecularMask;
+	GlassCull->Diffuse = DiffuseMaterial;
+	GlassCull->Specular = DiffuseMaterial;
+	GlassCull->SpecMask = DiffuseMaterial;
+	GlassCull->bIsTwoSided = 1;
+	OrdinaryInterface.SetMaterial(GlassCull, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_None)
+	{
+		std::fprintf(stderr, "FAIL: two-sided optimized glass shader retained CW culling: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	GlassCull->bIsTwoSided = 0;
+	OrdinaryInterface.SetMaterial(GlassCull, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_CW)
+	{
+		std::fprintf(stderr, "FAIL: one-sided optimized glass shader discarded requested CW culling: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	GlassCull->bIsTwoSided = 1;
+	UFinalBlend* GlassCullBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	GlassCullBlend->Material = GlassCull;
+	GlassCullBlend->TwoSided = 0;
+	GlassCullBlend->ZWrite = 1;
+	GlassCullBlend->ZTest = 1;
+	OrdinaryInterface.SetMaterial(GlassCullBlend, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_CW)
+	{
+		std::fprintf(stderr, "FAIL: one-sided final blend did not override optimized glass culling: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	GlassCull->bIsTwoSided = 0;
+	UColorModifier* GlassCullModifier = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	GlassCullModifier->Material = GlassCull;
+	GlassCullModifier->RenderTwoSided = 1;
+	UFinalBlend* TwoSidedGlassCullBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	TwoSidedGlassCullBlend->Material = GlassCull;
+	TwoSidedGlassCullBlend->TwoSided = 1;
+	TwoSidedGlassCullBlend->ZWrite = 1;
+	TwoSidedGlassCullBlend->ZTest = 1;
+	OrdinaryInterface.SetMaterial(TwoSidedGlassCullBlend, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_None)
+	{
+		std::fprintf(stderr, "FAIL: two-sided final blend did not override one-sided optimized glass culling: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	GlassCull->bIsTwoSided = 0;
+	OrdinaryInterface.SetMaterial(GlassCullModifier, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_CW)
+	{
+		std::fprintf(stderr, "FAIL: one-sided optimized shader did not override enclosing color-modifier culling: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	GlassCull->bIsTwoSided = 1;
+	OrdinaryInterface.SetMaterial(GlassCullModifier, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_None)
+	{
+		std::fprintf(stderr, "FAIL: two-sided optimized shader was not retained inside color modifier: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	GlassCull->bIsTwoSided = 0;
+	UFinalBlend* NestedOuterGlassCullBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	NestedOuterGlassCullBlend->Material = GlassCullModifier;
+	NestedOuterGlassCullBlend->TwoSided = 0;
+	NestedOuterGlassCullBlend->ZWrite = 1;
+	NestedOuterGlassCullBlend->ZTest = 1;
+	OrdinaryInterface.SetMaterial(NestedOuterGlassCullBlend, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_None)
+	{
+		std::fprintf(stderr, "FAIL: inner color modifier did not contribute to final-blend culling: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
+	GlassCull->bIsTwoSided = 1;
+	UColorModifier* OuterGlassCullModifier = ConstructObject<UColorModifier>(UColorModifier::StaticClass());
+	OuterGlassCullModifier->Material = GlassCullBlend;
+	OuterGlassCullModifier->RenderTwoSided = 1;
+	GlassCullBlend->TwoSided = 0;
+	OrdinaryInterface.SetMaterial(OuterGlassCullModifier, nullptr, nullptr, nullptr);
+	OrdinaryInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	if (OrdinaryInterface.GetFrame().DrawCalls.back().CullMode != CM_CW)
+	{
+		std::fprintf(stderr, "FAIL: inner final blend did not override outer color-modifier culling: mode=%d\n",
+			OrdinaryInterface.GetFrame().DrawCalls.back().CullMode);
+		return 1;
+	}
 	UFinalBlend* CullBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
 	CullBlend->Material = OrdinaryMaterial;
 	CullBlend->TwoSided = 1;
@@ -1267,6 +1416,39 @@ int RunTests(int argc, char** argv)
 	{
 		std::fprintf(stderr, "FAIL: explicit specular mask lost its texture or UV channel\n");
 		return 1;
+	}
+	{
+		// D3D8 HandleCombinedMaterial gives Material1, Material2 and Mask each a copy of the
+		// enclosing modifiers plus only their own; Material2's panner must not move the others.
+		UTexMatrix* Material2Scale = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+		Material2Scale->Material = SelfMaterial;
+		Material2Scale->Matrix = FMatrix::Identity;
+		Material2Scale->Matrix.M[0][0] = 2.f;
+		Material2Scale->Matrix.M[1][1] = 3.f;
+		UCombiner* PannedCombiner = ConstructObject<UCombiner>(UCombiner::StaticClass());
+		PannedCombiner->Material1 = DiffuseMaterial;
+		PannedCombiner->Material2 = Material2Scale;
+		PannedCombiner->Mask = EmissiveMaskMaterial;
+		PannedCombiner->CombineOperation = CO_AlphaBlend_With_Mask;
+		UTexMatrix* OuterScale = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+		OuterScale->Material = PannedCombiner;
+		OuterScale->Matrix = FMatrix::Identity;
+		OuterScale->Matrix.M[0][0] = 4.f;
+		OuterScale->Matrix.M[1][1] = 4.f;
+		FVulkanRenderInterface CombinerInterface(LightmapDevice);
+		CombinerInterface.SetDynamicStream(VS_FixedFunction, &BSPStream);
+		CombinerInterface.SetIndexBuffer(nullptr, 0);
+		CombinerInterface.SetMaterial(OuterScale, nullptr, nullptr, nullptr);
+		CombinerInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanVertex& CombinerVertex = CombinerInterface.GetFrame().Vertices[0];
+		if (CombinerVertex.UV[0] != 2.f || CombinerVertex.UV[1] != 1.f ||
+			CombinerVertex.UV2[0] != 4.f || CombinerVertex.UV2[1] != 3.f ||
+			CombinerVertex.UV3[0] != 2.f || CombinerVertex.UV3[1] != 1.f)
+		{
+			std::fprintf(stderr, "FAIL: combiner Material2 modifier leaked into Material1/Mask: UV=%f,%f UV2=%f,%f UV3=%f,%f; expected 2,1 4,3 2,1\n",
+				CombinerVertex.UV[0], CombinerVertex.UV[1], CombinerVertex.UV2[0], CombinerVertex.UV2[1], CombinerVertex.UV3[0], CombinerVertex.UV3[1]);
+			return 1;
+		}
 	}
 
 	UTexPanner* MultiSpecTexture = ConstructObject<UTexPanner>(UTexPanner::StaticClass());
@@ -1588,6 +1770,14 @@ int RunTests(int argc, char** argv)
 	{
 		std::fprintf(stderr, "FAIL: static projector base/projected streams are crossed: base=%f,%f projected=%f,%f; expected 0.5,0.25 and 1.75,4.25\n",
 			StaticBaseVertex.UV[0], StaticBaseVertex.UV[1], StaticBaseVertex.UV2[0], StaticBaseVertex.UV2[1]);
+		return 1;
+	}
+	const FVulkanDrawCall& AlphaProjectorCall = StaticProjectorInterface.GetFrame().DrawCalls.back();
+	if (AlphaProjectorCall.CombineOperation != 5 || AlphaProjectorCall.AlphaOperation != 4 ||
+		AlphaProjectorCall.Texture == nullptr || AlphaProjectorCall.Texture2 == nullptr)
+	{
+		std::fprintf(stderr, "FAIL: alpha projector did not select projected-texture output alpha: operation=%d alpha=%d flags=%d\n",
+			AlphaProjectorCall.CombineOperation, AlphaProjectorCall.AlphaOperation, AlphaProjectorCall.MaterialFlags);
 		return 1;
 	}
 

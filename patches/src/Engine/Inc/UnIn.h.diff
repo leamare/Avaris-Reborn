@@ -1,0 +1,17 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnIn.h b/src/Engine/Inc/UnIn.h
+similarity index 92%
+rename from Avaris-UC2004/Engine/Inc/UnIn.h
+rename to src/Engine/Inc/UnIn.h
+index d4c4d17f6bde1b6de9bda3ec7e0051ea3679a07a..de9e8b8686ad08f0af840b934dee3b57dd9c1988 100644
+--- a/Avaris-UC2004/Engine/Inc/UnIn.h
++++ b/src/Engine/Inc/UnIn.h
+@@ -65,6 +65,9 @@ class ENGINE_API UInput : public USubsystem
+ 	virtual void DirectAxis( EInputKey Key, FLOAT Length, FLOAT Delta );
+ 	virtual void ReadInput( FLOAT DeltaSeconds, FOutputDevice& Ar );
+ 	virtual void ResetInput();
++
++	// Mouse look collected outside the aMouseX/aMouseY stick curve.
++	static UBOOL ConsumeMouseLook( UViewport* Viewport, FLOAT& OutX, FLOAT& OutY );
+ 	virtual const TCHAR* GetKeyName( EInputKey Key ) const;
+ 	virtual const TCHAR* GetLocalizedKeyName( EInputKey Key ) const;
+ 	virtual int FindKeyName( const TCHAR* KeyName, EInputKey& iKey ) const;

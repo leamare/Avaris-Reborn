@@ -87,6 +87,26 @@ int RunTests()
 				std::fprintf(stderr, "FAIL: second Vulkan initialization could not render/read a red pixel: %s\n", Context.GetError());
 				++Failures;
 			}
+			// A texture released within the frame that draws it must still be uploaded.
+			const uint8_t Green[] = {0, 255, 0, 255};
+			const FVulkanTexture* Transient = Context.CreateTexture(1, 1, Green, sizeof(Green), 0);
+			Geometry.DrawCalls.back().Texture = Transient;
+			Context.ReleaseTexture(Transient);
+			const bool TransientHadView = Transient->View != VK_NULL_HANDLE;
+			Context.RequestReadback();
+			if (TransientHadView)
+			{
+				std::fprintf(stderr, "FAIL: transient texture unexpectedly had an image view before upload\n");
+				++Failures;
+			}
+			else if (!Context.Render(Geometry) || !Context.ReadPixels(Pixels) || Pixels.size() != 1280 * 720 * 4 ||
+				Pixels[Center] != 0 || Pixels[Center + 1] != 255 || Pixels[Center + 2] != 0 || Pixels[Center + 3] != 255)
+			{
+				std::fprintf(stderr, "FAIL: texture released before present was not drawn: %s pixel=%d,%d,%d,%d\n", Context.GetError(),
+					Pixels.size() > Center + 3 ? Pixels[Center] : -1, Pixels.size() > Center + 3 ? Pixels[Center + 1] : -1,
+					Pixels.size() > Center + 3 ? Pixels[Center + 2] : -1, Pixels.size() > Center + 3 ? Pixels[Center + 3] : -1);
+				++Failures;
+			}
 		}
 	}
 	Context.Shutdown();
@@ -310,6 +330,37 @@ int RunTests()
 			++Failures;
 		}
 		BumpDevice->RenderInterface.FlushResources();
+		FSolidColorTexture ProjectorBaseColor(FColor(0, 0, 255, 64));
+		FSolidColorTexture ProjectorProjectedColor(FColor(255, 0, 0, 192));
+		UProxyBitmapMaterial* ProjectorBase = new UProxyBitmapMaterial;
+		UProxyBitmapMaterial* ProjectorProjected = new UProxyBitmapMaterial;
+		ProjectorBase->SetTextureInterface(&ProjectorBaseColor);
+		ProjectorProjected->SetTextureInterface(&ProjectorProjectedColor);
+		UTexMatrix* ProjectorMatrix = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+		ProjectorMatrix->Material = ProjectorProjected;
+		ProjectorMatrix->Matrix = FMatrix::Identity;
+		UProjectorMaterial* AlphaProjector = ConstructObject<UProjectorMaterial>(UProjectorMaterial::StaticClass());
+		AlphaProjector->Projected = ProjectorMatrix;
+		AlphaProjector->BaseMaterial = ProjectorBase;
+		AlphaProjector->BaseMaterialBlending = PB_AlphaBlend;
+		AlphaProjector->FrameBufferBlending = FB_Overwrite;
+		AlphaProjector->bStaticProjector = 1;
+		BumpDevice->RenderInterface.Locked(nullptr, nullptr, nullptr);
+		BumpDevice->RenderInterface.SetMaterial(AlphaProjector, nullptr, nullptr, nullptr);
+		BumpDevice->RenderInterface.SetDynamicStream(VS_FixedFunction, &TerrainStream);
+		BumpDevice->RenderInterface.SetIndexBuffer(nullptr, 0);
+		BumpDevice->RenderInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
+		const FVulkanFrame& ProjectorFrame = BumpDevice->RenderInterface.GetFrame();
+		Gpu->RequestReadback();
+		const bool ProjectorRendered = Gpu->Render(ProjectorFrame);
+		const bool ProjectorRead = ProjectorRendered && Gpu->ReadPixels(Output);
+		if (!ProjectorRead || Output[TerrainCenter] != 63 || Output[TerrainCenter + 1] != 0 ||
+			Output[TerrainCenter + 2] != 192 || Output[TerrainCenter + 3] != 192)
+		{
+			std::fprintf(stderr, "FAIL: integrated PB_AlphaBlend projector draw: read=%d BGRA=%u,%u,%u,%u expected 63,0,192,192 (%s)\n",
+				ProjectorRead, Output[TerrainCenter], Output[TerrainCenter + 1], Output[TerrainCenter + 2], Output[TerrainCenter + 3], Gpu->GetError());
+			++Failures;
+		}
 		Gpu->Shutdown();
 		BumpDevice->Destroy();
 	}

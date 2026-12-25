@@ -2664,10 +2664,6 @@
     "to": "src/Engine/Inc/UnGame.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnIn.h",
-    "to": "src/Engine/Inc/UnIn.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnLodMesh.h",
     "to": "src/Engine/Inc/UnLodMesh.h"
   },
@@ -2890,10 +2886,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnLevAct.cpp",
     "to": "src/Engine/Src/UnLevAct.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnLevTic.cpp",
-    "to": "src/Engine/Src/UnLevTic.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnLevel.cpp",

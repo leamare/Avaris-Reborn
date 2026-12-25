@@ -1,11 +1,27 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-similarity index 95%
+similarity index 88%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..ee54f6bdb9a1288de249af2a0cb79713b9633f42 100644
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..ba25dc6ee3c16fa8c64bd206566ff20651b8205d 100644
 --- a/Avaris-UC2004/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
-@@ -76,7 +76,7 @@ void UInput::StaticInitInput()
+@@ -8,6 +8,15 @@ Revision history:
+ 
+ #include "EnginePrivate.h"
+ 
++// Mouse look per viewport, applied linearly by APlayerController::Tick.
++struct FPendingMouseLook
++{
++	FLOAT X, Y;
++	FPendingMouseLook() : X(0.f), Y(0.f) {}
++};
++static TMap<UViewport*, FPendingMouseLook> GPendingMouseLook;
++static EInputKey GProcessingKey = IK_None;
++
+ /*-----------------------------------------------------------------------------
+ 	Internal.
+ -----------------------------------------------------------------------------*/
+@@ -76,7 +85,7 @@ void UInput::StaticInitInput()
  		if( InputKeys->Names(i)!=NAME_None )
  		{
  			const TCHAR* Str = *InputKeys->Names(i);
@@ -14,7 +30,57 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..ee54f6bdb9a1288de249af2a0cb79713
  		}
  	}
  	StaticClass()->Link( ArDummy, 0 );
-@@ -560,7 +560,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
+@@ -316,7 +325,19 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+ 			} else {
+ 				if( GetInputAction() == IST_Axis )
+ 				{
+-					*Axis += 0.01f * GetInputDelta() * Speed * Invert;
++					// Mouse deltas saturate UCPlayerInput's stick curve; collect them instead.
++					const UBOOL bMouseKey = GProcessingKey == IK_MouseX || GProcessingKey == IK_MouseY;
++					const UBOOL bLookX = appStricmp( Temp, TEXT("aMouseX") ) == 0;
++					const UBOOL bLookY = appStricmp( Temp, TEXT("aMouseY") ) == 0;
++					if( bMouseKey && (bLookX || bLookY) )
++					{
++						FPendingMouseLook* Pending = GPendingMouseLook.Find( Viewport );
++						if( !Pending )
++							Pending = &GPendingMouseLook.Set( Viewport, FPendingMouseLook() );
++						(bLookX ? Pending->X : Pending->Y) += 0.01f * GetInputDelta() * Speed * Invert;
++					}
++					else
++						*Axis += 0.01f * GetInputDelta() * Speed * Invert;
+ 				}
+ 				else if( GetInputAction() == IST_Hold )
+ 				{
+@@ -414,6 +435,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
+ //
+ // Process input. Returns 1 if handled, 0 if not.
+ //
++UBOOL UInput::ConsumeMouseLook( UViewport* InViewport, FLOAT& OutX, FLOAT& OutY )
++{
++	OutX = OutY = 0.f;
++	FPendingMouseLook* Pending = GPendingMouseLook.Find( InViewport );
++	if( !Pending )
++		return 0;
++	OutX = Pending->X;
++	OutY = Pending->Y;
++	GPendingMouseLook.Remove( InViewport );
++	return OutX != 0.f || OutY != 0.f;
++}
++
+ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FLOAT Delta )
+ {
+ 	guard(UInput::Process);
+@@ -424,7 +457,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
+ 	{
+ 		// Process each line of the binding string.
+ 		SetInputAction( State, Delta );
++		GProcessingKey = iKey;
+ 		ExecInputCommands( *Bindings[iKey], Ar );
++		GProcessingKey = IK_None;
+ 		SetInputAction( IST_None );
+ 		return 1;
+ 	}
+@@ -560,7 +595,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
  {
  	guard(UInput::GetLocalizedKeyName);
  	if( Key>=0 && Key<IK_MAX )

@@ -1,0 +1,62 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnLevTic.cpp b/src/Engine/Src/UnLevTic.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/UnLevTic.cpp
+rename to src/Engine/Src/UnLevTic.cpp
+index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..4e54437cfaa0302b2edde27de89a79663a3a678b 100644
+--- a/Avaris-UC2004/Engine/Src/UnLevTic.cpp
++++ b/src/Engine/Src/UnLevTic.cpp
+@@ -557,6 +557,35 @@ UBOOL AController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
+ PlayerControllers
+ Controllers are never animated, and do not look for an owner to be ticked before them
+ */
++// 640 = 20 (PC axis scale in UInput::ReadInput) * 32 (UpdateRotation's aTurn rate).
++static FLOAT GetInputFloat( UObject* Object, const TCHAR* Name, FLOAT Default )
++{
++	if( Object )
++		for( TFieldIterator<UFloatProperty> It(Object->GetClass()); It; ++It )
++			if( appStricmp( It->GetName(), Name ) == 0 )
++				return *(FLOAT*)((BYTE*)Object + It->Offset);
++	return Default;
++}
++
++static void ApplyMouseLook( APlayerController* PC, FLOAT LookX, FLOAT LookY )
++{
++	if( PC->bInterpolating || (PC->Pawn && PC->Pawn->bInterpolating) )
++		return;
++	UPlayerInput* Input = PC->PlayerInput;
++	const FLOAT FOVScale = PC->DesiredFOV / 90.f;
++	const FLOAT SensX = GetInputFloat( Input, TEXT("MouseSensitivity_X"), Input ? Input->MouseSensitivity : 1.f );
++	const FLOAT SensY = GetInputFloat( Input, TEXT("MouseSensitivity_Y"), Input ? Input->MouseSensitivity : 1.f );
++	const FLOAT Invert = (Input && Input->bInvertMouse) ? -1.f : 1.f;
++	PC->Rotation.Yaw   += appRound( 640.f * LookX * SensX * FOVScale );
++	PC->Rotation.Pitch += appRound( 640.f * LookY * SensY * FOVScale * Invert );
++	if( LookY != 0.f )
++	{
++		// As UCPlayerInput does for aLookUp, so pitch is not recentered.
++		PC->bCenterView   = 0;
++		PC->bKeyboardLook = 1;
++	}
++}
++
+ UBOOL APlayerController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
+ {
+ 	guard(APlayerController::Tick);
+@@ -590,6 +619,9 @@ UBOOL APlayerController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
+ 				eventInitInputSystem();
+ 			if ( PlayerInput )
+ 			{
++				FLOAT LookX = 0.f, LookY = 0.f;
++				if( Cast<UViewport>(Player) && UInput::ConsumeMouseLook( (UViewport*)Player, LookX, LookY ) )
++					ApplyMouseLook( this, LookX, LookY );
+ 				Player->ReadInput( DeltaSeconds );
+ 				eventPlayerTick( DeltaSeconds );
+ 				Player->ReadInput( -1.0f );
+@@ -1844,6 +1876,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
+ 			APlayerController* PC=Cast<APlayerController>(Actors(iActor));
+ 			if( PC && Cast<UViewport>(PC->Player) )
+ 			{
++				FLOAT LookX, LookY;
++				UInput::ConsumeMouseLook( (UViewport*)PC->Player, LookX, LookY );
+ 				PC->Player->ReadInput( DeltaSeconds );
+ 				PC->PlayerInput->eventPlayerInput( DeltaSeconds );
+ 				for( TFieldIterator<UFloatProperty> It(PC->GetClass()); It; ++It )

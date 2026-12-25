@@ -2,10 +2,45 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/Un
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 rename to src/Engine/Src/UnRenderVisibility.cpp
-index e758265879382885d06beb8b102021ffe4c86bfc..c1f12c6cb8a914b78927e2e0609919143e59d224 100644
+index e758265879382885d06beb8b102021ffe4c86bfc..844cc8b9f7c00a62198ded31663efa841598a0ee 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
-@@ -908,7 +908,7 @@ public:
+@@ -446,9 +446,15 @@ class FOcclusionQueryManager
+ 			// Now render our static mesh
+ 			RI->RunPushBuffer(Section.pPushBuffer,1,bCommit);
+ #else
+-			// Set the transform that will make act the same as the compression shader
++			// Set the transform that will make act the same as the compression shader.
++			// PC streams hold raw positions; normalize them like the Xbox compressed stream.
++			const UStaticMesh* pMesh = GetOcclusionMesh();
++			const FVector Scale(
++				pMesh->CompressionScale.X != 0.f ? Extent.X / pMesh->CompressionScale.X : Extent.X,
++				pMesh->CompressionScale.Y != 0.f ? Extent.Y / pMesh->CompressionScale.Y : Extent.Y,
++				pMesh->CompressionScale.Z != 0.f ? Extent.Z / pMesh->CompressionScale.Z : Extent.Z);
+ 			RI->SetTransform(TT_LocalToWorld,
+-				FScaleMatrix(Extent) * FTranslationMatrix(Origin));
++				FTranslationMatrix(-pMesh->CompressionOffset) * FScaleMatrix(Scale) * FTranslationMatrix(Origin));
+ 			// Now render it
+ 			RI->DrawPrimitive(Section.IsStrip ? PT_TriangleStrip : PT_TriangleList,
+ 				Section.FirstIndex,Section.NumPrimitives,Section.MinVertexIndex,
+@@ -894,7 +900,15 @@ public:
+ 			// Make the link between the viewport, dynamic actor, and query
+ 			pDynActor->SetQuery(pViewport,&PendingList[Index]->Element);
+ 			// End the query 
+-			pViewport->RI->EndOcclusionQuery(PendingList[Index]->Element.GetQueryIndex());
++			if (!pViewport->RI->EndOcclusionQuery(PendingList[Index]->Element.GetQueryIndex()))
++			{
++				FHWOcclusionNode* FailedQuery = PendingList[Index];
++				PendingList[Index] = FailedQuery->Next;
++				pDynActor->SetQuery(pViewport,NULL);
++				pDynActor->SetVisible(pViewport,1);
++				FailedQuery->Element.ClearDynamicActor();
++				FHWOcclusionNode::ReturnInstance(FailedQuery);
++			}
+ 		}
+ 		else
+ 		{
+@@ -908,7 +922,7 @@ public:
  // The global occlusion query manager
  FOcclusionQueryManager HWOcclusionManager;
  // The singleton pooled list manager
@@ -14,7 +49,7 @@ index e758265879382885d06beb8b102021ffe4c86bfc..c1f12c6cb8a914b78927e2e060991914
  
  // scion sz - needed for splitscreen and flushing queries in unloadmap
  // Simple function accessible everywhere
-@@ -2180,7 +2180,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+@@ -2180,7 +2194,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  			AActor*	Actor = Level->Actors(ActorIndex);
  
  			if(Actor && Actor->ActorRenderData)

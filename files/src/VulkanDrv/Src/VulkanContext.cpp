@@ -823,13 +823,15 @@ void FVulkanContext::ReleaseTexture(const FVulkanTexture* Texture)
 {
 	if (!Texture)
 		return;
-	if (!FrameUsesTexture(Texture))
-		PendingTextures.erase(std::remove(PendingTextures.begin(), PendingTextures.end(), Texture), PendingTextures.end());
 	auto Existing = std::find_if(Textures.begin(), Textures.end(), [Texture](const std::unique_ptr<FVulkanTexture>& Candidate) { return Candidate.get() == Texture; });
 	if (Existing == Textures.end())
 		return;
+	// The frame under construction may already reference it; keep the pending upload.
 	if (Device == VK_NULL_HANDLE)
+	{
+		PendingTextures.erase(std::remove(PendingTextures.begin(), PendingTextures.end(), Texture), PendingTextures.end());
 		Textures.erase(Existing);
+	}
 	else
 	{
 		DeferredTextures.push_back(std::move(*Existing));
@@ -1599,11 +1601,13 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		if (Call.OcclusionQueryStart >= 0)
 		{
 			ActiveQuery = Call.OcclusionQueryStart;
+			OcclusionQuerySerial[ActiveQuery] = GraphicsSubmitCount + 1;
 			vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
 		}
 		else if (Call.OcclusionQuery >= 0 && ActiveQuery < 0)
 		{
 			ActiveQuery = Call.OcclusionQuery;
+			OcclusionQuerySerial[ActiveQuery] = GraphicsSubmitCount + 1;
 			vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
 		}
 		if (Call.ClearDepth || Call.ClearStencil)
@@ -2092,12 +2096,26 @@ bool FVulkanContext::BeginOcclusionQuery(uint32_t Query)
 		return false;
 	PendingQueryResets.push_back(Query);
 	OcclusionNeedsReset[Query] = false;
+	OcclusionQuerySerial[Query] = UINT64_MAX;
 	return true;
+}
+
+bool FVulkanContext::IsSubmitComplete(uint64_t Serial)
+{
+	if (Serial <= CompletedSubmitSerial)
+		return true;
+	if (Serial > GraphicsSubmitCount || vkGetFenceStatus(Device, FrameFence) != VK_SUCCESS)
+		return false;
+	// One submission in flight: a signalled fence means every submit so far finished.
+	CompletedSubmitSerial = GraphicsSubmitCount;
+	return Serial <= CompletedSubmitSerial;
 }
 
 bool FVulkanContext::GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels)
 {
 	if (Query >= OcclusionNeedsReset.size() || OcclusionPool == VK_NULL_HANDLE || OcclusionNeedsReset[Query])
+		return false;
+	if (!IsSubmitComplete(OcclusionQuerySerial[Query]))
 		return false;
 	const VkResult Result = vkGetQueryPoolResults(Device, OcclusionPool, Query, 1, sizeof(Pixels), &Pixels, sizeof(Pixels), VK_QUERY_RESULT_64_BIT);
 	if (Result == VK_NOT_READY)
@@ -2294,5 +2312,7 @@ void FVulkanContext::Shutdown()
 	Extent = {};
 	FrameCount = 0;
 	GraphicsSubmitCount = 0;
+	CompletedSubmitSerial = 0;
+	OcclusionQuerySerial.fill(0);
 	Format = VK_FORMAT_UNDEFINED;
 }

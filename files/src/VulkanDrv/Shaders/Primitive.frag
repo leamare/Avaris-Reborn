@@ -278,7 +278,8 @@ void main()
     if ((SkinShader >= 68 && SkinShader <= 70) || SkinShader == 72 || SkinShader == 73)
     {
         vec4 Diffuse = texture(Texture, TextureUV);
-        vec4 Specular = texture(SpecularTexture, TextureUV5).rgba * texture(SelfIlluminationTexture, TextureUV6).a;
+        vec4 Specular = texture(SpecularTexture, TextureUV5).rgba;
+        Specular.rgb *= texture(SelfIlluminationTexture, TextureUV6).a;
         vec4 Emissive = Diffuse * Options4;
         float EmissiveMask = texture(SpecularMaskTexture, TextureUV7).a;
         float Blend = clamp(EmissiveMask * 64.0, 0.0, 1.0);
@@ -288,7 +289,7 @@ void main()
         else
             Base = Diffuse * Base * 2.0 + Specular;
         Base.rgb = mix(Base.rgb, Emissive.rgb, Blend);
-        Base.a = EmissiveMask * Options4.a;
+        Base.a = Specular.a * Options4.a;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
         OutputColor = ApplyFog(Base);
@@ -342,10 +343,16 @@ void main()
     }
     vec4 Second = texture(Texture2, TextureUV2);
     vec4 Mask = texture(MaskTexture, TextureUV3);
+    int Operation = int(Options.z + 0.5);
+    int AlphaOperation = int(Options2.x + 0.5);
     float MaskAlpha = Options2.z > 0.5 ? Mask.a : Second.a;
+    if (Operation == 5 && Options2.z <= 0.5 &&
+        (int(Options5.x + 0.5) & 65536) != 0)
+        MaskAlpha = Second.a;
+    else if (Operation == 5 && Options2.z <= 0.5)
+        MaskAlpha = Base.a;
     if (Options2.w > 0.5)
         MaskAlpha = 1.0 - MaskAlpha;
-    int Operation = int(Options.z + 0.5);
     vec3 Color = Base.rgb;
     if (Operation == 0)
         Color = Base.rgb;
@@ -364,8 +371,10 @@ void main()
     else if (Operation == 7)
         Color = Options2.z > 0.5 ? Mask.rgb : Second.rgb;
     float Alpha = Base.a;
-    int AlphaOperation = int(Options2.x + 0.5);
-    if (AlphaOperation == 0 && Options2.z > 0.5 && Options3.w < 70.5)
+    if (Operation == 5 && AlphaOperation == 4 &&
+        (int(Options5.x + 0.5) & 65536) != 0)
+        Alpha = Second.a;
+    else if (AlphaOperation == 0 && Options2.z > 0.5 && Options3.w < 70.5)
         Alpha = MaskAlpha;
     else if (AlphaOperation == 1)
         Alpha = Base.a * MaskAlpha;

@@ -5,6 +5,6 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 build_dir="${AVARIS_BUILD_DIR:-$root/build/linux}"
 
 cmake -S "$root" -B "$build_dir" -G Ninja \
-  -DCMAKE_BUILD_TYPE="${AVARIS_BUILD_TYPE:-Debug}" \
+  -DCMAKE_BUILD_TYPE="${AVARIS_BUILD_TYPE:-RelWithDebInfo}" \
   -DAVARIS_32BIT="${AVARIS_32BIT:-OFF}"
 cmake --build "$build_dir" --parallel "${AVARIS_JOBS:-$(nproc)}"

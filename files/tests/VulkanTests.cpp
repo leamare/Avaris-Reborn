@@ -749,6 +749,53 @@ int main()
 		return 1;
 	}
 
+	if (!Context.SetAntiAliasingMode(0))
+		return 1;
+	FVulkanFrame ProjectorAlphaBlend = Textured;
+	const uint8_t ProjectorBase[] = {0, 0, 255, 64};
+	const uint8_t ProjectorOverlay[] = {255, 0, 0, 192};
+	ProjectorAlphaBlend.ClearColor[0] = ProjectorAlphaBlend.ClearColor[1] = ProjectorAlphaBlend.ClearColor[2] = 0.f;
+	ProjectorAlphaBlend.ClearColor[3] = 1.f;
+	ProjectorAlphaBlend.DrawCalls.back().Texture = Context.CreateTexture(1, 1, ProjectorBase, sizeof(ProjectorBase), 0);
+	FVulkanSamplerState ProjectorSampler;
+	ProjectorSampler.Filter = VK_FILTER_NEAREST;
+	ProjectorAlphaBlend.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, ProjectorOverlay, sizeof(ProjectorOverlay), 0, ProjectorSampler);
+	ProjectorAlphaBlend.DrawCalls.back().CombineOperation = 5;
+	ProjectorAlphaBlend.DrawCalls.back().AlphaOperation = 4;
+	ProjectorAlphaBlend.DrawCalls.back().MaterialFlags = VMF_ProjectorAlphaBlend;
+	Context.RequestReadback();
+	if (!Context.Render(ProjectorAlphaBlend) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 192 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 63 || Pixels[Center + 3] != 192)
+	{
+		fprintf(stderr, "Projector PB_AlphaBlend must use projected alpha for RGB and output alpha: BGRA=%u,%u,%u,%u op=%d combine=%d expected 192,0,63,192 (base alpha=64, projected alpha=192)\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3],
+			ProjectorAlphaBlend.DrawCalls.back().AlphaOperation, ProjectorAlphaBlend.DrawCalls.back().CombineOperation);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	FVulkanFrame MasklessCurrentAlphaBlend = Textured;
+	const uint8_t CombinerBase[] = {0, 0, 255, 64};
+	const uint8_t CombinerOverlay[] = {255, 0, 0, 192};
+	MasklessCurrentAlphaBlend.ClearColor[0] = MasklessCurrentAlphaBlend.ClearColor[1] = MasklessCurrentAlphaBlend.ClearColor[2] = 0.f;
+	MasklessCurrentAlphaBlend.ClearColor[3] = 1.f;
+	MasklessCurrentAlphaBlend.DrawCalls.back().Texture = Context.CreateTexture(1, 1, CombinerBase, sizeof(CombinerBase), 0);
+	MasklessCurrentAlphaBlend.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, CombinerOverlay, sizeof(CombinerOverlay), 0);
+	MasklessCurrentAlphaBlend.DrawCalls.back().CombineOperation = 5;
+	MasklessCurrentAlphaBlend.DrawCalls.back().AlphaOperation = 4;
+	Context.RequestReadback();
+	if (!Context.Render(MasklessCurrentAlphaBlend) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 64 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 191 || Pixels[Center + 3] != 192)
+	{
+		fprintf(stderr, "Non-projector maskless alpha combiner must blend RGB by current alpha: BGRA=%u,%u,%u,%u expected 64,0,191,192\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
 	FVulkanFrame LightmappedBitmap = Textured;
 	for (FVulkanVertex& Vertex : LightmappedBitmap.Vertices)
 		Vertex.Color = 0xff202020U;
@@ -760,6 +807,28 @@ int main()
 	{
 		fprintf(stderr, "Lightmapped plain bitmap incorrectly multiplied its dark vertex color: BGR=%u,%u,%u; expected 64,0,0\n",
 			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+
+	FVulkanFrame PreviousAlphaBlend = Textured;
+	const uint8_t PreviousAlphaFirst[] = {0, 0, 255, 64};
+	const uint8_t PreviousAlphaSecond[] = {255, 0, 0, 192};
+	PreviousAlphaBlend.ClearColor[0] = PreviousAlphaBlend.ClearColor[1] = PreviousAlphaBlend.ClearColor[2] = 0.f;
+	PreviousAlphaBlend.ClearColor[3] = 1.f;
+	PreviousAlphaBlend.DrawCalls.back().Texture = Context.CreateTexture(1, 1, PreviousAlphaFirst, sizeof(PreviousAlphaFirst), 0);
+	PreviousAlphaBlend.DrawCalls.back().Texture2 = Context.CreateTexture(1, 1, PreviousAlphaSecond, sizeof(PreviousAlphaSecond), 0);
+	PreviousAlphaBlend.DrawCalls.back().CombineOperation = 5;
+	PreviousAlphaBlend.DrawCalls.back().AlphaOperation = 0;
+	PreviousAlphaBlend.DrawCalls.back().MaskTexture = nullptr;
+	Context.RequestReadback();
+	if (!Context.Render(PreviousAlphaBlend) || !Context.ReadPixels(Pixels) ||
+		Pixels[Center] != 64 || Pixels[Center + 1] != 0 || Pixels[Center + 2] != 191)
+	{
+		fprintf(stderr, "CO_AlphaBlend_With_Mask Mask=None must blend by current alpha: BGRA=%u,%u,%u,%u expected 64,0,191,255 (current alpha=64, second alpha=192)\n",
+			Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Pixels[Center + 3]);
 		Context.Shutdown();
 		SDL_DestroyWindow(Window);
 		SDL_Quit();
@@ -1325,6 +1394,37 @@ int main()
 		return 1;
 	}
 	const uint8_t EmptyMask[] = {255, 255, 255, 0};
+	const uint8_t DistinctSpecularAlpha[] = {64, 0, 0, 192};
+	const uint8_t DistinctSpecularMaskAlpha[] = {255, 255, 255, 64};
+	const uint8_t DistinctEmissiveMaskAlpha[] = {255, 255, 255, 32};
+	FVulkanFrame EmissiveSpecAlpha = EmissiveSpec;
+	EmissiveSpecAlpha.DrawCalls.back().SpecularTexture = Context.CreateTexture(1, 1, DistinctSpecularAlpha, sizeof(DistinctSpecularAlpha), 0);
+	EmissiveSpecAlpha.DrawCalls.back().SelfIlluminationTexture = Context.CreateTexture(1, 1, DistinctSpecularMaskAlpha, sizeof(DistinctSpecularMaskAlpha), 0);
+	EmissiveSpecAlpha.DrawCalls.back().SpecularMaskTexture = Context.CreateTexture(1, 1, DistinctEmissiveMaskAlpha, sizeof(DistinctEmissiveMaskAlpha), 0);
+	EmissiveSpecAlpha.DrawCalls.back().ShaderColor[3] = 0.5f;
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpecAlpha) || !Context.ReadPixels(Pixels) || Pixels[LeftSample + 3] != 96)
+	{
+		fprintf(stderr, "Emissive-specular output alpha did not use stage-1 specular alpha: got=%u expected=96 (stage2 mask alpha=64, emissive mask alpha=32, specular alpha=192)\n",
+			Pixels[LeftSample + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	FVulkanFrame EmissiveSpecRGB = EmissiveSpecAlpha;
+	EmissiveSpecRGB.DrawCalls.back().SpecularMaskTexture = Context.CreateTexture(1, 1, EmptyMask, sizeof(EmptyMask), 0);
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpecRGB) || !Context.ReadPixels(Pixels) ||
+		Pixels[LeftSample] != 144 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 || Pixels[LeftSample + 3] != 96)
+	{
+		fprintf(stderr, "Emissive-specular stage2 mask must modulate RGB only: BGRA=%u,%u,%u,%u expected 144,0,0,96\n",
+			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2], Pixels[LeftSample + 3]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
 	EmissiveSpec.DrawCalls.back().SpecularMaskTexture = Context.CreateTexture(1, 1, EmptyMask, sizeof(EmptyMask), 0);
 	Context.RequestReadback();
 	if (!Context.Render(EmissiveSpec) || !Context.ReadPixels(Pixels) ||
@@ -1348,6 +1448,17 @@ int main()
 		fprintf(stderr, "Emissive specular-lighting formula failed: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 255,0,0 and 128,255,255\n",
 			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
 			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
+		Context.Shutdown();
+		SDL_DestroyWindow(Window);
+		SDL_Quit();
+		return 1;
+	}
+	EmissiveSpecAlpha.DrawCalls.back().ShaderType = 73;
+	Context.RequestReadback();
+	if (!Context.Render(EmissiveSpecAlpha) || !Context.ReadPixels(Pixels) || Pixels[LeftSample + 3] != 96)
+	{
+		fprintf(stderr, "Emissive specular-lighting output alpha did not use stage-1 specular alpha: got=%u expected=96\n",
+			Pixels[LeftSample + 3]);
 		Context.Shutdown();
 		SDL_DestroyWindow(Window);
 		SDL_Quit();

@@ -219,10 +219,16 @@ UBOOL FVulkanRenderInterface::BeginOcclusionQuery()
 
 UBOOL FVulkanRenderInterface::EndOcclusionQuery(DWORD Query)
 {
-	if (Query >= 4096 || ActiveOcclusionFirst < 0 || ActiveOcclusionFirst >= (INT)Frame.DrawCalls.size())
+	if (Query >= 4096 || ActiveOcclusionFirst < 0)
 	{
 		ActiveOcclusionFirst = -1;
 		return 0;
+	}
+	if (ActiveOcclusionFirst >= (INT)Frame.DrawCalls.size())
+	{
+		FallbackVisibleQueries.insert(Query);
+		ActiveOcclusionFirst = -1;
+		return 1;
 	}
 	const INT Layer = Frame.DrawCalls[ActiveOcclusionFirst].Layer;
 	for (INT Index = ActiveOcclusionFirst + 1; Index < (INT)Frame.DrawCalls.size(); ++Index)
@@ -232,10 +238,16 @@ UBOOL FVulkanRenderInterface::EndOcclusionQuery(DWORD Query)
 			ActiveOcclusionFirst = -1;
 			return 1;
 		}
-	Frame.DrawCalls[ActiveOcclusionFirst].OcclusionQueryStart = Query;
+	const INT First = ActiveOcclusionFirst;
+	Frame.DrawCalls[First].OcclusionQueryStart = Query;
 	Frame.DrawCalls.back().OcclusionQuery = Query;
 	ActiveOcclusionFirst = -1;
-	return Device->GetContext()->BeginOcclusionQuery(Query);
+	if (Device && Device->GetContext()->BeginOcclusionQuery(Query))
+		return 1;
+	Frame.DrawCalls[First].OcclusionQueryStart = -1;
+	Frame.DrawCalls.back().OcclusionQuery = -1;
+	FallbackVisibleQueries.insert(Query);
+	return 1;
 }
 
 UBOOL FVulkanRenderInterface::GetOcclusionQueryResults(DWORD Query, DWORD& Pixels)
@@ -503,7 +515,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UFinalBlend* FinalBlend = Cast<UFinalBlend>(Current))
 		{
-			Material.TwoSided |= FinalBlend->TwoSided;
+			Material.TwoSided = FinalBlend->TwoSided;
+			Material.HasFinalBlend = true;
 			SetBlend(FinalBlend->FrameBufferBlending);
 			Material.ColorWriteEnable = FinalBlend->ColorWriteEnable ? (FinalBlend->AlphaWriteEnable ? 1 : 2) : (FinalBlend->AlphaWriteEnable ? 3 : 0);
 			Material.ZTest = FinalBlend->ZTest != 0;
@@ -642,6 +655,11 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				const bool ExplicitAlphaTest = Material.AlphaTest;
 				const FLOAT ExplicitAlphaRef = Material.AlphaRef;
 				Material.ShaderType = PixelShader->PixelShaderType;
+				if (UPSBaseShader* Shader = Cast<UPSBaseShader>(Current))
+				{
+					Material.HasOptimizedShader = true;
+					Material.OptimizedShaderTwoSided = Shader->bIsTwoSided;
+				}
 				if (UPSDistortionMaterial* Distortion = Cast<UPSDistortionMaterial>(Current); Distortion && Material.ShaderType == PS_Distortion)
 				{
 					ApplyMaterialTexture(Distortion->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
@@ -733,8 +751,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Material.ShaderColor = Emissive->EmissiveColor;
 					ApplyMaterialTexture(Emissive->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
 					ApplyMaterialTexture(Emissive->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
-					if (UPSEmissiveSpecular* EmissiveSpecular = Cast<UPSEmissiveSpecular>(Current))
-						ApplyMaterialTexture(EmissiveSpecular->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+					if (Emissive->Specular)
+						ApplyMaterialTexture(Emissive->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
 					switch (Emissive->EmissiveBlendMode)
 					{
 					case EBM_Additive: SetBlend(FB_Brighten); break;
@@ -1005,7 +1023,9 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			{
 				ApplyMaterialTexture(Projector->Projected, Time, Material.Texture2, Material.Texture2Transform);
 				Material.CombineOperation = Projector->BaseMaterialBlending == PB_AlphaBlend ? 5 : Projector->BaseMaterialBlending == PB_Modulate ? 2 : -1;
-				Material.AlphaOperation = 0;
+				if (Projector->BaseMaterialBlending == PB_AlphaBlend)
+					Material.MaterialFlags |= VMF_ProjectorAlphaBlend;
+				Material.AlphaOperation = Projector->BaseMaterialBlending == PB_AlphaBlend ? 4 : 0;
 			}
 			Material.ZWrite = 0;
 			SetBlend(Projector->FrameBufferBlending == PB_Add ? FB_Brighten : Projector->FrameBufferBlending == PB_AlphaBlend ? FB_AlphaBlend : Projector->FrameBufferBlending == PB_Modulate ? FB_Modulate : FB_Overwrite);
@@ -1049,6 +1069,10 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			Material.AlphaOperation = Combiner->AlphaOperation;
 			Material.ModulateScale = Combiner->Modulate4X ? 4.f : Combiner->Modulate2X ? 2.f : 1.f;
 			Material.InvertMask = Combiner->InvertMask != 0;
+			// Like D3D8 HandleCombinedMaterial, each operand gets only the enclosing modifiers.
+			const FMatrix OuterTransform = Material.TextureTransform;
+			const INT OuterWorldPosition = Material.TextureWorldPosition;
+			const INT OuterEnvMap = Material.TextureEnvMap;
 			ApplyMaterial(Combiner->Material2, Time, TerrainLayer);
 			Material.Texture2 = Material.Texture;
 			Material.Texture2Transform = Material.TextureTransform;
@@ -1056,17 +1080,19 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			if (Combiner->Mask)
 			{
 				const FVulkanTexture* SavedTexture = Material.Texture;
-				const FMatrix SavedTransform = Material.TextureTransform;
-				const INT SavedWorldPosition = Material.TextureWorldPosition;
 				Material.Texture = nullptr;
+				Material.TextureTransform = OuterTransform;
+				Material.TextureWorldPosition = OuterWorldPosition;
+				Material.TextureEnvMap = OuterEnvMap;
 				ApplyMaterial(Combiner->Mask, Time, TerrainLayer);
 				Material.MaskTexture = Material.Texture;
 				Material.MaskTextureTransform = Material.TextureTransform;
 				Material.MaskWorldPosition = Material.TextureWorldPosition;
 				Material.Texture = SavedTexture;
-				Material.TextureTransform = SavedTransform;
-				Material.TextureWorldPosition = SavedWorldPosition;
 			}
+			Material.TextureTransform = OuterTransform;
+			Material.TextureWorldPosition = OuterWorldPosition;
+			Material.TextureEnvMap = OuterEnvMap;
 			Current = Combiner->Material1;
 			continue;
 		}
@@ -2171,7 +2197,8 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		{
 			if (Type == EM_WorldSpace || Type == EM_CameraSpace)
 			{
-				const FVector CameraPosition = CameraTransform.TransformFVector(Position);
+				// Like D3D8 TexCamReflect.vsh, reflect the normalized eye vector.
+				const FVector CameraPosition = CameraTransform.TransformFVector(Position).SafeNormal();
 				const FVector CameraNormal = CameraNormalTransform.TransformNormal(Normal).SafeNormal();
 				FVector Reflection = CameraPosition - CameraNormal * (2.f * (CameraPosition | CameraNormal));
 				if (Type == EM_WorldSpace)
@@ -2202,7 +2229,7 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			EnvironmentUV(Material.SpecularEnvMap, Material.SpecularTextureTransform, Output.UV5);
 			if (Material.ReflectionCubeTexture && (Material.SpecularEnvMap == EM_WorldSpace || Material.SpecularEnvMap == EM_CameraSpace))
 			{
-				const FVector CameraPosition = CameraTransform.TransformFVector(Position);
+				const FVector CameraPosition = CameraTransform.TransformFVector(Position).SafeNormal();
 				const FVector CameraNormal = CameraNormalTransform.TransformNormal(Normal).SafeNormal();
 				FVector Reflection = CameraPosition - CameraNormal * (2.f * (CameraPosition | CameraNormal));
 				if (Material.SpecularEnvMap == EM_WorldSpace)
@@ -2295,7 +2322,9 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.ModulateScale = Material.ModulateScale;
 	Call.FirstVertex = FirstVertex;
 	Call.FirstIndex = Frame.Indices.size();
-	Call.CullMode = Material.TwoSided ? CM_None : State.CullMode;
+	const bool EffectiveTwoSided = Material.HasFinalBlend ? Material.TwoSided != 0 :
+		Material.HasOptimizedShader ? Material.OptimizedShaderTwoSided != 0 : Material.TwoSided != 0;
+	Call.CullMode = EffectiveTwoSided ? CM_None : State.CullMode;
 	Call.DepthBias = State.ZBias;
 	Call.BlendMode = Material.BlendMode;
 	Call.ColorWriteEnable = Material.ColorWriteEnable;
