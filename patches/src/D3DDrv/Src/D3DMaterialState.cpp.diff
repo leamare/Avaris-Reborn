@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp b/src/D3DDrv/Src/D3DM
 similarity index 92%
 rename from Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 rename to src/D3DDrv/Src/D3DMaterialState.cpp
-index 64a3b142d961d4adff4986a89a27be03263f1106..8c906da2cbc20261dab10fdd90b3ab9de5bad235 100644
+index 64a3b142d961d4adff4986a89a27be03263f1106..bc1e6565f2ac8556dbeb4bf9336e55bc9fa68d90 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 +++ b/src/D3DDrv/Src/D3DMaterialState.cpp
 @@ -1450,6 +1450,152 @@ void FD3DRenderInterface::HandlePSVertexShader( UMaterial* InMaterial, FD3DMater
@@ -158,7 +158,7 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..8c906da2cbc20261dab10fdd90b3ab9d
  // scion sz - 
  // FD3DRenderInterface::SetShaderMaterial
  //
-@@ -1466,7 +1612,10 @@ UBOOL FD3DRenderInterface::SetPixelShaderMaterial( UPixelShaderMaterial* InShade
+@@ -1466,7 +1612,11 @@ UBOOL FD3DRenderInterface::SetPixelShaderMaterial( UPixelShaderMaterial* InShade
  	HandlePSVertexShader( InShader, MaterialState );
  
  #ifndef _XBOX
@@ -166,11 +166,12 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..8c906da2cbc20261dab10fdd90b3ab9d
 +	if( SetPCDistortionMaterial( InShader, MaterialState ) )
 +		StagesUsed = 4;
 +	else if( InShader->IsXboxOnly() == 0 ||
-+		(RenDev->PixelShaderVersion >= 14 && InShader->PixelShaderType >= PS_EmissiveSkinShader && InShader->PixelShaderType <= PS_EmissiveSkinShaderSpecLightAlpha) )
++		(RenDev->PixelShaderVersion >= 14 && InShader->PixelShaderType >= PS_EmissiveSkinShader && InShader->PixelShaderType <= PS_EmissiveSkinShaderSpecLightAlpha) ||
++		(RenDev->PixelShaderVersion >= 14 && InShader->PixelShaderType >= PS_TeamSkinShader && InShader->PixelShaderType <= PS_TeamSkinShaderSpecLightAlpha) )
  #endif
  	{
  		// -- set the desired pixel shader 
-@@ -4759,24 +4908,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
+@@ -4759,24 +4909,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
  
  #else
  
