@@ -34,6 +34,14 @@ bool FVulkanContext::Check(VkResult Result, const char* Stage)
 	return false;
 }
 
+static bool HasExtension(const std::vector<VkExtensionProperties>& Extensions, const char* Name)
+{
+	for (const VkExtensionProperties& Extension : Extensions)
+		if (!strcmp(Extension.extensionName, Name))
+			return true;
+	return false;
+}
+
 bool FVulkanContext::CreateInstance()
 {
 	uint32_t ExtensionCount = 0;
@@ -53,9 +61,37 @@ bool FVulkanContext::CreateInstance()
 	VkInstanceCreateInfo CreateInfo{};
 	CreateInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
 	CreateInfo.pApplicationInfo = &ApplicationInfo;
-	CreateInfo.enabledExtensionCount = ExtensionCount;
-	CreateInfo.ppEnabledExtensionNames = Extensions;
+	std::vector<const char*> Enabled(Extensions, Extensions + ExtensionCount);
+	uint32_t AvailableCount = 0;
+	vkEnumerateInstanceExtensionProperties(nullptr, &AvailableCount, nullptr);
+	std::vector<VkExtensionProperties> Available(AvailableCount);
+	vkEnumerateInstanceExtensionProperties(nullptr, &AvailableCount, Available.data());
+	PhysicalDeviceProperties2 = HasExtension(Available, VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
+	if (PhysicalDeviceProperties2)
+		Enabled.push_back(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
+	CreateInfo.enabledExtensionCount = static_cast<uint32_t>(Enabled.size());
+	CreateInfo.ppEnabledExtensionNames = Enabled.data();
 	return Check(vkCreateInstance(&CreateInfo, nullptr, &Instance), "vkCreateInstance");
+}
+
+bool FVulkanContext::SupportsPresentWait() const
+{
+	if (!PhysicalDeviceProperties2)
+		return false;
+	uint32_t Count = 0;
+	vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, nullptr);
+	std::vector<VkExtensionProperties> Extensions(Count);
+	vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, Extensions.data());
+	if (!HasExtension(Extensions, VK_KHR_PRESENT_ID_EXTENSION_NAME) || !HasExtension(Extensions, VK_KHR_PRESENT_WAIT_EXTENSION_NAME))
+		return false;
+	const auto GetFeatures2 = reinterpret_cast<PFN_vkGetPhysicalDeviceFeatures2KHR>(vkGetInstanceProcAddr(Instance, "vkGetPhysicalDeviceFeatures2KHR"));
+	if (!GetFeatures2)
+		return false;
+	VkPhysicalDevicePresentWaitFeaturesKHR WaitFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR};
+	VkPhysicalDevicePresentIdFeaturesKHR IdFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, &WaitFeature};
+	VkPhysicalDeviceFeatures2KHR Features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR, &IdFeature};
+	GetFeatures2(PhysicalDevice, &Features);
+	return IdFeature.presentId && WaitFeature.presentWait;
 }
 
 bool FVulkanContext::SelectDevice()
@@ -115,16 +151,21 @@ bool FVulkanContext::SelectDevice()
 	QueueInfo.queueFamilyIndex = QueueFamily;
 	QueueInfo.queueCount = 1;
 	QueueInfo.pQueuePriorities = &Priority;
-	const char* Extension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+	const char* Extensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PRESENT_ID_EXTENSION_NAME, VK_KHR_PRESENT_WAIT_EXTENSION_NAME};
+	const bool PresentWait = SupportsPresentWait();
+	VkPhysicalDevicePresentWaitFeaturesKHR WaitFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR, nullptr, VK_TRUE};
+	VkPhysicalDevicePresentIdFeaturesKHR IdFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, &WaitFeature, VK_TRUE};
 	VkDeviceCreateInfo CreateInfo{};
 	CreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 	CreateInfo.queueCreateInfoCount = 1;
 	CreateInfo.pQueueCreateInfos = &QueueInfo;
-	CreateInfo.enabledExtensionCount = 1;
-	CreateInfo.ppEnabledExtensionNames = &Extension;
+	CreateInfo.pNext = PresentWait ? &IdFeature : nullptr;
+	CreateInfo.enabledExtensionCount = PresentWait ? 3 : 1;
+	CreateInfo.ppEnabledExtensionNames = Extensions;
 	if (!Check(vkCreateDevice(PhysicalDevice, &CreateInfo, nullptr, &Device), "vkCreateDevice"))
 		return false;
 	vkGetDeviceQueue(Device, QueueFamily, 0, &Queue);
+	WaitForPresent = PresentWait ? reinterpret_cast<PFN_vkWaitForPresentKHR>(vkGetDeviceProcAddr(Device, "vkWaitForPresentKHR")) : nullptr;
 	return true;
 }
 
@@ -1371,6 +1412,7 @@ void FVulkanContext::DestroySwapchain()
 	if (Swapchain != VK_NULL_HANDLE)
 		vkDestroySwapchainKHR(Device, Swapchain, nullptr);
 	Swapchain = VK_NULL_HANDLE;
+	SwapchainFirstPresentId = PresentId + 1;
 	if (RenderPass != VK_NULL_HANDLE)
 		vkDestroyRenderPass(Device, RenderPass, nullptr);
 	RenderPass = VK_NULL_HANDLE;
@@ -2074,11 +2116,22 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	PresentInfo.swapchainCount = 1;
 	PresentInfo.pSwapchains = &Swapchain;
 	PresentInfo.pImageIndices = &ImageIndex;
+	VkPresentIdKHR PresentIdInfo{VK_STRUCTURE_TYPE_PRESENT_ID_KHR, nullptr, 1, &PresentId};
+	if (WaitForPresent)
+	{
+		++PresentId;
+		PresentInfo.pNext = &PresentIdInfo;
+	}
 	VkResult PresentResult = vkQueuePresentKHR(Queue, &PresentInfo);
 	if (PresentResult == VK_ERROR_OUT_OF_DATE_KHR)
 		return Resize(static_cast<int>(Extent.width), static_cast<int>(Extent.height));
 	if (PresentResult != VK_SUCCESS && PresentResult != VK_SUBOPTIMAL_KHR)
 		return Check(PresentResult, "vkQueuePresentKHR");
+	// FIFO would let finished frames pile up behind the display and the cursor and
+	// camera trail the mouse by several refreshes. Keep one frame waiting at most;
+	// the timeout covers windows the compositor does not show.
+	if (WaitForPresent && PresentId > SwapchainFirstPresentId)
+		WaitForPresent(Device, Swapchain, PresentId - 1, 100000000);
 	++FrameCount;
 	return true;
 }

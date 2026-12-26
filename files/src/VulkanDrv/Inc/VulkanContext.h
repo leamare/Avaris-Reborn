@@ -238,6 +238,7 @@ private:
 	bool Check(VkResult Result, const char* Stage);
 	bool CreateInstance();
 	bool SelectDevice();
+	bool SupportsPresentWait() const;
 	bool CreateSwapchain();
 	bool CreateDepthResources();
 	bool CreateRenderPass();
@@ -302,6 +303,10 @@ private:
 	VkExtent2D Extent{};
 	VkExtent2D ActiveExtent{};
 	uint64_t FrameCount = 0;
+	PFN_vkWaitForPresentKHR WaitForPresent = nullptr;
+	uint64_t PresentId = 0;
+	uint64_t SwapchainFirstPresentId = 1;
+	bool PhysicalDeviceProperties2 = false;
 	std::string Error;
 	std::string DeviceName;
 

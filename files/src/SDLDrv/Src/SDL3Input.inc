@@ -67,6 +67,7 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 {
 	guard(USDLViewport::UpdateInput);
 	USDLClient* Client = GetOuterUSDLClient();
+	UpdateMouseMode();
 	if (Client->UseJoystick && USDLClient::Joystick)
 	{
 		SDL_UpdateJoysticks();
@@ -86,8 +87,11 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 
 	UBOOL MouseMoved = false;
 	UBOOL JoyHatMoved = false;
-	INT DX = 0;
-	INT DY = 0;
+	// Wayland reports fractional motion; keep it until the whole batch is summed.
+	FLOAT DX = 0.f;
+	FLOAT DY = 0.f;
+	FLOAT MenuDX = 0.f;
+	FLOAT MenuDY = 0.f;
 	EInputKey ThisJoyHat = IK_None;
 	SDL_Event Event;
 	while (SDL_PollEvent(&Event))
@@ -112,7 +116,7 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 		case SDL_EVENT_KEY_DOWN:
 			if (Event.key.scancode == SDL_SCANCODE_G && (Event.key.mod & SDL_KMOD_CTRL))
 			{
-				SetMouseCapture(!SDL_GetWindowRelativeMouseMode(Window), 1, 0);
+				SetMouseCapture(MouseCaptureState != 1, 1, 0);
 				break;
 			}
 			if (Event.key.scancode == SDL_SCANCODE_RETURN && (Event.key.mod & SDL_KMOD_ALT))
@@ -146,13 +150,18 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 		case SDL_EVENT_MOUSE_MOTION:
 			if (SDL_GetWindowRelativeMouseMode(Window))
 			{
-				DX += appTrunc(Event.motion.xrel);
-				DY += appTrunc(Event.motion.yrel);
+				DX += Event.motion.xrel;
+				DY += Event.motion.yrel;
 			}
 			else
 			{
 				WindowsMouseX = Event.motion.x;
 				WindowsMouseY = Event.motion.y;
+				if (MouseCaptureState == 1)
+				{
+					MenuDX += Event.motion.xrel;
+					MenuDY += Event.motion.yrel;
+				}
 			}
 			MouseMoved = true;
 			break;
@@ -192,6 +201,8 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 		WindowsMouseY += DY;
 		WindowsMouseX = Clamp(WindowsMouseX, 0.f, (FLOAT)SizeX);
 		WindowsMouseY = Clamp(WindowsMouseY, 0.f, (FLOAT)SizeY);
+		DX += MenuDX;
+		DY += MenuDY;
 		if (DX)
 			CauseInputEvent(IK_MouseX, IST_Axis, DX);
 		if (DY)

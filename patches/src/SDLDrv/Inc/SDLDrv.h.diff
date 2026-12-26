@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/SDLDrv/Inc/SDLDrv.h b/src/SDLDrv/Inc/SDLDrv.h
 similarity index 88%
 rename from Avaris-UC2004/SDLDrv/Inc/SDLDrv.h
 rename to src/SDLDrv/Inc/SDLDrv.h
-index 4f44ae2a169c31a7cdaf106b591bf9af3fcc26df..bc50297393fba47b8e7b6c02514c4ed247267310 100644
+index 4f44ae2a169c31a7cdaf106b591bf9af3fcc26df..6f27aac87e8be5d762d75dc03bf6149483654894 100644
 --- a/Avaris-UC2004/SDLDrv/Inc/SDLDrv.h
 +++ b/src/SDLDrv/Inc/SDLDrv.h
 @@ -24,7 +24,7 @@ Revision history:
@@ -62,11 +62,13 @@ index 4f44ae2a169c31a7cdaf106b591bf9af3fcc26df..bc50297393fba47b8e7b6c02514c4ed2
  
  	// USDLViewport interface.
  	void ToggleFullscreen();
-@@ -161,6 +166,7 @@ class USDLViewport : public UViewport
+@@ -161,6 +166,9 @@ class USDLViewport : public UViewport
      void SetTitleBar();
  
  	TCHAR* GetLocalizedKeyName( EInputKey Key );
 +	UBOOL IsMouseRelative() override;
++	UBOOL IsMenuActive();
++	void UpdateMouseMode();
  };
  
  

@@ -1248,10 +1248,11 @@ int main()
 	Skin.DrawCalls.back().ShaderType = 20;
 	Context.RequestReadback();
 	if (!Context.Render(Skin) || !Context.ReadPixels(Pixels) ||
-		Pixels[LeftSample] != 255 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
-		Pixels[RightSample] != 224 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
+		Pixels[LeftSample] != 192 || Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] != 0 ||
+		Pixels[RightSample] != 96 || Pixels[RightSample + 1] != 255 || Pixels[RightSample + 2] != 255)
 	{
-		fprintf(stderr, "Team skin shader discarded its team mask: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 255,0,0 and 224,255,255\n",
+		// TeamSkinShader.psh, diffuse alpha set: c0 * t0 + t1 * t3.a + t2.
+		fprintf(stderr, "Team skin shader has wrong team color: left BGR=%u,%u,%u right BGR=%u,%u,%u; expected 192,0,0 and 96,255,255\n",
 			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
 			Pixels[RightSample], Pixels[RightSample + 1], Pixels[RightSample + 2]);
 		Context.Shutdown();
@@ -1282,26 +1283,42 @@ int main()
 	TeamSpecularCall.CombineOperation = -1;
 	for (FVulkanVertex& Vertex : TeamSpecularLit.Vertices)
 		Vertex.Color = 0xff404040U;
-	TeamSpecularCall.ShaderColor[0] = 0.5f;
-	TeamSpecularCall.ShaderColor[1] = 0.5f;
-	TeamSpecularCall.ShaderColor[2] = 0.5f;
-	TeamSpecularCall.ShaderColor[3] = 1.f;
-	Context.RequestReadback();
-	const bool TeamSpecularRead = Context.Render(TeamSpecularLit) && Context.ReadPixels(Pixels);
-	// BGR: ((32+16)*64*2/255 + 48) * 1.5 = 36.1,
-	// G: (48*64*2/255 + 48) * 1.5 = 36.1,
-	// R: (64*64*2/255 + 64) * 1.5 = 48.1.
-	const bool TeamSpecularMatch = TeamSpecularRead && Pixels[LeftSample] >= 35 && Pixels[LeftSample] <= 37 &&
-		Pixels[LeftSample + 1] >= 35 && Pixels[LeftSample + 1] <= 37 && Pixels[LeftSample + 2] >= 47 && Pixels[LeftSample + 2] <= 49;
-	if (!TeamSpecularMatch)
-	{
-		fprintf(stderr, "Team specular-lit skin shader dropped rim input: BGR=%u,%u,%u; expected approximately 36,36,48\n",
-			Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
-		Context.Shutdown();
-		SDL_DestroyWindow(Window);
-		SDL_Quit();
-		return 1;
-	}
+	TeamSpecularCall.ShaderColor[0] = 1.f;
+	TeamSpecularCall.ShaderColor[1] = 0.25f;
+	TeamSpecularCall.ShaderColor[2] = 0.f;
+	TeamSpecularCall.ShaderColor[3] = 0.5f;
+	// TeamSkinShader*.psh: a nonzero diffuse alpha selects the unlit team color
+	// c0 * t0, a zero alpha the lit diffuse 2 * t0 * v0. Rim (blue 16) is added
+	// unlit by type 20, times 2 * v0 by type 21 and times v0 by type 22, which
+	// also scales the team color by the diffuse alpha and outputs c0.a.
+	const uint8_t TeamAlphas[] = {255, 128, 0};
+	const int TeamExpected[3][3][3] = {
+		{{16, 12, 64}, {16, 12, 64}, {32, 24, 32}},
+		{{8, 12, 64}, {8, 12, 64}, {24, 24, 32}},
+		{{4, 12, 64}, {4, 6, 32}, {20, 24, 32}}};
+	for (int Type = 0; Type < 3; ++Type)
+		for (int AlphaIndex = 0; AlphaIndex < 3; ++AlphaIndex)
+		{
+			const uint8_t TeamDiffusePixel[] = {32, 48, 64, TeamAlphas[AlphaIndex]};
+			TeamSpecularCall.Texture = Context.CreateTexture(1, 1, TeamDiffusePixel, sizeof(TeamDiffusePixel), 0);
+			TeamSpecularCall.ShaderType = 20 + Type;
+			Context.RequestReadback();
+			const bool Read = Context.Render(TeamSpecularLit) && Context.ReadPixels(Pixels);
+			const int* Expected = TeamExpected[Type][AlphaIndex];
+			bool Match = Read;
+			for (int Channel = 0; Match && Channel < 3; ++Channel)
+				Match = Pixels[LeftSample + Channel] >= Expected[Channel] - 1 && Pixels[LeftSample + Channel] <= Expected[Channel] + 1;
+			if (!Match)
+			{
+				fprintf(stderr, "Team skin shader %d, diffuse alpha %u: BGR=%u,%u,%u; expected approximately %d,%d,%d\n",
+					20 + Type, TeamAlphas[AlphaIndex], Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2],
+					Expected[0], Expected[1], Expected[2]);
+				Context.Shutdown();
+				SDL_DestroyWindow(Window);
+				SDL_Quit();
+				return 1;
+			}
+		}
 
 	if (!Context.SetAntiAliasingMode(0))
 		return 1;
@@ -1329,15 +1346,16 @@ int main()
 		TeamSpecularCall.OpacityTexture = TeamOpacity ? Context.WhiteTexture : OpacityRim;
 		TeamSpecularCall.ShaderColor[0] = 0.5f;
 		TeamSpecularCall.ShaderColor[1] = TeamOpacity ? 0.f : 0.5f;
-		TeamSpecularCall.ShaderColor[2] = TeamOpacity ? 0.f : 0.5f;
+		TeamSpecularCall.ShaderColor[2] = TeamOpacity ? 0.25f : 0.5f;
 		TeamSpecularCall.ShaderColor[3] = 1.f;
 		Context.RequestReadback();
 		const bool OpacityRead = Context.Render(TeamSpecularLit) && Context.ReadPixels(Pixels);
 		// Original opacity formulas: unlit uses diffuse*lighting+specular+rim,
-		// lit includes rim in the lighting product, and team opacity adds c0*mask.
-		// Diffuse/specular/rim are blue; the team contribution is red.
-		const int ExpectedBlue = TeamOpacity ? (ShaderType == 25 ? 64 : 48) : (ShaderType == 23 ? 64 : 28);
-		const int ExpectedRed = TeamOpacity ? 127 : 0;
+		// lit includes rim in the lighting product, and team opacity replaces the
+		// lit diffuse by c0 * t0 where the diffuse alpha is set. The red half of c0
+		// must not leak in: the diffuse has no red.
+		const int ExpectedBlue = TeamOpacity ? (ShaderType == 25 ? 48 : 32) : (ShaderType == 23 ? 64 : 28);
+		const int ExpectedRed = 0;
 		if (!OpacityRead || Pixels[LeftSample] < ExpectedBlue - 1 || Pixels[LeftSample] > ExpectedBlue + 1 ||
 			Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] < ExpectedRed - 1 || Pixels[LeftSample + 2] > ExpectedRed + 1)
 		{

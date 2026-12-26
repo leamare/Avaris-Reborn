@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewpo
 similarity index 50%
 rename from Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 rename to src/SDLDrv/Src/SDLViewport.cpp
-index d517624dcac5f599634dc3ff79f25b74aebb008c..57b5fc664c42ce57c714c7dedde2318542a00556 100644
+index d517624dcac5f599634dc3ff79f25b74aebb008c..fe1e1a2b4ea6ec186e5cff1d3b2a740eba0c8d74 100644
 --- a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 +++ b/src/SDLDrv/Src/SDLViewport.cpp
-@@ -1,1403 +1,833 @@
+@@ -1,1403 +1,851 @@
 -/*=============================================================================
 -	SDLViewport.cpp: USDLViewport code.
 -	Copyright 2002 Epic Games, Inc. All Rights Reserved.
@@ -1956,6 +1956,24 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..57b5fc664c42ce57c714c7dedde23185
 +	return Window && SDL_GetWindowRelativeMouseMode(Window);
 +}
 +
++UBOOL USDLViewport::IsMenuActive()
++{
++	return GUIController && GUIController->bActive;
++}
++
++//
++// A captured mouse steers the camera with raw relative motion. Menus need the
++// desktop pointer instead: relative motion bypasses its speed and acceleration.
++//
++void USDLViewport::UpdateMouseMode()
++{
++	if( !Window || MouseCaptureState < 0 )
++		return;
++	const bool Relative = MouseCaptureState && !IsMenuActive();
++	if( SDL_GetWindowRelativeMouseMode(Window) != Relative )
++		SDL_SetWindowRelativeMouseMode(Window, Relative);
++}
++
 +void USDLViewport::SetMouseCapture( UBOOL Capture, UBOOL Clip, UBOOL OnlyFocus )
 +{
 +	guard(USDLViewport::SetMouseCapture);
@@ -1977,14 +1995,14 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..57b5fc664c42ce57c714c7dedde23185
 +			WindowsMouseX = SizeX * 0.5f;
 +			WindowsMouseY = SizeY * 0.5f;
 +		}
-+		SDL_SetWindowRelativeMouseMode(Window, true);
++		UpdateMouseMode();
 +		SDL_SetWindowMouseGrab(Window, Clip != 0);
 +	}
 +	else
 +	{
 +		if( Window )
 +		{
-+			SDL_SetWindowRelativeMouseMode(Window, false);
++			UpdateMouseMode();
 +			SDL_SetWindowMouseGrab(Window, false);
 +		}
 +		SavedCursorX = -1;

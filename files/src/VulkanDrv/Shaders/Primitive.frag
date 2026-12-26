@@ -207,31 +207,32 @@ void main()
     }
     if (SkinShader >= 18 && SkinShader <= 26)
     {
-        vec4 Lighting = Base;
         vec4 Diffuse = texture(Texture, TextureUV);
-        vec4 Specular = texture(SpecularTexture, TextureUV5).rgba * Diffuse.a;
+        vec4 Specular = texture(SpecularTexture, TextureUV5);
         vec4 Rim = SkinShader == 23 || SkinShader == 24
             ? texture(OpacityTexture, TextureUV8) : texture(SelfIlluminationTexture, TextureUV6);
-        vec4 TeamMask = texture(SpecularMaskTexture, TextureUV7);
-        bool SpecularLighting = SkinShader == 19 || SkinShader == 21 || SkinShader == 22 || SkinShader == 24 || SkinShader == 26;
         if (SkinShader == 18 || SkinShader == 23)
-            Base = Diffuse * Base * 2.0 * Options4 + Specular + Rim;
+            Base = Diffuse * Base * 2.0 * Options4 + Specular * Diffuse.a + Rim;
         else if (SkinShader == 19 || SkinShader == 24)
-            Base = (Diffuse + Specular + Rim) * Base * 2.0 * Options4;
-        else if (SkinShader == 20)
-            Base = (Diffuse * Base * 2.0 + Specular + Rim) * (1.0 + Options4 * TeamMask.a);
-        else if (SkinShader == 21 || SkinShader == 22)
-            Base = (Diffuse + Specular + Rim) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
-        else if (SpecularLighting)
-            Base = (Diffuse + Specular) * Base * 2.0 * (1.0 + Options4 * TeamMask.a);
+            Base = (Diffuse + Specular * Diffuse.a + Rim) * Base * 2.0 * Options4;
         else
-            Base = (Diffuse * Base * 2.0 + Specular) * (1.0 + Options4 * TeamMask.a);
-        if (SkinShader == 25 || SkinShader == 26)
         {
-            Base.rgb = Diffuse.rgb * Lighting.rgb * 2.0 + Specular.rgb;
-            if (SkinShader == 26)
-                Base.rgb = (Diffuse.rgb + Specular.rgb) * Lighting.rgb * 2.0;
-            Base.rgb += Options4.rgb * TeamMask.a;
+            // Team skins (TeamSkinShader*.psh): any diffuse alpha selects the unlit
+            // team color, the rest is lit diffuse; specular is masked by stage 3.
+            vec3 Lighting = Base.rgb;
+            float Team = clamp(Diffuse.a * 128.0, 0.0, 1.0);
+            vec3 TeamColor = Options4.rgb * Diffuse.rgb;
+            if (SkinShader == 22)
+                TeamColor *= Diffuse.a;
+            vec3 Highlight = Specular.rgb * texture(SpecularMaskTexture, TextureUV7).a;
+            if (SkinShader <= 22)
+                Highlight += Rim.rgb;
+            if (SkinShader == 21 || SkinShader == 26)
+                Highlight *= Lighting * 2.0;
+            else if (SkinShader == 22)
+                Highlight *= Lighting;
+            Base.rgb = mix(Diffuse.rgb * Lighting * 2.0, TeamColor, Team) + Highlight;
+            Base.a = SkinShader == 22 ? Options4.a : Team;
         }
         if (SkinShader >= 23)
             Base.a = texture(MaskTexture, TextureUV3).a + Options4.a * 0.5 - 0.5;
