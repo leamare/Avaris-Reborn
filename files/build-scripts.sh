@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Compiles src/UCRevivedPatch with the native UCC against the original script packages, which are
-# only read. Usage: build-scripts.sh ASSETS_DIR [RUNTIME_SYSTEM_DIR]. The result is
-# build/scripts/System/UCRevivedPatch.u; with a runtime directory it is also installed there.
+# Compiles src/UCRevivedPatch and packs the pictures of src/UCRevivedGlyphs with the native UCC
+# against the original script packages, which are only read. Usage: build-scripts.sh ASSETS_DIR
+# [RUNTIME_SYSTEM_DIR]. The results are build/scripts/System/{UCRevivedPatch,UCRevivedGlyphs}.u;
+# with a runtime directory they are also installed there.
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,28 +10,46 @@ build_dir="${AVARIS_BUILD_DIR:-$root/build/linux}"
 assets_dir="$(realpath -- "${1:-${AVARIS_ASSETS_DIR:-$root/../Avaris-UC2004}}")"
 runtime_system="${2:+$(realpath -- "$2")}"
 package=UCRevivedPatch
+glyphs=UCRevivedGlyphs
+glyph_config="$root/src/System/ButtonGlyphs.ini"
 stage="$root/build/scripts"
 output="$stage/System/$package.u"
+glyph_output="$stage/System/$glyphs.u"
 
-install_package() {
+install_packages() {
 	[[ -n "$runtime_system" ]] || return 0
-	cp -f -- "$output" "$runtime_system/$package.u"
-	# Runtime directories created before the package existed still open the original menu.
+	cp -f -- "$output" "$glyph_output" "$runtime_system/"
+	# Changes in the runtime directory last until this one changes.
+	cp -u -- "$glyph_config" "$runtime_system/"
+	# Runtime directories created before the package existed still open the original menus.
 	if ! grep -qi '^MainMenuClass=' "$runtime_system/Default.ini"; then
 		sed -i "s/^\[Engine\.GameEngine\]\r\?$/&\nMainMenuClass=$package.RevivedMainMenu/" "$runtime_system/Default.ini"
 	fi
+	if grep -qi '^GUIController=GUI\.GUIController' "$runtime_system/Default.ini"; then
+		sed -i "s/^GUIController=GUI\.GUIController/GUIController=$package.RevivedGUIController/I" "$runtime_system/Default.ini"
+		printf '\n[%s.RevivedGUIController]\nMenuMouseSens=1.000000\nJoyDeadZone=0.900000\nbIgnoreTeaser=True\n' "$package" >> "$runtime_system/Default.ini"
+	fi
+	if ! grep -qi "^;*ServerActors=$package\.RevivedServerQuery" "$runtime_system/Default.ini"; then
+		sed -i "s/^\[Engine\.GameEngine\]\r\?$/&\nServerActors=$package.RevivedServerQuery/" "$runtime_system/Default.ini"
+	fi
+	sed -i "s/^Console=Engine\.Console\b/Console=$package.RevivedConsole/I" "$runtime_system/Default.ini"
 }
 
 if [[ ! -x "$build_dir/System/UCC" ]]; then
 	CC="${CC:-clang}" CXX="${CXX:-clang++}" "$root/build.sh"
 fi
-if [[ -f "$output" && -z "$(find "$root/src/$package" "$build_dir/System/UCC" "$build_dir/System/Editor.so" -newer "$output" -print -quit)" ]]; then
-	install_package
+# Two games may be started at once.
+mkdir -p "$root/build"
+exec 9> "$root/build/scripts.lock"
+flock 9
+if [[ -f "$output" && -f "$glyph_output" && -z "$(find "$root/src/$package" "$root/src/$glyphs" "$glyph_config" "$build_dir/System/UCC" "$build_dir/System/Editor.so" -newer "$output" -print -quit)" ]]; then
+	install_packages
 	exit 0
 fi
 rm -rf -- "$stage"
 mkdir -p "$stage/System"
 ln -s "$root/src/$package" "$stage/$package"
+python3 "$root/src/$glyphs/prepare.py" "$glyph_config" "$stage/$glyphs"
 for directory in Animations Maps Music Sounds StaticMeshes Textures; do
 	[[ ! -d "$assets_dir/$directory" ]] || ln -s "$assets_dir/$directory" "$stage/$directory"
 done
@@ -40,9 +59,12 @@ cp "$assets_dir"/System/*.ini "$stage/System/"
 cp "$root/src/System/Default.ini" "$stage/System/Default.ini"
 cp "$build_dir"/System/UCC "$build_dir"/System/{Core,Engine,Editor,IpDrv,UWeb,UnrealGame,UCGameplay,UCElements,GUI}.so "$stage/System/"
 cd "$stage/System"
-if ! ./UCC make -PACKAGE="$package" -nohomedir > ucc-make.log 2>&1 || [[ ! -f "$output" ]]; then
-	grep -E 'Error|Critical|Failure' ucc-make.log >&2 || tail -n 20 ucc-make.log >&2
-	printf 'Compiling %s failed, see %s\n' "$package" "$stage/System/ucc-make.log" >&2
-	exit 1
-fi
-install_package
+for name in "$glyphs" "$package"; do
+	log="ucc-make-$name.log"
+	if ! ./UCC make -PACKAGE="$name" -nohomedir > "$log" 2>&1 || [[ ! -f "$name.u" ]]; then
+		grep -E 'Error|Critical|Failure' "$log" >&2 || tail -n 20 "$log" >&2
+		printf 'Compiling %s failed, see %s\n' "$name" "$stage/System/$log" >&2
+		exit 1
+	fi
+done
+install_packages

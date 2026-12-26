@@ -1,11 +1,21 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnCamera.cpp b/src/Engine/Src/UnCamera.cpp
-similarity index 93%
+similarity index 84%
 rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
 rename to src/Engine/Src/UnCamera.cpp
-index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..aaeaeb83b00c458128f8218ba4b11bbffecaab4c 100644
+index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..62ce6e4accda31629a2d730d6e64fa4b38a1bf6d 100644
 --- a/Avaris-UC2004/Engine/Src/UnCamera.cpp
 +++ b/src/Engine/Src/UnCamera.cpp
-@@ -411,6 +411,32 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -162,6 +162,9 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
+ 
+ 	// gamepad for this viewport init to invalid
+ 	GamepadID = INVALID_GAMEPAD_ID;
++	appMemzero( &Gamepad, sizeof(Gamepad) );
++	GamepadRepeatKey = IK_None;
++	GamepadRepeatTime = 0.0;
+ 
+ 	if ( !GIsEditor )
+ 	{
+@@ -411,6 +414,32 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  	{
  		return 1;
  	}
@@ -38,3 +48,92 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..aaeaeb83b00c458128f8218ba4b11bbf
  	else if( ParseCommand(&Cmd,TEXT("ISFULLSCREEN")) )
  	{
  		Ar.Log( IsFullscreen() ? TEXT("true") : TEXT("false"));
+@@ -942,6 +971,88 @@ void UViewport::ReadInput( FLOAT DeltaSeconds )
+ 	unguard;
+ }
+ 
++//
++// Turn what changed on this viewport's gamepad into input events, like UXboxViewport::UpdateInput.
++//
++void UViewport::UpdateGamepad( FLOAT DeltaSeconds )
++{
++	guard(UViewport::UpdateGamepad);
++
++	UClient* Client = GetOuterUClient();
++	FGamepadState State;
++	appMemzero( &State, sizeof(State) );
++	const UBOOL Connected = GamepadID < FGamepadState::MAX_GAMEPADS && Client->ReadGamepad( GamepadID, State );
++	if( Connected )
++		Client->Engine->ActiveControllerId = GamepadID;
++
++	// Buttons of a gamepad that was unplugged are released too.
++	for( INT i=0; i<FGamepadState::NUM_BUTTONS; i++ )
++	{
++		const EInputKey Key = (EInputKey)(IK_Joy1 + i);
++		const UBOOL WasDown = Gamepad.Buttons[i] > FGamepadState::PRESSED_AMOUNT;
++		const UBOOL IsDown = State.Buttons[i] > FGamepadState::PRESSED_AMOUNT;
++		Gamepad.Buttons[i] = State.Buttons[i];
++		if( IsDown && !WasDown )
++		{
++			GamepadRepeatKey = Key;
++			GamepadRepeatTime = appSeconds() + 0.2;
++			Client->Engine->InputEvent( this, Key, IST_Press );
++		}
++		else if( WasDown && !IsDown )
++		{
++			GamepadRepeatKey = IK_None;
++			Client->Engine->InputEvent( this, Key, IST_Release );
++		}
++	}
++
++	const FLOAT LastAxes[] = { Gamepad.LeftX, Gamepad.LeftY, Gamepad.RightX, Gamepad.RightY };
++	const FLOAT Axes[] = { State.LeftX, State.LeftY, State.RightX, State.RightY };
++	static const EInputKey AxisKeys[] = { IK_JoyX, IK_JoyY, IK_JoyU, IK_JoyV };
++	Gamepad = State;
++	const FLOAT DeadZone = 0.3f;
++	if( !Connected )
++		UsingGamepad = 0;
++	else if( Abs(State.LeftX) > DeadZone || Abs(State.LeftY) > DeadZone || Abs(State.RightX) > DeadZone || Abs(State.RightY) > DeadZone )
++		UsingGamepad = 1;
++	for( INT i=0; i<ARRAY_COUNT(Axes); i++ )
++		if( (Axes[i] != 0.f || LastAxes[i] != 0.f) &&
++			!InteractionMaster->MasterProcessJoyInput( GamepadID, AxisKeys[i], Axes[i] ) )
++			Input->DirectAxis( AxisKeys[i], Axes[i], DeltaSeconds );
++
++	if( !Connected )
++		return;
++
++	if( GamepadRepeatKey != IK_None && appSeconds() >= GamepadRepeatTime )
++	{
++		GamepadRepeatTime = appSeconds() + 0.1;
++		Client->Engine->InputEvent( this, (EInputKey)GamepadRepeatKey, IST_Hold );
++	}
++
++	_WORD LeftMotor = 0, RightMotor = 0;
++	if( Actor && Actor->WaveformManager )
++		Actor->WaveformManager->GetRumbleState( DeltaSeconds, LeftMotor, RightMotor );
++	Client->RumbleGamepad( GamepadID, LeftMotor, RightMotor );
++
++	unguard;
++}
++
++//
++// How far a button is pressed. The melee moves ask for buttons of the gamepad, so a key
++// that does the same as the button counts as that button.
++//
++BYTE UViewport::GetAnalogButtonAmount( INT ButtonIndex )
++{
++	guard(UViewport::GetAnalogButtonAmount);
++
++	if( ButtonIndex < 0 || ButtonIndex >= FGamepadState::NUM_ANALOG_BUTTONS )
++		return 0;
++	if( Gamepad.Buttons[ButtonIndex] )
++		return Gamepad.Buttons[ButtonIndex];
++	return Input && Input->IsCommandDown( (EInputKey)(IK_Joy1 + ButtonIndex) ) ? 255 : 0;
++
++	unguard;
++}
++
+ /*-----------------------------------------------------------------------------
+ 	Viewport hit testing.
+ -----------------------------------------------------------------------------*/

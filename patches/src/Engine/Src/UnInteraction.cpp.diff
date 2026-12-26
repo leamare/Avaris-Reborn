@@ -1,0 +1,29 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnInteraction.cpp b/src/Engine/Src/UnInteraction.cpp
+similarity index 89%
+rename from Avaris-UC2004/Engine/Src/UnInteraction.cpp
+rename to src/Engine/Src/UnInteraction.cpp
+index 1eeec0c0dc8df3c456263a0348a1f189a3e5ad06..14fae97153b9528a1c2f08e33af02c1557814aee 100644
+--- a/Avaris-UC2004/Engine/Src/UnInteraction.cpp
++++ b/src/Engine/Src/UnInteraction.cpp
+@@ -139,17 +139,10 @@ UBOOL UBaseGUIController::HasContent( INT ContentType, const FString& ContentId
+ 
+ 		case UCONST_CONTENT_Map:		// map
+ 			{
+-				if ( ContentId == TEXT("DM-EvilHands") || ContentId == TEXT("CTF-Monoxide") ||
+-					 ContentId == TEXT("DM-Sever") || ContentId == TEXT("OD-Ascension") )
+-				{
+-					bResult = ContentManager && ContentManager->IsActivated(ContentId);
+-				}
+-				else
+-				{
+-					bResult = true;
+-				}
+-//				FString MapFileName = FString::Printf(TEXT("..\\Maps\\%s.unr"), *ContentId);
+-//				bResult = GFileManager->FileSize(*MapFileName) != -1;
++				// Maps that were downloadable on the Xbox come as ordinary files here.
++				TCHAR Filename[512];
++				bResult = (ContentManager && ContentManager->IsActivated(ContentId)) ||
++					appFindPackageFile(*ContentId, NULL, Filename);
+ 			}
+ 			break;
+ 

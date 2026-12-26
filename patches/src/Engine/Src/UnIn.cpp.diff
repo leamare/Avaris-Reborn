@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-similarity index 86%
+similarity index 67%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..d05a2c1a4edaae39b71dc479e912fc81e6fa57b8 100644
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa174c5a4820 100644
 --- a/Avaris-UC2004/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
 @@ -4,10 +4,21 @@
@@ -36,7 +36,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..d05a2c1a4edaae39b71dc479e912fc81
  		}
  	}
  	StaticClass()->Link( ArDummy, 0 );
-@@ -200,6 +211,12 @@ void UInput::Init( UViewport* InViewport )
+@@ -200,6 +211,37 @@ void UInput::Init( UViewport* InViewport )
  	// Set objects.
  	Viewport = InViewport;
  
@@ -46,10 +46,44 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..d05a2c1a4edaae39b71dc479e912fc81
 +	if( Bindings[IK_MouseWheelDown] == TEXT("PrevSkill") )
 +		Bindings[IK_MouseWheelDown] = TEXT("NextWeapon");
 +
++	// The coup de grace asks for directions, which UCPlayerInput reads from the stick or these buttons.
++	static const struct { const TCHAR* Alias; const TCHAR* Axis; const TCHAR* Button; } Moves[] =
++	{
++		{ TEXT("MoveForward"),	TEXT("Axis aBaseY  Speed=+1200.0"),	TEXT("bDpad_Up") },
++		{ TEXT("MoveBackward"),	TEXT("Axis aBaseY  Speed=-1200.0"),	TEXT("bDpad_Down") },
++		{ TEXT("StrafeLeft"),	TEXT("Axis aBaseX Speed=-1200.0"),	TEXT("bDpad_Left") },
++		{ TEXT("StrafeRight"),	TEXT("Axis aBaseX Speed=+1200.0"),	TEXT("bDpad_Right") },
++	};
++	for( INT i=0; i<ARRAY_COUNT(Moves); i++ )
++		for( INT j=0; j<ALIAS_MAX; j++ )
++			if( Aliases[j].Alias == FName(Moves[i].Alias) && Aliases[j].Command == Moves[i].Axis )
++				Aliases[j].Command = FString::Printf( TEXT("%s | Button %s"), Moves[i].Axis, Moves[i].Button );
++
++	// The controller layouts leave the sticks to XBoxUser.ini unless they are swapped.
++	static const struct { EInputKey Key; const TCHAR* Command; } Sticks[] =
++	{
++		{ IK_JoyX, TEXT("Axis aStrafe SpeedBase=100.0 DeadZone=0.3") },
++		{ IK_JoyY, TEXT("Axis aForward SpeedBase=100.0 DeadZone=0.3") },
++		{ IK_JoyU, TEXT("Axis aMouseX SpeedBase=100.0 DeadZone=0.3 | Count bXAxis") },
++		{ IK_JoyV, TEXT("Axis aMouseY SpeedBase=100.0 DeadZone=0.3 | Count bYAxis") },
++	};
++	for( INT i=0; i<ARRAY_COUNT(Sticks); i++ )
++		if( !Bindings[Sticks[i].Key].Len() )
++			Bindings[Sticks[i].Key] = Sticks[i].Command;
++
  	// Reset.
  	ResetInput();
  
-@@ -316,7 +333,19 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -311,12 +353,28 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+ 					else
+ 						Speed = -(-Speed-DeadZone)/(1.f-DeadZone);
+ 
++					// How far a stick is tilted does not depend on the time. Undo the scale of ReadInput.
++#ifndef _XBOX
++					Speed *= GetInputDelta() / 20.f;
++#endif
+ 					*Axis += SpeedBase * Speed * Invert;
+ 				}
  			} else {
  				if( GetInputAction() == IST_Axis )
  				{
@@ -70,7 +104,42 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..d05a2c1a4edaae39b71dc479e912fc81
  				}
  				else if( GetInputAction() == IST_Hold )
  				{
-@@ -414,6 +443,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
+@@ -352,6 +410,11 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+ 		Ar.Log( GetLocalizedKeyName(EInputKey(Key)) );
+ 		return 1;
+ 	}
++	else if( ParseCommand( &Str, TEXT("KEYLABEL") ) )
++	{
++		Ar.Log( *GetKeyLabel(EInputKey(appAtoi(Str))) );
++		return 1;
++	}
+ 	else if( ParseCommand( &Str, TEXT("KEYBINDING") ) )
+ 	{
+ 		EInputKey iKey;
+@@ -360,6 +423,22 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+ 
+ 		return 1;
+ 	}
++	else if( ParseCommand( &Str, TEXT("BINDKEY") ) )
++	{
++		// BINDKEY <key> [command], kept in the player's configuration.
++		EInputKey iKey;
++		if( ParseToken( Str, Temp, ARRAY_COUNT(Temp), 0 ) && FindKeyName(Temp,iKey) )
++		{
++			while( *Str==' ' )
++				Str++;
++			GetClass()->GetDefaultObject<UInput>()->Bindings[iKey] = Str;
++			for( TObjectIterator<UInput> It; It; ++It )
++				It->Bindings[iKey] = Str;
++			GConfig->SetString( GetClass()->GetPathName(), GetKeyName(iKey), Str, *GetClass()->ClassConfigName );
++			GConfig->Flush( 0 );
++		}
++		return 1;
++	}
+ 	else if( !InAlias && ParseToken( Str, Temp, ARRAY_COUNT(Temp), 0 ) )
+ 	{
+ 		FName Name(Temp,FNAME_Find);
+@@ -414,6 +493,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
  //
  // Process input. Returns 1 if handled, 0 if not.
  //
@@ -89,7 +158,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..d05a2c1a4edaae39b71dc479e912fc81
  UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FLOAT Delta )
  {
  	guard(UInput::Process);
-@@ -424,7 +465,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
+@@ -424,7 +515,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
  	{
  		// Process each line of the binding string.
  		SetInputAction( State, Delta );
@@ -99,12 +168,132 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..d05a2c1a4edaae39b71dc479e912fc81
  		SetInputAction( IST_None );
  		return 1;
  	}
-@@ -560,7 +603,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
+@@ -491,12 +584,62 @@ void UInput::ReadInput( FLOAT DeltaSeconds, FOutputDevice& Ar )
+ 			if( Cast<UFloatProperty>(Cache->Properties[i]) )
+ 				*(FLOAT*)((BYTE*)Viewport->Actor + Cache->Properties[i]->Offset) *= Scale;
+ 
++#ifndef _XBOX
++		// Tilting a stick adds 100 to these axes at most, holding a key 24000. The scripts only make up for it on Xbox.
++		if( APlayerController* PC = Viewport->Actor )
++		{
++			PC->aBaseY += PC->aForward * 240.f;
++			PC->aBaseX += PC->aStrafe * 240.f;
++		}
++#endif
++
+ 		Item->Unlock();
+ 	}
+ 
+ 	unguard;
+ }
+ 
++FString UInput::MainCommand( const FString& Binding )
++{
++	const INT End = Binding.InStr( TEXT(" | ") );
++	return End < 0 ? Binding : Binding.Left( End );
++}
++
++//
++// Whether a key is held that has the same main command as the given one.
++//
++UBOOL UInput::IsCommandDown( EInputKey Key ) const
++{
++	guard(UInput::IsCommandDown);
++	const FString Command = MainCommand( Bindings[Key] );
++	if( Command.Len() )
++		for( INT i=0; i<IK_MAX; i++ )
++			if( KeyDownTable[i] && MainCommand( Bindings[i] ) == Command )
++				return 1;
++	return 0;
++	unguard;
++}
++
++//
++// The key of the keyboard or mouse that has this main command.
++//
++EInputKey UInput::FindCommandKey( const TCHAR* Command ) const
++{
++	guard(UInput::FindCommandKey);
++	EInputKey Arrow = IK_None;
++	if( *Command )
++		for( INT i=0; i<IK_MAX; i++ )
++			if( !IsGamepadKey(i) && MainCommand( Bindings[i] ) == Command )
++			{
++				// The arrows are the second choice for what a letter does too.
++				if( i<IK_Left || i>IK_Down )
++					return (EInputKey)i;
++				Arrow = (EInputKey)i;
++			}
++	return Arrow;
++	unguard;
++}
++
+ /*-----------------------------------------------------------------------------
+ 	Input resetting.
+ -----------------------------------------------------------------------------*/
+@@ -560,46 +703,31 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
  {
  	guard(UInput::GetLocalizedKeyName);
  	if( Key>=0 && Key<IK_MAX )
 -#if WIN32
-+#ifdef _WIN32
  	{
- 		TCHAR* KeyName = appStaticString1024();
+-		TCHAR* KeyName = appStaticString1024();
+-
+-		if(	Key == IK_LeftMouse
+-		||	Key == IK_RightMouse
+-		||	Key == IK_MiddleMouse
+-		||	Key == IK_Pause
+-		||	Key == IK_CapsLock
+-		||	Key == IK_Tab
+-		||	Key	== IK_Enter
+-		||	Key == IK_Shift
+-		||	Key == IK_NumLock
+-		||	Key == IK_Escape
+-		||  ( (Key >= IK_Joy1   ) && (Key <= IK_Joy16)          )
+-		||  ( (Key >= IK_MouseX ) && (Key <= IK_MouseWheelDown) )
+-		||  ( (Key >= IK_JoyX   ) && (Key <= IK_JoyR)           )
+-		||	( (Key >= IK_NumPad0) && (Key <= IK_GreySlash)		)
+-		||	( (Key >= IK_Space)   && (Key <= IK_Help)			)
+-		)
+-			appStrncpy( KeyName, Localize(TEXT("KeyNames"), GetKeyName( Key ), TEXT("Engine"), NULL ), 1024 );
+-		else	
+-			appStrncpy( KeyName, Viewport->GetLocalizedKeyName( Key ), 1024);		
+-		
+-		// Sanity fallback.
+-		if( appStrcmp( KeyName, TEXT("UNKNOWN")) == 0 )
+-			appStrncpy( KeyName, GetKeyName( Key ), 1024);
+-
+-		return appStrupr(KeyName);
++		const TCHAR* KeyName = Viewport->GetLocalizedKeyName( Key );
++		return *KeyName && appStrcmp( KeyName, TEXT("UNKNOWN") ) ? KeyName : GetKeyName( Key );
+ 	}
+-#else
+-	{
+-		return GetKeyName( Key );
+-	}
+-#endif
+ 	return TEXT("");
+ 	unguard;
+ }
  
+-
++//
++// How menus and prompts name a key. The label follows the keyboard layout, but
++// ButtonGlyphs.ini has names for those that would be too long or unclear.
++//
++FString UInput::GetKeyLabel( EInputKey Key ) const
++{
++	guard(UInput::GetKeyLabel);
++	if( Key==IK_None )
++		return TEXT("");
++	FString Name;
++	const FString Label = FString( GetLocalizedKeyName(Key) ).Caps();
++	if( GConfig->GetString( TEXT("KeyNames"), GetKeyName(Key), Name, TEXT("ButtonGlyphs.ini") ) ||
++		(Label.Len() && GConfig->GetString( TEXT("KeyNames"), *Label, Name, TEXT("ButtonGlyphs.ini") )) )
++		return Name;
++	return Label;
++	unguard;
++}
+ 
+ //
+ // Find the index of a named key.

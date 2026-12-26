@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnMisc.cpp b/src/Core/Src/UnMisc.cpp
 similarity index 92%
 rename from Avaris-UC2004/Core/Src/UnMisc.cpp
 rename to src/Core/Src/UnMisc.cpp
-index d3b093721bbf016736f498091496a31c9ccc07d4..79c69f4082a7a9916627119953adc73e8951a86a 100644
+index d3b093721bbf016736f498091496a31c9ccc07d4..07aa180e2a51a5ea6074c21790e95b76584162c1 100644
 --- a/Avaris-UC2004/Core/Src/UnMisc.cpp
 +++ b/src/Core/Src/UnMisc.cpp
 @@ -368,8 +368,9 @@ CORE_API TCHAR* appItoa( const INT Num )
@@ -116,3 +116,23 @@ index d3b093721bbf016736f498091496a31c9ccc07d4..79c69f4082a7a9916627119953adc73e
  	appStrcpy( GCmdLine, InCmdLine );
  
  	// Error history.
+@@ -2071,6 +2127,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+ 		appSaveStringToFile( S, GUserIni );
+ 	}
+ 
++	// A mod has its own copies of both.
++	appInitMod();
++
+ 	debugf( NAME_Init, TEXT("Ini:%s   UserIni:%s"), GIni, GUserIni );
+ 
+  	// Init config.
+@@ -2148,6 +2207,9 @@ void appExit()
+ 
+ 	delete gethostbyname_mutex;
+ 
++	// Nothing is left to be done here when the game was asked to start again.
++	appRelaunch();
++
+ 	unguard;
+ }
+ 

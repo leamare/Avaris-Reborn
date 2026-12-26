@@ -1,11 +1,8 @@
-diff --git a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewport.cpp
-similarity index 50%
-rename from Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
-rename to src/SDLDrv/Src/SDLViewport.cpp
-index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3de1cd06ea 100644
---- a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
+diff --git a/src/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewport.cpp
+index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c8822eff9 100644
+--- a/src/SDLDrv/Src/SDLViewport.cpp
 +++ b/src/SDLDrv/Src/SDLViewport.cpp
-@@ -1,1403 +1,854 @@
+@@ -1,1403 +1,949 @@
 -/*=============================================================================
 -	SDLViewport.cpp: USDLViewport code.
 -	Copyright 2002 Epic Games, Inc. All Rights Reserved.
@@ -1585,6 +1582,56 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3d
 +		return 1;
 +	}
 +
++	else if( ParseCommand(&Cmd,TEXT("GETRESOLUTIONS")) )
++	{
++		// What the display offers for fullscreen, largest first, separated by spaces.
++		INT Count = 0;
++		SDL_DisplayMode** Modes = SDL_GetFullscreenDisplayModes( SDL_GetDisplayForWindow(Window), &Count );
++		FString List;
++		for( INT Index=0; Index<Count; Index++ )
++		{
++			const SDL_DisplayMode* Mode = Modes[Index];
++			if( Mode->pixel_density != 1.f || Mode->w < 640 || Mode->h < 480 )
++				continue;
++			const FString Name = FString::Printf( TEXT("%ix%i"), Mode->w, Mode->h );
++			if( (FString(TEXT(" ")) + List + TEXT(" ")).InStr(FString(TEXT(" ")) + Name + TEXT(" ")) == -1 )
++				List = List.Len() ? List + TEXT(" ") + Name : Name;
++		}
++		SDL_free( Modes );
++		Ar.Log( *List );
++		return 1;
++	}
++	else if( ParseCommand(&Cmd,TEXT("GETREFRESHRATE")) )
++	{
++		const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode( SDL_GetDisplayForWindow(Window) );
++		Ar.Logf( TEXT("%i"), Mode ? appRound(Mode->refresh_rate) : 0 );
++		return 1;
++	}
++	else if( ParseCommand(&Cmd,TEXT("SAVEDISPLAY")) )
++	{
++		// Keeps what changed in the client, the render device and the console and applies the level of detail.
++		USDLClient* Client = GetOuterUSDLClient();
++		Client->StartupFullscreen = IsFullscreen();
++		Client->SaveConfig();
++		RenDev->SaveConfig();
++		if( Console )
++			Console->SaveConfig();
++		if( Client->GetSplitScreenMgr() )
++			Client->GetSplitScreenMgr()->UpdateDetailLevels();
++		return 1;
++	}
++	else if( ParseCommand(&Cmd,TEXT("OPENLINK")) )
++	{
++		// Only pages, as the system would also start programs.
++		if( appStrnicmp(Cmd,TEXT("http://"),7)==0 || appStrnicmp(Cmd,TEXT("https://"),8)==0 )
++		{
++			if( SDL_OpenURL(appToAnsi(Cmd)) )
++				Ar.Log( TEXT("1") );
++			else
++				debugf( TEXT("Cannot open %s: %s"), Cmd, appFromAnsi(SDL_GetError()) );
++		}
++		return 1;
++	}
 +	else if( ParseCommand(&Cmd,TEXT("SETRES")) )
 +	{
 +		INT X=appAtoi(Cmd);
@@ -1976,6 +2023,31 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3d
 +		SDL_SetWindowRelativeMouseMode(Window, Relative);
 +}
 +
++UBOOL USDLViewport::IsTyping()
++{
++	const UConsole* TextConsole = Cast<UConsole>(Console);
++	return (TextConsole && TextConsole->bTyping) || (TypingInMenu && IsMenuActive());
++}
++
++//
++// Input methods and the keyboard layout only take part in the input while there is something to
++// write. Returns whether there is.
++//
++UBOOL USDLViewport::UpdateTextInput()
++{
++	guard(USDLViewport::UpdateTextInput);
++	const bool Typing = Window && IsTyping();
++	if( Window && Typing != SDL_TextInputActive(Window) )
++	{
++		if( Typing )
++			SDL_StartTextInput(Window);
++		else
++			SDL_StopTextInput(Window);
++	}
++	return Typing;
++	unguard;
++}
++
 +void USDLViewport::SetMouseCapture( UBOOL Capture, UBOOL Clip, UBOOL OnlyFocus )
 +{
 +	guard(USDLViewport::SetMouseCapture);
@@ -2062,7 +2134,13 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3d
 +{
 +	guard(USDLViewport::TryRenderDevice);
 +
-+	if( Fullscreen && (NewX == INDEX_NONE || NewY == INDEX_NONE || NewX <= 0 || NewY <= 0) )
++	USDLClient* C = GetOuterUSDLClient();
++	if( Fullscreen && (NewX <= 0 || NewY <= 0) )
++	{
++		NewX = C->FullscreenViewportX;
++		NewY = C->FullscreenViewportY;
++	}
++	if( Fullscreen && (NewX <= 0 || NewY <= 0) )
 +	{
 +		const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
 +		if( Mode )
@@ -2083,7 +2161,6 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3d
 +	unguard;
 +
 +	// Use appropriate defaults.
-+	USDLClient* C = GetOuterUSDLClient();
 +	if( NewX==INDEX_NONE )
 +		NewX = (Fullscreen || FullscreenOnly) ? C->FullscreenViewportX : C->WindowedViewportX;
 +	if( NewY==INDEX_NONE )
@@ -2108,11 +2185,7 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3d
 +		if( RenDev->SetRes( this, NewX, NewY, Fullscreen | FullscreenOnly, ColorBytes ) )
 +		{
 +			if( GIsRunning )
-+				Actor->GetLevel()->DetailChange(
-+					RenDev->SuperHighDetailActors ? DM_SuperHigh :
-+					RenDev->HighDetailActors ? DM_High :
-+					DM_Low
-+					);
++				Actor->GetLevel()->DetailChange( (EDetailMode)RenDev->GetDetailMode() );
 +		}
 +		else
 +		{
@@ -2252,11 +2325,30 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3d
 +}
 +
 +//
-+// Get localized keyname.
++// Name of a keyboard key in the active layout, empty for anything else.
 +//
 +TCHAR * USDLViewport::GetLocalizedKeyName( EInputKey Key )
 +{
-+	return TEXT("");  // !!! FIXME: implement this! --ryan.
++	guard(USDLViewport::GetLocalizedKeyName);
++
++	TCHAR* KeyName = appStaticString1024();
++	*KeyName = 0;
++	if( Key==IK_None )
++		return KeyName;
++	if( Key==IK_Alt )
++		return appStrcpy( KeyName, TEXT("Alt") ); // Either of the two.
++	for( INT Code=0; Code<SDL_SCANCODE_COUNT; Code++ )
++		if( MapSDLKey((SDL_Scancode)Code)==Key )
++		{
++			// The menu fonts have Latin letters only, so other layouts show the US ones.
++			const SDL_Keycode Symbol = SDL_GetKeyFromScancode( (SDL_Scancode)Code, SDL_KMOD_NONE, false );
++			const UBOOL Latin = Symbol>' ' && Symbol<127;
++			appStrncpy( KeyName, appFromAnsi( Latin ? SDL_GetKeyName(Symbol) : SDL_GetScancodeName((SDL_Scancode)Code) ), 1024 );
++			break;
++		}
++	return KeyName;
++
++	unguard;
 +}
 +
 +/*-----------------------------------------------------------------------------

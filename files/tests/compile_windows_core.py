@@ -9,7 +9,7 @@ import sys
 SOURCES = (
     "Core.cpp", "UExporter.cpp", "UFactory.cpp", "UnAnsi.cpp", "UnBits.cpp",
     "UnCache.cpp", "UnClass.cpp", "UnCoreNative.cpp", "UnCoreNet.cpp", "UnCorSc.cpp",
-    "UnGUID.cpp", "UnLinker.cpp", "UnMath.cpp", "UnMem.cpp", "UnMisc.cpp",
+    "UnGUID.cpp", "UnLinker.cpp", "UnMath.cpp", "UnMem.cpp", "UnMisc.cpp", "UnMods.cpp",
     "UnName.cpp", "UnObj.cpp", "UnProp.cpp", "UnUnix.cpp", "UnVcWin32.cpp",
     "UnThreadingWindows.cpp", "wordwrap.cpp",
 )

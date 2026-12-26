@@ -1,0 +1,30 @@
+diff --git a/Avaris-UC2004/IpDrv/Inc/UnIpDrv.h b/src/IpDrv/Inc/UnIpDrv.h
+similarity index 93%
+rename from Avaris-UC2004/IpDrv/Inc/UnIpDrv.h
+rename to src/IpDrv/Inc/UnIpDrv.h
+index e80f34db84fa7a4549b5fc03a4a3a3af9017d5d0..e23e93024ec1e007a1507cb4fa17af765ef3c7ee 100644
+--- a/Avaris-UC2004/IpDrv/Inc/UnIpDrv.h
++++ b/src/IpDrv/Inc/UnIpDrv.h
+@@ -120,7 +120,10 @@ public:
+ 	{	
+ 		debugf( TEXT("Resolving %s..."), InHostName );
+ 
+-		appMemcpy( HostName, appToAnsi(InHostName), appStrlen(InHostName) + 1 );
++		// It may come from a server. No host has a longer name.
++		const INT Length = Min<INT>( appStrlen(InHostName), ARRAY_COUNT(HostName)-1 );
++		appMemcpy( HostName, appToAnsi(InHostName), Length );
++		HostName[Length] = 0;
+ 		*Error = 0;
+ 		ThreadId = 1;
+ 
+@@ -138,10 +141,6 @@ public:
+ 	}
+ 	UBOOL Resolved()
+ 	{
+-#if __UNIX__
+-		if( ThreadId==0 )
+-			pthread_join(ResolveThread, NULL);
+-#endif
+ 		return ThreadId==0;
+ 	}
+ 	const TCHAR* GetError()

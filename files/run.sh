@@ -65,7 +65,7 @@ if ((build)) || [[ ! -x "$build_dir/System/Avaris" ]]; then
 fi
 
 mkdir -p "$runtime_dir/System"
-for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so OpenGLDrv.so ALAudio.so; do
+for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so OpenGLDrv.so ALAudio.so UCC Editor.so UWeb.so; do
 	if [[ ! -f "$build_dir/System/$name" ]]; then
 		printf 'Missing native output: %s\n' "$build_dir/System/$name" >&2
 		exit 1
@@ -73,7 +73,10 @@ for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so
 	cp -f "$build_dir/System/$name" "$runtime_dir/System/$name"
 done
 if [[ ! -f "$runtime_dir/System/Default.ini" ]]; then
-	cp "$root/src/System/Default.ini" "$runtime_dir/System/Default.ini"
+	cp "$root"/src/System/{Default,DefUser}.ini "$runtime_dir/System/"
+elif ! grep -q '^FrameRateLimit=' "$runtime_dir/System/Default.ini"; then
+	# This launcher used to force a window whatever the configuration said.
+	sed -i '/^\[SDLDrv\.SDLClient\]/,/^\[Engine\./s/^StartupFullscreen=True/StartupFullscreen=False\nFrameRateLimit=0/' "$runtime_dir/System/Default.ini"
 fi
 
 python3 - "$assets_dir" "$runtime_dir" <<'PY'
@@ -125,4 +128,4 @@ if (($#)) && [[ "$1" != -* ]]; then
 	shift
 fi
 cd "$runtime_dir/System"
-exec ./Avaris "${leading[@]}" -INI=Default.ini -USERINI=User.ini -windowed -nosplash -nohomedir "$@"
+exec ./Avaris "${leading[@]}" -INI=Default.ini -USERINI=User.ini -nosplash -nohomedir "$@"

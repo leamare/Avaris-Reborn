@@ -1,0 +1,51 @@
+diff --git a/Avaris-UC2004/System/DefUser.ini b/src/System/DefUser.ini
+similarity index 92%
+rename from Avaris-UC2004/System/DefUser.ini
+rename to src/System/DefUser.ini
+index cfd60b261f099dfccccfdd23e3957ddb47a766e3..b085128f130d551796390410e2c07e72901eadbf 100644
+--- a/Avaris-UC2004/System/DefUser.ini
++++ b/src/System/DefUser.ini
+@@ -9,10 +9,10 @@ ThirdPerson=True
+ [Engine.Input]
+ Aliases[0]=(Command="Button bFire | Fire",Alias=Fire)
+ Aliases[1]=(Command="Button bAltFire | AltFire",Alias=AltFire)
+-Aliases[2]=(Command="Axis aBaseY  Speed=+1200.0",Alias=MoveForward)
+-Aliases[3]=(Command="Axis aBaseY  Speed=-1200.0",Alias=MoveBackward)
+-Aliases[4]=(Command="Axis aBaseX Speed=-1200.0",Alias=StrafeLeft)
+-Aliases[5]=(Command="Axis aBaseX Speed=+1200.0",Alias=StrafeRight)
++Aliases[2]=(Command="Axis aBaseY  Speed=+1200.0 | Button bDpad_Up",Alias=MoveForward)
++Aliases[3]=(Command="Axis aBaseY  Speed=-1200.0 | Button bDpad_Down",Alias=MoveBackward)
++Aliases[4]=(Command="Axis aBaseX Speed=-1200.0 | Button bDpad_Left",Alias=StrafeLeft)
++Aliases[5]=(Command="Axis aBaseX Speed=+1200.0 | Button bDpad_Right",Alias=StrafeRight)
+ Aliases[6]=(Command="SmartJump | Axis aUp Speed=+1200.0",Alias=SmartJump)
+ Aliases[7]=(Command="",Alias=None)
+ Aliases[8]=(Command="Button bLook",Alias=Look)
+@@ -59,7 +59,7 @@ Pause=Pause
+ CapsLock=LookToggle
+ Escape=ShowMenu
+ Space=SmartJump 0
+-PageDown=LookDown
++PageDown=VoiceMenuDown
+ End=CenterView | ACTOR ALIGN SNAPTOFLOOR ALIGN=1
+ Left=StrafeLeft
+ Up=MoveForward
+@@ -104,7 +104,7 @@ MouseW=
+ None=
+ Cancel=
+ Backspace=Jump
+-PageUp=
++PageUp=VoiceMenuUp
+ home=CenterView | ACTOR ALIGN SNAPTOFLOOR ALIGN=0
+ Select=
+ Print=
+@@ -130,8 +130,8 @@ Q=AllAmmo
+ R=ForceReload
+ S=MoveBackward
+ T=Talk
+-U=actor update
+-V=CallForHelp
++U=TeamTalk
++V=WhiteButton | VoiceMenuNext
+ W=MoveForward
+ X=button bCombo | ComboPressed
+ Y=MeleeFinishAttack | NextWeapon 

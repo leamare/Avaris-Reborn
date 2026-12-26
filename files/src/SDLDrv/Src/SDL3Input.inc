@@ -111,6 +111,7 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 	FLOAT MenuDX = 0.f;
 	FLOAT MenuDY = 0.f;
 	EInputKey ThisJoyHat = IK_None;
+	UpdateTextInput();
 	SDL_Event Event;
 	while (SDL_PollEvent(&Event))
 	{
@@ -146,8 +147,17 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 				EInputKey Key = MapSDLKey(Event.key.scancode);
 				RepeatTimer = appSeconds();
 				LastKey = true;
-				if (Key != IK_None && !Event.key.repeat)
+				const bool EditsText = Key == IK_Backspace || Key == IK_Delete || Key == IK_Left || Key == IK_Right ||
+					Key == IK_Up || Key == IK_Down || Key == IK_PageUp || Key == IK_PageDown;
+				if (Key != IK_None && (!Event.key.repeat || (EditsText && IsTyping())))
 					CauseInputEvent(Key, IST_Press);
+				if (UpdateTextInput())
+				{
+					// The characters arrive as SDL_EVENT_TEXT_INPUT.
+					KeyRepeatKey = IK_None;
+					KeyRepeatUnicode = Event.key.key < 128 ? (TCHAR)Event.key.key : 0;
+					break;
+				}
 				KeyRepeatKey = Key;
 				KeyRepeatUnicode = (TCHAR)Event.key.key;
 				if (Event.key.scancode != SDL_SCANCODE_DELETE && Event.key.scancode != SDL_SCANCODE_INSERT &&
@@ -158,6 +168,17 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 					KeyRepeatKey = IK_None;
 					KeyRepeatUnicode = 0;
 				}
+			}
+			break;
+		case SDL_EVENT_TEXT_INPUT:
+			for (const char* Text = Event.text.text; Uint32 Character = SDL_StepUTF8(&Text, NULL); )
+			{
+				// Neither the strings nor the fonts of the game have other letters. The Latin one on the
+				// same key shows at least that the layout is the wrong one.
+				if (Character >= 256)
+					Character = SDL_GetModState() & SDL_KMOD_SHIFT ? appToUpper(KeyRepeatUnicode) : KeyRepeatUnicode;
+				if (Character >= 32 && Character != 127 && Character < 256)
+					Client->Engine->Key(this, (EInputKey)Character, (TCHAR)Character);
 			}
 			break;
 		case SDL_EVENT_KEY_UP:
@@ -202,6 +223,12 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 			}
 			Client->Engine->MouseWheel(this, 0, Event.wheel.y);
 			break;
+		case SDL_EVENT_GAMEPAD_ADDED:
+			Client->AddGamepad(Event.gdevice.which);
+			break;
+		case SDL_EVENT_GAMEPAD_REMOVED:
+			Client->RemoveGamepad(Event.gdevice.which);
+			break;
 		case SDL_EVENT_JOYSTICK_HAT_MOTION:
 			JoyHatMoved = true;
 			switch (Event.jhat.value)
@@ -217,6 +244,10 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 			break;
 		}
 	}
+
+	// A device that is read as a plain joystick is not a gamepad as well.
+	if (!Reset && !Client->UseJoystick)
+		UpdateGamepad(DeltaSeconds);
 
 	if (MouseMoved)
 	{

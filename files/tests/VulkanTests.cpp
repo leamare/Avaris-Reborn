@@ -1675,6 +1675,87 @@ int main()
 		return 1;
 	}
 
+	// D3D8 combines both operands before the lighting, so a masked glow is as dark as the rest of the surface.
+	const uint8_t PanelPixel[] = {40, 80, 120, 255};
+	const uint8_t GlowPixel[] = {200, 160, 100, 128};
+	const uint8_t MaskPixel[] = {0, 0, 0, 255};
+	const uint8_t HalfPixel[] = {128, 128, 128, 255};
+	const FVulkanTexture* PanelTexture = Context.CreateTexture(1, 1, PanelPixel, sizeof(PanelPixel), 0);
+	const FVulkanTexture* GlowTexture = Context.CreateTexture(1, 1, GlowPixel, sizeof(GlowPixel), 0);
+	const FVulkanTexture* GlowMask = Context.CreateTexture(1, 1, MaskPixel, sizeof(MaskPixel), 0);
+	const FVulkanTexture* HalfTexture = Context.CreateTexture(1, 1, HalfPixel, sizeof(HalfPixel), 0);
+	// Gray only at the coordinates of its own slot (UV9).
+	const uint8_t OffsetHalfPixels[] = {0, 0, 0, 0, 0, 0, 0, 0, 128, 128, 128, 255, 128, 128, 128, 255};
+	const FVulkanTexture* OffsetHalfTexture = Context.CreateTexture(4, 1, OffsetHalfPixels, sizeof(OffsetHalfPixels), 0);
+	const int Lit = 131072 | 262144, Bare = 131072, Unlit = 1024;
+	const int Masked = VulkanCombinerStep(5, 0, 1, 0, false, false, CMS_Texture, 2);
+	const struct
+	{
+		const char* Name;
+		int Flags;
+		int Steps[MAX_COMBINER_STEPS];
+		bool Lightmap;
+		uint32_t VertexColor;
+		int Blue, Green, Red;
+	} CombinerCases[] = {
+		{"lightmapped shader", Lit | Unlit, {Masked}, true, 0xffffffffU, 100, 80, 50},
+		{"lightmapped combiner", Bare | Unlit, {Masked}, true, 0xffffffffU, 100, 80, 50},
+		{"vertex lit shader", Lit | 512, {Masked}, false, 0xff404040U, 100, 80, 50},
+		{"vertex lit combiner", Bare, {Masked}, false, 0xff404040U, 200, 160, 100},
+		{"vertex alpha mask", Lit | Unlit, {VulkanCombinerStep(5, 0, 1, 0, false, false, CMS_Vertex)}, false, 0x00ffffffU, 40, 80, 120},
+		{"masked add", Lit | Unlit, {VulkanCombinerStep(6, 0, 1, 0, false, false, CMS_Operand)}, false, 0xffffffffU, 220, 200, 160},
+		{"subtract", Lit | Unlit, {VulkanCombinerStep(4, 0, 1)}, false, 0xffffffffU, 160, 80, 0},
+		{"multiply 2x", Lit | Unlit, {VulkanCombinerStep(2, 0, 1, 1)}, false, 0xffffffffU, 63, 100, 94},
+		{"inverted mask", Lit | Unlit, {VulkanCombinerStep(5, 0, 1, 0, false, true, CMS_Texture, 2)}, false, 0xffffffffU, 40, 80, 120},
+		// UCombiner(UCombiner(Panel * Glow) + Half)
+		{"nested first operand", Lit | Unlit, {VulkanCombinerStep(3, 1, 3), VulkanCombinerStep(2, 0, 1)}, false, 0xffffffffU, 159, 178, 175},
+		// UCombiner(UCombiner(Panel + Glow) - Half), the nested one is Material2
+		{"nested second operand", Lit | Unlit, {VulkanCombinerStep(4, 0, 3, 0, true), VulkanCombinerStep(3, 0, 1)}, false, 0xffffffffU, 112, 112, 92},
+		// The alpha of the inner combiner (255 * 128) is the blend factor of the outer one.
+		{"nested alpha", Lit | Unlit, {VulkanCombinerStep(5, 0, 2), VulkanCombinerStep(0, 1, 1)}, false, 0xffffffffU, 20, 40, 60},
+		// D3D8 blends a complex Material2 by the current alpha: its own one, that of a separate mask, inverted or not.
+		{"inverted masked add", Lit | Unlit, {VulkanCombinerStep(6, 0, 1, 0, true, true)}, false, 0xffffffffU, 40, 80, 120},
+		{"inverted masked add with a mask", Lit | Unlit, {VulkanCombinerStep(6, 0, 1, 0, true, true, CMS_Texture, 2)}, false, 0xffffffffU, 40, 80, 120},
+		{"inverted alpha multiply", Lit | Unlit, {VulkanCombinerStep(5, 0, 2), VulkanCombinerStep(0, 1, 1, 0, false, true)}, false, 0xffffffffU, 40, 80, 120},
+		{"constant mask", Lit | Unlit, {VulkanCombinerStep(5, 0, 1, 0, false, false, CMS_Constant, 64)}, false, 0xffffffffU, 80, 100, 115},
+		{"three steps", Lit | Unlit, {VulkanCombinerStep(2, 0, 3), VulkanCombinerStep(2, 0, 1), VulkanCombinerStep(3, 0, 1)}, false, 0xffffffffU, 94, 76, 43},
+	};
+	for (const auto& Case : CombinerCases)
+	{
+		FVulkanFrame Combined = Textured;
+		FVulkanDrawCall& Call = Combined.DrawCalls.back();
+		Call.Texture = PanelTexture;
+		Call.Texture2 = GlowTexture;
+		Call.MaskTexture = GlowMask;
+		Call.LightmapTexture = Case.Lightmap ? HalfTexture : nullptr;
+		Call.LightmapScale = 1.f;
+		Call.CombinerTexture = OffsetHalfTexture;
+		std::copy(Case.Steps, Case.Steps + MAX_COMBINER_STEPS, Call.CombinerSteps);
+		Call.MaterialFlags = Case.Flags;
+		for (float& Tint : Call.Tint)
+			Tint = 1.f;
+		for (FVulkanVertex& Vertex : Combined.Vertices)
+		{
+			Vertex.Color = Case.VertexColor;
+			Vertex.UV9[0] = 0.75f;
+			Vertex.UV9[1] = 0.5f;
+		}
+		Context.RequestReadback();
+		const int Expected[] = {Case.Blue, Case.Green, Case.Red};
+		bool Matches = Context.Render(Combined) && Context.ReadPixels(Pixels);
+		for (int Channel = 0; Matches && Channel < 3; ++Channel)
+			Matches = Pixels[Center + Channel] >= Expected[Channel] - 1 && Pixels[Center + Channel] <= Expected[Channel] + 1;
+		if (!Matches)
+		{
+			fprintf(stderr, "Combiner differs from D3D8 (%s): BGR=%u,%u,%u expected %d,%d,%d\n", Case.Name,
+				Pixels[Center], Pixels[Center + 1], Pixels[Center + 2], Case.Blue, Case.Green, Case.Red);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+
 	const uint8_t GlassDiffusePixel[] = {64, 128, 32, 64};
 	const uint8_t GlassSpecularPixel[] = {32, 16, 8, 255};
 	const FVulkanTexture* GlassDiffuse = Context.CreateTexture(1, 1, GlassDiffusePixel, sizeof(GlassDiffusePixel), 0);

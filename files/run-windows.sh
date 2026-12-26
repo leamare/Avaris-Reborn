@@ -160,4 +160,4 @@ if (($#)) && [[ "$1" != -* ]]; then
 	leading+=("$1")
 	shift
 fi
-exec wine ./Avaris.exe "${leading[@]}" -INI=Default.ini -USERINI=User.ini -windowed -nosplash -nohomedir "$@"
+exec wine ./Avaris.exe "${leading[@]}" -INI=Default.ini -USERINI=User.ini -nosplash -nohomedir "$@"

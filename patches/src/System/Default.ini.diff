@@ -1,11 +1,11 @@
 diff --git a/Avaris-UC2004/System/Default.ini b/src/System/Default.ini
-similarity index 89%
+similarity index 85%
 rename from Avaris-UC2004/System/Default.ini
 rename to src/System/Default.ini
-index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1c06ca2c8 100644
+index 2efd38d2f647d1384e074002f85f28e564668d50..ae0f7b652e9062fba87a1a530ca394576fcef9e3 100644
 --- a/Avaris-UC2004/System/Default.ini
 +++ b/src/System/Default.ini
-@@ -9,17 +9,17 @@ Portal=
+@@ -9,28 +9,28 @@ Portal=
  MapExt=unr
  EXEName=avaris.exe
  SaveExt=usa
@@ -25,9 +25,14 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1
 +AudioDevice=ALAudio.ALAudioSubsystem
  NetworkDevice=IpDrv.TcpNetDriver
  DemoRecordingDevice=Engine.DemoRecDriver
- Console=Engine.Console
-@@ -30,7 +30,7 @@ EditorEngine=Editor.EditorEngine
- GUIController=GUI.GUIController
+-Console=Engine.Console
++Console=UCRevivedPatch.RevivedConsole
+ Language=int
+ GameEngine=Engine.GameEngine
+ EditorEngine=Editor.EditorEngine
+ !GUIController=Engine.BaseGUIController
+-GUIController=GUI.GUIController
++GUIController=UCRevivedPatch.RevivedGUIController
  DefaultGame=UCGameplay.UCDeathmatch
  DefaultServerGame=UCGameplay.UCDeathmatch
 -ViewportManager=WinDrv.WindowsClient
@@ -35,15 +40,18 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1
  Render=Render.Render
  Input=Engine.Input
  Canvas=Engine.Canvas
-@@ -82,6 +82,7 @@ Suppress=DevStats
+@@ -82,8 +82,10 @@ Suppress=DevStats
  Suppress=DevRon
  
  [Engine.GameEngine]
 +MainMenuClass=UCRevivedPatch.RevivedMainMenu
  CacheSizeMegs=32
  UseSound=True
++ServerActors=UCRevivedPatch.RevivedServerQuery
  ;ServerActors=IpDrv.UdpBeacon
-@@ -132,10 +133,10 @@ NoFractalAnim=False
+ ;ServerActors=IpServer.UdpServerQuery
+ ;ServerActors=IpServer.UdpServerUplink MasterServerAddress=unreal.epicgames.com MasterServerPort=27900
+@@ -132,10 +134,10 @@ NoFractalAnim=False
  ScaleHUDX=0.0
  
  [SDLDrv.SDLClient]
@@ -58,15 +66,28 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1
  MenuViewportX=640
  MenuViewportY=480
  Brightness=0.800000
-@@ -164,6 +165,7 @@ TextureDetailWorld=Normal
+@@ -146,7 +148,7 @@ JoystickNumber=0
+ IgnoreHat=False
+ JoystickHatNumber=0
+ CaptureMouse=True
+-StartupFullscreen=True
++StartupFullscreen=False
+ ScreenFlashes=True
+ NoLighting=False
+ MinDesiredFrameRate=35.000000
+@@ -164,6 +166,11 @@ TextureDetailWorld=Normal
  TextureDetailRenderMap=Normal
  TextureDetailLightmap=UltraHigh
  NoFractalAnim=False
 +MaxDistortion=35.0
++FrameRateLimit=0
++MouseSensitivityX=1.000000
++MouseSensitivityY=0.900000
++InvertMouse=False
  
  [Engine.Player]
  ConfiguredInternetSpeed=10000
-@@ -271,17 +273,19 @@ UseNPatches=False
+@@ -271,17 +278,23 @@ UseNPatches=False
  TesselationFactor=1.0
  CheckForOverflow=False
  
@@ -74,6 +95,8 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1
 +AntiAliasing=1
 +UseStencil=True
 +DetailTextures=True
++HighDetailActors=True
++SuperHighDetailActors=True
 +DefaultTexMipBias=-0.5
 +DetailTexMipBias=0.8
 +
@@ -81,8 +104,8 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1
 +AntiAliasing=1
 +UseStencil=True
  DetailTextures=True
--HighDetailActors=True
--SuperHighDetailActors=True
+ HighDetailActors=True
+ SuperHighDetailActors=True
 -UsePrecaching=True
 -UseCompressedLightmaps=True
 -UseTrilinear=True
@@ -95,3 +118,14 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1
  
  [Engine.NullRenderDevice]
  DetailTextures=True
+@@ -363,5 +376,10 @@ JoyDeadZone=0.900000
+ bIgnoreTeaser=True
+ bUnlockCharacters=False
+ 
++[UCRevivedPatch.RevivedGUIController]
++MenuMouseSens=1.000000
++JoyDeadZone=0.900000
++bIgnoreTeaser=True
++
+ [Editor.UCompileWeaponsCommandlet]
+ WeaponPackages=UCInventory

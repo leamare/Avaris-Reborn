@@ -1,0 +1,88 @@
+diff --git a/Avaris-UC2004/IpDrv/Src/InternetLink.cpp b/src/IpDrv/Src/InternetLink.cpp
+similarity index 93%
+rename from Avaris-UC2004/IpDrv/Src/InternetLink.cpp
+rename to src/IpDrv/Src/InternetLink.cpp
+index 583bea5f13c3e587a32cba04e12d298e7a20f495..686bc48cfa71f5f32597a4fb5d03064ee4dde755 100644
+--- a/Avaris-UC2004/IpDrv/Src/InternetLink.cpp
++++ b/src/IpDrv/Src/InternetLink.cpp
+@@ -80,22 +80,24 @@ UBOOL AInternetLink::Tick( FLOAT DeltaTime, enum ELevelTick TickType )
+ 
+ 	if( GetResolveInfo() && GetResolveInfo()->Resolved() )
+ 	{
+-		if( GetResolveInfo()->GetError() )
++		// The events may look up the next name.
++		FResolveInfo* Info = GetResolveInfo();
++		GetResolveInfo() = NULL;
++		if( Info->GetError() )
+ 		{
+-			debugf( NAME_Log, TEXT("AInternetLink Resolve failed: %s"), GetResolveInfo()->GetError() );
++			debugf( NAME_Log, TEXT("AInternetLink Resolve failed: %s"), Info->GetError() );
+ 			eventResolveFailed();
+ 		}
+ 		else
+ 		{
+-			debugf( TEXT("Resolved %s (%s)"), GetResolveInfo()->GetHostName(), *IpString(GetResolveInfo()->GetAddr()) );
++			debugf( TEXT("Resolved %s (%s)"), Info->GetHostName(), *IpString(Info->GetAddr()) );
+ 			FIpAddr Result;
+-			IpGetInt( GetResolveInfo()->GetAddr(), Result.Addr );
++			IpGetInt( Info->GetAddr(), Result.Addr );
+ 			Result.Addr = htonl( Result.Addr );
+ 			Result.Port = 0;
+ 			eventResolved( Result );
+ 		}
+-		delete GetResolveInfo();
+-		GetResolveInfo() = NULL;
++		delete Info;
+ 	}
+ 
+ 	return Result;
+@@ -241,28 +243,38 @@ void AInternetLink::execGameSpyGameName( FFrame& Stack, RESULT_DECL )
+ }
+ 
+ //
+-// Validate a GameSpy Query
++// The answer to a GameSpy challenge, which is 6 characters long.
+ //
+-void AInternetLink::execGameSpyValidate( FFrame& Stack, RESULT_DECL )
++IPDRV_API FString GameSpyValidate( const TCHAR* Challenge )
+ {
+-	guard(AAInternetLink::execValidate);
+-	P_GET_STR(ValidationString);
+-	P_FINISH;
+-
++	guard(GameSpyValidate);
+ 	const INT ValidateSize = 6;
+ 	BYTE SecretKey[7];
+ 	GenerateSecretKey(SecretKey);
+ 	BYTE EncryptedString[ValidateSize];
+ 	BYTE EncodedString[(ValidateSize * 4) / 3 + 1];
+ 
+-	BYTE* Pos = EncryptedString;
+-	const TCHAR* Tmp = *ValidationString;
+-	while( *Tmp )
+-		*Pos++ = *Tmp++;
++	// It comes from the network, so it can have any length.
++	appMemzero( EncryptedString, ValidateSize );
++	for( INT i=0; i<ValidateSize && Challenge[i]; i++ )
++		EncryptedString[i] = Challenge[i];
+ 
+ 	gs_encrypt( EncryptedString, ValidateSize, SecretKey );
+ 	gs_encode( EncryptedString, ValidateSize, EncodedString );
+-	*(FString*)Result = appFromAnsi((ANSICHAR*)EncodedString);
++	return appFromAnsi((ANSICHAR*)EncodedString);
++	unguard;
++}
++
++//
++// Validate a GameSpy Query
++//
++void AInternetLink::execGameSpyValidate( FFrame& Stack, RESULT_DECL )
++{
++	guard(AAInternetLink::execValidate);
++	P_GET_STR(ValidationString);
++	P_FINISH;
++
++	*(FString*)Result = GameSpyValidate( *ValidationString );
+ 
+ 	unguardexec;
+ }

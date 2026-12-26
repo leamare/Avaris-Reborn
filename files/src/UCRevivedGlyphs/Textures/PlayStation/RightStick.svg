@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<circle cx="64" cy="64" r="56" fill="#0d1015" stroke="#8f98a6" stroke-width="5"/>
+<circle cx="64" cy="64" r="40" fill="#2b313c" stroke="#59616e" stroke-width="4"/>
+<text x="64" y="84" font-family="DejaVu Sans" font-weight="bold" font-size="54" text-anchor="middle" fill="#f2f5f8">R</text>
+</svg>

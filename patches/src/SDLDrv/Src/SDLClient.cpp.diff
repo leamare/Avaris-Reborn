@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/SDLDrv/Src/SDLClient.cpp b/src/SDLDrv/Src/SDLClient.cpp
-similarity index 82%
+similarity index 63%
 rename from Avaris-UC2004/SDLDrv/Src/SDLClient.cpp
 rename to src/SDLDrv/Src/SDLClient.cpp
-index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d88cf33a2d 100644
+index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b759623ac 100644
 --- a/Avaris-UC2004/SDLDrv/Src/SDLClient.cpp
 +++ b/src/SDLDrv/Src/SDLClient.cpp
 @@ -7,6 +7,8 @@
@@ -25,7 +25,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d8
 -	putenv("MESA_FX_NO_SIGNALS=1");
 -
 -    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK) == -1)
-+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK))
++    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD))
      {
          const TCHAR *err = appFromAnsi(SDL_GetError());
  		appErrorf(TEXT("Couldn't initialize SDL: %s\n"), err);
@@ -104,7 +104,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d8
  	// Success.
  	debugf( NAME_Init, TEXT("SDLClient initialized.") );
  
-@@ -191,13 +189,16 @@ void USDLClient::Destroy()
+@@ -191,13 +189,96 @@ void USDLClient::Destroy()
  {
  	guard(USDLClient::Destroy);
  
@@ -117,15 +117,95 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d8
 -    SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK);
 +	if ( Joystick != NULL )
 +		SDL_CloseJoystick( Joystick );
++	for ( INT i = 0; i < ARRAY_COUNT(Gamepads); i++ )
++		if ( Gamepads[i] )
++			SDL_CloseGamepad( Gamepads[i] );
  
 -	debugf( NAME_Exit, TEXT("SDL client shut down") );
  	Super::Destroy();
-+	SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK);
++	SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
 +	debugf( NAME_Exit, TEXT("SDL client shut down") );
++	unguard;
++}
++
++/*-----------------------------------------------------------------------------
++	Gamepads. SDL knows their buttons, so they need no setup, unlike UseJoystick.
++-----------------------------------------------------------------------------*/
++
++void USDLClient::AddGamepad( SDL_JoystickID Id )
++{
++	guard(USDLClient::AddGamepad);
++	for ( INT i = 0; i < ARRAY_COUNT(Gamepads); i++ )
++	{
++		if ( Gamepads[i] )
++			continue;
++		Gamepads[i] = SDL_OpenGamepad( Id );
++		if ( Gamepads[i] )
++			debugf( NAME_Init, TEXT("Gamepad %i: %s"), i, appFromAnsi( SDL_GetGamepadName( Gamepads[i] ) ) );
++		else
++			debugf( NAME_Warning, TEXT("Couldn't open gamepad: %s"), appFromAnsi( SDL_GetError() ) );
++		return;
++	}
++	unguard;
++}
++
++void USDLClient::RemoveGamepad( SDL_JoystickID Id )
++{
++	guard(USDLClient::RemoveGamepad);
++	for ( INT i = 0; i < ARRAY_COUNT(Gamepads); i++ )
++	{
++		if ( !Gamepads[i] || SDL_GetGamepadID( Gamepads[i] ) != Id )
++			continue;
++		debugf( NAME_Init, TEXT("Gamepad %i removed"), i );
++		SDL_CloseGamepad( Gamepads[i] );
++		Gamepads[i] = NULL;
++	}
++	unguard;
++}
++
++UBOOL USDLClient::ReadGamepad( INT Index, FGamepadState& State )
++{
++	guard(USDLClient::ReadGamepad);
++	SDL_Gamepad* Pad = Gamepads[Index];
++	if ( !Pad )
++		return 0;
++
++	// The shoulder buttons are where later controllers have the black and white button.
++	static const SDL_GamepadButton Buttons[FGamepadState::NUM_BUTTONS] =
++	{
++		SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH,
++		SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
++		SDL_GAMEPAD_BUTTON_INVALID, SDL_GAMEPAD_BUTTON_INVALID,
++		SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT,
++		SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_BACK,
++		SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
++	};
++	for ( INT i = 0; i < FGamepadState::NUM_BUTTONS; i++ )
++		State.Buttons[i] = SDL_GetGamepadButton( Pad, Buttons[i] ) ? 255 : 0;
++	State.Buttons[IK_Joy7 - IK_Joy1] = SDL_GetGamepadAxis( Pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER ) / 129;
++	State.Buttons[IK_Joy8 - IK_Joy1] = SDL_GetGamepadAxis( Pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ) / 129;
++
++	State.LeftX  =  SDL_GetGamepadAxis( Pad, SDL_GAMEPAD_AXIS_LEFTX ) / 32768.f;
++	State.LeftY  = -SDL_GetGamepadAxis( Pad, SDL_GAMEPAD_AXIS_LEFTY ) / 32768.f;
++	State.RightX =  SDL_GetGamepadAxis( Pad, SDL_GAMEPAD_AXIS_RIGHTX ) / 32768.f;
++	State.RightY = -SDL_GetGamepadAxis( Pad, SDL_GAMEPAD_AXIS_RIGHTY ) / 32768.f;
++
++	const SDL_GamepadType Type = SDL_GetGamepadType( Pad );
++	State.IsPlayStation = Type == SDL_GAMEPAD_TYPE_PS3 || Type == SDL_GAMEPAD_TYPE_PS4 || Type == SDL_GAMEPAD_TYPE_PS5;
++	return 1;
++	unguard;
++}
++
++void USDLClient::RumbleGamepad( INT Index, _WORD LeftMotor, _WORD RightMotor )
++{
++	guard(USDLClient::RumbleGamepad);
++	// Ends by itself if the game stops updating it, for example while it loads.
++	if ( Gamepads[Index] )
++		SDL_RumbleGamepad( Gamepads[Index], LeftMotor, RightMotor, 250 );
  	unguard;
  }
  
-@@ -208,7 +209,6 @@ void USDLClient::Destroy()
+@@ -208,7 +289,6 @@ void USDLClient::Destroy()
  void USDLClient::ShutdownAfterError()
  {
  	debugf( NAME_Exit, TEXT("Executing USDLClient::ShutdownAfterError") );
@@ -133,7 +213,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d8
  
  	if (Engine && Engine->Audio)
  	{
-@@ -222,6 +222,8 @@ void USDLClient::ShutdownAfterError()
+@@ -222,6 +302,8 @@ void USDLClient::ShutdownAfterError()
  	}
  
  	Super::ShutdownAfterError();
@@ -142,7 +222,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d8
  }
  
  void USDLClient::NotifyDestroy( void* Src )
-@@ -249,7 +251,7 @@ UBOOL USDLClient::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -249,7 +331,7 @@ UBOOL USDLClient::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  // all realtime viewports, and all non-realtime viewports which have been
  // updated, to be blitted.
  //
@@ -151,7 +231,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d8
  {
  	guard(USDLClient::Tick);
  
-@@ -264,6 +266,34 @@ void USDLClient::Tick()
+@@ -264,6 +346,34 @@ void USDLClient::Tick()
  	unguard;
  }
  

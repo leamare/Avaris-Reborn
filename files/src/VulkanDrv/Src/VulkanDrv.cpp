@@ -11,6 +11,16 @@ void UVulkanRenderDevice::StaticConstructor()
 	new(GetClass(),TEXT("AntiAliasing"),RF_Public)UByteProperty(CPP_PROPERTY(AntiAliasing),TEXT("Display"),CPF_Config);
 	new(GetClass(),TEXT("DefaultTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DefaultTexMipBias),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("DetailTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DetailTexMipBias),TEXT("Options"),CPF_Config);
+	HighDetailActors = SuperHighDetailActors = 1;
+}
+
+// Changes made with SET show at once.
+void UVulkanRenderDevice::PostEditChange()
+{
+	Super::PostEditChange();
+	AntiAliasing = Clamp<INT>(AntiAliasing, 0, 2);
+	if (VulkanContext && GetContext()->IsValid() && !GetContext()->SetAntiAliasingMode(AntiAliasing))
+		GLog->Logf(TEXT("Vulkan anti-aliasing change failed: %s"), appFromAnsi(GetContext()->GetError()));
 }
 
 FVulkanContext* UVulkanRenderDevice::GetContext()
@@ -18,15 +28,6 @@ FVulkanContext* UVulkanRenderDevice::GetContext()
 	if (!VulkanContext)
 		VulkanContext = appPointerIndex(NEW FVulkanContext);
 	return (FVulkanContext*)appPointerFromIndex(VulkanContext);
-}
-
-UBOOL UVulkanRenderDevice::SetAntiAliasing(INT NewMode)
-{
-	AntiAliasing = Clamp<INT>(NewMode, 0, 2);
-	if (!GetContext()->SetAntiAliasingMode(AntiAliasing))
-		return 0;
-	SaveConfig();
-	return 1;
 }
 
 UBOOL UVulkanRenderDevice::Init()

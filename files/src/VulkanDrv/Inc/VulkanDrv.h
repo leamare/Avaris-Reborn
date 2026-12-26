@@ -24,10 +24,10 @@ class VULKANDRV_API UVulkanRenderDevice : public UNullRenderDevice
 public:
 	UVulkanRenderDevice() : RenderInterface(this) {}
 	void StaticConstructor();
+	void PostEditChange();
 	void Destroy();
 
 	UBOOL Init();
-	UBOOL SetAntiAliasing(INT NewMode);
 	UBOOL SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL Fullscreen, INT ColorBytes=0, UBOOL bSaveSize=true);
 	void Exit(UViewport* Viewport);
 	FRenderInterface* Lock(UViewport* Viewport, BYTE* HitData, INT* HitSize);

@@ -68,7 +68,7 @@ public:
 	bool GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels);
 
 private:
-	enum { NUM_TEXTURES = 9, NUM_QUERIES = 4096 };
+	enum { NUM_TEXTURES = 10, NUM_QUERIES = 4096 };
 	enum EPass { PASS_All, PASS_Scene, PASS_Overlay };
 	enum EQueryState : uint8_t { QUERY_Idle, QUERY_Recorded, QUERY_Issued };
 

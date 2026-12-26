@@ -1,0 +1,17 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnEngine.cpp b/src/Engine/Src/UnEngine.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/UnEngine.cpp
+rename to src/Engine/Src/UnEngine.cpp
+index c90af2bbff4968da148b47f4d3b8ac3c4ca52d37..ef865448f9105a4577133c4f00aea46cc2e5d549 100644
+--- a/Avaris-UC2004/Engine/Src/UnEngine.cpp
++++ b/src/Engine/Src/UnEngine.cpp
+@@ -639,6 +639,9 @@ UBOOL UEngine::InputEvent( UViewport* Viewport, EInputKey iKey, EInputAction Sta
+ 	}
+ 	else
+ 	{
++		if( State == IST_Press || (State == IST_Axis && Delta != 0.f && (iKey == IK_MouseX || iKey == IK_MouseY)) )
++			Viewport->UsingGamepad = UInput::IsGamepadKey( iKey );
++
+ 		if ( (Client-> InteractionMaster) && ( Client->InteractionMaster->MasterProcessKeyEvent(iKey, State, Delta ) ) )
+ 		{
+ 			if ( (State==IST_Release) || (Client->InteractionMaster->bRequireRawJoystick) )

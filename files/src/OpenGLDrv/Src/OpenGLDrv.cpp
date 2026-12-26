@@ -16,6 +16,16 @@ void UOpenGLRenderDevice::StaticConstructor()
 	new(GetClass(),TEXT("AntiAliasing"),RF_Public)UByteProperty(CPP_PROPERTY(AntiAliasing),TEXT("Display"),CPF_Config);
 	new(GetClass(),TEXT("DefaultTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DefaultTexMipBias),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("DetailTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DetailTexMipBias),TEXT("Options"),CPF_Config);
+	HighDetailActors = SuperHighDetailActors = 1;
+}
+
+// Changes made with SET show at once.
+void UOpenGLRenderDevice::PostEditChange()
+{
+	Super::PostEditChange();
+	AntiAliasing = Clamp<INT>(AntiAliasing, 0, 2);
+	if (OpenGLContext && GetContext()->IsValid() && !GetContext()->SetAntiAliasingMode(AntiAliasing))
+		GLog->Logf(TEXT("OpenGL anti-aliasing change failed: %s"), appFromAnsi(GetContext()->GetError()));
 }
 
 FOpenGLContext* UOpenGLRenderDevice::GetContext()

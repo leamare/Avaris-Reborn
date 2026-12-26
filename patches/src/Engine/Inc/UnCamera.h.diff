@@ -1,11 +1,52 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnCamera.h b/src/Engine/Inc/UnCamera.h
-similarity index 96%
+similarity index 90%
 rename from Avaris-UC2004/Engine/Inc/UnCamera.h
 rename to src/Engine/Inc/UnCamera.h
-index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..d5c6d24e9d05b032d79dd2f394b166f57c502f1a 100644
+index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..d75ca77098b37d737fc234735b53ebd73516aed1 100644
 --- a/Avaris-UC2004/Engine/Inc/UnCamera.h
 +++ b/src/Engine/Inc/UnCamera.h
-@@ -365,6 +365,8 @@ class ENGINE_API UViewport : public UPlayer
+@@ -220,6 +220,18 @@ public:
+ 	virtual INT GetRevision() { return 1; }
+ };
+ 
++//
++// A gamepad as the game knows it: the controller of the original Xbox, whose buttons are IK_Joy1..IK_Joy16.
++//
++struct FGamepadState
++{
++	enum { MAX_GAMEPADS = 4, NUM_BUTTONS = 16, NUM_ANALOG_BUTTONS = 8, PRESSED_AMOUNT = 30 };
++
++	FLOAT	LeftX, LeftY, RightX, RightY;	// -1..1, right and up are positive.
++	BYTE	Buttons[NUM_BUTTONS];			// How far each button is pressed.
++	UBOOL	IsPlayStation;
++};
++
+ //
+ // A viewport object, which associates an actor (which defines
+ // most view parameters) with a Windows window.
+@@ -337,6 +349,13 @@ class ENGINE_API UViewport : public UPlayer
+ 	// Current game pad ID for this viewport/playercontroller
+ 	BYTE GamepadID;
+ 
++	// Last state of that gamepad, on platforms that use UpdateGamepad.
++	FGamepadState	Gamepad;
++	BYTE			GamepadRepeatKey;
++	DOUBLE			GamepadRepeatTime;
++	UBOOL			UsingGamepad;	// Whether the last input came from a gamepad.
++	UBOOL			TypingInMenu;	// Whether the active menu page wants text.
++
+ 	// Constructor.
+ 	UViewport();
+ 
+@@ -350,6 +369,7 @@ class ENGINE_API UViewport : public UPlayer
+ 	// UPlayer interface.
+ 	void ReadInput( FLOAT DeltaSeconds );
+ 	BYTE GetGamepadID() { return GamepadID; }
++	BYTE GetAnalogButtonAmount( INT ButtonIndex );
+ 
+ 	// UViewport interface.
+ 	virtual UBOOL Lock( BYTE* HitData=NULL, INT* HitSize=NULL );
+@@ -365,6 +385,8 @@ class ENGINE_API UViewport : public UPlayer
  	virtual void CloseWindow()=0;
  	virtual void UpdateInput( UBOOL Reset, FLOAT DeltaSeconds )=0;
  	virtual void* GetWindow()=0;
@@ -14,7 +55,7 @@ index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..d5c6d24e9d05b032d79dd2f394b166f5
  	virtual void* GetServer();
  	virtual void UpdateMousePosition() {}
  	virtual void SetMouseCapture( UBOOL Capture, UBOOL Clip, UBOOL FocusOnly=0 )=0;
-@@ -372,6 +374,7 @@ class ENGINE_API UViewport : public UPlayer
+@@ -372,9 +394,11 @@ class ENGINE_API UViewport : public UPlayer
  	virtual UBOOL Exec( const TCHAR* Cmd, FOutputDevice& Ar=*GLog );
  	virtual void TryRenderDevice( const TCHAR* ClassName, INT NewX, INT NewY, UBOOL Fullscreen ) {}
  	virtual	TCHAR* GetLocalizedKeyName( EInputKey Key )=0;
@@ -22,3 +63,58 @@ index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..d5c6d24e9d05b032d79dd2f394b166f5
  
  
  	// Functions.
++	void UpdateGamepad( FLOAT DeltaSeconds );
+ 	void ExecuteHits( const FHitCause& Cause, BYTE* HitData, INT HitSize, TCHAR* HitOverrideClass=NULL, FColor* HitColor=NULL, AActor** HitActor=NULL );
+ 	void PushHit( const struct HHitProxy& Hit, INT Size );
+ 	void PopHit( UBOOL bForce );
+@@ -495,6 +519,14 @@ struct ENGINE_API HHitProxy
+ 
+ //scion bcl -- added loadsavemanager
+ class ULoadSaveManager;
++// Whose buttons prompts show while a gamepad is in use.
++enum EGamepadGlyphs
++{
++	GAMEPADGLYPHS_Auto,			// Of the connected gamepad.
++	GAMEPADGLYPHS_Xbox,
++	GAMEPADGLYPHS_PlayStation,
++};
++
+ //
+ // Client, responsible for tracking viewports.
+ //
+@@ -530,12 +562,18 @@ class ENGINE_API UClient : public UObject
+ 	FLOAT		MinDesiredFrameRate;
+ 	UViewport*	LastCurrent;						// The viewport that was last current
+ 	FLOAT		MaxDistortion;						// scion sz - maximum screen space distortion offset in pixels
++	INT			FrameRateLimit;						// Frames per second to stay below, 0 for the display's rate.
++	FLOAT		MouseSensitivityX;					// Of the mouse. The player's profile has those of the controller.
++	FLOAT		MouseSensitivityY;
++	BITFIELD	InvertMouse;
++	BYTE		GamepadGlyphs;						// EGamepadGlyphs, whose buttons prompts show.
+ 
+ 	// scion sz -
+ 	class UViewportMgr*		ViewportMgr;
+ 	class USplitScreenMgr*	SplitScreenMgr;
+ 	
+     UEnum *PTextureDetail;
++	UEnum *PGamepadGlyphs;
+ 
+ 	class UInteractionMaster* InteractionMaster;	// Input router
+ 	ULoadSaveManager * LoadSaveManager;
+@@ -554,6 +592,7 @@ class ENGINE_API UClient : public UObject
+ 	virtual void Flush( UBOOL AllowPrecache );
+ 	virtual void UpdateGamma();
+ 	virtual void RestoreGamma();
++	void SaveConfig();						// Leaves out what split screen turned off.
+ 	virtual void ShowViewportWindows( DWORD ShowFlags, int DoShow )=0;
+ 	virtual void EnableViewportWindows( DWORD ShowFlags, int DoEnable )=0;
+ 	virtual void Tick( float DeltaSeconds )=0;
+@@ -563,6 +602,8 @@ class ENGINE_API UClient : public UObject
+ 	virtual UViewport* GetLastCurrent()=0;
+ 	virtual void ZSortViewports();
+ 	virtual void GetInitScreenSize( INT& SizeX, INT& SizeY )=0;
++	virtual UBOOL ReadGamepad( INT Index, FGamepadState& State ) { return 0; }
++	virtual void RumbleGamepad( INT Index, _WORD LeftMotor, _WORD RightMotor ) {}
+ 
+     INT GetTextureLODBias (ELODSet LODSet);
+ 

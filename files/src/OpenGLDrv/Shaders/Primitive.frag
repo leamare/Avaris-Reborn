@@ -7,7 +7,7 @@ precision highp sampler2D;
 precision highp samplerCube;
 uniform vec4 MaterialConstants[8];
 uniform uint FogColorBits;
-uniform float LodBias[9];
+uniform float LodBias[10];
 #define Tint MaterialConstants[0]
 #define Options MaterialConstants[1]
 #define Options2 MaterialConstants[2]
@@ -34,6 +34,8 @@ uniform sampler2D OpacityTexture;
 vec4 Sample_OpacityTexture(vec2 UV) { return texture(OpacityTexture, UV, LodBias[7]); }
 uniform samplerCube ReflectionCubeTexture;
 vec4 Sample_ReflectionCubeTexture(vec3 UV) { return texture(ReflectionCubeTexture, UV, LodBias[8]); }
+uniform sampler2D CombinerTexture;
+vec4 Sample_CombinerTexture(vec2 UV) { return texture(CombinerTexture, UV, LodBias[9]); }
 in vec4 VertexColor;
 in vec2 TextureUV;
 in vec2 TextureUV2;
@@ -43,6 +45,7 @@ in vec2 TextureUV5;
 in vec2 TextureUV6;
 in vec2 TextureUV7;
 in vec2 TextureUV8;
+in vec2 TextureUV9;
 in vec4 ProjectorAtten;
 in float FogDepthOut;
 #define FogDepth FogDepthOut
@@ -60,6 +63,69 @@ vec4 ApplyFog(vec4 Color)
         Color.rgb = mix(FogColor, Color.rgb, Factor);
     }
     return Color;
+}
+vec4 CombinerSample(int Slot)
+{
+    return Slot == 1 ? Sample_Texture2( TextureUV2) : Slot == 2 ? Sample_MaskTexture( TextureUV3) : Sample_CombinerTexture( TextureUV9);
+}
+// One UCombiner, blended like the texture stages of D3D8 HandleCombinedMaterial. The bits of Step are described
+// at OpenGLCombinerStep.
+vec4 CombineStep(vec4 Current, int Step)
+{
+    vec4 Operand = CombinerSample((Step >> 6) & 3);
+    bool Swapped = (Step & 1024) != 0;
+    bool InvertMask = (Step & 2048) != 0;
+    int MaskSource = (Step >> 12) & 7;
+    int MaskValue = Step >> 15;
+    vec4 MaskSample = MaskSource == 3 ? CombinerSample(MaskValue) : Swapped ? Current : Operand;
+    float MaskAlpha = MaskSource == 3 ? MaskSample.a : MaskSource == 1 ? Operand.a : MaskSource == 2 ? VertexColor.a :
+        MaskSource == 4 ? float(MaskValue) / 255.0 : Current.a;
+    if (InvertMask)
+        MaskAlpha = 1.0 - MaskAlpha;
+    // Only a mask that takes a stage of its own replaces the current alpha.
+    if (MaskSource == 3 || InvertMask)
+        Current.a = MaskAlpha;
+    vec4 First = Swapped ? Operand : Current;
+    vec4 Second = Swapped ? Current : Operand;
+    int Operation = Step & 7;
+    int AlphaOperation = (Step >> 3) & 7;
+    vec3 Color = First.rgb;
+    if (Operation == 1)
+        Color = Second.rgb;
+    else if (Operation == 2)
+        Color = First.rgb * Second.rgb * float(1 << ((Step >> 8) & 3));
+    else if (Operation == 3)
+        Color = First.rgb + Second.rgb;
+    else if (Operation == 4)
+        Color = Second.rgb - First.rgb;
+    else if (Operation == 5)
+        Color = mix(First.rgb, Second.rgb, MaskAlpha);
+    else if (Operation == 6)
+        Color = Second.rgb + First.rgb * Second.a;
+    else if (Operation == 7)
+        Color = MaskSample.rgb;
+    float Alpha = Current.a;
+    if (AlphaOperation == 1)
+        Alpha = First.a * Second.a;
+    else if (AlphaOperation == 2)
+        Alpha = First.a + Second.a;
+    else if (AlphaOperation == 3)
+        Alpha = First.a;
+    else if (AlphaOperation == 4)
+        Alpha = Second.a;
+    return clamp(vec4(Color, Alpha), 0.0, 1.0);
+}
+// The steps are stored from the outermost combiner to the innermost one.
+vec4 Combine(vec4 Current)
+{
+    ivec3 Steps = ivec3(Options4.xyz + 0.5);
+    if (Steps.z != 0)
+        Current = CombineStep(Current, Steps.z);
+    if (Steps.y != 0)
+        Current = CombineStep(Current, Steps.y);
+    if (Steps.x != 0)
+        Current = CombineStep(Current, Steps.x);
+    return Current;
 }
 void main()
 {
@@ -318,14 +384,27 @@ void main()
         OutputColor = ApplyFog(Base);
         return;
     }
+    bool Combined = (Flags & 131072) != 0;
+    bool CombinedLit = Combined && (Flags & 262144) != 0;
+    if (CombinedLit)
+        Base = Tint;
     if (Options.y > 0.5)
         Base *= Sample_Texture( TextureUV);
+    if (CombinedLit)
+    {
+        Base = Combine(Base);
+        if ((Flags & 1024) == 0)
+            Base.rgb *= VertexColor.rgb;
+    }
     if ((Flags & 512) != 0)
     {
         Base.rgb *= 2.0;
         if (Options6.z > 0.5)
             Base.rgb = clamp(Base.rgb, 0.0, 1.0);
     }
+    // Without a shader D3D8 SetSimpleMaterial lights only the innermost operand.
+    if (Combined && !CombinedLit)
+        Base = Combine(clamp(Base, 0.0, 1.0));
     if (Options3.x > 0.5 && (Options3.w < 70.5 || Options3.w > 71.5))
     {
         if (Options3.z > 0.5)
@@ -377,7 +456,7 @@ void main()
     if (Options2.w > 0.5)
         MaskAlpha = 1.0 - MaskAlpha;
     vec3 Color = Base.rgb;
-    if (Operation == 0)
+    if (Combined || Operation == 0)
         Color = Base.rgb;
     else if (Operation == 1)
         Color = Second.rgb;
@@ -394,7 +473,9 @@ void main()
     else if (Operation == 7)
         Color = Options2.z > 0.5 ? Mask.rgb : Second.rgb;
     float Alpha = Base.a;
-    if (Operation == 5 && AlphaOperation == 4 &&
+    if (Combined)
+        Alpha = Base.a;
+    else if (Operation == 5 && AlphaOperation == 4 &&
         (int(Options5.x + 0.5) & 65536) != 0)
         Alpha = Second.a;
     else if (AlphaOperation == 0 && Options2.z > 0.5 && Options3.w < 70.5)

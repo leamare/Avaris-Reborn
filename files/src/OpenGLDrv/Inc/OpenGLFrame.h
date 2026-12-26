@@ -64,7 +64,31 @@ enum EOpenGLMaterialFlags
 	OMF_DynamicProjectorModulate = 16384,
 	OMF_CubeSpecular = 32768,
 	OMF_ProjectorAlphaBlend = 65536,
+	OMF_Combiner = 131072,
+	OMF_CombinerLit = 262144,
 };
+
+// Where the blend factor of a combiner step comes from.
+enum EOpenGLCombinerMask
+{
+	CMS_Current = 0,
+	CMS_Operand = 1,
+	CMS_Vertex = 2,
+	CMS_Texture = 3,
+	CMS_Constant = 4,
+};
+
+enum { MAX_COMBINER_STEPS = 3 };
+
+// One UCombiner for the fragment shader: blends the result so far (Current) with the texture in Slot
+// (1 Texture2, 2 MaskTexture, 3 CombinerTexture). Swapped: the texture is Material1, Current is Material2.
+// ScaleShift 1 and 2 are Modulate2X and Modulate4X. MaskValue is the slot of the mask or its constant alpha (0-255).
+inline int OpenGLCombinerStep(int Operation, int AlphaOperation, int Slot, int ScaleShift = 0, bool Swapped = false,
+	bool InvertMask = false, int MaskSource = CMS_Current, int MaskValue = 0)
+{
+	return Operation | AlphaOperation << 3 | Slot << 6 | ScaleShift << 8 | (Swapped ? 1024 : 0) | (InvertMask ? 2048 : 0) |
+		MaskSource << 12 | MaskValue << 15;
+}
 
 struct FOpenGLVertex
 {
@@ -78,6 +102,7 @@ struct FOpenGLVertex
 	float UV6[2];
 	float UV7[2];
 	float UV8[2];
+	float UV9[2];
 	float ProjectorAttenuation[4] = {1.f, 1.f, 1.f, 1.f};
 	float FogDepth = 0.f;
 	float ReflectionDirection[3] = {0.f, 0.f, 1.f};
@@ -94,6 +119,8 @@ struct FOpenGLDrawCall
 	const FOpenGLTexture* SpecularMaskTexture = nullptr;
 	const FOpenGLTexture* OpacityTexture = nullptr;
 	const FOpenGLTexture* ReflectionCubeTexture = nullptr;
+	const FOpenGLTexture* CombinerTexture = nullptr;
+	int CombinerSteps[MAX_COMBINER_STEPS] = {}; // outermost UCombiner first, 0 = unused
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
 	float DistortionAmount = 0.f;

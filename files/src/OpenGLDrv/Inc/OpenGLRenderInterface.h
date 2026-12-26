@@ -147,6 +147,15 @@ private:
 		FMatrix TextureTransform = FMatrix::Identity;
 		INT TextureWorldPosition = 0;
 		INT TextureEnvMap = -1;
+		INT Texture2EnvMap = -1;
+		const FOpenGLTexture* CombinerTexture = nullptr;
+		FMatrix CombinerTextureTransform = FMatrix::Identity;
+		INT CombinerWorldPosition = 0;
+		INT CombinerEnvMap = -1;
+		INT CombinerSteps[MAX_COMBINER_STEPS] = {};
+		INT NumCombinerSteps = 0;
+		INT CombinerSlots = 0;
+		bool SingleTexture = false; // resolving one input of a shader, where a combiner cannot be evaluated
 		INT MaskEnvMap = -1;
 		INT SpecularEnvMap = -1;
 		INT SelfIllumEnvMap = -1;
@@ -327,4 +336,5 @@ private:
 	void CacheDecodedStreams();
 	void ReadStreams(const FMatrix& Transform, INT& FirstVertex);
 	void ApplyTint(FColor Color);
+	INT ApplyCombinerTexture(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer, bool Mask);
 };

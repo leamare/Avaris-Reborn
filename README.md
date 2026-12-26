@@ -63,7 +63,26 @@ Windows build with the original D3D8 renderer, run through Wine. Needs clang-cl,
 | Game options (after `--`) | |
 |---|---|
 | `-SERVER` | dedicated server |
+| `-MOD=MyMod` | start with a mod, see below |
 | `-EXITFRAMES=N` | quit after N frames |
 | `-CAPTURE=file.bmp -CAPTUREFRAME=N` | save frame N |
 
 Settings live in `System/Default.ini` of the runtime directory: `RenderDevice=` in `[Engine.Engine]` selects `VulkanDrv.VulkanRenderDevice` or `OpenGLDrv.OpenGLRenderDevice`, `AntiAliasing=` (0 off, 1 FXAA, 2 SSAA 2x) in the section of the renderer.
+
+### Mods
+
+A mod is a directory next to `System` of the runtime directory. USER MODS in the main menu lists every directory with a `UC2Mod.ini` and starts the game again with `-MOD=MyMod`:
+
+```ini
+[MOD]
+ModTitle=My Mod
+ModDesc=What the menu shows about it.
+ModLogo=MyModTex.Logo
+ModCmdLine=
+ModURL=https://example.com
+```
+
+- `MyMod/System/Default.ini` and `DefUser.ini` change the settings of the game: `Key=` replaces a value or a whole list, `+Key=` adds to a list, `-Key=` removes from it. The first start writes the result to `MyMod.ini` and `MyModUser.ini` in the same directory; delete them after changing the defaults.
+- Other files of the same name, such as `Maplists.ini` or `Localization/int/MyMod.int`, are read on top of those of the game.
+- `System`, `Maps`, `Textures`, `Sounds`, `Music`, `StaticMeshes` and `Animations` of the mod are searched before those of the game.
+- Scripts are in `MyMod/Package/Classes`. With `+EditPackages=Package` in `[Editor.EditorEngine]`, `LD_LIBRARY_PATH=. ./UCC make -INI=Default.ini -USERINI=User.ini -nohomedir -MOD=MyMod` in `System` of the runtime directory compiles them into `MyMod/System`.

@@ -82,7 +82,31 @@ enum EVulkanMaterialFlags
 	VMF_DynamicProjectorModulate = 16384,
 	VMF_CubeSpecular = 32768,
 	VMF_ProjectorAlphaBlend = 65536,
+	VMF_Combiner = 131072,
+	VMF_CombinerLit = 262144,
 };
+
+// Where the blend factor of a combiner step comes from.
+enum EVulkanCombinerMask
+{
+	CMS_Current = 0,
+	CMS_Operand = 1,
+	CMS_Vertex = 2,
+	CMS_Texture = 3,
+	CMS_Constant = 4,
+};
+
+enum { MAX_COMBINER_STEPS = 3 };
+
+// One UCombiner for the fragment shader: blends the result so far (Current) with the texture in Slot
+// (1 Texture2, 2 MaskTexture, 3 CombinerTexture). Swapped: the texture is Material1, Current is Material2.
+// ScaleShift 1 and 2 are Modulate2X and Modulate4X. MaskValue is the slot of the mask or its constant alpha (0-255).
+inline int VulkanCombinerStep(int Operation, int AlphaOperation, int Slot, int ScaleShift = 0, bool Swapped = false,
+	bool InvertMask = false, int MaskSource = CMS_Current, int MaskValue = 0)
+{
+	return Operation | AlphaOperation << 3 | Slot << 6 | ScaleShift << 8 | (Swapped ? 1024 : 0) | (InvertMask ? 2048 : 0) |
+		MaskSource << 12 | MaskValue << 15;
+}
 
 struct FVulkanVertex
 {
@@ -96,6 +120,7 @@ struct FVulkanVertex
 	float UV6[2];
 	float UV7[2];
 	float UV8[2];
+	float UV9[2];
 	float ProjectorAttenuation[4] = {1.f, 1.f, 1.f, 1.f};
 	float FogDepth = 0.f;
 	float ReflectionDirection[3] = {0.f, 0.f, 1.f};
@@ -112,6 +137,8 @@ struct FVulkanDrawCall
 	const FVulkanTexture* SpecularMaskTexture = nullptr;
 	const FVulkanTexture* OpacityTexture = nullptr;
 	const FVulkanTexture* ReflectionCubeTexture = nullptr;
+	const FVulkanTexture* CombinerTexture = nullptr;
+	int CombinerSteps[MAX_COMBINER_STEPS] = {}; // outermost UCombiner first, 0 = unused
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
 	float DistortionAmount = 0.f;
@@ -226,7 +253,7 @@ public:
 	size_t GetPendingTextureCount() const { return PendingTextures.size(); }
 	size_t GetDeferredTextureCount() const { return DeferredTextures.size(); }
 	VkDescriptorSet GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture = nullptr, const FVulkanTexture* SpecularTexture = nullptr, const FVulkanTexture* SelfIlluminationTexture = nullptr, const FVulkanTexture* SpecularMaskTexture = nullptr, const FVulkanTexture* OpacityTexture = nullptr, bool UseLightmapSampler = true,
-		const FVulkanTexture* ReflectionCubeTexture = nullptr);
+		const FVulkanTexture* ReflectionCubeTexture = nullptr, const FVulkanTexture* CombinerTexture = nullptr);
 
 	bool IsValid() const { return Device != nullptr; }
 	const char* GetError() const { return Error.c_str(); }
@@ -327,7 +354,7 @@ private:
 	bool IsSubmitComplete(uint64_t Serial);
 	VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
 	std::map<std::pair<uint64_t, int>, VkPipeline> Pipelines;
-	std::map<std::pair<std::array<const FVulkanTexture*, 9>, bool>, VkDescriptorSet> MaterialDescriptors;
+	std::map<std::pair<std::array<const FVulkanTexture*, 10>, bool>, VkDescriptorSet> MaterialDescriptors;
 	std::vector<std::unique_ptr<FVulkanTexture>> Textures;
 	std::vector<FVulkanTexture*> PendingTextures;
 	std::vector<std::pair<VkBuffer, VkDeviceMemory>> DeferredBuffers;

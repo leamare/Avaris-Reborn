@@ -1,10 +1,21 @@
 diff --git a/Avaris-UC2004/Core/Src/Core.cpp b/src/Core/Src/Core.cpp
-similarity index 97%
+similarity index 96%
 rename from Avaris-UC2004/Core/Src/Core.cpp
 rename to src/Core/Src/Core.cpp
-index e67128b0fcef5f1c6d569971a00e4ce1fd925009..fcdc8285d191df81f1291a261298114e7f74ae2a 100644
+index e67128b0fcef5f1c6d569971a00e4ce1fd925009..6e448c658a36b3d0c59336fbbbc5d5a239968bce 100644
 --- a/Avaris-UC2004/Core/Src/Core.cpp
 +++ b/src/Core/Src/Core.cpp
+@@ -231,8 +231,8 @@ CORE_API TCHAR                  GBuildLabel[32]	= TEXT("No Label");
+ CORE_API TCHAR                  GMachineOS[32]	= TEXT("No OS");
+ CORE_API TCHAR                  GMachineCPU[32]	= TEXT("No CPU");
+ CORE_API TCHAR                  GMachineVideo[32]	= TEXT("No Video");
+-CORE_API TCHAR					GIni[32]			= TEXT("Z:\\Avaris.ini");
+-CORE_API TCHAR					GUserIni[32]		= TEXT("Z:\\User.ini");
++CORE_API TCHAR					GIni[256]			= TEXT("Z:\\Avaris.ini");
++CORE_API TCHAR					GUserIni[256]		= TEXT("Z:\\User.ini");
+ CORE_API FLOAT					NEAR_CLIPPING_PLANE	= 10.0f;
+ CORE_API FLOAT					FAR_CLIPPING_PLANE  = 65536.f;
+ CORE_API UBOOL					GIsOpenGL = 0;
 @@ -254,6 +254,8 @@ CORE_API UBOOL GUnicodeOS=0;
  // System identification.
  #if __INTEL__

@@ -83,7 +83,7 @@ bool FOpenGLContext::InitContext()
 	if (!PrimitiveProgram || !FXAAProgram || !SSAAProgram)
 		return false;
 	static const char* const SamplerNames[NUM_TEXTURES] = {"Texture", "Texture2", "MaskTexture", "LightmapTexture", "SpecularTexture",
-		"SelfIlluminationTexture", "SpecularMaskTexture", "OpacityTexture", "ReflectionCubeTexture"};
+		"SelfIlluminationTexture", "SpecularMaskTexture", "OpacityTexture", "ReflectionCubeTexture", "CombinerTexture"};
 	glUseProgram(PrimitiveProgram);
 	for (int Index = 0; Index < NUM_TEXTURES; ++Index)
 		glUniform1i(glGetUniformLocation(PrimitiveProgram, SamplerNames[Index]), Index);
@@ -99,7 +99,7 @@ bool FOpenGLContext::InitContext()
 	glGenBuffers(1, &IndexBuffer);
 	glBindVertexArray(VertexArray);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, IndexBuffer);
-	for (GLuint Index = 0; Index <= 12; ++Index)
+	for (GLuint Index = 0; Index <= 13; ++Index)
 		glEnableVertexAttribArray(Index);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -399,6 +399,7 @@ void FOpenGLContext::SetAttributes(int BaseVertex)
 	Attribute(10, 4, GL_FLOAT, offsetof(FOpenGLVertex, ProjectorAttenuation));
 	Attribute(11, 1, GL_FLOAT, offsetof(FOpenGLVertex, FogDepth));
 	Attribute(12, 3, GL_FLOAT, offsetof(FOpenGLVertex, ReflectionDirection));
+	Attribute(13, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV9));
 }
 
 void FOpenGLContext::BeginPass(GLuint Framebuffer, const float* ClearColor)
@@ -515,7 +516,7 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 		return Result;
 	}();
 	const FOpenGLTexture* const Sources[NUM_TEXTURES] = {Call.Texture, Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture,
-		Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ReflectionCubeTexture};
+		Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ReflectionCubeTexture, Call.CombinerTexture};
 	const bool Terrain = Call.ShaderType == 1 || Call.ShaderType == 2 || Call.ShaderType == 100 || Call.ShaderType == 101;
 	float LodBias[NUM_TEXTURES];
 	for (int Index = 0; Index < NUM_TEXTURES; ++Index)
@@ -614,7 +615,7 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 				glViewport(Viewport[0], Viewport[1], Viewport[2], Viewport[3]);
 			}
 			const bool Fog = Call.FogEnabled && Call.ShaderType != 13;
-			const float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3],
+			float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3],
 				Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f, float(Call.CombineOperation), Call.ModulateScale,
 				float(Call.AlphaOperation), 0.f, Call.MaskTexture ? 1.f : 0.f, Call.InvertMask ? 1.f : 0.f,
 				Call.LightmapTexture ? 1.f : 0.f, Call.LightmapScale, Call.LightingOnly ? 1.f : 0.f, float(Call.ShaderType),
@@ -622,6 +623,8 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 				float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
 				Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), Fog ? Call.FogStart : 0.f,
 				Fog ? Call.FogEnd : Call.DistortionAmount * Scale, 1.f / Width, 1.f / Height, float(Call.TerrainLayerCount)};
+			if (Call.MaterialFlags & OMF_Combiner)
+				std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Constants[16]);
 			glUniform4fv(MaterialConstants, 8, Constants);
 			glUniform1ui(FogColorBits, Call.FogColor);
 			const GLenum Mode = Call.Topology ? GL_LINES : GL_TRIANGLES;

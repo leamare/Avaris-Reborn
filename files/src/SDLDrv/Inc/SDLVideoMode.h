@@ -35,36 +35,33 @@ inline UBOOL SDLSetVideoMode(UViewport* Viewport, INT& NewX, INT& NewY, UBOOL Fu
 		SDLViewport->Window = Window;
 	}
 	const bool Wayland = SDL_strcmp(SDL_GetCurrentVideoDriver(), "wayland") == 0;
+	SDL_DisplayID Display = SDL_GetDisplayForWindow(Window);
+	if (!Display)
+		Display = SDL_GetPrimaryDisplay();
+	bool ModeSelected = true;
+	if (Fullscreen)
+	{
+		// SDL only takes modes from its list. On Wayland the compositor scales them to the display.
+		const SDL_DisplayMode* Desktop = SDL_GetDesktopDisplayMode(Display);
+		SDL_DisplayMode Mode;
+		const bool Other = Desktop && (Desktop->w != NewX || Desktop->h != NewY) &&
+			SDL_GetClosestFullscreenDisplayMode(Display, NewX, NewY, 0.f, false, &Mode) && Mode.w == NewX && Mode.h == NewY;
+		ModeSelected = SDL_SetWindowFullscreenMode(Window, Other ? &Mode : nullptr);
+	}
 	if (Fullscreen && Wayland)
 	{
-		if (!SDL_SetWindowFullscreenMode(Window, nullptr) || !SDL_SetWindowFullscreen(Window, true) ||
-			!SDL_SyncWindow(Window) || !(SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN))
+		if (!ModeSelected || !SDL_SetWindowFullscreen(Window, true) || !SDL_SyncWindow(Window) ||
+			!(SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN))
 		{
-			GLog->Logf(TEXT("SDL Wayland desktop fullscreen failed: %s"), appFromAnsi(SDL_GetError()));
+			GLog->Logf(TEXT("SDL Wayland fullscreen failed: %s"), appFromAnsi(SDL_GetError()));
 			return 0;
 		}
 		SDL_GetWindowSizeInPixels(Window, &NewX, &NewY);
 	}
 	else if (Fullscreen)
 	{
-		SDL_DisplayID Display = SDL_GetDisplayForWindow(Window);
-		if (!Display)
-			Display = SDL_GetPrimaryDisplay();
-		const SDL_DisplayMode* Desktop = SDL_GetDesktopDisplayMode(Display);
 		SDL_Rect Bounds = {0, 0, NewX, NewY};
 		SDL_GetDisplayBounds(Display, &Bounds);
-		bool ModeSelected = true;
-		if (Desktop)
-		{
-			SDL_DisplayMode Mode = *Desktop;
-			Mode.w = NewX;
-			Mode.h = NewY;
-			Mode.refresh_rate = 0.f;
-			Mode.refresh_rate_numerator = 0;
-			Mode.refresh_rate_denominator = 0;
-			Mode.internal = nullptr;
-			ModeSelected = SDL_SetWindowFullscreenMode(Window, &Mode);
-		}
 		const bool Requested = ModeSelected && SDL_SetWindowFullscreen(Window, true);
 		SDL_SyncWindow(Window);
 		SDL_PumpEvents();

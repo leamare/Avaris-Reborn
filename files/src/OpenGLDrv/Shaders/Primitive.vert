@@ -16,6 +16,7 @@ layout(location = 9) in vec2 UV8;
 layout(location = 10) in vec4 ProjectorAttenuation;
 layout(location = 11) in float FogDepth;
 layout(location = 12) in vec3 ReflectionDirection;
+layout(location = 13) in vec2 UV9;
 out vec4 VertexColor;
 out vec2 TextureUV;
 out vec2 TextureUV2;
@@ -28,6 +29,7 @@ out vec2 TextureUV8;
 out vec4 ProjectorAtten;
 out float FogDepthOut;
 out vec3 ReflectionDirectionOut;
+out vec2 TextureUV9;
 void main()
 {
     gl_Position = vec4(Position.x, -Position.y, Position.z, Position.w);
@@ -43,5 +45,6 @@ void main()
     ProjectorAtten = ProjectorAttenuation;
     FogDepthOut = FogDepth;
     ReflectionDirectionOut = ReflectionDirection;
+    TextureUV9 = UV9;
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
 }

@@ -401,6 +401,13 @@ void FVulkanRenderInterface::SetTransform(ETransformType Type, const FMatrix& Ma
 		State.Projection = Matrix;
 }
 
+static bool IsCombinerBitmap(UMaterial* Input)
+{
+	while (UModifier* Modifier = Cast<UModifier>(Input))
+		Input = Modifier->Material;
+	return Input && !Cast<UCombiner>(Input) && !Cast<UConstantMaterial>(Input) && !Cast<UVertexColor>(Input);
+}
+
 void FVulkanRenderInterface::ApplyTint(FColor Color)
 {
 	Material.MaterialColor.R = Clamp<INT>(Material.MaterialColor.R * Color.R / 255, 0, 255);
@@ -851,6 +858,21 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				Material.MaterialFlags |= VMF_Unlit;
 				Diffuse = Shader->SelfIllumination;
 			}
+			if (!TerrainLayer && !(Material.MaterialFlags & VMF_MaskedAdd))
+			{
+				UMaterial* DiffuseBase = Diffuse;
+				while (UTexModifier* Modifier = Cast<UTexModifier>(DiffuseBase))
+					DiffuseBase = Modifier->Material;
+				if (Cast<UCombiner>(DiffuseBase))
+				{
+					// D3D8 SetShaderMaterial combines the operands first and lights the result.
+					Material.MaterialFlags |= VMF_CombinerLit;
+					if ((Material.MaterialFlags & VMF_Unlit) || (!State.UseStaticLighting && !State.UseDynamicLighting))
+						Material.MaterialFlags |= VMF_IgnoreVertexColor;
+					else if (State.LightingModulate2X)
+						Material.MaterialFlags |= VMF_DiffuseLighting2X;
+				}
+			}
 			if (Shader->SelfIllumination && Shader->SelfIlluminationMask)
 			{
 				Material.MaterialFlags |= VMF_SelfIlluminationMask;
@@ -1058,35 +1080,57 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UCombiner* Combiner = Cast<UCombiner>(Current))
 		{
-			Material.CombineOperation = Combiner->CombineOperation;
-			Material.AlphaOperation = Combiner->AlphaOperation;
-			Material.ModulateScale = Combiner->Modulate4X ? 4.f : Combiner->Modulate2X ? 2.f : 1.f;
-			Material.InvertMask = Combiner->InvertMask != 0;
-			// Like D3D8 HandleCombinedMaterial, each operand gets only the enclosing modifiers.
-			const FMatrix OuterTransform = Material.TextureTransform;
-			const INT OuterWorldPosition = Material.TextureWorldPosition;
-			const INT OuterEnvMap = Material.TextureEnvMap;
-			ApplyMaterial(Combiner->Material2, Time, TerrainLayer);
-			Material.Texture2 = Material.Texture;
-			Material.Texture2Transform = Material.TextureTransform;
-			Material.Texture2WorldPosition = Material.TextureWorldPosition;
-			if (Combiner->Mask)
+			if (Material.SingleTexture)
 			{
-				const FVulkanTexture* SavedTexture = Material.Texture;
-				Material.Texture = nullptr;
-				Material.TextureTransform = OuterTransform;
-				Material.TextureWorldPosition = OuterWorldPosition;
-				Material.TextureEnvMap = OuterEnvMap;
-				ApplyMaterial(Combiner->Mask, Time, TerrainLayer);
-				Material.MaskTexture = Material.Texture;
-				Material.MaskTextureTransform = Material.TextureTransform;
-				Material.MaskWorldPosition = Material.TextureWorldPosition;
-				Material.Texture = SavedTexture;
+				Current = Cast<UConstantMaterial>(Combiner->Material1) || Cast<UVertexColor>(Combiner->Material1) ? Combiner->Material2 : Combiner->Material1;
+				continue;
 			}
-			Material.TextureTransform = OuterTransform;
-			Material.TextureWorldPosition = OuterWorldPosition;
-			Material.TextureEnvMap = OuterEnvMap;
-			Current = Combiner->Material1;
+			// Like D3D8 HandleCombinedMaterial: one operand has to be a bitmap, the other one may be a
+			// combiner or a constant color and is evaluated first. Each operand gets the enclosing modifiers.
+			// Two bitmaps are swapped if the alpha of Material2 is an inverted mask.
+			const bool Swapped = IsCombinerBitmap(Combiner->Material1) &&
+				(!IsCombinerBitmap(Combiner->Material2) || (Combiner->InvertMask && Combiner->Mask == Combiner->Material2));
+			UMaterial* Operand = Swapped ? Combiner->Material1 : Combiner->Material2;
+			UMaterial* Inner = Swapped ? Combiner->Material2 : Combiner->Material1;
+			if (!Material.NumCombinerSteps)
+			{
+				Material.CombineOperation = Combiner->CombineOperation;
+				Material.AlphaOperation = Combiner->AlphaOperation;
+				Material.ModulateScale = Combiner->Modulate4X ? 4.f : Combiner->Modulate2X ? 2.f : 1.f;
+				Material.InvertMask = Combiner->InvertMask != 0;
+			}
+			Material.MaterialFlags |= VMF_Combiner;
+			// Only a plain texture brings its own blending, see D3D8 SetSimpleMaterial.
+			Material.BlendExplicit = true;
+			const INT Slot = Material.NumCombinerSteps < MAX_COMBINER_STEPS ? ApplyCombinerTexture(Operand, Time, TerrainLayer, false) : 0;
+			if (Slot)
+			{
+				INT MaskSource = CMS_Current, MaskValue = 0;
+				if (Combiner->Mask && Combiner->Mask == Operand)
+					MaskSource = CMS_Operand;
+				else if (Cast<UVertexColor>(Combiner->Mask))
+					MaskSource = CMS_Vertex;
+				else if (UConstantMaterial* ConstantMask = Cast<UConstantMaterial>(Combiner->Mask))
+				{
+					if (ConstantMask != Inner)
+					{
+						MaskSource = CMS_Constant;
+						MaskValue = ConstantMask->GetColor(Time).A;
+					}
+				}
+				else if (Combiner->Mask != Inner && IsCombinerBitmap(Combiner->Mask))
+				{
+					MaskValue = ApplyCombinerTexture(Combiner->Mask, Time, TerrainLayer, true);
+					if (MaskValue)
+						MaskSource = CMS_Texture;
+				}
+				Material.CombinerSteps[Material.NumCombinerSteps++] = VulkanCombinerStep(Combiner->CombineOperation, Combiner->AlphaOperation, Slot,
+					Combiner->Modulate4X ? 2 : Combiner->Modulate2X ? 1 : 0, Swapped,
+					Combiner->InvertMask && Combiner->Mask && !Cast<UVertexColor>(Combiner->Mask) && !Cast<UConstantMaterial>(Combiner->Mask), MaskSource, MaskValue);
+			}
+			else if (ReportedMaterials.insert(Combiner).second)
+				GLog->Logf(TEXT("Vulkan has no texture slot left for combiner: %s"), Combiner->GetFullName());
+			Current = Inner;
 			continue;
 		}
 		if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Current))
@@ -1142,12 +1186,46 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 	}
 }
 
+// Puts an operand or mask of a combiner into a free texture slot and returns the slot, 0 if none is left.
+INT FVulkanRenderInterface::ApplyCombinerTexture(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer, bool Mask)
+{
+	static const INT Preferred[2][3] = {{1, 3, 2}, {2, 3, 1}};
+	INT Slot = 0;
+	for (const INT Candidate : Preferred[Mask])
+		if (!(Material.CombinerSlots & (1 << Candidate)) && (Candidate != 2 || !(Material.MaterialFlags & VMF_SelfIlluminationMask)))
+		{
+			Slot = Candidate;
+			break;
+		}
+	if (!Slot)
+		return 0;
+	const FMaterialState Saved = Material;
+	const FColor GlobalColor = State.GlobalColor;
+	Material.Texture = nullptr;
+	ApplyMaterial(Input, Time, TerrainLayer);
+	const FVulkanTexture* Texture = Material.Texture;
+	const FMatrix Transform = Material.TextureTransform;
+	const INT WorldPosition = Material.TextureWorldPosition;
+	const INT EnvMap = Material.TextureEnvMap;
+	const UBOOL Invalid = Material.Invalid;
+	Material = Saved;
+	State.GlobalColor = GlobalColor;
+	Material.Invalid |= Invalid;
+	Material.CombinerSlots |= 1 << Slot;
+	(Slot == 1 ? Material.Texture2 : Slot == 2 ? Material.MaskTexture : Material.CombinerTexture) = Texture;
+	(Slot == 1 ? Material.Texture2Transform : Slot == 2 ? Material.MaskTextureTransform : Material.CombinerTextureTransform) = Transform;
+	(Slot == 1 ? Material.Texture2WorldPosition : Slot == 2 ? Material.MaskWorldPosition : Material.CombinerWorldPosition) = WorldPosition;
+	(Slot == 1 ? Material.Texture2EnvMap : Slot == 2 ? Material.MaskEnvMap : Material.CombinerEnvMap) = EnvMap;
+	return Slot;
+}
+
 void FVulkanRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap, INT* WorldPosition, const FTerrainLayerOverride* TerrainLayer, FLOAT LodBias)
 {
 	const FMaterialState Saved = Material;
 	const FColor GlobalColor = State.GlobalColor;
 	const FLOAT SavedLodBias = CurrentTextureLodBias;
 	CurrentTextureLodBias = LodBias;
+	Material.SingleTexture = true;
 	Material.Texture = nullptr;
 	Material.TextureTransform = FMatrix::Identity;
 	Material.TextureWorldPosition = 0;
@@ -1264,7 +1342,7 @@ void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
 void FVulkanRenderInterface::FMaterialState::ClearTexture(const FVulkanTexture* Candidate)
 {
 	const FVulkanTexture** Bindings[] = {&Texture, &Texture2, &MaskTexture, &SpecularTexture,
-		&SelfIlluminationTexture, &SpecularMaskTexture, &OpacityTexture, &ProjectedTexture, &DetailPassTexture, &ReflectionCubeTexture};
+		&SelfIlluminationTexture, &SpecularMaskTexture, &OpacityTexture, &ProjectedTexture, &DetailPassTexture, &ReflectionCubeTexture, &CombinerTexture};
 	for (auto Binding : Bindings)
 		if (*Binding == Candidate)
 			*Binding = nullptr;
@@ -1830,6 +1908,7 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 	const bool IdentityTexture = Material.TextureTransform == Identity;
 	const bool IdentityTexture2 = Material.Texture2Transform == Identity;
 	const bool IdentityMask = Material.MaskTextureTransform == Identity;
+	const bool IdentityCombiner = Material.CombinerTextureTransform == Identity;
 	const bool IdentitySpecular = Material.SpecularTextureTransform == Identity;
 	const bool IdentitySelfIllumination = Material.SelfIlluminationTextureTransform == Identity;
 	const bool IdentitySpecularMask = Material.SpecularMaskTextureTransform == Identity;
@@ -1860,9 +1939,11 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		for (INT Index = 0; Index < 3; ++Index)
 			if (Material.ProjectorEntries[Index])
 				ProjectorTransforms[Index] = Material.ProjectorEntries[Index]->Matrix * ProjectorTransforms[Index];
-	const bool HasEnvironment = Material.TextureEnvMap >= 0 || Material.MaskEnvMap >= 0 || Material.SpecularEnvMap >= 0 ||
+	const bool HasEnvironment = Material.TextureEnvMap >= 0 || Material.Texture2EnvMap >= 0 || Material.CombinerEnvMap >= 0 || Material.MaskEnvMap >= 0 || Material.SpecularEnvMap >= 0 ||
 		Material.SelfIllumEnvMap >= 0 || Material.SpecularMaskEnvMap >= 0;
 	const bool ReflectionCoordinates = Material.TextureEnvMap == EM_WorldSpace || Material.TextureEnvMap == EM_CameraSpace || Material.TextureEnvMap == EM_ProjectSpace ||
+		Material.Texture2EnvMap == EM_WorldSpace || Material.Texture2EnvMap == EM_CameraSpace || Material.Texture2EnvMap == EM_ProjectSpace ||
+		Material.CombinerEnvMap == EM_WorldSpace || Material.CombinerEnvMap == EM_CameraSpace || Material.CombinerEnvMap == EM_ProjectSpace ||
 		Material.MaskEnvMap == EM_WorldSpace || Material.MaskEnvMap == EM_CameraSpace || Material.MaskEnvMap == EM_ProjectSpace ||
 		Material.SpecularEnvMap == EM_WorldSpace || Material.SpecularEnvMap == EM_CameraSpace || Material.SpecularEnvMap == EM_ProjectSpace ||
 		Material.SelfIllumEnvMap == EM_WorldSpace || Material.SelfIllumEnvMap == EM_CameraSpace || Material.SelfIllumEnvMap == EM_ProjectSpace ||
@@ -1870,7 +1951,7 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 	const FMatrix CameraTransform = HasEnvironment ? State.Local * State.Camera : FMatrix::Identity;
 	const FMatrix CameraNormalTransform = CameraTransform;
 	const bool NeedsWorldPosition = ReflectionCoordinates || (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector ||
-		Material.ShaderType == 90 || Material.TerrainWorldCoordinates != 0 || Material.TextureWorldPosition || Material.Texture2WorldPosition ||
+		Material.ShaderType == 90 || Material.TerrainWorldCoordinates != 0 || Material.TextureWorldPosition || Material.Texture2WorldPosition || Material.CombinerWorldPosition ||
 		Material.MaskWorldPosition || Material.SpecularWorldPosition || Material.SelfIlluminationWorldPosition ||
 		Material.SpecularMaskWorldPosition || Material.OpacityWorldPosition;
 	const bool NeedsWorldNormal = HasEnvironment || (State.UseDynamicLighting && !(Material.MaterialFlags & VMF_Unlit)) || Material.SingleProjector || Material.ShaderType == 90;
@@ -2160,6 +2241,12 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		TransformWorldTexture(Material.SpecularMaskTextureTransform, IdentitySpecularMask, Material.SpecularMaskWorldPosition != 0, WorldPosition, U, V, Output.UV7);
 		if (Material.TextureEnvMap >= 0)
 			EnvironmentUV(Material.TextureEnvMap, Material.TextureTransform, Output.UV);
+		if (Material.Texture2EnvMap >= 0)
+			EnvironmentUV(Material.Texture2EnvMap, Material.Texture2Transform, Output.UV2);
+		if (Material.CombinerTexture)
+			TransformWorldTexture(Material.CombinerTextureTransform, IdentityCombiner, Material.CombinerWorldPosition != 0, WorldPosition, U, V, Output.UV9);
+		if (Material.CombinerEnvMap >= 0)
+			EnvironmentUV(Material.CombinerEnvMap, Material.CombinerTextureTransform, Output.UV9);
 		if (Material.MaskEnvMap >= 0)
 			EnvironmentUV(Material.MaskEnvMap, Material.MaskTextureTransform, Output.UV3);
 		if (Material.SpecularEnvMap >= 0)
@@ -2225,6 +2312,9 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.SpecularMaskTexture = Material.SpecularMaskTexture;
 	Call.OpacityTexture = Material.OpacityTexture;
 	Call.ReflectionCubeTexture = Material.ReflectionCubeTexture;
+	Call.CombinerTexture = Material.CombinerTexture;
+	for (INT Step = 0; Step < MAX_COMBINER_STEPS; ++Step)
+		Call.CombinerSteps[Step] = Material.CombinerSteps[Step];
 	if (Material.TerrainLayerCount)
 	{
 		const FVulkanTexture* FVulkanDrawCall::* TerrainBindings[8] = {
@@ -2242,6 +2332,13 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	else if ((Material.PlainBitmap || Material.WrappedBitmap) && State.LightingModulate2X &&
 		(State.UseDynamicLighting || State.UseStaticLighting) && !State.LightmapTexture)
 		Call.MaterialFlags |= VMF_DiffuseLighting2X;
+	else if ((Material.MaterialFlags & VMF_Combiner) && !(Material.MaterialFlags & VMF_CombinerLit))
+	{
+		if (!State.UseDynamicLighting && !State.UseStaticLighting)
+			Call.MaterialFlags |= VMF_IgnoreVertexColor;
+		else if (State.LightingModulate2X)
+			Call.MaterialFlags |= VMF_DiffuseLighting2X;
+	}
 	Call.Specularity = Material.Specularity;
 	Call.TerrainLayerCount = Material.TerrainLayerCount;
 	Call.LightmapScale = Material.TerrainLayerCount ? (Material.ShaderType == 101 && (State.UseStaticLighting || State.UseDynamicLighting) ? 2.f : 1.f)

@@ -480,18 +480,18 @@ bool FVulkanContext::CreateGraphicsResources()
 	Binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 	Binding.descriptorCount = 1;
 	Binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-	VkDescriptorSetLayoutBinding Bindings[9] = {Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding};
-	for (int Index = 1; Index < 9; ++Index)
+	VkDescriptorSetLayoutBinding Bindings[10] = {Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding, Binding};
+	for (int Index = 1; Index < 10; ++Index)
 		Bindings[Index].binding = Index;
 	VkDescriptorSetLayoutCreateInfo LayoutInfo{};
 	LayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-	LayoutInfo.bindingCount = 9;
+	LayoutInfo.bindingCount = 10;
 	LayoutInfo.pBindings = Bindings;
 	if (!Check(vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &DescriptorLayout), "vkCreateDescriptorSetLayout"))
 		return false;
 	VkDescriptorPoolSize PoolSize{};
 	PoolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	PoolSize.descriptorCount = 4096 * 9;
+	PoolSize.descriptorCount = 4096 * 10;
 	VkDescriptorPoolCreateInfo PoolInfo{};
 	PoolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 	PoolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
@@ -585,7 +585,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	VkVertexInputBindingDescription Binding{};
 	Binding.stride = sizeof(FVulkanVertex);
 	Binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
-	VkVertexInputAttributeDescription Attributes[13]{};
+	VkVertexInputAttributeDescription Attributes[14]{};
 	Attributes[0].location = 0;
 	Attributes[0].format = VK_FORMAT_R32G32B32A32_SFLOAT;
 	Attributes[1].location = 1;
@@ -624,11 +624,14 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Attributes[12].location = 12;
 	Attributes[12].format = VK_FORMAT_R32G32B32_SFLOAT;
 	Attributes[12].offset = offsetof(FVulkanVertex, ReflectionDirection);
+	Attributes[13].location = 13;
+	Attributes[13].format = VK_FORMAT_R32G32_SFLOAT;
+	Attributes[13].offset = offsetof(FVulkanVertex, UV9);
 	VkPipelineVertexInputStateCreateInfo VertexInput{};
 	VertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 	VertexInput.vertexBindingDescriptionCount = 1;
 	VertexInput.pVertexBindingDescriptions = &Binding;
-	VertexInput.vertexAttributeDescriptionCount = 13;
+	VertexInput.vertexAttributeDescriptionCount = 14;
 	VertexInput.pVertexAttributeDescriptions = Attributes;
 	VkPipelineInputAssemblyStateCreateInfo Assembly{};
 	Assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
@@ -952,7 +955,7 @@ bool FVulkanContext::FrameUsesTexture(const FVulkanTexture* Texture) const
 		for (const FVulkanDrawCall& Call : Candidate.DrawCalls)
 			if (Call.Texture == Texture || Call.Texture2 == Texture || Call.MaskTexture == Texture || Call.LightmapTexture == Texture ||
 				Call.SpecularTexture == Texture || Call.SelfIlluminationTexture == Texture || Call.SpecularMaskTexture == Texture || Call.OpacityTexture == Texture ||
-				Call.ReflectionCubeTexture == Texture)
+				Call.ReflectionCubeTexture == Texture || Call.CombinerTexture == Texture)
 				return true;
 		return false;
 	};
@@ -1114,10 +1117,10 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 }
 
 VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture, const FVulkanTexture* SpecularTexture, const FVulkanTexture* SelfIlluminationTexture, const FVulkanTexture* SpecularMaskTexture, const FVulkanTexture* OpacityTexture, bool UseLightmapSampler,
-	const FVulkanTexture* ReflectionCubeTexture)
+	const FVulkanTexture* ReflectionCubeTexture, const FVulkanTexture* CombinerTexture)
 {
-	auto Key = std::make_pair(std::array<const FVulkanTexture*, 9>{Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture,
-		SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture, ReflectionCubeTexture}, UseLightmapSampler);
+	auto Key = std::make_pair(std::array<const FVulkanTexture*, 10>{Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture,
+		SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture, ReflectionCubeTexture, CombinerTexture}, UseLightmapSampler);
 	auto Existing = MaterialDescriptors.find(Key);
 	if (Existing != MaterialDescriptors.end())
 		return Existing->second;
@@ -1129,12 +1132,12 @@ VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, con
 	VkDescriptorSet Set = VK_NULL_HANDLE;
 	if (!Check(vkAllocateDescriptorSets(Device, &AllocateInfo, &Set), "vkAllocateDescriptorSets material"))
 		return VK_NULL_HANDLE;
-	VkDescriptorImageInfo ImageInfo[9]{};
+	VkDescriptorImageInfo ImageInfo[10]{};
 	const FVulkanTexture* Textures[8] = {Texture ? Texture : WhiteTexture, Texture2 ? Texture2 : WhiteTexture,
 		MaskTexture ? MaskTexture : WhiteTexture, LightmapTexture ? LightmapTexture : WhiteTexture,
 		SpecularTexture ? SpecularTexture : WhiteTexture, SelfIlluminationTexture ? SelfIlluminationTexture : WhiteTexture,
 		SpecularMaskTexture ? SpecularMaskTexture : WhiteTexture, OpacityTexture ? OpacityTexture : WhiteTexture};
-	VkWriteDescriptorSet Writes[9]{};
+	VkWriteDescriptorSet Writes[10]{};
 	for (int Index = 0; Index < 8; ++Index)
 	{
 		ImageInfo[Index].sampler = Index == 3 && LightmapTexture && UseLightmapSampler ? LightmapSampler : Textures[Index]->Sampler;
@@ -1158,7 +1161,14 @@ VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, con
 	Writes[8].descriptorCount = 1;
 	Writes[8].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 	Writes[8].pImageInfo = &ImageInfo[8];
-	vkUpdateDescriptorSets(Device, 9, Writes, 0, nullptr);
+	const FVulkanTexture* Combiner = CombinerTexture ? CombinerTexture : WhiteTexture;
+	ImageInfo[9].sampler = Combiner->Sampler;
+	ImageInfo[9].imageView = Combiner->View;
+	ImageInfo[9].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Writes[9] = Writes[8];
+	Writes[9].dstBinding = 9;
+	Writes[9].pImageInfo = &ImageInfo[9];
+	vkUpdateDescriptorSets(Device, 10, Writes, 0, nullptr);
 	MaterialDescriptors[Key] = Set;
 	return Set;
 }
@@ -1768,7 +1778,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		Scissor.extent = TargetExtent;
 		vkCmdSetScissor(CommandBuffer, 0, 1, &Scissor);
 		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, Call.ShaderType == 13 ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101,
-			Call.ReflectionCubeTexture);
+			Call.ReflectionCubeTexture, Call.CombinerTexture);
 		vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &Descriptor, 0, nullptr);
 		float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3], Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f,
 			float(Call.CombineOperation), Call.ModulateScale, float(Call.AlphaOperation), 0.f, Call.MaskTexture ? 1.f : 0.f, Call.InvertMask ? 1.f : 0.f,
@@ -1779,6 +1789,8 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			Call.DistortionAmount * Scale, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
 		const bool ApplyFog = Call.FogEnabled && Call.ShaderType != 13;
 		memcpy(&Constants[9], &Call.FogColor, sizeof(Constants[9]));
+		if (Call.MaterialFlags & VMF_Combiner)
+			std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Constants[16]);
 		Constants[27] = ApplyFog ? Call.FogStart : 0.f;
 		Constants[28] = ApplyFog ? Call.FogEnd : Call.DistortionAmount * Scale;
 		vkCmdPushConstants(CommandBuffer, PipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Constants), Constants);
@@ -1957,7 +1969,7 @@ void FVulkanContext::PreserveFrame(const FVulkanFrame& InFrame, const FVulkanTex
 	for (const FVulkanDrawCall& Call : InFrame.DrawCalls)
 	{
 		const FVulkanTexture* TexturesToRetain[] = {Call.Texture, Call.Texture2, Call.MaskTexture, Call.LightmapTexture,
-			Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ReflectionCubeTexture};
+			Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ReflectionCubeTexture, Call.CombinerTexture};
 		for (const FVulkanTexture* Texture : TexturesToRetain)
 			if (Texture)
 				++Retained[Texture];

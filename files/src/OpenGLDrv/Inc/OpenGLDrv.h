@@ -28,6 +28,7 @@ class OPENGLDRV_API UOpenGLRenderDevice : public UNullRenderDevice
 public:
 	UOpenGLRenderDevice() : RenderInterface(this) {}
 	void StaticConstructor();
+	void PostEditChange();
 	void Destroy();
 
 	UBOOL Init();

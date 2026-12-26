@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/GUI/Src/UnGUICore.cpp b/src/GUI/Src/UnGUICore.cpp
-similarity index 89%
+similarity index 86%
 rename from Avaris-UC2004/GUI/Src/UnGUICore.cpp
 rename to src/GUI/Src/UnGUICore.cpp
-index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee40c94fbfe 100644
+index 4c066b790895794a34b0b99d45bbbe826ea4f064..1338ae209433baf813beb98b3f81a2f9594e0984 100644
 --- a/Avaris-UC2004/GUI/Src/UnGUICore.cpp
 +++ b/src/GUI/Src/UnGUICore.cpp
 @@ -8,6 +8,8 @@ Revision history:
@@ -60,7 +60,33 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  	}
  	unguard;
  }
-@@ -889,6 +903,12 @@ BYTE UGUIController::GetXCode( BYTE iKey )
+@@ -722,6 +736,15 @@ void  UGUIController::NativeMessage(const FString Msg, FLOAT MsgLife)
+ {
+ }
+ 
++// The pages with the on-screen keyboard take the letters of the real one as well, which are buttons elsewhere.
++static UBOOL IsTextPage( const UGUIPage* Page )
++{
++	for ( const UClass* Class = Page ? Page->GetClass() : NULL; Class; Class = Class->GetSuperClass() )
++		if ( appStricmp(Class->GetName(), TEXT("UC2Keyboard")) == 0 )
++			return 1;
++	return 0;
++}
++
+ // NativeTick is responsible for faking mouse button repeats and setting the fade value for
+ // the text cursor.
+ 
+@@ -797,6 +820,9 @@ void  UGUIController::NativeTick(FLOAT DeltaTime)
+ 		FastCursorStep = -1;
+ 	}
+ 
++	if ( UViewport* TextViewport = Cast<UViewport>(ViewportOwner) )
++		TextViewport->TypingInMenu = IsTextPage(ActivePage);
++
+ 	//scion bcl -- from 2K4 - update timers on all active pages
+ 	for ( INT i = MenuStack.Num() - 1; i >= 0; i-- )
+ 	{
+@@ -889,6 +915,27 @@ BYTE UGUIController::GetXCode( BYTE iKey )
  	return iKey;
  }
  
@@ -69,16 +95,40 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
 +UBOOL GMenuPointerHover = 0;
 +static void FocusHoveredControl( UGUIController* Controller, UGUIComponent* Under );
 +static UGUIComponent* FindControllerButton( UGUIComponent* Comp, FLOAT X, FLOAT Y );
++static void FitButtonPrompts( UGUIComponent* Comp );
++
++// The console gets all input while something is written on it. It is visible at other times as well.
++static UBOOL IsTypingOnConsole( const UPlayer* Player )
++{
++	const UConsole* Console = Player ? Cast<UConsole>(Player->Console) : NULL;
++	return Console && Console->bTyping;
++}
++
++// Prompts name the keys menus use while this exists.
++struct FMenuPrompts
++{
++	FMenuPrompts() {FButtonGlyph::InMenu = 1;}
++	~FMenuPrompts() {FButtonGlyph::InMenu = 0;}
++};
 +
  // -- NOTE: The UGUIController always swallows input when it's active;
  UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  {
-@@ -964,6 +984,19 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -900,7 +947,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+ 	if (Master==NULL || Master->Client==NULL || Master->Client->Viewports.Num()==0 || Master->Client->Viewports(0)==NULL)
+ 		return false;
+ 
+-	if ( ViewportOwner && ViewportOwner->Console && ViewportOwner->Console->bVisible )
++	if ( IsTypingOnConsole(ViewportOwner) )
+ 		return false;
+ 
+ #if defined(_DEBUG) && defined(_XBOX)
+@@ -964,6 +1011,19 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  		ActivePage->delegateGetMenuInputMode() == MIM_Bound )
  		return true;
  
 +	// Show the software cursor while keyboard/mouse drives the menus; hide it on gamepad input.
-+	if ( (iKey >= IK_Joy1 && iKey <= IK_Joy16) || (iKey >= IK_JoyU && iKey <= IK_JoySlider2) || (iKey >= IK_JoyX && iKey <= IK_JoyR) )
++	if ( UInput::IsGamepadKey(iKey) )
 +	{
 +		if ( State == IST_Press || (State == IST_Axis && bValidDelta) )
 +			GMenuInputFromMouseKeyboard = GMenuPointerHover = 0;
@@ -93,15 +143,60 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  	INT ViewportIndex = 
  		// this is necessary to be able to use design mode on the start menu on xbox 
  #ifndef FINAL_RELEASE
-@@ -1021,6 +1054,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -987,10 +1047,17 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+ 	// =============================================================================================
+ 	// Pass the raw input to the Controllers NeedRawKeyPress delegate (for KeyConfigs)
+ 	// =============================================================================================
++	static INT RawKeyPressed = IK_None;
+ 	if ( DELEGATE_IS_SET(OnNeedRawKeyPress) )
+ 	{
+-		if (State==IST_Release)
++		// Not for the key that asked for this and is only released now.
++		if (State==IST_Press)
++			RawKeyPressed = iKey;
++		else if (State==IST_Release && iKey==RawKeyPressed)
++		{
++			RawKeyPressed = IK_None;
+ 			delegateOnNeedRawKeyPress(iKey);
++		}
+ 
+ 		if ( DeleteStack.Num() )
+ 			eventClearDeleteStack();
+@@ -1021,8 +1088,32 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  	// Support XBox Controller Emulation via keys for development on the PC
  	// =============================================================================================
  
 +	UBOOL bEnterAsStart = 0;
  #ifndef _XBOX
- 	if ( bEmulatedJoypad )
+-	if ( bEmulatedJoypad )
++	if ( IsTextPage(ActivePage) && !UInput::IsGamepadKey(iKey) )
++	{
++		switch (iKey)
++		{
++		case IK_Up:				iKey = XBC_PadUp;		break;
++		case IK_Down:			iKey = XBC_PadDown;		break;
++		case IK_Left:			iKey = XBC_PadLeft;		break;
++		case IK_Right:			iKey = XBC_PadRight;	break;
++		case IK_Enter:			iKey = XBC_Start; bEnterAsStart = 1;	break;
++		case IK_Escape:			iKey = XBC_Back;		break;
++		case IK_Backspace:		iKey = XBC_X;			break;
++		case IK_LeftMouse:
++		case IK_RightMouse:
++		case IK_MiddleMouse:
++		case IK_MouseX:
++		case IK_MouseY:
++		case IK_MouseWheelUp:
++		case IK_MouseWheelDown:
++			break;
++		default:
++			return true;	// Arrives as a character, if it is one.
++		}
++	}
++	else if ( bEmulatedJoypad )
  	{
-@@ -1038,7 +1072,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+ 		switch (iKey)
+ 		{
+@@ -1038,7 +1129,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  		case IK_Down:			iKey = XBC_PadDown;		break;	// Pad Down
  		case IK_Left:			iKey = XBC_PadLeft;		break;	// Pad Left
  		case IK_Right:			iKey = XBC_PadRight;	break;	// Pad Right
@@ -110,7 +205,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  		case IK_Escape:			iKey = XBC_Back;		break;	// Back Button
  		case IK_Semicolon:		iKey = XBC_LeftThumb;	break;	// Left Thumb Button
  		case IK_SingleQuote:	iKey = XBC_RightThumb;	break;	// Right Thum Button
-@@ -1095,11 +1129,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1095,11 +1186,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  		if (iKey==IK_MouseX)
  		{
  			dX = Delta;
@@ -126,7 +221,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  			MouseY-= (dY * MenuMouseSens);
  		}
  
-@@ -1243,7 +1281,12 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1243,7 +1338,12 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  			case XBC_PadDown:		DistributeXControllerEvent(ControllerId,XC_PadDown);		break;
  			case XBC_PadLeft:		DistributeXControllerEvent(ControllerId,XC_PadLeft);		break;
  			case XBC_PadRight:		DistributeXControllerEvent(ControllerId,XC_PadRight);		break;
@@ -140,7 +235,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  			case XBC_Back: 			DistributeXControllerEvent(ControllerId,XC_Back);			break;
  			case XBC_LeftThumb:		DistributeXControllerEvent(ControllerId,XC_LeftThumb);		break;
  			case XBC_RightThumb:	DistributeXControllerEvent(ControllerId,XC_RightThumb);		break;
-@@ -1262,6 +1305,14 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1262,6 +1362,14 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  
  	if (iKey==IK_LeftMouse)
  	{
@@ -155,7 +250,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  		if (State==IST_Press  || State==IST_Repeat)			// Process Mouse Presses
  		{
  			MousePressed(0);
-@@ -1337,13 +1388,13 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1337,13 +1445,13 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  } // NativeKeyEvent
  
  
@@ -171,7 +266,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  
  	for ( INT i = MenuStack.Num() - 1; i >= 0; i-- )
  	{
-@@ -1361,7 +1412,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
+@@ -1361,7 +1469,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
  				if ( Page->XControllerEvent(Id,Code) )
  				{
  					Page->MenuState = OldMenuState;
@@ -180,7 +275,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  				}
  
  				Page->MenuState = OldMenuState;
-@@ -1370,6 +1421,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
+@@ -1370,6 +1478,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
  			else break;
  		}
  	}
@@ -188,7 +283,14 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  
  	unguardSlow;
  }
-@@ -1386,8 +1438,15 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
+@@ -1380,14 +1489,22 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
+ {
+ 
+ 	guard(GUIController::NativePreRender);
++	FMenuPrompts MenuPrompts;
+ 
+ //	if ( !Canvas || !Master || !Master->Client || Master->Client->Viewports.Num()==0 || !Master->Client->Viewports(0) )
+ 	if ( !ViewportOwner || !Canvas /*|| bControllerUnplugged*/ )
  		return;
  
  	UViewport* Viewport = CastChecked<UViewport>(ViewportOwner);
@@ -206,7 +308,24 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  
  	// If we are using the Windows Mouse.. pass it along before any rendering
  	Viewport->bShowWindowsMouse = Viewport->bWindowsMouseAvailable;
-@@ -1509,6 +1568,20 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1415,6 +1532,8 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
+ 				debugf(TEXT("First render for %s"), page->GetName());
+ #endif
+ 
++			FitButtonPrompts(page);
++
+ 			page->SaveCanvasState(Canvas);
+ 			if ( OBJ_DELEGATE_IS_SET(page,OnPreRender) && page->delegateOnPreRender(Canvas, page) )
+ 			{
+@@ -1446,6 +1565,7 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+ {
+ 
+ 	guard(GUIController::NativePostRender);
++	FMenuPrompts MenuPrompts;
+ 
+ 	if ( !Canvas || !ViewportOwner /*|| bControllerUnplugged*/ )
+ 		return;
+@@ -1509,6 +1629,20 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  		Canvas->ForcedAlpha = LastAlpha;
  	}
  
@@ -227,7 +346,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  	if ( bDesignMode )
  		RenderDesignMode(Canvas);
  	else if ( MoveControl && DesignerVisible() )
-@@ -1525,7 +1598,21 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1525,7 +1659,24 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  	}
  
  	// Render the Mouse Cursor if we are not using the windows cusor.  Otherwise set the cursor index
@@ -239,7 +358,10 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
 +	static FLOAT LastWindowsMouseX = -1.f, LastWindowsMouseY = -1.f;
 +	UBOOL bPointerMoved = 0;
 +	if ( LastWindowsMouseX >= 0.f && (MouseX != LastWindowsMouseX || MouseY != LastWindowsMouseY) )
++	{
 +		GMenuInputFromMouseKeyboard = GMenuPointerHover = bPointerMoved = 1;
++		CastChecked<UViewport>(ViewportOwner)->UsingGamepad = 0;
++	}
 +	LastWindowsMouseX = MouseX;
 +	LastWindowsMouseY = MouseY;
 +	if (CastChecked<UViewport>(ViewportOwner)->Canvas && CastChecked<UViewport>(ViewportOwner)->Canvas->GetCanvasUtil())
@@ -250,7 +372,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  	{
  
  		UMaterial* MouseMat;
-@@ -1551,8 +1638,11 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1551,8 +1702,11 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  			Canvas->Style = STY_Alpha;
  
  			FLOAT MouseScale = Max<FLOAT>(Canvas->SizeX / 640, 1.f);
@@ -264,7 +386,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  
  			FLOAT MouseSizeX = MouseMat->MaterialUSize()*MouseScale;
  			FLOAT MouseSizeY = MouseMat->MaterialVSize()*MouseScale;
-@@ -1577,10 +1667,12 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1577,10 +1731,12 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  				DrawMouseY,
  				MouseSizeX,
  				MouseSizeY,
@@ -281,7 +403,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  				Canvas->CurZ,
  				Canvas->Color.Plane()
  			);
-@@ -1592,13 +1684,16 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1592,13 +1748,16 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  	else
  	{
  		LastMouseX = MouseX;
@@ -300,19 +422,73 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  	if ( DeleteStack.Num() )
  		eventClearDeleteStack();
  
-@@ -2199,6 +2294,22 @@ UBOOL UGUIController::MousePressed(UBOOL IsRepeat)
+@@ -2138,7 +2297,7 @@ UBOOL UGUIController::NativeKeyType(BYTE& iKey, TCHAR Unicode )
+ 	guard(GUIController::NativeKeyType);
  
- // The Mouse Button was released
+ 	// If console is visible, route all input to the console
+-	if ( ViewportOwner && ViewportOwner->Console && ViewportOwner->Console->bVisible )
++	if ( IsTypingOnConsole(ViewportOwner) )
+ 		return false;
  
+ 	if (ActivePage==NULL)
+@@ -2166,6 +2325,67 @@ UBOOL UGUIController::NativeKeyType(BYTE& iKey, TCHAR Unicode )
+ 	unguard;
+ }
+ 
++static UBOOL IsControllerButton( UGUIComponent* Comp )
++{
++	for ( UClass* Class = Comp->GetClass(); Class; Class = Class->GetSuperClass() )
++		if ( appStricmp(Class->GetName(), TEXT("ControllerButton")) == 0 )
++			return 1;
++	return 0;
++}
++
++// The script gives every button the width of a character. Make room for what is drawn instead of it.
++static void FitButtonPrompts( UGUIComponent* Comp )
++{
++	guard(FitButtonPrompts);
++
++	UGUIMultiComponent* Multi = Cast<UGUIMultiComponent>(Comp);
++	if ( !Multi || !Multi->bVisible )
++		return;
++	if ( !IsControllerButton(Multi) )
++	{
++		for ( INT i = 0; i < Multi->Controls.Num(); i++ )
++			FitButtonPrompts(Multi->Controls(i));
++		return;
++	}
++
++	UObjectProperty* LabelProperty = FindField<UObjectProperty>(Multi->GetClass(), TEXT("lbl_Button"));
++	UBoolProperty* LayoutProperty = FindField<UBoolProperty>(Multi->GetClass(), TEXT("bDoLayout"));
++	UFont* Font = FButtonGlyph::ButtonFont;
++	UGUILabel* Label = LabelProperty ? Cast<UGUILabel>(*(UObject**)((BYTE*)Multi + LabelProperty->Offset)) : NULL;
++	if ( !Label || !Label->Caption.Len() || !LayoutProperty || !Font )
++		return;
++
++	const TCHAR Button = (*Label->Caption)[0];
++	FLOAT Width = 23.f;	// As in ControllerButton.uc.
++	if ( const FButtonGlyph* Glyph = FButtonGlyph::Find(Font, Button) )
++	{
++		if ( Glyph->Label.Len() )
++			Width = appCeil(Glyph->Width * Label->ScaleX) + 1;
++	}
++	if ( Label->WinWidth != Width )
++	{
++		Label->WinWidth = Width;
++		*(BITFIELD*)((BYTE*)Multi + LayoutProperty->Offset) |= LayoutProperty->BitMask;
++	}
++
++	unguard;
++}
++
 +// Controller glyph prompts ("A Yes", "B Back") are drawn by ControllerButton, which never
 +// takes focus or mouse input. Find the one under the cursor so a click can act as its pad button.
 +static UGUIComponent* FindControllerButton( UGUIComponent* Comp, FLOAT X, FLOAT Y )
 +{
 +	if ( !Comp || !Comp->bVisible || Comp->MenuState == MSAT_Disabled )
 +		return NULL;
-+	for ( UClass* Class = Comp->GetClass(); Class; Class = Class->GetSuperClass() )
-+		if ( appStricmp(Class->GetName(), TEXT("ControllerButton")) == 0 )
-+			return Comp->WithinBounds(X, Y) ? Comp : NULL;
++	if ( IsControllerButton(Comp) )
++		return Comp->WithinBounds(X, Y) ? Comp : NULL;
 +	if ( UGUIMultiComponent* Multi = Cast<UGUIMultiComponent>(Comp) )
 +		for ( INT i = 0; i < Multi->Controls.Num(); i++ )
 +			if ( UGUIComponent* Found = FindControllerButton(Multi->Controls(i), X, Y) )
@@ -320,10 +496,22 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
 +	return NULL;
 +}
 +
- UBOOL UGUIController::MouseReleased()
- {
- 	guard(UGUIController::MouseReleased);
-@@ -2211,6 +2322,16 @@ UBOOL UGUIController::MouseReleased()
+ // The Mouse Button was pressed
+ 
+ UBOOL UGUIController::MousePressed(UBOOL IsRepeat)
+@@ -2174,6 +2394,11 @@ UBOOL UGUIController::MousePressed(UBOOL IsRepeat)
+ 
+ 	bIgnoreUntilPress = false;
+ 
++	// The release acts as the pad button. Pressing the panel behind it would take the focus that
++	// pad events need, and a short tap is released before the focus returns.
++	if ( FindControllerButton(ActivePage, MouseX, MouseY) )
++		return true;
++
+ 	if (ActiveControl && ActiveControl->bCaptureMouse && ActiveControl->PageOwner == ActivePage )
+ 	{
+ 		ActiveControl->MousePressed(IsRepeat);
+@@ -2211,6 +2436,16 @@ UBOOL UGUIController::MouseReleased()
  		return true;
  #endif
  
@@ -340,7 +528,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  	if ( ActiveControl && ActiveControl->MenuState == MSAT_Pressed && /*ActiveControl->bCaptureMouse*/ ActiveControl->PageOwner == ActivePage )
  	{
  		UGUIComponent* C = ActiveControl;
-@@ -2243,6 +2364,24 @@ UGUIComponent* UGUIController::UnderCursor(FLOAT MouseX, FLOAT MouseY)
+@@ -2243,6 +2478,24 @@ UGUIComponent* UGUIController::UnderCursor(FLOAT MouseX, FLOAT MouseY)
  	return NULL;
  }
  
@@ -365,7 +553,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  void UGUIController::LookUnderCursor(FLOAT dX, FLOAT dY)
  {
  #if 0
-@@ -2923,7 +3062,19 @@ UBOOL UGUIComponent::PerformHitTest(INT MouseX, INT MouseY)
+@@ -2923,7 +3176,19 @@ UBOOL UGUIComponent::PerformHitTest(INT MouseX, INT MouseY)
  		delegateOnHitTest(MouseX,MouseY);
  
  	// Perform simple box collision
@@ -386,7 +574,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  
  	unguard;
  
-@@ -3251,7 +3402,7 @@ FLOAT UGUIComponent::RelativeHeight( FLOAT Value ) const
+@@ -3251,7 +3516,7 @@ FLOAT UGUIComponent::RelativeHeight( FLOAT Value ) const
  // - SaveCanvasState and RestoreCanvasState are called before and after the actual component is rendered to make sure the
  //   canvas is kept in the proper state for any other action.
  
@@ -395,7 +583,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..df76518f5a48aab7f711bbe4d214eee4
  {
  	if (SavedCanvasStateDepth++ > 0) return;
  	SaveX	  = Canvas->CurX;
-@@ -3261,7 +3412,7 @@ FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
+@@ -3261,7 +3526,7 @@ FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
  	SaveFont  = Canvas->Font;
  }
  

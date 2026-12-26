@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Inc/FFileManagerLinux.h b/src/Core/Inc/FFileManagerLinux.h
-similarity index 90%
+similarity index 88%
 rename from Avaris-UC2004/Core/Inc/FFileManagerLinux.h
 rename to src/Core/Inc/FFileManagerLinux.h
-index f8f8df90461234f64174488fa25501c32fa9216f..5ed758ab5cb9f4239159ffaf86766f2ebc8cd8ae 100644
+index f8f8df90461234f64174488fa25501c32fa9216f..dac0cb5073e6a94d04e78c5d628f09c045f83f54 100644
 --- a/Avaris-UC2004/Core/Inc/FFileManagerLinux.h
 +++ b/src/Core/Inc/FFileManagerLinux.h
 @@ -342,6 +342,16 @@ public:
@@ -22,6 +22,27 @@ index f8f8df90461234f64174488fa25501c32fa9216f..5ed758ab5cb9f4239159ffaf86766f2e
      UBOOL IsReadOnly( const TCHAR* Filename )
      {
  		guard(FFileManagerLinux::IsReadOnly);
+@@ -421,9 +431,9 @@ public:
+     		TCHAR* tmp = appStaticString1024();
+     		appStrcpy( tmp, BaseDir );
+ 		    TCHAR* Filename = appStrcat( tmp, FakeFilename );
+-			SearchDirectory( Result, Filename );
++			SearchDirectory( Result, Filename, Files, Directories );
+         }
+-		SearchDirectory( Result, FakeFilename );
++		SearchDirectory( Result, FakeFilename, Files, Directories );
+ 
+ 		return Result;
+ 		unguard;
+@@ -506,7 +516,7 @@ public:
+ 
+ 
+ protected:
+-	void SearchDirectory( TArray<FString> &Result, const TCHAR* Filename )
++	void SearchDirectory( TArray<FString> &Result, const TCHAR* Filename, UBOOL Files, UBOOL Directories )
+ 	{
+ 		guard(FFileManagerLinux::SearchDirectory);
+ 		DIR *Dirp;
 @@ -551,7 +561,7 @@ protected:
  	
  		Direntp = readdir( Dirp );
@@ -47,7 +68,7 @@ index f8f8df90461234f64174488fa25501c32fa9216f..5ed758ab5cb9f4239159ffaf86766f2e
  					Match = true;
  			}
  			else if( strstr( File, "*" ) != NULL )
-@@ -589,18 +599,18 @@ protected:
+@@ -589,21 +599,30 @@ protected:
  				char prefix[256];
  				strncpy( prefix, File, starpos );
  				star++;
@@ -69,3 +90,15 @@ index f8f8df90461234f64174488fa25501c32fa9216f..5ed758ab5cb9f4239159ffaf86766f2e
  					Match = true;
  			}
  
++			if( strcmp( Direntp->d_name, "." ) == 0 || strcmp( Direntp->d_name, ".." ) == 0 )
++				Match = false;
++			if( Match )
++			{
++				struct stat Info;
++				const UBOOL Directory = fstatat( dirfd( Dirp ), Direntp->d_name, &Info, 0 ) == 0 && S_ISDIR( Info.st_mode );
++				Match = Directory ? Directories : Files;
++			}
++
+ 			// Does this entry match the Filename?
+ 			if( Match )
+ 			{

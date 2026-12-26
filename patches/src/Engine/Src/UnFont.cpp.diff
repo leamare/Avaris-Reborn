@@ -1,11 +1,11 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnFont.cpp b/src/Engine/Src/UnFont.cpp
-similarity index 93%
+similarity index 90%
 rename from Avaris-UC2004/Engine/Src/UnFont.cpp
 rename to src/Engine/Src/UnFont.cpp
-index 9e27655fb09e3201b108184585414f69749160ed..fb3142ce9b3d1f9ac1f9c77d94cb37148e143cf2 100644
+index 9e27655fb09e3201b108184585414f69749160ed..53414c304b7a7267f86342153c3da68a60e4b04f 100644
 --- a/Avaris-UC2004/Engine/Src/UnFont.cpp
 +++ b/src/Engine/Src/UnFont.cpp
-@@ -108,7 +108,7 @@ void UFont::Serialize( FArchive& Ar )
+@@ -108,13 +108,20 @@ void UFont::Serialize( FArchive& Ar )
  	unguardobj;
  }
  
@@ -14,3 +14,16 @@ index 9e27655fb09e3201b108184585414f69749160ed..fb3142ce9b3d1f9ac1f9c77d94cb3714
  {
  	guardSlow(UFont::GetCharSize);
  
+ 	Width=0;
+ 	Height=0;
+ 
++	if ( const FButtonGlyph* Glyph = FButtonGlyph::Find(this, InCh) )
++	{
++		Width = Glyph->Width;
++		Height = Glyph->Height;
++		return;
++	}
++
+ 	INT Ch = (TCHARU)RemapChar(InCh);
+ 	if ( Ch >= Characters.Num() )
+ 		Ch = NULLCHARACTER;

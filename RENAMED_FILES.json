@@ -2548,10 +2548,6 @@
     "to": "src/Engine/Inc/UnAudio.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnBunch.h",
-    "to": "src/Engine/Inc/UnBunch.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnCollision.h",
     "to": "src/Engine/Inc/UnCollision.h"
   },
@@ -2666,10 +2662,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnRebuildTools.h",
     "to": "src/Engine/Inc/UnRebuildTools.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnRenDev.h",
-    "to": "src/Engine/Inc/UnRenDev.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnScriptPatcher.h",
@@ -2788,10 +2780,6 @@
     "to": "src/Engine/Src/UnDownload.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnEngine.cpp",
-    "to": "src/Engine/Src/UnEngine.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnErrorChecking.cpp",
     "to": "src/Engine/Src/UnErrorChecking.cpp"
   },
@@ -2806,10 +2794,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnGameUtilities.cpp",
     "to": "src/Engine/Src/UnGameUtilities.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnInteraction.cpp",
-    "to": "src/Engine/Src/UnInteraction.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnLevAct.cpp",
@@ -2932,10 +2916,6 @@
     "to": "src/Engine/Src/UnSVehicle.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnScriptPatcher.cpp",
-    "to": "src/Engine/Src/UnScriptPatcher.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnScriptedTexture.cpp",
     "to": "src/Engine/Src/UnScriptedTexture.cpp"
   },
@@ -2950,10 +2930,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp",
     "to": "src/Engine/Src/UnSkeletalTools.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp",
-    "to": "src/Engine/Src/UnSplitScreenMgr.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnStatGraph.cpp",
@@ -3418,10 +3394,6 @@
   {
     "from": "Avaris-UC2004/GUI/Src/GUIPrivate.h",
     "to": "src/GUI/Src/GUIPrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/GUI/Src/UnGUI.cpp",
-    "to": "src/GUI/Src/UnGUI.cpp"
   },
   {
     "from": "Avaris-UC2004/GUI/Src/UnUIXInteraction.cpp",
@@ -4060,10 +4032,6 @@
     "to": "src/IpDrv/Inc/IpDrvClasses.h"
   },
   {
-    "from": "Avaris-UC2004/IpDrv/Inc/UnIpDrv.h",
-    "to": "src/IpDrv/Inc/UnIpDrv.h"
-  },
-  {
     "from": "Avaris-UC2004/IpDrv/Inc/UnIpDrvCommandlets.h",
     "to": "src/IpDrv/Inc/UnIpDrvCommandlets.h"
   },
@@ -4092,16 +4060,8 @@
     "to": "src/IpDrv/Src/HTTPDownload.cpp"
   },
   {
-    "from": "Avaris-UC2004/IpDrv/Src/InternetLink.cpp",
-    "to": "src/IpDrv/Src/InternetLink.cpp"
-  },
-  {
     "from": "Avaris-UC2004/IpDrv/Src/IpDrv.cpp",
     "to": "src/IpDrv/Src/IpDrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Src/TcpLink.cpp",
-    "to": "src/IpDrv/Src/TcpLink.cpp"
   },
   {
     "from": "Avaris-UC2004/IpDrv/Src/TcpNetDriverXbox.cpp",
@@ -4338,6 +4298,10 @@
   {
     "from": "Avaris-UC2004/SDLDrv/Src/SDLDrv.cpp",
     "to": "src/SDLDrv/Src/SDLDrv.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp",
+    "to": "src/SDLDrv/Src/SDLViewport.cpp"
   },
   {
     "from": "Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h",
@@ -5098,10 +5062,6 @@
   {
     "from": "Avaris-UC2004/System/DefUnrealEd.ini",
     "to": "src/System/DefUnrealEd.ini"
-  },
-  {
-    "from": "Avaris-UC2004/System/DefUser.ini",
-    "to": "src/System/DefUser.ini"
   },
   {
     "from": "Avaris-UC2004/System/DefUserXbox.ini",

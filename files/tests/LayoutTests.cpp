@@ -2,6 +2,7 @@
 #include "SDLDrv.h"
 #include "FMallocAnsi.h"
 #include "FConfigCacheIni.h"
+#include "UnNet.h"
 #include <cerrno>
 #include "FFileManagerLinux.h"
 #include "../src/GUI/Inc/GUI.h"
@@ -228,6 +229,17 @@ int main()
 	if (ScreenX != 2560 || ScreenY != 1440)
 	{
 		fprintf(stderr, "FAIL: fullscreen viewport did not use its configured 2560x1440 size\n");
+		Success = 0;
+	}
+	// Copies must stay inside the bunch, whatever padding its base class has.
+	struct { FOutBunch Bunch; BYTE Guard[16]; } Source, Copy;
+	appMemset(Source.Guard, 0x11, sizeof(Source.Guard));
+	appMemset(Copy.Guard, 0x22, sizeof(Copy.Guard));
+	Source.Bunch.ChType = 7;
+	Copy.Bunch = Source.Bunch;
+	if (Copy.Guard[0] != 0x22 || Copy.Bunch.ChType != 7)
+	{
+		fprintf(stderr, "FAIL: copying a bunch writes past its end or misses a field\n");
 		Success = 0;
 	}
 	printf("LayoutTests: package-compatible 32-bit and 64-bit native layouts match; delegate handles survive native construction; canvas scaling is aspect-correct\n");

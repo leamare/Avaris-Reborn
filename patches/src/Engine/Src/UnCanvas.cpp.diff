@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-similarity index 94%
+similarity index 93%
 rename from Avaris-UC2004/Engine/Src/UnCanvas.cpp
 rename to src/Engine/Src/UnCanvas.cpp
-index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4b63b1b59 100644
+index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d934391e1 100644
 --- a/Avaris-UC2004/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
 @@ -54,7 +54,7 @@ void UCanvas::DrawTile
@@ -14,7 +14,23 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  			X + XL,Y + YL,
  			U,V,
  			U + UL,V + VL,
-@@ -380,7 +380,7 @@ void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, F
+@@ -172,6 +172,15 @@ static FLOAT DrawString
+ 		UBOOL bUnderlineNext = 0;
+ 		INT Ch = (TCHARU)Font->RemapChar(Text[i]);
+ 
++		if ( const FButtonGlyph* Glyph = FButtonGlyph::Find(Font, Text[i]) )
++		{
++			const FLOAT GlyphX = DrawX + LineX;
++			if ( !bClip || (GlyphX + Glyph->Width * ScaleX > 0 && GlyphX < Canvas->ClipX && DrawY + Glyph->Height * ScaleY > 0 && DrawY < Canvas->ClipY) )
++				Glyph->Draw(Canvas, GlyphX, DrawY, ScaleX, ScaleY, Color);
++			LineX += (Glyph->Width + Canvas->SpaceX + Font->Kerning) * ScaleX;
++			continue;
++		}
++
+ 		// Handle ampersand underlining.
+ 		if( bHandleApersand )
+ 		{
+@@ -380,7 +389,7 @@ void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, F
  	const WCHAR *pNextLine	= NULL;
  
  	INT wLength = 2 * (appStrlen(Text)+1);
@@ -23,7 +39,11 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  
  	do
  	{
-@@ -669,15 +669,28 @@ void UCanvas::Init( UViewport* InViewport )
+@@ -666,18 +675,33 @@ void UCanvas::Init( UViewport* InViewport )
+ 
+ 		XBoxButtonFont = Cast<UFont>(StaticLoadObject(UFont::StaticClass(),NULL,*XBoxButtonFontName,NULL,LOAD_NoWarn,NULL));
+ 		checkSlow(XBoxButtonFont);
++		FButtonGlyph::ButtonFont = XBoxButtonFont;
  	}
  	unguard;
  }
@@ -46,6 +66,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
 +
  	// Call UnrealScript to reset.
  	eventReset();
++	FButtonGlyph::Viewport = Viewport;
  
  	if ( !pCanvasUtil )
 -		pCanvasUtil = NEW FCanvasUtil(&Viewport->RenderTarget,Viewport->RI);
@@ -53,7 +74,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  
  	// Copy size parameters from viewport.
  	ClipX = Viewport->SizeX;
-@@ -692,10 +705,10 @@ void UCanvas::Update()
+@@ -692,10 +716,10 @@ void UCanvas::Update()
  	// translate to center then scale
      FTranslationMatrix	OffsetMat( OffsetVec );
  	FScaleMatrix		ScaleMat( ScaleVec );
@@ -67,7 +88,16 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  
  	unguard;
  }
-@@ -886,7 +899,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
+@@ -802,7 +826,7 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
+ 	}
+ //	unclock(GScriptCycles);
+ //	clock(GStats.DWORDStats(GEngineStats.STATS_Game_CanvasCycles));
+-	if( Style!=STY_None )
++	if( Style!=STY_None && !FButtonGlyph::DrawIcon(this, Mat, CurX, CurY, XL, YL, Color.Plane()) )
+ 	{
+ 		if (Transform.IsZero())
+ 		{
+@@ -886,7 +910,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
  		return;
  
  	// draw any pending canvas primitives
@@ -76,7 +106,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  
  	// save viewport state
  	FVector		SavedLocation = Viewport->Actor->Location;
-@@ -950,7 +963,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
+@@ -950,7 +974,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
      guard(UCanvas::DrawActor)
  
      if ( pCanvasUtil )
@@ -85,7 +115,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  
      if (!Actor || Actor->bDeleteMe)
  	{
-@@ -1766,11 +1779,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
+@@ -1766,11 +1790,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
  	// just rebuild the util matrices
  	if (pCanvasUtil != NULL)
  	{
@@ -100,7 +130,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  	}
  	else
  	{
-@@ -1785,7 +1798,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
+@@ -1785,7 +1809,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
  	P_FINISH;
  	if (pCanvasUtil != NULL)
  	{
@@ -109,7 +139,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  	}
  }
  IMPLEMENT_FUNCTION(UCanvas,-1,execForceFlush);
-@@ -1795,7 +1808,7 @@ void UCanvas::Flush()
+@@ -1795,7 +1819,7 @@ void UCanvas::Flush()
  {
  	if (pCanvasUtil != NULL)
  	{
@@ -118,7 +148,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  	}
  }
  
-@@ -1840,7 +1853,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1840,7 +1864,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		return;
  
  	// draw any pending canvas primitives
@@ -127,7 +157,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  
  	// z buffer clear of entire viewport to the closest z value possible (z=0)
  	const FLOAT CLOSEST_Z = 0.f;
-@@ -1856,7 +1869,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1856,7 +1880,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  
  	// draw tile to clear z values
  	// z writes are enabled for STY_AlphaZ and color writes are disabled
@@ -136,7 +166,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  		X1, Y1,
  		X2, Y2,
  		0,0,1,1,
-@@ -1865,14 +1878,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1865,14 +1889,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		ConstantColor->Color,
  		STY_AlphaZ
  	);
@@ -153,7 +183,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..fccd84fe3630282e43644a376ff8fec4
  
  	unguard;
  }
-@@ -1910,10 +1923,10 @@ void UCanvas::ClearCanvasMask()
+@@ -1910,10 +1934,10 @@ void UCanvas::ClearCanvasMask()
  		return;
  
  	// draw any pending canvas primitives in masked region

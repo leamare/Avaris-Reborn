@@ -1,0 +1,24 @@
+diff --git a/Avaris-UC2004/GUI/Src/UnGUI.cpp b/src/GUI/Src/UnGUI.cpp
+similarity index 96%
+rename from Avaris-UC2004/GUI/Src/UnGUI.cpp
+rename to src/GUI/Src/UnGUI.cpp
+index 3b5052f5c70c289d82fc7539405a5873a85f50f9..374488401c22f7f92d72c1f124eecce6c02401e3 100644
+--- a/Avaris-UC2004/GUI/Src/UnGUI.cpp
++++ b/src/GUI/Src/UnGUI.cpp
+@@ -225,6 +225,8 @@ void UGUIPage::Draw( UCanvas* Canvas )
+ 
+ 	Super::Draw(Canvas);
+ 
++#ifdef _XBOX
++	// Elsewhere the script has both invitations always pending, to show where the icons are.
+ 	if ( Canvas && Controller && eventShouldDrawInviteIcon(Canvas) )
+ 	{
+ 		Canvas->Style = STY_Alpha;
+@@ -233,6 +235,7 @@ void UGUIPage::Draw( UCanvas* Canvas )
+ 		else if ( bPendingGameInvite && Controller->GameInviteIcon )
+ 			Canvas->DrawIcon(Controller->GameInviteIcon, InviteIconX, InviteIconY, InviteIconW, InviteIconH, 100, FColor(255,255,255,255));
+ 	}
++#endif
+ 	unguardobj;
+ }
+ 

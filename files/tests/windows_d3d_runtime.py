@@ -191,6 +191,8 @@ def stage_runtime(root, output, original, prefix, editor=False):
         config = config.replace("AudioDevice=ALAudio.ALAudioSubsystem", "AudioDevice=Engine.NullAudioDevice")
         config = config.replace("FirstRun=0", "FirstRun=2226", 1).replace("StartupFullscreen=True", "StartupFullscreen=False")
         (system / "Default.ini").write_text(config, encoding="utf-8")
+    if not user_existed:
+        shutil.copy2(root / "src/System/DefUser.ini", system / "DefUser.ini")
     if not user_existed or "[Engine.Input]" not in (system / "User.ini").read_text(encoding="utf-8", errors="replace"):
         write_user_ini(system)
     if editor:

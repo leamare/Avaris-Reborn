@@ -1,10 +1,19 @@
 diff --git a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h b/src/Core/Inc/FFileManagerGeneric.h
-similarity index 95%
+similarity index 94%
 rename from Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
 rename to src/Core/Inc/FFileManagerGeneric.h
-index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..8fe340175bbc7b94d1d1eaa9c270c950ecb0bf5e 100644
+index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..97bc286fab695168e7b86885675ee81ea3a7a2ba 100644
 --- a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
 +++ b/src/Core/Inc/FFileManagerGeneric.h
+@@ -231,7 +231,7 @@ public:
+ 		guard(DeleteFiles);
+ 		FString Dir(FilePattern);
+ 		// Strip off the trailing file pattern, so it is a pure directory
+-		INT Index = Dir.InStr(TEXT("\\"),1);
++		const INT Index = Max(Dir.InStr(TEXT("\\"),1), Dir.InStr(TEXT("/"),1));
+ 		if (Index != -1)
+ 		{
+ 			Dir = Dir.Left(Index + 1);
 @@ -277,12 +277,12 @@ public:
  	{
  		guard(FFileManagerGeneric::CompareFileTimes);

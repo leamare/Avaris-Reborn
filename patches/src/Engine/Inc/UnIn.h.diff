@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnIn.h b/src/Engine/Inc/UnIn.h
-similarity index 92%
+similarity index 82%
 rename from Avaris-UC2004/Engine/Inc/UnIn.h
 rename to src/Engine/Inc/UnIn.h
-index d4c4d17f6bde1b6de9bda3ec7e0051ea3679a07a..de9e8b8686ad08f0af840b934dee3b57dd9c1988 100644
+index d4c4d17f6bde1b6de9bda3ec7e0051ea3679a07a..08996f4f1f931a7b9f3279aa268723ad947343dc 100644
 --- a/Avaris-UC2004/Engine/Inc/UnIn.h
 +++ b/src/Engine/Inc/UnIn.h
 @@ -65,6 +65,9 @@ class ENGINE_API UInput : public USubsystem
@@ -15,3 +15,16 @@ index d4c4d17f6bde1b6de9bda3ec7e0051ea3679a07a..de9e8b8686ad08f0af840b934dee3b57
  	virtual const TCHAR* GetKeyName( EInputKey Key ) const;
  	virtual const TCHAR* GetLocalizedKeyName( EInputKey Key ) const;
  	virtual int FindKeyName( const TCHAR* KeyName, EInputKey& iKey ) const;
+@@ -78,6 +81,12 @@ class ENGINE_API UInput : public USubsystem
+ 		{return Delta;}
+ 	BYTE KeyDown( int i )
+ 		{return KeyDownTable[Clamp(i,0,IK_MAX-1)];}
++	UBOOL IsCommandDown( EInputKey Key ) const;
++	EInputKey FindCommandKey( const TCHAR* Command ) const;
++	FString GetKeyLabel( EInputKey Key ) const;
++	static FString MainCommand( const FString& Binding );
++	static UBOOL IsGamepadKey( INT Key )
++		{return (Key>=IK_Joy1 && Key<=IK_Joy16) || (Key>=IK_JoyU && Key<=IK_JoySlider2) || (Key>=IK_JoyX && Key<=IK_JoyR);}
+ 
+ protected:
+ 	UEnum* InputKeys;

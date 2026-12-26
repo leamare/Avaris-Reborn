@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnGame.cpp
 rename to src/Engine/Src/UnGame.cpp
-index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..c4f3d80ffb2fd045169ae971d2febb6c9a4ed7f7 100644
+index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..6efb09a187bf2174e6e3a547b2455b433a9cbc4a 100644
 --- a/Avaris-UC2004/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -72,8 +72,8 @@ void UGameEngine::PaintProgress()
@@ -16,7 +16,21 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..c4f3d80ffb2fd045169ae971d2febb6c
  	
  	if( Viewport->PendingFrame )
  		Viewport->Present();
-@@ -3226,8 +3226,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -2432,12 +2432,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 	Info->DetailMode = DM_SuperHigh;
+ 	if(Client && Client->Viewports.Num() && Client->Viewports(0)->RenDev)
+ 	{
+-		if(Client->Viewports(0)->RenDev->SuperHighDetailActors)
+-			Info->DetailMode = DM_SuperHigh;
+-		else if(Client->Viewports(0)->RenDev->HighDetailActors)
+-			Info->DetailMode = DM_High;
+-		else
+-			Info->DetailMode = DM_Low;
++		Info->DetailMode = Client->Viewports(0)->RenDev->GetDetailMode();
+ 	}
+ 
+ #ifndef FINAL_RELEASE
+@@ -3226,8 +3221,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  			MenuSceneNode.Render( Viewport->RI );
  		}
  		
@@ -26,4 +40,25 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..c4f3d80ffb2fd045169ae971d2febb6c
 +			Viewport->Canvas->GetCanvasUtil()->Flush();
  		
  		Viewport->Precaching = 1;
+ 
+@@ -3366,14 +3361,16 @@ FLOAT UGameEngine::GetMaxTickRate()
+ 		// We're a dedicated server, use the LAN or Net tick rate.
+ 		return Clamp( LanPlay ? GLevel->NetDriver->LanServerMaxTickRate : GLevel->NetDriver->NetServerMaxTickRate, 10, 120 );
+ 	}
+-	else
++
++	// The player's own limit, which very low values would make impossible to change back.
++	FLOAT Limit = Client && Client->FrameRateLimit > 0 ? ::Max(Client->FrameRateLimit, 20) : 0;
+ 	if( GLevel && GLevel->NetDriver && GLevel->NetDriver->ServerConnection && GLevel->GetLevelInfo()->bCapFramerate )
+ 	{
+ 		// We're a network client with bCapFramerate - so cap it.
+-		return ::Min(90.f,GLevel->NetDriver->ServerConnection->CurrentNetSpeed/GLevel->GetLevelInfo()->MoveRepSize);
++		FLOAT NetLimit = ::Min(90.f,GLevel->NetDriver->ServerConnection->CurrentNetSpeed/GLevel->GetLevelInfo()->MoveRepSize);
++		return Limit > 0 ? ::Min(Limit,NetLimit) : NetLimit;
+ 	}
+-	else
+-		return 0;
++	return Limit;
+ 	unguard;
+ }
  

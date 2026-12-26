@@ -193,6 +193,7 @@ add_library(Core SHARED
   src/Core/Src/UnMath.cpp
   src/Core/Src/UnMem.cpp
   src/Core/Src/UnMisc.cpp
+  src/Core/Src/UnMods.cpp
   src/Core/Src/UnName.cpp
   src/Core/Src/UnObj.cpp
   src/Core/Src/UnProp.cpp
@@ -219,6 +220,7 @@ add_library(Engine SHARED
   src/Engine/Src/UnActor.cpp
   src/Engine/Src/UnAudio.cpp
   src/Engine/Src/UnBeamEmitter.cpp
+  src/Engine/Src/UnButtonGlyphs.cpp
   src/Engine/Src/UnCamera.cpp
   src/Engine/Src/UnCameraEffects.cpp
   src/Engine/Src/UnCamMgr.cpp
@@ -467,6 +469,16 @@ if(BUILD_TESTING)
   target_include_directories(FileManagerTests PRIVATE src/Core/Src)
   target_link_libraries(FileManagerTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME FileManagerTests COMMAND FileManagerTests)
+
+  add_executable(ModTests tests/ModTests.cpp)
+  target_include_directories(ModTests PRIVATE src/Core/Src)
+  target_link_libraries(ModTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME ModTests COMMAND ModTests)
+
+  add_executable(GameSpyTests tests/GameSpyTests.cpp)
+  target_include_directories(GameSpyTests PRIVATE src/Core/Src src/IpDrv/Inc)
+  target_link_libraries(GameSpyTests PRIVATE avaris_build_flags IpDrv)
+  add_test(NAME GameSpyTests COMMAND GameSpyTests)
 
   set(AVARIS_TEST_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../Avaris-UC2004" CACHE PATH "Original assets for the script package test")
   if(EXISTS "${AVARIS_TEST_ASSETS}/System/Engine.u")

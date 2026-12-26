@@ -49,6 +49,7 @@ private:
 #define FVulkanDrawCall FOpenGLDrawCall
 #define FVulkanFrame FOpenGLFrame
 #define VulkanSaveBMP OpenGLSaveBMP
+#define VulkanCombinerStep OpenGLCombinerStep
 #define CubeCompatible Cube
 #define VkFormat GLenum
 #define VK_FORMAT_BC1_RGB_UNORM_BLOCK GL_COMPRESSED_RGB_S3TC_DXT1_EXT

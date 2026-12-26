@@ -1449,6 +1449,114 @@ int RunTests(int argc, char** argv)
 				CombinerVertex.UV[0], CombinerVertex.UV[1], CombinerVertex.UV2[0], CombinerVertex.UV2[1], CombinerVertex.UV3[0], CombinerVertex.UV3[1]);
 			return 1;
 		}
+
+		// A combiner inside a combiner (HUD_Overlay_Annoucement_CMB) keeps both blends and all three textures.
+		PannedCombiner->Mask = nullptr;
+		PannedCombiner->CombineOperation = CO_Multiply;
+		PannedCombiner->Modulate2X = 1;
+		UTexMatrix* OperandScale = ConstructObject<UTexMatrix>(UTexMatrix::StaticClass());
+		OperandScale->Material = SelfMaterial;
+		OperandScale->Matrix = FMatrix::Identity;
+		OperandScale->Matrix.M[0][0] = 5.f;
+		OperandScale->Matrix.M[1][1] = 7.f;
+		UCombiner* OuterCombiner = ConstructObject<UCombiner>(UCombiner::StaticClass());
+		OuterCombiner->CombineOperation = CO_Subtract;
+		OuterCombiner->AlphaOperation = AO_Multiply;
+		OuterScale->Material = OuterCombiner;
+		for (INT Swapped = 0; Swapped < 2; ++Swapped)
+		{
+			OuterCombiner->Material1 = Swapped ? (UMaterial*)OperandScale : PannedCombiner;
+			OuterCombiner->Material2 = Swapped ? (UMaterial*)PannedCombiner : OperandScale;
+			const size_t FirstVertex = CombinerInterface.GetFrame().Vertices.size();
+			CombinerInterface.SetMaterial(OuterScale, nullptr, nullptr, nullptr);
+			CombinerInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+			const FVulkanDrawCall& Call = CombinerInterface.GetFrame().DrawCalls.back();
+			const FVulkanVertex& Vertex = CombinerInterface.GetFrame().Vertices[FirstVertex];
+			const int Outer = VulkanCombinerStep(CO_Subtract, AO_Multiply, 1, 0, Swapped != 0);
+			const int Inner = VulkanCombinerStep(CO_Multiply, AO_Use_Mask, 3, 1);
+			if (Call.CombinerSteps[0] != Outer || Call.CombinerSteps[1] != Inner || Call.CombinerSteps[2] ||
+				!Call.Texture || !Call.Texture2 || !Call.CombinerTexture ||
+				Vertex.UV[0] != 2.f || Vertex.UV[1] != 1.f || Vertex.UV2[0] != 10.f || Vertex.UV2[1] != 7.f ||
+				Vertex.UV9[0] != 4.f || Vertex.UV9[1] != 3.f)
+			{
+				std::fprintf(stderr, "FAIL: nested combiner %d: steps=%d,%d,%d expected %d,%d,0; UV=%f,%f UV2=%f,%f UV9=%f,%f; expected 2,1 10,7 4,3\n",
+					Swapped, Call.CombinerSteps[0], Call.CombinerSteps[1], Call.CombinerSteps[2], Outer, Inner,
+					Vertex.UV[0], Vertex.UV[1], Vertex.UV2[0], Vertex.UV2[1], Vertex.UV9[0], Vertex.UV9[1]);
+				return 1;
+			}
+		}
+
+		// A constant operand is a color of its own, not a tint of the texture.
+		UConstantColor* HalfRed = ConstructObject<UConstantColor>(UConstantColor::StaticClass());
+		HalfRed->Color = FColor(255, 0, 0, 51);
+		PannedCombiner->Material2 = HalfRed;
+		CombinerInterface.SetMaterial(PannedCombiner, nullptr, nullptr, nullptr);
+		CombinerInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanDrawCall& ConstantCall = CombinerInterface.GetFrame().DrawCalls.back();
+		if (ConstantCall.Texture || !ConstantCall.Texture2 || ConstantCall.CombinerSteps[1] ||
+			ConstantCall.CombinerSteps[0] != VulkanCombinerStep(CO_Multiply, AO_Use_Mask, 1, 1, true) ||
+			ConstantCall.Tint[0] != 1.f || ConstantCall.Tint[1] != 0.f || ConstantCall.Tint[3] != 0.2f)
+		{
+			std::fprintf(stderr, "FAIL: combiner with a constant color: textures=%p,%p step=%d tint=%f,%f,%f,%f\n", ConstantCall.Texture, ConstantCall.Texture2,
+				ConstantCall.CombinerSteps[0], ConstantCall.Tint[0], ConstantCall.Tint[1], ConstantCall.Tint[2], ConstantCall.Tint[3]);
+			return 1;
+		}
+
+		// D3D8 swaps two bitmaps to get an inverted mask from Material2.
+		PannedCombiner->Material2 = Material2Scale;
+		PannedCombiner->Mask = Material2Scale;
+		PannedCombiner->InvertMask = 1;
+		CombinerInterface.SetMaterial(PannedCombiner, nullptr, nullptr, nullptr);
+		const int InvertedStep = CombinerInterface.Material.CombinerSteps[0];
+		PannedCombiner->Mask = HalfRed;
+		CombinerInterface.SetMaterial(PannedCombiner, nullptr, nullptr, nullptr);
+		const int ConstantStep = CombinerInterface.Material.CombinerSteps[0];
+		PannedCombiner->InvertMask = 0;
+		if (InvertedStep != VulkanCombinerStep(CO_Multiply, AO_Use_Mask, 1, 1, true, true) ||
+			ConstantStep != VulkanCombinerStep(CO_Multiply, AO_Use_Mask, 1, 1, false, false, CMS_Constant, 51))
+		{
+			std::fprintf(stderr, "FAIL: combiner masks: inverted Material2 %d, constant color %d\n", InvertedStep, ConstantStep);
+			return 1;
+		}
+
+		// A single texture stands for a whole combiner in the other inputs of a shader.
+		UShader* CombinedSpecular = ConstructObject<UShader>(UShader::StaticClass());
+		CombinedSpecular->Diffuse = DiffuseMaterial;
+		CombinedSpecular->Specular = PannedCombiner;
+		PannedCombiner->Mask = nullptr;
+		UMaterial* const SpecularOperands[][2] = {{EmissiveMaskMaterial, nullptr}, {EmissiveMaskMaterial, HalfRed}, {HalfRed, EmissiveMaskMaterial}};
+		CombinerInterface.SetMaterial(EmissiveMaskMaterial, nullptr, nullptr, nullptr);
+		const FVulkanTexture* CombinedTexture = CombinerInterface.Material.Texture;
+		for (const auto& Operands : SpecularOperands)
+		{
+			PannedCombiner->Material1 = Operands[0];
+			PannedCombiner->Material2 = Operands[1];
+			CombinerInterface.SetMaterial(CombinedSpecular, nullptr, nullptr, nullptr);
+			if (!CombinedTexture || CombinerInterface.Material.SpecularTexture != CombinedTexture)
+			{
+				std::fprintf(stderr, "FAIL: specular combiner case %d lost its texture\n", INT(&Operands - SpecularOperands));
+				return 1;
+			}
+		}
+		PannedCombiner->Material1 = DiffuseMaterial;
+
+		// The mask of a combiner must not replace the self illumination mask of the shader.
+		PannedCombiner->Material2 = Material2Scale;
+		PannedCombiner->Mask = Material2Scale;
+		UShader* MaskedGlow = ConstructObject<UShader>(UShader::StaticClass());
+		MaskedGlow->Diffuse = OuterCombiner;
+		MaskedGlow->SelfIllumination = SelfMaterial;
+		MaskedGlow->SelfIlluminationMask = EmissiveMaskMaterial;
+		CombinerInterface.SetMaterial(EmissiveMaskMaterial, nullptr, nullptr, nullptr);
+		const FVulkanTexture* GlowMask = CombinerInterface.Material.Texture;
+		CombinerInterface.SetMaterial(MaskedGlow, nullptr, nullptr, nullptr);
+		if (CombinerInterface.Material.MaskTexture != GlowMask || CombinerInterface.Material.CombinerSlots & 4 ||
+			((CombinerInterface.Material.CombinerSteps[1] >> 12) & 7) != CMS_Operand)
+		{
+			std::fprintf(stderr, "FAIL: combiner took the self illumination mask slot: slots=%d step=%d\n",
+				CombinerInterface.Material.CombinerSlots, CombinerInterface.Material.CombinerSteps[1]);
+			return 1;
+		}
 	}
 
 	UTexPanner* MultiSpecTexture = ConstructObject<UTexPanner>(UTexPanner::StaticClass());
@@ -2613,10 +2721,44 @@ int RunTests(int argc, char** argv)
 		MaskedAddInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 		const FVulkanDrawCall& MaskedAddCall = MaskedAddInterface.GetFrame().DrawCalls.back();
 		const INT LightingFlags = VMF_MaskedAdd | VMF_IgnoreVertexColor | VMF_DiffuseLighting2X;
-		const INT Expected[] = {VMF_MaskedAdd | VMF_IgnoreVertexColor, VMF_MaskedAdd, VMF_MaskedAdd | VMF_DiffuseLighting2X, 0};
+		const INT Expected[] = {VMF_MaskedAdd | VMF_IgnoreVertexColor, VMF_MaskedAdd, VMF_MaskedAdd | VMF_DiffuseLighting2X, VMF_DiffuseLighting2X};
 		if ((MaskedAddCall.MaterialFlags & LightingFlags) != Expected[Mode])
 		{
 			std::fprintf(stderr, "FAIL: DX8 masked-add mode %d selected flags=%d, expected %d\n", Mode, MaskedAddCall.MaterialFlags, Expected[Mode]);
+			return 1;
+		}
+	}
+	const INT CombinerFlags = VMF_Combiner | VMF_CombinerLit | VMF_IgnoreVertexColor | VMF_DiffuseLighting2X;
+	UVertexColor* VertexAlpha = ConstructObject<UVertexColor>(UVertexColor::StaticClass());
+	UTexEnvMap* Reflection = ConstructObject<UTexEnvMap>(UTexEnvMap::StaticClass());
+	Reflection->Material = SelfMaterial;
+	Reflection->EnvMapType = EM_CameraSpace;
+	UCombiner* Blend = ConstructObject<UCombiner>(UCombiner::StaticClass());
+	Blend->Material1 = DiffuseMaterial;
+	Blend->Material2 = Reflection;
+	Blend->CombineOperation = CO_AlphaBlend_With_Mask;
+	UShader* BlendShader = ConstructObject<UShader>(UShader::StaticClass());
+	BlendShader->Diffuse = Blend;
+	const struct { UMaterial* Material; UMaterial* Mask; INT Lit; INT Expected; INT MaskSource; } BlendCases[] = {
+		{BlendShader, EmissiveMaskMaterial, 0, VMF_Combiner | VMF_CombinerLit | VMF_IgnoreVertexColor, CMS_Texture},
+		{BlendShader, VertexAlpha, 1, VMF_Combiner | VMF_CombinerLit | VMF_DiffuseLighting2X, CMS_Vertex},
+		{BlendShader, Reflection, 1, VMF_Combiner | VMF_CombinerLit | VMF_DiffuseLighting2X, CMS_Operand},
+		{BlendShader, DiffuseMaterial, 1, VMF_Combiner | VMF_CombinerLit | VMF_DiffuseLighting2X, CMS_Current},
+		{Blend, nullptr, 0, VMF_Combiner | VMF_IgnoreVertexColor, CMS_Current},
+		{Blend, nullptr, 1, VMF_Combiner | VMF_DiffuseLighting2X, CMS_Current},
+	};
+	for (const auto& Case : BlendCases)
+	{
+		Blend->Mask = Case.Mask;
+		MaskedAddInterface.EnableLighting(0, Case.Lit, Case.Lit, nullptr, 0);
+		MaskedAddInterface.SetMaterial(Case.Material, nullptr, nullptr, nullptr);
+		MaskedAddInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const INT Flags = MaskedAddInterface.GetFrame().DrawCalls.back().MaterialFlags & CombinerFlags;
+		const INT MaskSource = (MaskedAddInterface.GetFrame().DrawCalls.back().CombinerSteps[0] >> 12) & 7;
+		if (Flags != Case.Expected || MaskSource != Case.MaskSource || MaskedAddInterface.Material.Texture2EnvMap != EM_CameraSpace || MaskedAddInterface.Material.TextureEnvMap >= 0)
+		{
+			std::fprintf(stderr, "FAIL: combiner case %d: flags=%d expected %d, mask source %d expected %d, environment maps %d and %d\n", INT(&Case - BlendCases),
+				Flags, Case.Expected, MaskSource, Case.MaskSource, MaskedAddInterface.Material.TextureEnvMap, MaskedAddInterface.Material.Texture2EnvMap);
 			return 1;
 		}
 	}

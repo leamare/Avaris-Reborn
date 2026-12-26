@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Editor/Src/UMakeCommandlet.cpp b/src/Editor/Src/UMakeCommandlet.cpp
-similarity index 94%
+similarity index 88%
 rename from Avaris-UC2004/Editor/Src/UMakeCommandlet.cpp
 rename to src/Editor/Src/UMakeCommandlet.cpp
-index 299c3c992589a362a532577fa79a25842616f7a9..93639e6ef294c5a2f72c48aa638ee1b18f4f74f6 100644
+index 299c3c992589a362a532577fa79a25842616f7a9..4a3e8deb3bc3a8ddffb01223fe1fe604558a8d95 100644
 --- a/Avaris-UC2004/Editor/Src/UMakeCommandlet.cpp
 +++ b/src/Editor/Src/UMakeCommandlet.cpp
 @@ -50,6 +50,11 @@ class UMakeCommandlet : public UCommandlet
@@ -17,3 +17,55 @@ index 299c3c992589a362a532577fa79a25842616f7a9..93639e6ef294c5a2f72c48aa638ee1b1
  		// Load classes for editing.
  		UClassFactoryUC* ClassFactory = new UClassFactoryUC;
  		for( INT i=0; i<GEditor->EditPackages.Num(); i++ )
+@@ -64,9 +69,11 @@ class UMakeCommandlet : public UCommandlet
+ 				GWarn->Log( TEXT("Analyzing...") );
+ 				UPackage* PkgObject = CreatePackage( NULL, Pkg );
+ 
++				const FString Source = appPackageSource( Pkg );
++
+ 				// Try reading from package's .ini file.
+ 				PkgObject->PackageFlags &= ~(PKG_AllowDownload|PKG_ClientOptional|PKG_ServerSideOnly);
+-				FString IniName = FString(TEXT("..")) * Pkg * TEXT("Classes") * Pkg + TEXT(".upkg");
++				FString IniName = Source * TEXT("Classes") * Pkg + TEXT(".upkg");
+ 				UBOOL B=0;
+ 				if( GConfig->GetBool(TEXT("Flags"), TEXT("AllowDownload"), B, *IniName) && B )
+ 					PkgObject->PackageFlags |= PKG_AllowDownload;
+@@ -76,14 +83,14 @@ class UMakeCommandlet : public UCommandlet
+ 					PkgObject->PackageFlags |= PKG_ServerSideOnly;
+  
+ 				// Rebuild the class from its directory.
+-				FString Spec = FString(TEXT("..")) * Pkg * TEXT("Classes") * TEXT("*.uc");
++				FString Spec = Source * TEXT("Classes") * TEXT("*.uc");
+ 				TArray<FString> Files = GFileManager->FindFiles( *Spec, 1, 0 );
+ 				if( Files.Num() == 0 )
+ 					appErrorf( TEXT("Can't find files matching %s"), *Spec );
+ 				for( INT i=0; i<Files.Num(); i++ )
+ 				{
+ 					// Import class.
+-					FString Filename  = FString(TEXT("..")) * Pkg * TEXT("Classes") * Files(i);
++					FString Filename  = Source * TEXT("Classes") * Files(i);
+ 					FString ClassName = Files(i).LeftChop(3);
+ 					ImportObject<UClass>( GEditor->Level, PkgObject, *ClassName, RF_Public|RF_Standalone, *Filename, NULL, ClassFactory );
+ 				}
+@@ -151,7 +158,7 @@ class UMakeCommandlet : public UCommandlet
+ 				// Export the C++ header.
+ 				if( ClassCount && !ParseParam(appCmdLine(),TEXT("NOH")) )
+ 				{
+-					Filename = FString(TEXT("..")) * Pkg * TEXT("Inc") * Pkg + TEXT("Classes.h");
++					Filename = Source * TEXT("Inc") * Pkg + TEXT("Classes.h");
+ 					debugf( TEXT("Autogenerating C++ header: %s"), *Filename );
+ 					
+ 					//scion superville: Add options to always generate headers and to force overwrites
+@@ -180,7 +187,11 @@ class UMakeCommandlet : public UCommandlet
+ 						}
+ 					}
+ 				}
+-				SavePackage( PkgObject, NULL, RF_Standalone, *(FString(Pkg)+TEXT(".u")), GError, Conform );
++				// A package goes to the System directory its sources belong to.
++				FString Output = FString(Pkg) + TEXT(".u");
++				if( Source!=FString(TEXT("..")) * Pkg )
++					Output = appModFile( *Output );
++				SavePackage( PkgObject, NULL, RF_Standalone, *Output, GError, Conform );
+ 			}
+ #if 1 // rwd
+ 			if (EndPkg[0] != '\0' &&

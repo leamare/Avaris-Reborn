@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Editor/Src/UnScrCom.cpp b/src/Editor/Src/UnScrCom.cpp
 similarity index 96%
 rename from Avaris-UC2004/Editor/Src/UnScrCom.cpp
 rename to src/Editor/Src/UnScrCom.cpp
-index b089b0df8b7905bb26f3734f62dc3a8c5b09a615..a9c8abb2c76d2b52f518d762285fd3141ffaef66 100644
+index b089b0df8b7905bb26f3734f62dc3a8c5b09a615..afb83527ef01c8759c785498490e976a50c8e340 100644
 --- a/Avaris-UC2004/Editor/Src/UnScrCom.cpp
 +++ b/src/Editor/Src/UnScrCom.cpp
 @@ -1689,7 +1689,7 @@ void FScriptCompiler::CompileConst( UStruct* Scope )
@@ -67,6 +67,15 @@ index b089b0df8b7905bb26f3734f62dc3a8c5b09a615..a9c8abb2c76d2b52f518d762285fd314
 +		EmitSize( TopNest->SwitchType.GetPackageSize(), TEXT("'Switch'") );//!!hardcoded size
  		CodeSwitcheroo(LowRetry,HighRetry);
  		TopNest->SwitchType.PropertyFlags &= ~(CPF_OutParm);
+ 
+@@ -6857,7 +6857,7 @@ UBOOL FScriptCompiler::CompileScript
+ 	Warn->SetContext( this );
+ 
+ 	// Save directory and switch into package directory.
+-	FString NewDir = FString::Printf( TEXT("..") PATH_SEPARATOR TEXT("%s"), InClass->GetOuter()->GetName() );
++	FString NewDir = appPackageSource( InClass->GetOuter()->GetName() );
+ 	FString SavedDir = GFileManager->GetDefaultDirectory();
+ 	GFileManager->SetDefaultDirectory( *NewDir );
  
 @@ -7288,6 +7288,15 @@ static void SaveRecursiveFields( FTransactionBase* Tr, UField* Field )
  	unguard;
