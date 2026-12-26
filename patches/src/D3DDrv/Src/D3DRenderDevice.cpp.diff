@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRe
 similarity index 91%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa1bf35e53 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af649cd273b 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
 @@ -7,6 +7,8 @@
@@ -200,7 +200,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa
  
  	unguard;
  }
-@@ -4079,6 +4110,222 @@ public:
+@@ -4079,6 +4110,252 @@ public:
  	{
  	}
  };
@@ -275,18 +275,16 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa
 +};
 +
 +/*
-+ * PC versions of TeamSkinShader*.psh / TeamSkinSpecLightAlpha.psh. Diffuse
-+ * alpha is the all-or-nothing team/emissive mask (scaled by 128 like the
-+ * emissive skin shaders, c1 = 16 is clamped in ps.1.x), c0 the team colour,
-+ * stage 3 the specular mask.
++ * PC versions of TeamSkinShader*.psh / TeamSkinSpecLightAlpha.psh. Eight times
++ * the diffuse alpha is the team/emissive mask (the engine passes c1 = 16, but
++ * Xbox constants end at 1), c0 the team colour, stage 3 the specular mask. The
++ * _sat modifiers stand for the Xbox registers, which end at 1 as well.
 + */
 +#define TEAM_SKIN_PS14_HEAD \
 +		"ps.1.4\n" \
 +		"texld r0, t0\n" \
 +		"mov r5.rgb, r0.a\n" \
 +		"add_x4_sat r4.rgb, r0.a, r0.a\n" \
-+		"add_x4_sat r4.rgb, r4, r4\n" \
-+		"add_sat r4.rgb, r4, r4\n" \
 +		"phase\n" \
 +		"texld r1, t1\n" \
 +		"texld r2, t2\n" \
@@ -298,10 +296,10 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa
 +	FTeamSkinShader14(UD3DRenderDevice* InRenDev)
 +	:	FD3DPixelShader( InRenDev, PS_TeamSkinShader,
 +		TEAM_SKIN_PS14_HEAD
-+		"mul_x2 r5.rgb, r0, v0\n" \
++		"mul_x2_sat r5.rgb, r0, v0\n" \
 +		"mul r0.rgb, c0, r0\n" \
 +		"lrp r5.rgb, r4, r0, r5\n" \
-+		"mad r1.rgb, r1, r3.a, r2\n" \
++		"mad_sat r1.rgb, r1, r3.a, r2\n" \
 +		"add r0.rgb, r5, r1\n" \
 +		"+mov r0.a, r4.b\n" )
 +	{
@@ -314,10 +312,10 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa
 +	FTeamSkinShaderSpecLight14(UD3DRenderDevice* InRenDev)
 +	:	FD3DPixelShader( InRenDev, PS_TeamSkinShaderSpecLight,
 +		TEAM_SKIN_PS14_HEAD
-+		"mul_x2 r5.rgb, r0, v0\n" \
++		"mul_x2_sat r5.rgb, r0, v0\n" \
 +		"mul r0.rgb, c0, r0\n" \
 +		"lrp r5.rgb, r4, r0, r5\n" \
-+		"mad_x2 r1.rgb, r1, r3.a, r2\n" \
++		"mad_x2_sat r1.rgb, r1, r3.a, r2\n" \
 +		"mad r0.rgb, r1, v0, r5\n" \
 +		"+mov r0.a, r4.b\n" )
 +	{
@@ -332,11 +330,43 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa
 +		TEAM_SKIN_PS14_HEAD
 +		"mul r5.rgb, r0, r5\n" \
 +		"mul r5.rgb, c0, r5\n" \
-+		"mul_x2 r0.rgb, r0, v0\n" \
++		"mul_x2_sat r0.rgb, r0, v0\n" \
 +		"lrp r0.rgb, r4, r5, r0\n" \
-+		"mad r1.rgb, r1, r3.a, r2\n" \
++		"mad_sat r1.rgb, r1, r3.a, r2\n" \
 +		"mad r0.rgb, r1, v0, r0\n" \
 +		"+mov r0.a, c0.a\n" )
++	{
++	}
++};
++
++// TeamSkinShader*Opacity.psh: stage 2 is the opacity texture, there is no rim light.
++class FTeamSkinShaderOpacity14 : public FD3DPixelShader
++{
++public:
++	FTeamSkinShaderOpacity14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_TeamSkinShaderOpacity,
++		TEAM_SKIN_PS14_HEAD
++		"mul_x2_sat r5.rgb, r0, v0\n" \
++		"mul r0.rgb, c0, r0\n" \
++		"lrp r5.rgb, r4, r0, r5\n" \
++		"mad r0.rgb, r1, r3.a, r5\n" \
++		"+add r0.a, r2_bias.a, c0.a\n" )
++	{
++	}
++};
++
++class FTeamSkinShaderSpecLightOpacity14 : public FD3DPixelShader
++{
++public:
++	FTeamSkinShaderSpecLightOpacity14(UD3DRenderDevice* InRenDev)
++	:	FD3DPixelShader( InRenDev, PS_TeamSkinShaderSpecLightOpacity,
++		TEAM_SKIN_PS14_HEAD
++		"mul_x2_sat r5.rgb, r0, v0\n" \
++		"mul r0.rgb, c0, r0\n" \
++		"lrp r5.rgb, r4, r0, r5\n" \
++		"mul_x2_sat r1.rgb, r1, r3.a\n" \
++		"mad r0.rgb, r1, v0, r5\n" \
++		"+add r0.a, r2_bias.a, c0.a\n" )
 +	{
 +	}
 +};
@@ -423,7 +453,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa
  #endif
  
  // scion sz - load from arrays
-@@ -4338,9 +4585,15 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+@@ -4338,16 +4615,26 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
  	case PS_SkinShaderSpecLight:
  		return NEW FSkinShaderSpecLight(this);
  	case PS_TeamSkinShader:
@@ -439,7 +469,18 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..d9e0f0a18c34d3b07c20733d7636a8fa
  	case PS_SkinShaderOpacity:
  		return NEW FSkinShaderOpacity(this);
  	case PS_SkinShaderSpecLightOpacity:
-@@ -4451,11 +4704,28 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+ 		return NEW FSkinShaderSpecLightOpacity(this);
+ 	case PS_TeamSkinShaderOpacity:
++		if( PixelShaderVersion >= 14 )
++			return NEW FTeamSkinShaderOpacity14(this);
+ 		return NEW FTeamSkinShaderOpacity(this);
+ 	case PS_TeamSkinShaderSpecLightOpacity:
++		if( PixelShaderVersion >= 14 )
++			return NEW FTeamSkinShaderSpecLightOpacity14(this);
+ 		return NEW FTeamSkinShaderSpecLightOpacity(this);
+ //scion jg -- Skins end
+ //scion jg -- Dual diffuse start
+@@ -4451,11 +4738,28 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
  		return NEW FUseTexIndexMasked(this);
  	case PS_DiffuseOpacity:
  		return NEW FDiffuseOpacity(this);

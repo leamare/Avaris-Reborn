@@ -241,7 +241,7 @@ void main()
         }
         Base.rgb = min(Base.rgb, 1.0);
         if (SkinShader >= 23)
-            Base.a = texture(MaskTexture, TextureUV3).a + Options4.a * 0.5 - 0.5;
+            Base.a = texture(MaskTexture, TextureUV3).a + Options4.a - 0.5;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
         OutputColor = ApplyFog(Base);

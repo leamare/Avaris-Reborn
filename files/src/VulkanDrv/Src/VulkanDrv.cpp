@@ -38,19 +38,6 @@ UBOOL UVulkanRenderDevice::Init()
 	if (!UNullRenderDevice::Init())
 		return 0;
 	GetContext()->SetDefaultTextureLodBias(DefaultTexMipBias);
-	FString Mode;
-	if (Parse(appCmdLine(), TEXT("AA="), Mode))
-	{
-		Mode = Mode.Caps();
-		if (Mode == TEXT("OFF") || Mode == TEXT("0"))
-			return SetAntiAliasing(0);
-		if (Mode == TEXT("FXAA") || Mode == TEXT("1"))
-			return SetAntiAliasing(1);
-		if (Mode == TEXT("SSAA2X") || Mode == TEXT("SSAA") || Mode == TEXT("2"))
-			return SetAntiAliasing(2);
-		GLog->Logf(TEXT("Unknown anti-aliasing mode: %s"), *Mode);
-		return 0;
-	}
 	return 1;
 }
 

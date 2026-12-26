@@ -1,11 +1,95 @@
 diff --git a/Avaris-UC2004/GUI/Src/UnGUILists.cpp b/src/GUI/Src/UnGUILists.cpp
-similarity index 94%
+similarity index 89%
 rename from Avaris-UC2004/GUI/Src/UnGUILists.cpp
 rename to src/GUI/Src/UnGUILists.cpp
-index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..13f52d9ac2de3365ce7ef035f7f8fd22409a6b39 100644
+index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f635460da 100644
 --- a/Avaris-UC2004/GUI/Src/UnGUILists.cpp
 +++ b/src/GUI/Src/UnGUILists.cpp
-@@ -1040,3 +1040,21 @@ void UGUIScrollText::execGetWordUnderCursor( FFrame& Stack, RESULT_DECL )
+@@ -198,6 +198,32 @@ void UGUIListBase::execSortList( FFrame& Stack, RESULT_DECL )
+ 	unguardexec;
+ }
+ 
++extern UBOOL GMenuPointerHover;
++static INT GHoveredItem = INDEX_NONE;	// Row the list being drawn has under the pointer.
++
++// Row under the pointer, or INDEX_NONE. Offset and Step are the first row's start and the row pitch.
++static INT GetHoveredItem( UGUIListBase* List, FLOAT Pointer, FLOAT Offset, FLOAT Step )
++{
++	UGUIController* C = List->Controller;
++	if ( !GMenuPointerHover || !C || C->ActiveControl != List || C->ActivePage != List->PageOwner || List->ItemsPerPage <= 1 || Step <= 0.f )
++		return INDEX_NONE;
++	const INT Item = List->Top + appFloor( (Pointer - Offset) / Step );
++	return Pointer >= Offset && Item < List->Top + List->ItemsPerPage && Item < List->eventItemCount() ? Item : INDEX_NONE;
++}
++
++// The selection frame at half strength. Also laid over rows drawn by script, whose
++// delegates change state and so cannot be asked to draw a row twice.
++static void DrawHover( UGUIListBase* List, UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT W, FLOAT H )
++{
++	UGUIStyles* DrawStyle = List->ItemStyle ? List->ItemStyle : List->Style;
++	if ( !DrawStyle )
++		return;
++	const FLOAT LastAlpha = Canvas->ForcedAlpha;
++	Canvas->ForcedAlpha *= 0.5f;
++	DrawStyle->Draw( Canvas, MSAT_Focused, X, Y, W, H );
++	Canvas->ForcedAlpha = LastAlpha;
++}
++
+ void UGUIListBase::DrawItem(UCanvas* Canvas, INT Item, FLOAT X, FLOAT Y, FLOAT W, FLOAT H)
+ {
+ 	guard(UGUIListBase::DrawItem);
+@@ -217,6 +243,8 @@ void UGUIListBase::DrawItem(UCanvas* Canvas, INT Item, FLOAT X, FLOAT Y, FLOAT W
+ 			ItemStyle->Draw( Canvas, itemMenuState, X, Y, W, H);
+ 			Canvas->ForcedAlpha = lastAlpha;
+ 		}
++		else if ( Item == GHoveredItem )
++			DrawHover( this, Canvas, X, Y, W, H );
+ 
+ 		// Adjust the bounds to account for the bounding box graphic
+ 		Y += ItemStyle->BorderOffsets[1];
+@@ -304,6 +332,7 @@ void UGUIVertList::Draw(UCanvas* Canvas)
+ 		else SelIndex = INDEX_NONE;
+ 	}
+ 
++	GHoveredItem = GetHoveredItem( this, C->MouseY, ClientBounds[1], ItemHeight + interItemGutter );
+ 	for ( INT i = Top; i < Top + ItemsPerPage; i++ )
+ 	{
+ 		if ( i >= Count )
+@@ -336,9 +365,12 @@ void UGUIVertList::Draw(UCanvas* Canvas)
+ */
+ 			DrawItem( Canvas, i, X, Y, XL, ItemHeight );
+ 		}
++		else if ( i == GHoveredItem && !bIsSelected )
++			DrawHover( this, Canvas, X, Y, XL, ItemHeight );
+ 		MenuState=TempMenuState;
+ 		Y+=ItemHeight+interItemGutter;
+ 	}
++	GHoveredItem = INDEX_NONE;
+ 
+ 	unguardobj;
+ }
+@@ -435,6 +467,7 @@ void UGUIHorzList::Draw(UCanvas* Canvas)
+ 		else SelIndex = INDEX_NONE;
+ 	}
+ 
++	GHoveredItem = GetHoveredItem( this, C->MouseX, X, ItemWidth + interItemGutter );
+ 	for ( INT i = Top; i < Top + ItemsPerPage; i++ )
+ 	{
+ 		if ( i >= Count )
+@@ -443,9 +476,12 @@ void UGUIHorzList::Draw(UCanvas* Canvas)
+ 		UBOOL bIsSelected = (i == SelIndex);
+ 		if( !(DELEGATE_IS_SET(OnDrawItem)) || !delegateOnDrawItem( Canvas, i, X, Y, ItemWidth, YL, bIsSelected ) )
+ 			DrawItem( Canvas, i, X, Y, ItemWidth, YL);
++		else if ( i == GHoveredItem && !bIsSelected )
++			DrawHover( this, Canvas, X, Y, ItemWidth, YL );
+ 
+ 		X+=ItemWidth+interItemGutter;
+ 	}
++	GHoveredItem = INDEX_NONE;
+ 
+ 	unguardobj;
+ }
+@@ -1040,3 +1076,21 @@ void UGUIScrollText::execGetWordUnderCursor( FFrame& Stack, RESULT_DECL )
  /*-----------------------------------------------------------------------------
  	The End.
  -----------------------------------------------------------------------------*/

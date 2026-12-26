@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/GUI/Src/UnGUICore.cpp b/src/GUI/Src/UnGUICore.cpp
-similarity index 91%
+similarity index 90%
 rename from Avaris-UC2004/GUI/Src/UnGUICore.cpp
 rename to src/GUI/Src/UnGUICore.cpp
-index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f193728cc028f 100644
+index 4c066b790895794a34b0b99d45bbbe826ea4f064..2a6b899d3c63a4ea90f369ea84fe36fd4bede886 100644
 --- a/Avaris-UC2004/GUI/Src/UnGUICore.cpp
 +++ b/src/GUI/Src/UnGUICore.cpp
 @@ -99,7 +99,7 @@ TCHAR* GetXCodeName( BYTE XCode )
@@ -51,16 +51,19 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  	}
  	unguard;
  }
-@@ -889,6 +901,8 @@ BYTE UGUIController::GetXCode( BYTE iKey )
+@@ -889,6 +901,11 @@ BYTE UGUIController::GetXCode( BYTE iKey )
  	return iKey;
  }
  
 +static UBOOL GMenuInputFromMouseKeyboard = 0;
++// The pointer moved after the last key or pad press, so whatever is under it is highlighted.
++UBOOL GMenuPointerHover = 0;
++static void FocusHoveredControl( UGUIController* Controller, UGUIComponent* Under );
 +
  // -- NOTE: The UGUIController always swallows input when it's active;
  UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  {
-@@ -964,6 +978,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -964,6 +981,19 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  		ActivePage->delegateGetMenuInputMode() == MIM_Bound )
  		return true;
  
@@ -68,15 +71,19 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
 +	if ( (iKey >= IK_Joy1 && iKey <= IK_Joy16) || (iKey >= IK_JoyU && iKey <= IK_JoySlider2) || (iKey >= IK_JoyX && iKey <= IK_JoyR) )
 +	{
 +		if ( State == IST_Press || (State == IST_Axis && bValidDelta) )
-+			GMenuInputFromMouseKeyboard = 0;
++			GMenuInputFromMouseKeyboard = GMenuPointerHover = 0;
 +	}
 +	else if ( State == IST_Press || (State == IST_Axis && (iKey == IK_MouseX || iKey == IK_MouseY) && Delta != 0.f) )
++	{
 +		GMenuInputFromMouseKeyboard = 1;
++		if ( State == IST_Press && (iKey < IK_LeftMouse || iKey > IK_MiddleMouse) && iKey != IK_MouseWheelUp && iKey != IK_MouseWheelDown )
++			GMenuPointerHover = 0;
++	}
 +
  	INT ViewportIndex = 
  		// this is necessary to be able to use design mode on the start menu on xbox 
  #ifndef FINAL_RELEASE
-@@ -1021,6 +1044,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1021,6 +1051,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  	// Support XBox Controller Emulation via keys for development on the PC
  	// =============================================================================================
  
@@ -84,7 +91,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  #ifndef _XBOX
  	if ( bEmulatedJoypad )
  	{
-@@ -1038,7 +1062,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1038,7 +1069,7 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  		case IK_Down:			iKey = XBC_PadDown;		break;	// Pad Down
  		case IK_Left:			iKey = XBC_PadLeft;		break;	// Pad Left
  		case IK_Right:			iKey = XBC_PadRight;	break;	// Pad Right
@@ -93,7 +100,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  		case IK_Escape:			iKey = XBC_Back;		break;	// Back Button
  		case IK_Semicolon:		iKey = XBC_LeftThumb;	break;	// Left Thumb Button
  		case IK_SingleQuote:	iKey = XBC_RightThumb;	break;	// Right Thum Button
-@@ -1095,11 +1119,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1095,11 +1126,15 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  		if (iKey==IK_MouseX)
  		{
  			dX = Delta;
@@ -109,7 +116,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  			MouseY-= (dY * MenuMouseSens);
  		}
  
-@@ -1243,7 +1271,12 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1243,7 +1278,12 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  			case XBC_PadDown:		DistributeXControllerEvent(ControllerId,XC_PadDown);		break;
  			case XBC_PadLeft:		DistributeXControllerEvent(ControllerId,XC_PadLeft);		break;
  			case XBC_PadRight:		DistributeXControllerEvent(ControllerId,XC_PadRight);		break;
@@ -123,7 +130,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  			case XBC_Back: 			DistributeXControllerEvent(ControllerId,XC_Back);			break;
  			case XBC_LeftThumb:		DistributeXControllerEvent(ControllerId,XC_LeftThumb);		break;
  			case XBC_RightThumb:	DistributeXControllerEvent(ControllerId,XC_RightThumb);		break;
-@@ -1262,6 +1295,14 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1262,6 +1302,14 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  
  	if (iKey==IK_LeftMouse)
  	{
@@ -138,7 +145,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  		if (State==IST_Press  || State==IST_Repeat)			// Process Mouse Presses
  		{
  			MousePressed(0);
-@@ -1337,13 +1378,13 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
+@@ -1337,13 +1385,13 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& iKey, BYTE& State, FLOAT Delta )
  } // NativeKeyEvent
  
  
@@ -154,7 +161,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  
  	for ( INT i = MenuStack.Num() - 1; i >= 0; i-- )
  	{
-@@ -1361,7 +1402,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
+@@ -1361,7 +1409,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
  				if ( Page->XControllerEvent(Id,Code) )
  				{
  					Page->MenuState = OldMenuState;
@@ -163,7 +170,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  				}
  
  				Page->MenuState = OldMenuState;
-@@ -1370,6 +1411,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
+@@ -1370,6 +1418,7 @@ void UGUIController::DistributeXControllerEvent( BYTE Id, eXControllerCodes Code
  			else break;
  		}
  	}
@@ -171,7 +178,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  
  	unguardSlow;
  }
-@@ -1386,8 +1428,15 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
+@@ -1386,8 +1435,15 @@ void  UGUIController::NativePreRender(UCanvas* Canvas)
  		return;
  
  	UViewport* Viewport = CastChecked<UViewport>(ViewportOwner);
@@ -189,7 +196,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  
  	// If we are using the Windows Mouse.. pass it along before any rendering
  	Viewport->bShowWindowsMouse = Viewport->bWindowsMouseAvailable;
-@@ -1525,7 +1574,20 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1525,7 +1581,21 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  	}
  
  	// Render the Mouse Cursor if we are not using the windows cusor.  Otherwise set the cursor index
@@ -199,8 +206,9 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
 +	MouseY = ViewportOwner->WindowsMouseY;
 +	// An uncaptured mouse only reports its position; treat movement as mouse input too.
 +	static FLOAT LastWindowsMouseX = -1.f, LastWindowsMouseY = -1.f;
++	UBOOL bPointerMoved = 0;
 +	if ( LastWindowsMouseX >= 0.f && (MouseX != LastWindowsMouseX || MouseY != LastWindowsMouseY) )
-+		GMenuInputFromMouseKeyboard = 1;
++		GMenuInputFromMouseKeyboard = GMenuPointerHover = bPointerMoved = 1;
 +	LastWindowsMouseX = MouseX;
 +	LastWindowsMouseY = MouseY;
 +	if (CastChecked<UViewport>(ViewportOwner)->Canvas && CastChecked<UViewport>(ViewportOwner)->Canvas->GetCanvasUtil())
@@ -211,7 +219,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  	{
  
  		UMaterial* MouseMat;
-@@ -1551,8 +1613,11 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1551,8 +1621,11 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  			Canvas->Style = STY_Alpha;
  
  			FLOAT MouseScale = Max<FLOAT>(Canvas->SizeX / 640, 1.f);
@@ -225,7 +233,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  
  			FLOAT MouseSizeX = MouseMat->MaterialUSize()*MouseScale;
  			FLOAT MouseSizeY = MouseMat->MaterialVSize()*MouseScale;
-@@ -1577,10 +1642,12 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1577,10 +1650,12 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  				DrawMouseY,
  				MouseSizeX,
  				MouseSizeY,
@@ -242,7 +250,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  				Canvas->CurZ,
  				Canvas->Color.Plane()
  			);
-@@ -1592,13 +1659,14 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
+@@ -1592,13 +1667,16 @@ void  UGUIController::NativePostRender(UCanvas* Canvas)
  	else
  	{
  		LastMouseX = MouseX;
@@ -255,11 +263,13 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  	}
  
 +	LookUnderCursor(0.f, 0.f);
++	if ( bPointerMoved )
++		FocusHoveredControl( this, ActiveControl );
 +
  	if ( DeleteStack.Num() )
  		eventClearDeleteStack();
  
-@@ -2199,6 +2267,22 @@ UBOOL UGUIController::MousePressed(UBOOL IsRepeat)
+@@ -2199,6 +2277,22 @@ UBOOL UGUIController::MousePressed(UBOOL IsRepeat)
  
  // The Mouse Button was released
  
@@ -282,7 +292,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  UBOOL UGUIController::MouseReleased()
  {
  	guard(UGUIController::MouseReleased);
-@@ -2211,6 +2295,16 @@ UBOOL UGUIController::MouseReleased()
+@@ -2211,6 +2305,16 @@ UBOOL UGUIController::MouseReleased()
  		return true;
  #endif
  
@@ -299,7 +309,32 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  	if ( ActiveControl && ActiveControl->MenuState == MSAT_Pressed && /*ActiveControl->bCaptureMouse*/ ActiveControl->PageOwner == ActivePage )
  	{
  		UGUIComponent* C = ActiveControl;
-@@ -2923,7 +3017,19 @@ UBOOL UGUIComponent::PerformHitTest(INT MouseX, INT MouseY)
+@@ -2243,6 +2347,24 @@ UGUIComponent* UGUIController::UnderCursor(FLOAT MouseX, FLOAT MouseY)
+ 	return NULL;
+ }
+ 
++// Pointing at a menu item selects it like the pad does; a click then activates it. Lists keep
++// their selection and only tint the row under the pointer, see UGUIListBase::GetHoveredItem.
++static void FocusHoveredControl( UGUIController* Controller, UGUIComponent* Under )
++{
++	guard(FocusHoveredControl);
++	if ( !Under || Under->MenuState != MSAT_Blurry || Under->PageOwner != Controller->ActivePage ||
++		!Under->bAcceptsInput || !Under->bTabStop || Under->bNeverFocus || Cast<UGUIListBase>(Under) )
++		return;
++	// Not while a control is held down or text is being typed.
++	UGUIComponent* Focused = Controller->ActivePage->eventGetFocusedControl();
++	while ( Cast<UGUIMultiComponent>(Focused) && Focused->eventGetFocusedControl() && Focused->eventGetFocusedControl() != Focused )
++		Focused = Focused->eventGetFocusedControl();
++	if ( Focused && (Focused->MenuState == MSAT_Pressed || Cast<UGUIEditBox>(Focused)) )
++		return;
++	Under->eventSetFocus(NULL);
++	unguard;
++}
++
+ void UGUIController::LookUnderCursor(FLOAT dX, FLOAT dY)
+ {
+ #if 0
+@@ -2923,7 +3045,19 @@ UBOOL UGUIComponent::PerformHitTest(INT MouseX, INT MouseY)
  		delegateOnHitTest(MouseX,MouseY);
  
  	// Perform simple box collision
@@ -320,7 +355,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  
  	unguard;
  
-@@ -3251,7 +3357,7 @@ FLOAT UGUIComponent::RelativeHeight( FLOAT Value ) const
+@@ -3251,7 +3385,7 @@ FLOAT UGUIComponent::RelativeHeight( FLOAT Value ) const
  // - SaveCanvasState and RestoreCanvasState are called before and after the actual component is rendered to make sure the
  //   canvas is kept in the proper state for any other action.
  
@@ -329,7 +364,7 @@ index 4c066b790895794a34b0b99d45bbbe826ea4f064..38554c47f98a5d8bd0f85a18a37f1937
  {
  	if (SavedCanvasStateDepth++ > 0) return;
  	SaveX	  = Canvas->CurX;
-@@ -3261,7 +3367,7 @@ FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
+@@ -3261,7 +3395,7 @@ FORCEINLINE void UGUIComponent::SaveCanvasState(UCanvas* Canvas)
  	SaveFont  = Canvas->Font;
  }
  

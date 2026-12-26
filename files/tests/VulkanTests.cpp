@@ -1371,7 +1371,7 @@ int main()
 		TeamSpecularCall.ShaderColor[0] = 0.5f;
 		TeamSpecularCall.ShaderColor[1] = TeamOpacity ? 0.f : 0.5f;
 		TeamSpecularCall.ShaderColor[2] = TeamOpacity ? 0.25f : 0.5f;
-		TeamSpecularCall.ShaderColor[3] = 1.f;
+		TeamSpecularCall.ShaderColor[3] = 0.6f;
 		Context.RequestReadback();
 		const bool OpacityRead = Context.Render(TeamSpecularLit) && Context.ReadPixels(Pixels);
 		// Original opacity formulas: unlit uses diffuse*lighting+specular+rim,
@@ -1381,10 +1381,11 @@ int main()
 		const int ExpectedBlue = TeamOpacity ? (ShaderType == 25 ? 48 : 32) : (ShaderType == 23 ? 64 : 28);
 		const int ExpectedRed = 0;
 		if (!OpacityRead || Pixels[LeftSample] < ExpectedBlue - 1 || Pixels[LeftSample] > ExpectedBlue + 1 ||
-			Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] < ExpectedRed - 1 || Pixels[LeftSample + 2] > ExpectedRed + 1)
+			Pixels[LeftSample + 1] != 0 || Pixels[LeftSample + 2] < ExpectedRed - 1 || Pixels[LeftSample + 2] > ExpectedRed + 1 ||
+			abs(Pixels[LeftSample + 3] - 218) > 1) // t2.a + c0_bias.a = 192 / 255 + 0.6 - 0.5
 		{
-			fprintf(stderr, "Opacity skin shader %d has wrong diffuse/specular/rim/team arithmetic: BGR=%u,%u,%u; expected approximately %d,0,%d\n",
-				ShaderType, Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2], ExpectedBlue, ExpectedRed);
+			fprintf(stderr, "Opacity skin shader %d has wrong diffuse/specular/rim/team/alpha arithmetic: BGRA=%u,%u,%u,%u; expected approximately %d,0,%d,218\n",
+				ShaderType, Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2], Pixels[LeftSample + 3], ExpectedBlue, ExpectedRed);
 			Context.Shutdown();
 			SDL_DestroyWindow(Window);
 			SDL_Quit();
