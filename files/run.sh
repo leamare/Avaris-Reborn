@@ -65,7 +65,7 @@ if ((build)) || [[ ! -x "$build_dir/System/Avaris" ]]; then
 fi
 
 mkdir -p "$runtime_dir/System"
-for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so ALAudio.so; do
+for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so OpenGLDrv.so ALAudio.so; do
 	if [[ ! -f "$build_dir/System/$name" ]]; then
 		printf 'Missing native output: %s\n' "$build_dir/System/$name" >&2
 		exit 1

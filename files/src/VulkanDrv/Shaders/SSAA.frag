@@ -11,7 +11,7 @@ layout(location = 0) out vec4 OutputColor;
 void main()
 {
     vec2 UV = gl_FragCoord.xy * Params.InvOutputResolution;
-    vec2 Offsets[4] = {vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5, 0.5)};
+    vec2 Offsets[4] = vec2[4](vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5, 0.5));
     vec3 Color = vec3(0.0);
     float Depth = 1.0;
     ivec2 Base = ivec2(gl_FragCoord.xy * 2.0) - 1;

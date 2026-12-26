@@ -1,0 +1,127 @@
+// OpenGL ES 3 render device.
+//
+// Started from OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit
+// 0f3cb76, Mozilla Public License 2.0). Modified for Avaris to share the Vulkan renderer's
+// material and vertex layer, see OpenGLContext.h.
+
+#include "OpenGLDrv.h"
+#include "RenderTrace.h"
+#include "SDLVideoMode.h"
+
+IMPLEMENT_PACKAGE(OpenGLDrv);
+IMPLEMENT_CLASS(UOpenGLRenderDevice);
+
+UOpenGLRenderDevice::UOpenGLRenderDevice()
+	: RenderInterface(FFrameDevice{this, [](URenderDevice* Device) -> FFrameContext* { return ((UOpenGLRenderDevice*)Device)->GetContext(); },
+		&DefaultTexMipBias, &DetailTexMipBias})
+{
+}
+
+void UOpenGLRenderDevice::StaticConstructor()
+{
+	new(GetClass(),TEXT("Context"),RF_Public)UIntProperty(CPP_PROPERTY(OpenGLContext),TEXT("Native"),CPF_Native|CPF_Transient);
+	new(GetClass(),TEXT("AntiAliasing"),RF_Public)UByteProperty(CPP_PROPERTY(AntiAliasing),TEXT("Display"),CPF_Config);
+	new(GetClass(),TEXT("DefaultTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DefaultTexMipBias),TEXT("Options"),CPF_Config);
+	new(GetClass(),TEXT("DetailTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DetailTexMipBias),TEXT("Options"),CPF_Config);
+}
+
+FOpenGLContext* UOpenGLRenderDevice::GetContext()
+{
+	if (!OpenGLContext)
+		OpenGLContext = appPointerIndex(NEW FOpenGLContext);
+	return (FOpenGLContext*)appPointerFromIndex(OpenGLContext);
+}
+
+UBOOL UOpenGLRenderDevice::Init()
+{
+	UseStencil = 1;
+	RenderCaps.MaxSimultaneousTerrainLayers = 4;
+	RenderCaps.PixelShaderVersion = 1;
+	RenderCaps.HardwareTL = 1;
+	if (!UNullRenderDevice::Init())
+		return 0;
+	GetContext()->SetDefaultTextureLodBias(DefaultTexMipBias);
+	return 1;
+}
+
+UBOOL UOpenGLRenderDevice::SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL Fullscreen, INT, UBOOL bSaveSize)
+{
+	guard(UOpenGLRenderDevice::SetRes);
+	if (!Viewport)
+		return 0;
+	FOpenGLContext::SetWindowAttributes();
+	if (!SDLSetVideoMode(Viewport, NewX, NewY, Fullscreen, SDL_WINDOW_OPENGL))
+		return 0;
+	FOpenGLContext* Context = GetContext();
+	if ((!Context->IsValid() && !Context->Initialize((SDL_Window*)Viewport->GetWindow())) ||
+		!Context->SetAntiAliasingMode(Clamp<INT>(AntiAliasing, 0, 2)) || !Context->Resize(NewX, NewY))
+	{
+		GLog->Logf(TEXT("OpenGL ES initialization failed: %s"), appFromAnsi(Context->GetError()));
+		return 0;
+	}
+	GLog->Logf(TEXT("OpenGL ES renderer initialized: %s, %ix%i"), appFromAnsi(Context->GetDeviceName()), Context->GetWidth(), Context->GetHeight());
+	return Viewport->ResizeViewport(BLIT_OpenGL | (Fullscreen ? BLIT_Fullscreen : 0), NewX, NewY, bSaveSize);
+	unguard;
+}
+
+FRenderInterface* UOpenGLRenderDevice::Lock(UViewport* Viewport, BYTE* HitData, INT* HitSize)
+{
+	RenderInterface.Locked(Viewport, HitData, HitSize);
+	return &RenderInterface;
+}
+
+void UOpenGLRenderDevice::Present(UViewport* Viewport)
+{
+	if (!Viewport || !OpenGLContext)
+		return;
+	FString CaptureFile;
+	INT CaptureFrame = 60;
+	Parse(appCmdLine(), TEXT("CAPTUREFRAME="), CaptureFrame);
+	const bool Capture = Parse(appCmdLine(), TEXT("CAPTURE="), CaptureFile) && GetContext()->GetFrameCount() == CaptureFrame;
+	const bool Drawn = GetContext()->Render(RenderInterface.GetFrame());
+	RenderTrace::EndFrame();
+	if (!Drawn)
+	{
+		GLog->Logf(TEXT("OpenGL ES present failed: %s"), appFromAnsi(GetContext()->GetError()));
+		return;
+	}
+	std::vector<uint8_t> Pixels;
+	if (Capture && GetContext()->ReadPixels(Pixels))
+	{
+		if (VulkanSaveBMP(*CaptureFile, GetContext()->GetWidth(), GetContext()->GetHeight(), Pixels.data()))
+			GLog->Logf(TEXT("OpenGL ES screenshot saved: %s"), *CaptureFile);
+		else
+			GLog->Logf(TEXT("OpenGL ES screenshot failed: %s"), appFromAnsi(SDL_GetError()));
+	}
+}
+
+void UOpenGLRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
+{
+	guard(UOpenGLRenderDevice::ReadPixels);
+	std::vector<uint8_t> Data;
+	if (!Viewport || !Pixels || !GetContext()->ReadPixels(Data))
+		return;
+	appMemcpy(Pixels, Data.data(), Data.size());
+	unguard;
+}
+
+void UOpenGLRenderDevice::Exit(UViewport*)
+{
+	RenderInterface.DiscardFrame();
+	RenderInterface.FlushResources();
+	if (OpenGLContext)
+		GetContext()->Shutdown();
+	RenderTrace::Shutdown();
+}
+
+void UOpenGLRenderDevice::Destroy()
+{
+	Exit(NULL);
+	if (OpenGLContext)
+	{
+		delete GetContext();
+		appPointerClear(OpenGLContext);
+		OpenGLContext = 0;
+	}
+	Super::Destroy();
+}

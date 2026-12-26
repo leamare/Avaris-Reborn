@@ -72,7 +72,7 @@ add_library(avaris_xact STATIC src/Core/Src/XactAudio.cpp src/Core/Src/XactFFmpe
 target_include_directories(avaris_xact PUBLIC src/Core/Inc)
 target_link_libraries(avaris_xact PRIVATE avaris_build_flags PUBLIC avaris_ffmpeg)
 
-add_library(avaris_vulkan STATIC src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanAntiAliasing.cpp)
+add_library(avaris_vulkan STATIC src/VulkanDrv/Src/FrameContext.cpp src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanAntiAliasing.cpp)
 add_dependencies(avaris_vulkan avaris_shaders)
 target_include_directories(avaris_vulkan PUBLIC src/VulkanDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
 target_link_libraries(avaris_vulkan PUBLIC SDL3::SDL3 Vulkan::Vulkan PRIVATE avaris_build_flags)
@@ -96,6 +96,29 @@ target_include_directories(VulkanDrv PUBLIC src/VulkanDrv/Inc src/SDLDrv/Inc PRI
 target_compile_definitions(VulkanDrv PRIVATE GPackage=GPackageVulkanDrv ThisPackage=VulkanDrv)
 target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_movie SDL3::SDL3 Vulkan::Vulkan)
 set_target_properties(VulkanDrv PROPERTIES PREFIX "")
+
+find_library(GLESV2_LIBRARY GLESv2 REQUIRED)
+set(AVARIS_ES_HEADERS)
+foreach(Shader "Primitive.vert:PrimitiveVertES" "Primitive.frag:PrimitiveFragES" "Post.vert:PostVertES" "FXAA.frag:FXAAFragES" "SSAA.frag:SSAAFragES")
+  string(REPLACE ":" ";" Shader ${Shader})
+  list(GET Shader 0 Source)
+  list(GET Shader 1 Symbol)
+  set(Input ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/${Source})
+  set(Script ${CMAKE_CURRENT_SOURCE_DIR}/src/OpenGLDrv/Shaders/ToGLES.cmake)
+  add_custom_command(OUTPUT ${AVARIS_SHADER_DIR}/${Symbol}.h
+    COMMAND ${CMAKE_COMMAND} -DINPUT=${Input} -DOUTPUT=${AVARIS_SHADER_DIR}/${Symbol}.h -DNAME=${Symbol} -P ${Script}
+    DEPENDS ${Input} ${Script})
+  list(APPEND AVARIS_ES_HEADERS ${AVARIS_SHADER_DIR}/${Symbol}.h)
+endforeach()
+add_library(avaris_opengl STATIC src/VulkanDrv/Src/FrameContext.cpp src/OpenGLDrv/Src/OpenGLContext.cpp ${AVARIS_ES_HEADERS})
+target_include_directories(avaris_opengl PUBLIC src/OpenGLDrv/Inc src/VulkanDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
+target_link_libraries(avaris_opengl PUBLIC SDL3::SDL3 Vulkan::Headers ${GLESV2_LIBRARY} PRIVATE avaris_build_flags)
+
+add_library(OpenGLDrv SHARED src/OpenGLDrv/Src/OpenGLDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp src/VulkanDrv/Src/MoviePlayback.cpp)
+target_include_directories(OpenGLDrv PUBLIC src/OpenGLDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
+target_compile_definitions(OpenGLDrv PRIVATE GPackage=GPackageOpenGLDrv ThisPackage=OpenGLDrv)
+target_link_libraries(OpenGLDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_opengl avaris_movie SDL3::SDL3)
+set_target_properties(OpenGLDrv PROPERTIES PREFIX "")
 
 add_library(SDLDrv SHARED
   src/SDLDrv/Src/SDLClient.cpp
@@ -419,9 +442,12 @@ if(BUILD_TESTING)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_program(XVFB_RUN xvfb-run)
     if(XVFB_RUN)
-      add_test(NAME VulkanTests COMMAND ${XVFB_RUN} -a -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:VulkanTests>)
-      add_test(NAME VulkanLifecycleTests COMMAND ${XVFB_RUN} -a -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:VulkanLifecycleTests>)
-      add_test(NAME AntiAliasingTests COMMAND ${XVFB_RUN} -a -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:AntiAliasingTests>)
+      # Separate display numbers, tests running in parallel would otherwise race for the same one.
+      set(Display 201)
+      foreach(Test VulkanTests VulkanLifecycleTests AntiAliasingTests OpenGLTests OpenGLAntiAliasingTests)
+        add_test(NAME ${Test} COMMAND ${XVFB_RUN} -a -n ${Display} -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:${Test}>)
+        math(EXPR Display "${Display} + 20")
+      endforeach()
     else()
       message(WARNING "VulkanTests and VulkanLifecycleTests are disabled because xvfb-run is unavailable")
     endif()
@@ -432,6 +458,14 @@ if(BUILD_TESTING)
 
   add_executable(AntiAliasingTests tests/AntiAliasingTests.cpp)
   target_link_libraries(AntiAliasingTests PRIVATE avaris_build_flags avaris_vulkan)
+
+  # The same frames and expected pixels on the OpenGL ES renderer.
+  add_executable(OpenGLTests tests/VulkanTests.cpp)
+  add_executable(OpenGLAntiAliasingTests tests/AntiAliasingTests.cpp)
+  foreach(Test OpenGLTests OpenGLAntiAliasingTests)
+    target_compile_definitions(${Test} PRIVATE AVARIS_TEST_GLES=1)
+    target_link_libraries(${Test} PRIVATE avaris_build_flags avaris_opengl)
+  endforeach()
 
   add_executable(VulkanLifecycleTests tests/VulkanLifecycleTests.cpp)
   target_include_directories(VulkanLifecycleTests PRIVATE src/Engine/Src)

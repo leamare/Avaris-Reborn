@@ -34,7 +34,7 @@ python3 apply.py --source ../Avaris-UC2004-Original --output ../Avaris-Modern
 cd ../Avaris-Modern
 ```
 
-Linux dependencies: Clang, CMake 3.26+, Ninja, pkg-config, SDL3, Vulkan, OpenAL, FFmpeg (libavformat, libavcodec, libswscale, libavutil), glslangValidator, xxd. Tests also use the `ffmpeg` executable and Xvfb.
+Linux dependencies: Clang, CMake 3.26+, Ninja, pkg-config, SDL3, Vulkan, OpenGL ES (libGLESv2), OpenAL, FFmpeg (libavformat, libavcodec, libswscale, libavutil), glslangValidator, xxd. Tests also use the `ffmpeg` executable and Xvfb.
 
 ```sh
 CC=clang CXX=clang++ ./build.sh
@@ -63,4 +63,4 @@ Windows build with the original D3D8 renderer, run through Wine. Needs clang-cl,
 | `-EXITFRAMES=N` | quit after N frames |
 | `-CAPTURE=file.bmp -CAPTUREFRAME=N` | save frame N |
 
-Settings live in `System/Default.ini` of the runtime directory, for example `AntiAliasing=` (0 off, 1 FXAA, 2 SSAA 2x) in `[VulkanDrv.VulkanRenderDevice]`.
+Settings live in `System/Default.ini` of the runtime directory: `RenderDevice=` in `[Engine.Engine]` selects `VulkanDrv.VulkanRenderDevice` or `OpenGLDrv.OpenGLRenderDevice`, `AntiAliasing=` (0 off, 1 FXAA, 2 SSAA 2x) in the section of the renderer.

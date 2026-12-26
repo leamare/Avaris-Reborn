@@ -1,6 +1,9 @@
 #include "VulkanContext.h"
 
 #include <SDL3/SDL.h>
+#ifdef AVARIS_TEST_GLES
+#include "GLESTestContext.h"
+#endif
 #include <cstdio>
 #include <vector>
 

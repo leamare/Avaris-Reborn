@@ -15,7 +15,7 @@ The project's files carry no additional license header. This notice takes its pl
 ## References
 
 - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes): reference for minimal D3D, ALAudio, FFmpeg, PC input, and settings patch approaches. No direct source code has been imported at the time of writing.
-- [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture and for future module-by-module replacement. Its own additions use MPL 2.0. No direct source code has been imported at the time of writing.
+- [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture. `src/OpenGLDrv` started from its `OpenGLDrv` (commit 0f3cb76, Mozilla Public License 2.0) and was modified here; its files name the origin at the top.
 
 Any future imported implementation must retain its notices and be identified here and in the relevant README.
 

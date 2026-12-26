@@ -4,8 +4,10 @@
 #include <cerrno>
 #include "FFileManagerLinux.h"
 #define private public
+#define protected public
 #include "VulkanDrv.h"
 #undef private
+#undef protected
 #include "VulkanMovie.h"
 #include "MoviePlayback.h"
 
