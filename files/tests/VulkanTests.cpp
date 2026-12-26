@@ -1291,13 +1291,14 @@ int main()
 	// c0 * t0, a zero alpha the lit diffuse 2 * t0 * v0. Rim (blue 16) is added
 	// unlit by type 20, times 2 * v0 by type 21 and times v0 by type 22, which
 	// also scales the team color by the diffuse alpha and outputs c0.a.
-	const uint8_t TeamAlphas[] = {255, 128, 0};
-	const int TeamExpected[3][3][3] = {
-		{{16, 12, 64}, {16, 12, 64}, {32, 24, 32}},
-		{{8, 12, 64}, {8, 12, 64}, {24, 24, 32}},
-		{{4, 12, 64}, {4, 6, 32}, {20, 24, 32}}};
+	const uint8_t TeamAlphas[] = {255, 128, 0, 16};
+	// The mask is 8 * alpha: the 16 the engine passes as c1 is clamped to 1.
+	const int TeamExpected[3][4][3] = {
+		{{16, 12, 64}, {16, 12, 64}, {32, 24, 32}, {24, 18, 48}},
+		{{8, 12, 64}, {8, 12, 64}, {24, 24, 32}, {16, 18, 48}},
+		{{4, 12, 64}, {4, 6, 32}, {20, 24, 32}, {12, 12, 18}}};
 	for (int Type = 0; Type < 3; ++Type)
-		for (int AlphaIndex = 0; AlphaIndex < 3; ++AlphaIndex)
+		for (int AlphaIndex = 0; AlphaIndex < 4; ++AlphaIndex)
 		{
 			const uint8_t TeamDiffusePixel[] = {32, 48, 64, TeamAlphas[AlphaIndex]};
 			TeamSpecularCall.Texture = Context.CreateTexture(1, 1, TeamDiffusePixel, sizeof(TeamDiffusePixel), 0);
@@ -1319,6 +1320,29 @@ int main()
 				return 1;
 			}
 		}
+
+	// Xbox registers saturate, so a bright highlight adds at most v0 (64).
+	const uint8_t BrightPixel[] = {255, 255, 255, 255};
+	const uint8_t BrightDiffusePixel[] = {32, 48, 64, 255};
+	const FVulkanTexture* DarkSpecular = TeamSpecularCall.SpecularTexture;
+	TeamSpecularCall.Texture = Context.CreateTexture(1, 1, BrightDiffusePixel, sizeof(BrightDiffusePixel), 0);
+	TeamSpecularCall.SpecularTexture = Context.CreateTexture(1, 1, BrightPixel, sizeof(BrightPixel), 0);
+	for (int ShaderType = 21; ShaderType <= 22; ++ShaderType)
+	{
+		TeamSpecularCall.ShaderType = ShaderType;
+		Context.RequestReadback();
+		const bool Read = Context.Render(TeamSpecularLit) && Context.ReadPixels(Pixels);
+		if (!Read || abs(Pixels[LeftSample] - 64) > 1 || abs(Pixels[LeftSample + 1] - 76) > 1 || abs(Pixels[LeftSample + 2] - 128) > 1)
+		{
+			fprintf(stderr, "Team skin shader %d does not saturate its highlight: BGR=%u,%u,%u; expected approximately 64,76,128\n",
+				ShaderType, Pixels[LeftSample], Pixels[LeftSample + 1], Pixels[LeftSample + 2]);
+			Context.Shutdown();
+			SDL_DestroyWindow(Window);
+			SDL_Quit();
+			return 1;
+		}
+	}
+	TeamSpecularCall.SpecularTexture = DarkSpecular;
 
 	if (!Context.SetAntiAliasingMode(0))
 		return 1;

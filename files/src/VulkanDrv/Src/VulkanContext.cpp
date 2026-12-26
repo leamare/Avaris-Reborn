@@ -74,7 +74,8 @@ bool FVulkanContext::CreateInstance()
 	return Check(vkCreateInstance(&CreateInfo, nullptr, &Instance), "vkCreateInstance");
 }
 
-bool FVulkanContext::SupportsPresentWait() const
+// Feature is a chain of feature structures the driver fills in.
+bool FVulkanContext::SupportsDeviceFeature(std::initializer_list<const char*> Names, void* Feature) const
 {
 	if (!PhysicalDeviceProperties2)
 		return false;
@@ -82,16 +83,15 @@ bool FVulkanContext::SupportsPresentWait() const
 	vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, nullptr);
 	std::vector<VkExtensionProperties> Extensions(Count);
 	vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, Extensions.data());
-	if (!HasExtension(Extensions, VK_KHR_PRESENT_ID_EXTENSION_NAME) || !HasExtension(Extensions, VK_KHR_PRESENT_WAIT_EXTENSION_NAME))
-		return false;
+	for (const char* Name : Names)
+		if (!HasExtension(Extensions, Name))
+			return false;
 	const auto GetFeatures2 = reinterpret_cast<PFN_vkGetPhysicalDeviceFeatures2KHR>(vkGetInstanceProcAddr(Instance, "vkGetPhysicalDeviceFeatures2KHR"));
 	if (!GetFeatures2)
 		return false;
-	VkPhysicalDevicePresentWaitFeaturesKHR WaitFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR};
-	VkPhysicalDevicePresentIdFeaturesKHR IdFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, &WaitFeature};
-	VkPhysicalDeviceFeatures2KHR Features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR, &IdFeature};
+	VkPhysicalDeviceFeatures2KHR Features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR, Feature};
 	GetFeatures2(PhysicalDevice, &Features);
-	return IdFeature.presentId && WaitFeature.presentWait;
+	return true;
 }
 
 bool FVulkanContext::SelectDevice()
@@ -151,22 +151,75 @@ bool FVulkanContext::SelectDevice()
 	QueueInfo.queueFamilyIndex = QueueFamily;
 	QueueInfo.queueCount = 1;
 	QueueInfo.pQueuePriorities = &Priority;
-	const char* Extensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PRESENT_ID_EXTENSION_NAME, VK_KHR_PRESENT_WAIT_EXTENSION_NAME};
-	const bool PresentWait = SupportsPresentWait();
-	VkPhysicalDevicePresentWaitFeaturesKHR WaitFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR, nullptr, VK_TRUE};
-	VkPhysicalDevicePresentIdFeaturesKHR IdFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, &WaitFeature, VK_TRUE};
+	std::vector<const char*> Extensions = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+	void* FeatureChain = nullptr;
+	VkPhysicalDevicePresentWaitFeaturesKHR WaitFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR};
+	VkPhysicalDevicePresentIdFeaturesKHR IdFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, &WaitFeature};
+	const bool PresentWait = SupportsDeviceFeature({VK_KHR_PRESENT_ID_EXTENSION_NAME, VK_KHR_PRESENT_WAIT_EXTENSION_NAME}, &IdFeature) &&
+		IdFeature.presentId && WaitFeature.presentWait;
+	if (PresentWait)
+	{
+		Extensions.push_back(VK_KHR_PRESENT_ID_EXTENSION_NAME);
+		Extensions.push_back(VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
+		FeatureChain = &IdFeature;
+	}
+	VkPhysicalDevicePresentModeFifoLatestReadyFeaturesEXT LatestFeature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_MODE_FIFO_LATEST_READY_FEATURES_EXT};
+	LatestReady = SupportsDeviceFeature({VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME}, &LatestFeature) && LatestFeature.presentModeFifoLatestReady;
+	if (LatestReady)
+	{
+		Extensions.push_back(VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME);
+		LatestFeature.pNext = FeatureChain;
+		FeatureChain = &LatestFeature;
+	}
 	VkDeviceCreateInfo CreateInfo{};
 	CreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 	CreateInfo.queueCreateInfoCount = 1;
 	CreateInfo.pQueueCreateInfos = &QueueInfo;
-	CreateInfo.pNext = PresentWait ? &IdFeature : nullptr;
-	CreateInfo.enabledExtensionCount = PresentWait ? 3 : 1;
-	CreateInfo.ppEnabledExtensionNames = Extensions;
+	CreateInfo.pNext = FeatureChain;
+	CreateInfo.enabledExtensionCount = static_cast<uint32_t>(Extensions.size());
+	CreateInfo.ppEnabledExtensionNames = Extensions.data();
 	if (!Check(vkCreateDevice(PhysicalDevice, &CreateInfo, nullptr, &Device), "vkCreateDevice"))
 		return false;
 	vkGetDeviceQueue(Device, QueueFamily, 0, &Queue);
 	WaitForPresent = PresentWait ? reinterpret_cast<PFN_vkWaitForPresentKHR>(vkGetDeviceProcAddr(Device, "vkWaitForPresentKHR")) : nullptr;
 	return true;
+}
+
+// A tear-free mode where a new frame replaces the queued one, or FIFO without one.
+VkPresentModeKHR FVulkanContext::GetReplacingPresentMode() const
+{
+	uint32_t Count = 0;
+	vkGetPhysicalDeviceSurfacePresentModesKHR(PhysicalDevice, Surface, &Count, nullptr);
+	std::vector<VkPresentModeKHR> Modes(Count);
+	vkGetPhysicalDeviceSurfacePresentModesKHR(PhysicalDevice, Surface, &Count, Modes.data());
+	if (std::find(Modes.begin(), Modes.end(), VK_PRESENT_MODE_MAILBOX_KHR) != Modes.end())
+		return VK_PRESENT_MODE_MAILBOX_KHR;
+	if (LatestReady && std::find(Modes.begin(), Modes.end(), VK_PRESENT_MODE_FIFO_LATEST_READY_EXT) != Modes.end())
+		return VK_PRESENT_MODE_FIFO_LATEST_READY_EXT;
+	return VK_PRESENT_MODE_FIFO_KHR;
+}
+
+// Called after each present, right before the engine samples input for the next frame.
+void FVulkanContext::LimitPresentQueue()
+{
+	if (WaitForPresent)
+	{
+		// One frame may wait for the display. The timeout covers windows that are not shown.
+		if (PresentId > SwapchainFirstPresentId)
+			WaitForPresent(Device, Swapchain, PresentId - 1, 100000000);
+	}
+	else if (PacePresents)
+	{
+		const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(Window));
+		const double Rate = Mode && Mode->refresh_rate > 0.f ? Mode->refresh_rate : 60.0;
+		const uint64_t Interval = static_cast<uint64_t>(SDL_NS_PER_SECOND / Rate);
+		const uint64_t Now = SDL_GetTicksNS();
+		if (NextPresentTime + Interval < Now)
+			NextPresentTime = Now;
+		else if (NextPresentTime > Now)
+			SDL_DelayPrecise(NextPresentTime - Now);
+		NextPresentTime += Interval;
+	}
 }
 
 bool FVulkanContext::CreateSwapchain()
@@ -205,7 +258,17 @@ bool FVulkanContext::CreateSwapchain()
 		Extent.width = std::clamp(static_cast<uint32_t>(Width), Capabilities.minImageExtent.width, Capabilities.maxImageExtent.width);
 		Extent.height = std::clamp(static_cast<uint32_t>(Height), Capabilities.minImageExtent.height, Capabilities.maxImageExtent.height);
 	}
-	uint32_t ImageCount = Capabilities.minImageCount + 1;
+	// Frames queued by FIFO make the cursor and camera trail the mouse. Wayland says
+	// when a frame is on screen, so Present can wait for it. X11 drivers report that
+	// at once; there a new frame replaces the queued one and Present keeps the pace.
+	const char* Driver = SDL_GetCurrentVideoDriver();
+	const bool Wayland = Driver && !SDL_strcmp(Driver, "wayland");
+	if (!Wayland)
+		WaitForPresent = nullptr;
+	const VkPresentModeKHR PresentMode = WaitForPresent ? VK_PRESENT_MODE_FIFO_KHR : GetReplacingPresentMode();
+	PacePresents = PresentMode != VK_PRESENT_MODE_FIFO_KHR;
+	NextPresentTime = 0;
+	uint32_t ImageCount = Capabilities.minImageCount + (WaitForPresent || PacePresents ? 1 : 0);
 	if (Capabilities.maxImageCount)
 		ImageCount = std::min(ImageCount, Capabilities.maxImageCount);
 	VkSwapchainCreateInfoKHR CreateInfo{};
@@ -220,7 +283,7 @@ bool FVulkanContext::CreateSwapchain()
 	CreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
 	CreateInfo.preTransform = Capabilities.currentTransform;
 	CreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-	CreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+	CreateInfo.presentMode = PresentMode;
 	CreateInfo.clipped = VK_TRUE;
 	if (!Check(vkCreateSwapchainKHR(Device, &CreateInfo, nullptr, &Swapchain), "vkCreateSwapchainKHR"))
 		return false;
@@ -2127,11 +2190,7 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 		return Resize(static_cast<int>(Extent.width), static_cast<int>(Extent.height));
 	if (PresentResult != VK_SUCCESS && PresentResult != VK_SUBOPTIMAL_KHR)
 		return Check(PresentResult, "vkQueuePresentKHR");
-	// FIFO would let finished frames pile up behind the display and the cursor and
-	// camera trail the mouse by several refreshes. Keep one frame waiting at most;
-	// the timeout covers windows the compositor does not show.
-	if (WaitForPresent && PresentId > SwapchainFirstPresentId)
-		WaitForPresent(Device, Swapchain, PresentId - 1, 100000000);
+	LimitPresentQueue();
 	++FrameCount;
 	return true;
 }

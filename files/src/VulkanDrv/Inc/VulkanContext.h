@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <string>
@@ -238,7 +239,9 @@ private:
 	bool Check(VkResult Result, const char* Stage);
 	bool CreateInstance();
 	bool SelectDevice();
-	bool SupportsPresentWait() const;
+	bool SupportsDeviceFeature(std::initializer_list<const char*> Names, void* Feature) const;
+	VkPresentModeKHR GetReplacingPresentMode() const;
+	void LimitPresentQueue();
 	bool CreateSwapchain();
 	bool CreateDepthResources();
 	bool CreateRenderPass();
@@ -307,6 +310,9 @@ private:
 	uint64_t PresentId = 0;
 	uint64_t SwapchainFirstPresentId = 1;
 	bool PhysicalDeviceProperties2 = false;
+	bool LatestReady = false;
+	bool PacePresents = false;
+	uint64_t NextPresentTime = 0;
 	std::string Error;
 	std::string DeviceName;
 

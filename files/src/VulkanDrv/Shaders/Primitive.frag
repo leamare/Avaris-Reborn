@@ -211,16 +211,21 @@ void main()
         vec4 Specular = texture(SpecularTexture, TextureUV5);
         vec4 Rim = SkinShader == 23 || SkinShader == 24
             ? texture(OpacityTexture, TextureUV8) : texture(SelfIlluminationTexture, TextureUV6);
+        // The min() calls are the Xbox registers saturating between instructions.
+        vec4 Shine = min(Specular * Diffuse.a + Rim, 1.0);
         if (SkinShader == 18 || SkinShader == 23)
-            Base = Diffuse * Base * 2.0 * Options4 + Specular * Diffuse.a + Rim;
-        else if (SkinShader == 19 || SkinShader == 24)
-            Base = (Diffuse + Specular * Diffuse.a + Rim) * Base * 2.0 * Options4;
+            Base = min(Diffuse * Base * 2.0, 1.0) * Options4 + Shine;
+        else if (SkinShader == 19)
+            Base = min((Diffuse + Shine) * Base, 1.0) * 2.0 * Options4;
+        else if (SkinShader == 24)
+            Base = min(min(Diffuse + Shine, 1.0) * Base * 2.0, 1.0) * Options4;
         else
         {
             // Team skins (TeamSkinShader*.psh): any diffuse alpha selects the unlit
             // team color, the rest is lit diffuse; specular is masked by stage 3.
+            // c1 is 16 in the engine, but Xbox constants end at 1.
             vec3 Lighting = Base.rgb;
-            float Team = clamp(Diffuse.a * 128.0, 0.0, 1.0);
+            float Team = clamp(Diffuse.a * 8.0, 0.0, 1.0);
             vec3 TeamColor = Options4.rgb * Diffuse.rgb;
             if (SkinShader == 22)
                 TeamColor *= Diffuse.a;
@@ -228,12 +233,13 @@ void main()
             if (SkinShader <= 22)
                 Highlight += Rim.rgb;
             if (SkinShader == 21 || SkinShader == 26)
-                Highlight *= Lighting * 2.0;
+                Highlight = min(Highlight * 2.0, 1.0) * Lighting;
             else if (SkinShader == 22)
-                Highlight *= Lighting;
-            Base.rgb = mix(Diffuse.rgb * Lighting * 2.0, TeamColor, Team) + Highlight;
+                Highlight = min(Highlight, 1.0) * Lighting;
+            Base.rgb = mix(min(Diffuse.rgb * Lighting * 2.0, 1.0), TeamColor, Team) + Highlight;
             Base.a = SkinShader == 22 ? Options4.a : Team;
         }
+        Base.rgb = min(Base.rgb, 1.0);
         if (SkinShader >= 23)
             Base.a = texture(MaskTexture, TextureUV3).a + Options4.a * 0.5 - 0.5;
         if (Options.x >= 0.0 && Base.a <= Options.x)

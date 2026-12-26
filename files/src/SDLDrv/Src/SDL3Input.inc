@@ -1,3 +1,4 @@
+// Bindings name keys by their place on a US keyboard, whatever layout is active.
 static EInputKey MapSDLKey(SDL_Scancode Scancode)
 {
 	switch (Scancode)
@@ -40,14 +41,31 @@ static EInputKey MapSDLKey(SDL_Scancode Scancode)
 	case SDL_SCANCODE_KP_MINUS: return IK_GreyMinus;
 	case SDL_SCANCODE_KP_PERIOD: return IK_NumPadPeriod;
 	case SDL_SCANCODE_KP_DIVIDE: return IK_GreySlash;
+	case SDL_SCANCODE_SPACE: return IK_Space;
+	case SDL_SCANCODE_0: return IK_0;
+	case SDL_SCANCODE_MINUS: return IK_Minus;
+	case SDL_SCANCODE_EQUALS: return IK_Equals;
+	case SDL_SCANCODE_LEFTBRACKET: return IK_LeftBracket;
+	case SDL_SCANCODE_RIGHTBRACKET: return IK_RightBracket;
+	case SDL_SCANCODE_BACKSLASH: return IK_Backslash;
+	case SDL_SCANCODE_SEMICOLON: return IK_Semicolon;
+	case SDL_SCANCODE_APOSTROPHE: return IK_SingleQuote;
+	case SDL_SCANCODE_COMMA: return IK_Comma;
+	case SDL_SCANCODE_PERIOD: return IK_Period;
+	case SDL_SCANCODE_SLASH: return IK_Slash;
+	case SDL_SCANCODE_CAPSLOCK: return IK_CapsLock;
+	case SDL_SCANCODE_NUMLOCKCLEAR: return IK_NumLock;
+	case SDL_SCANCODE_SCROLLLOCK: return IK_ScrollLock;
+	case SDL_SCANCODE_PRINTSCREEN: return IK_PrintScrn;
 	default: break;
 	}
 	if (Scancode >= SDL_SCANCODE_F1 && Scancode <= SDL_SCANCODE_F12)
 		return (EInputKey)(IK_F1 + Scancode - SDL_SCANCODE_F1);
-	SDL_Keycode Key = SDL_GetKeyFromScancode(Scancode, SDL_KMOD_NONE, false);
-	if (Key >= 'a' && Key <= 'z')
-		Key -= 'a' - 'A';
-	return Key > 0 && Key < IK_MAX ? (EInputKey)Key : IK_None;
+	if (Scancode >= SDL_SCANCODE_A && Scancode <= SDL_SCANCODE_Z)
+		return (EInputKey)(IK_A + Scancode - SDL_SCANCODE_A);
+	if (Scancode >= SDL_SCANCODE_1 && Scancode <= SDL_SCANCODE_9)
+		return (EInputKey)(IK_1 + Scancode - SDL_SCANCODE_1);
+	return IK_None;
 }
 
 static EInputKey MapSDLMouseButton(Uint8 Button)
@@ -174,9 +192,14 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 			}
 			break;
 		case SDL_EVENT_MOUSE_WHEEL:
+			// Whole notches only: high resolution wheels send fractions, tilting sends none.
 			// Press then release, like WinDrv: GUI lists scroll on the release.
-			CauseInputEvent(Event.wheel.y > 0 ? IK_MouseWheelUp : IK_MouseWheelDown, IST_Press);
-			CauseInputEvent(Event.wheel.y > 0 ? IK_MouseWheelUp : IK_MouseWheelDown, IST_Release);
+			for (INT Notch = Abs(Event.wheel.integer_y); Notch > 0; --Notch)
+			{
+				const EInputKey Wheel = Event.wheel.integer_y > 0 ? IK_MouseWheelUp : IK_MouseWheelDown;
+				CauseInputEvent(Wheel, IST_Press);
+				CauseInputEvent(Wheel, IST_Release);
+			}
 			Client->Engine->MouseWheel(this, 0, Event.wheel.y);
 			break;
 		case SDL_EVENT_JOYSTICK_HAT_MOTION:

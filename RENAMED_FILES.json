@@ -2820,10 +2820,6 @@
     "to": "src/Engine/Src/UnBunch.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnCamera.cpp",
-    "to": "src/Engine/Src/UnCamera.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnChan.cpp",
     "to": "src/Engine/Src/UnChan.cpp"
   },

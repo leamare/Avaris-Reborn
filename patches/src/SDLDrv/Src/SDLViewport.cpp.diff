@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewpo
 similarity index 50%
 rename from Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 rename to src/SDLDrv/Src/SDLViewport.cpp
-index d517624dcac5f599634dc3ff79f25b74aebb008c..fe1e1a2b4ea6ec186e5cff1d3b2a740eba0c8d74 100644
+index d517624dcac5f599634dc3ff79f25b74aebb008c..0565060deaa0aad58bb6319f59fc266fb4bb623c 100644
 --- a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 +++ b/src/SDLDrv/Src/SDLViewport.cpp
-@@ -1,1403 +1,851 @@
+@@ -1,1403 +1,852 @@
 -/*=============================================================================
 -	SDLViewport.cpp: USDLViewport code.
 -	Copyright 2002 Epic Games, Inc. All Rights Reserved.
@@ -1985,7 +1985,8 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..fe1e1a2b4ea6ec186e5cff1d3b2a740e
 +
 +	if( Capture && Window )
 +	{
-+		if( SavedCursorX == -1 )
++		// Menus use the desktop pointer; leave it where the user put it.
++		if( SavedCursorX == -1 && !IsMenuActive() )
 +		{
 +			float CursorX, CursorY;
 +			SDL_GetMouseState(&CursorX, &CursorY);

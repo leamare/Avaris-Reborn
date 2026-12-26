@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-similarity index 88%
+similarity index 86%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..ba25dc6ee3c16fa8c64bd206566ff20651b8205d 100644
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e53b04b6ad 100644
 --- a/Avaris-UC2004/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
 @@ -8,6 +8,15 @@ Revision history:
@@ -30,7 +30,20 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..ba25dc6ee3c16fa8c64bd206566ff206
  		}
  	}
  	StaticClass()->Link( ArDummy, 0 );
-@@ -316,7 +325,19 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -200,6 +209,12 @@ void UInput::Init( UViewport* InViewport )
+ 	// Set objects.
+ 	Viewport = InViewport;
+ 
++	// DefUser.ini binds the wheel to two UT2003 commands UC2 does not have.
++	if( Bindings[IK_MouseWheelUp] == TEXT("NextSkill") )
++		Bindings[IK_MouseWheelUp] = TEXT("CycleWeaponBack");
++	if( Bindings[IK_MouseWheelDown] == TEXT("PrevSkill") )
++		Bindings[IK_MouseWheelDown] = TEXT("NextWeapon");
++
+ 	// Reset.
+ 	ResetInput();
+ 
+@@ -316,7 +331,19 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  			} else {
  				if( GetInputAction() == IST_Axis )
  				{
@@ -51,7 +64,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..ba25dc6ee3c16fa8c64bd206566ff206
  				}
  				else if( GetInputAction() == IST_Hold )
  				{
-@@ -414,6 +435,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
+@@ -414,6 +441,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
  //
  // Process input. Returns 1 if handled, 0 if not.
  //
@@ -70,7 +83,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..ba25dc6ee3c16fa8c64bd206566ff206
  UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FLOAT Delta )
  {
  	guard(UInput::Process);
-@@ -424,7 +457,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
+@@ -424,7 +463,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
  	{
  		// Process each line of the binding string.
  		SetInputAction( State, Delta );
@@ -80,7 +93,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..ba25dc6ee3c16fa8c64bd206566ff206
  		SetInputAction( IST_None );
  		return 1;
  	}
-@@ -560,7 +595,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
+@@ -560,7 +601,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
  {
  	guard(UInput::GetLocalizedKeyName);
  	if( Key>=0 && Key<IK_MAX )

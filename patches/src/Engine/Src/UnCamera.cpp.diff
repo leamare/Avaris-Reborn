@@ -1,0 +1,40 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnCamera.cpp b/src/Engine/Src/UnCamera.cpp
+similarity index 93%
+rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
+rename to src/Engine/Src/UnCamera.cpp
+index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..aaeaeb83b00c458128f8218ba4b11bbffecaab4c 100644
+--- a/Avaris-UC2004/Engine/Src/UnCamera.cpp
++++ b/src/Engine/Src/UnCamera.cpp
+@@ -411,6 +411,32 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 	{
+ 		return 1;
+ 	}
++	else if( ParseCommand(&Cmd,TEXT("CYCLEWEAPONBACK")) )
++	{
++		// UCPlayerController leaves PrevWeapon empty. Let its NextWeapon walk the whole
++		// cycle within this frame and keep the weapon before the one it started from.
++		APawn* Pawn = Actor->Pawn;
++		if( !Pawn )
++			return 1;
++		AWeapon* Start = Pawn->PendingWeapon ? Pawn->PendingWeapon : Pawn->Weapon;
++		TArray<AWeapon*> Cycle;
++		while( Cycle.Num() < 16 )
++		{
++			Exec( TEXT("NextWeapon"), Ar );
++			AWeapon* Next = Pawn->PendingWeapon;
++			if( !Next || Next == Start || Cycle.FindItemIndex(Next) != INDEX_NONE )
++				break;
++			Cycle.AddItem( Next );
++		}
++		// The melee weapon is not carried in the inventory chain and has no place in the
++		// cycle; from there take what NextWeapon takes.
++		UBOOL InChain = 0;
++		for( AInventory* Item = Pawn->Inventory; Item && !InChain; Item = Item->Inventory )
++			InChain = Item == Start;
++		if( Cycle.Num() )
++			Pawn->PendingWeapon = InChain ? Cycle.Last() : Cycle(0);
++		return 1;
++	}
+ 	else if( ParseCommand(&Cmd,TEXT("ISFULLSCREEN")) )
+ 	{
+ 		Ar.Log( IsFullscreen() ? TEXT("true") : TEXT("false"));
