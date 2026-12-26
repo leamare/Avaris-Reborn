@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgViewportConfig.h b/src/UnrealEd/Inc/DlgViewportConfig.h
+similarity index 91%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgViewportConfig.h
+rename to src/UnrealEd/Inc/DlgViewportConfig.h
+index eaef0dac09aa5b34044451270f2193e9e02760b7..6f6c4aa2c7a3c147af5f6fd20a3fdfe3dfe1545a 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgViewportConfig.h
++++ b/src/UnrealEd/Inc/DlgViewportConfig.h
+@@ -23,8 +23,8 @@ class WDlgViewportConfig : public WDialog
+ 	// Constructor.
+ 	WDlgViewportConfig( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("Viewport Config"), IDDIALOG_VIEWPORT_CONFIG, InOwnerWindow )
+-	,	OKButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOK) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OKButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgViewportConfig::OnOK) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgViewportConfig::EndDialogFalse) )
+ 	,	Cfg0Check		( this, IDRB_VCONFIG0 )
+ 	,	Cfg1Check		( this, IDRB_VCONFIG1 )
+ 	,	Cfg2Check		( this, IDRB_VCONFIG2 )

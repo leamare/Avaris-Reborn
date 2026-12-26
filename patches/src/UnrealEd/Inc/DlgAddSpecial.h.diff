@@ -1,0 +1,27 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgAddSpecial.h b/src/UnrealEd/Inc/DlgAddSpecial.h
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgAddSpecial.h
+rename to src/UnrealEd/Inc/DlgAddSpecial.h
+index 86a668fce8e20575b61f1a3684a50578c810ea9a..b31f4f4758b5617c7977580bf1df0f14a2226182 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgAddSpecial.h
++++ b/src/UnrealEd/Inc/DlgAddSpecial.h
+@@ -22,8 +22,8 @@ class WDlgAddSpecial : public WDialog
+ 	WDlgAddSpecial( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("Add Special"), IDDIALOG_ADD_SPECIAL, InOwnerWindow )
+ 	,	PrefabCombo		( this, IDCB_PREFABS )
+-	,	OKButton		( this, IDOK, FDelegate(this,(TDelegate)OnOK) )
+-	,	CloseButton	( this, IDPB_CLOSE, FDelegate(this,(TDelegate)OnClose) )
++	,	OKButton		( this, IDOK, FDelegate(this,(TDelegate)&WDlgAddSpecial::OnOK) )
++	,	CloseButton	( this, IDPB_CLOSE, FDelegate(this,(TDelegate)&WDlgAddSpecial::OnClose) )
+ 	{
+ 	}
+ 
+@@ -39,7 +39,7 @@ class WDlgAddSpecial : public WDialog
+ 		PrefabCombo.AddString(TEXT("Regular Brush"));
+ 		PrefabCombo.AddString(TEXT("Semi Solid Brush"));
+ 		PrefabCombo.AddString(TEXT("Non Solid Brush"));
+-		PrefabCombo.SelectionChangeDelegate = FDelegate(this, (TDelegate)OnComboPrefabsSelChange);
++		PrefabCombo.SelectionChangeDelegate = FDelegate(this, (TDelegate)&WDlgAddSpecial::OnComboPrefabsSelChange);
+ 
+ 		PrefabCombo.SetCurrent( 3 );
+ 		OnComboPrefabsSelChange();

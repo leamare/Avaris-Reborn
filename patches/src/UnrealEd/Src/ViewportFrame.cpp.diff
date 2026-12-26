@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/ViewportFrame.cpp b/src/UnrealEd/Src/ViewportFrame.cpp
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Src/ViewportFrame.cpp
+rename to src/UnrealEd/Src/ViewportFrame.cpp
+index af4bd838b7c2714adf1995cd28d8c45fe39ff4e6..0bf10f341eecf5ad5207c32dcabeb5ccda4d1987 100644
+--- a/Avaris-UC2004/UnrealEd/Src/ViewportFrame.cpp
++++ b/src/UnrealEd/Src/ViewportFrame.cpp
+@@ -10,7 +10,7 @@
+ =============================================================================*/
+ 
+ #include "UnrealEd.h"
+-#include "..\..\core\inc\UnMsg.h"
++#include "../../Core/Inc/UnMsg.h"
+ 
+ extern WSurfacePropSheet* GSurfPropSheet;
+ extern WBuildPropSheet* GBuildSheet;

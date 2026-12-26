@@ -1,8 +1,8 @@
 #include "EnginePrivate.h"
-#include "Engine.h"
+#include "VulkanDrv.h"
 #include "VulkanRenderInterface.h"
 #include "MoviePlayback.h"
-#include "VulkanMovie.h"
+#include "FFmpegMoviePlayer.h"
 #include "RenderTrace.h"
 #include <SDL3/SDL.h>
 
@@ -55,8 +55,8 @@ static VkStencilOp VulkanStencilOp(EStencilOp Op)
 	}
 }
 
-FVulkanRenderInterface::FVulkanRenderInterface(const FFrameDevice& InDevice)
-	: FNullRenderInterface((UNullRenderDevice*)InDevice.Device), Device(InDevice), DefaultTarget(nullptr)
+FVulkanRenderInterface::FVulkanRenderInterface(UVulkanRenderDevice* InDevice)
+	: FNullRenderInterface(InDevice), Device(InDevice), DefaultTarget(nullptr)
 {
 }
 
@@ -64,12 +64,12 @@ void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
 {
 	Viewport = InViewport;
 	if (Device)
-		Device.GetContext()->BeginTargetBatch();
+		Device->GetContext()->BeginTargetBatch();
 	DefaultTarget = FViewportRenderTarget(InViewport);
 	if (!Pending && HasDefaultFrame)
 	{
 		if (Device)
-			Device.GetContext()->ReleaseFrame(DefaultFrame);
+			Device->GetContext()->ReleaseFrame(DefaultFrame);
 		DefaultFrame = FVulkanFrame();
 		HasDefaultFrame = false;
 	}
@@ -84,7 +84,7 @@ void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
 void FVulkanRenderInterface::BeginFrame()
 {
 	if (Device)
-		Device.GetContext()->ReleaseFrame(Frame);
+		Device->GetContext()->ReleaseFrame(Frame);
 	Frame.Vertices.clear();
 	Frame.Indices.clear();
 	Frame.DrawCalls.clear();
@@ -159,7 +159,7 @@ UBOOL FVulkanRenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
 	if (CurrentTarget)
 	{
 		const FVulkanTexture* Target = RenderTargets[CurrentTarget];
-		if (Pending && !Frame.Vertices.empty() && !Device.GetContext()->RenderToTexture(Target, Frame))
+		if (Pending && !Frame.Vertices.empty() && !Device->GetContext()->RenderToTexture(Target, Frame))
 			return 0;
 	}
 	else if (Pending)
@@ -172,7 +172,7 @@ UBOOL FVulkanRenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
 	{
 		if (!RenderTargets.count(RenderTarget))
 		{
-			const FVulkanTexture* Target = Device.GetContext()->CreateRenderTarget(RenderTarget->GetWidth(), RenderTarget->GetHeight());
+			const FVulkanTexture* Target = Device->GetContext()->CreateRenderTarget(RenderTarget->GetWidth(), RenderTarget->GetHeight());
 			if (!Target)
 			{
 				CurrentTarget = nullptr;
@@ -187,7 +187,7 @@ UBOOL FVulkanRenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
 	else if (HasDefaultFrame)
 	{
 		if (Device)
-			Device.GetContext()->ReleaseFrame(DefaultFrame);
+			Device->GetContext()->ReleaseFrame(DefaultFrame);
 		Frame = DefaultFrame;
 		Pending = true;
 		HasDefaultFrame = false;
@@ -235,7 +235,7 @@ UBOOL FVulkanRenderInterface::EndOcclusionQuery(DWORD Query)
 	Frame.DrawCalls[First].OcclusionQueryStart = Query;
 	Frame.DrawCalls.back().OcclusionQuery = Query;
 	ActiveOcclusionFirst = -1;
-	if (Device && Device.GetContext()->BeginOcclusionQuery(Query))
+	if (Device && Device->GetContext()->BeginOcclusionQuery(Query))
 		return 1;
 	Frame.DrawCalls[First].OcclusionQueryStart = -1;
 	Frame.DrawCalls.back().OcclusionQuery = -1;
@@ -251,7 +251,7 @@ UBOOL FVulkanRenderInterface::GetOcclusionQueryResults(DWORD Query, DWORD& Pixel
 		return 1;
 	}
 	uint64_t Result = 0;
-	if (!Device.GetContext()->GetOcclusionQueryResults(Query, Result))
+	if (!Device->GetContext()->GetOcclusionQueryResults(Query, Result))
 		return 0;
 	Pixels = Result > MAXDWORD ? MAXDWORD : DWORD(Result);
 	return 1;
@@ -903,7 +903,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (Shader->PerformLightingOnSpecularPass && !State.UseStaticLighting && !State.UseDynamicLighting)
 					Material.MaterialFlags |= VMF_SpecularLighting;
 			}
-			if (Device && Device.UsesDetailTextures() && !Opacity)
+			if (Device && Device->DetailTextures && !Opacity)
 			{
 				UMaterial* DetailBase = Diffuse;
 				while (UModifier* Modifier = Cast<UModifier>(DetailBase))
@@ -920,7 +920,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				{
 					FMatrix DetailTransform = FMatrix::Identity;
 					INT DetailWorld = 0;
-					ApplyMaterialTexture(DetailMaterial, Time, Material.Texture2, DetailTransform, nullptr, &DetailWorld, nullptr, Device ? *Device.DetailTexMipBias : 0.f);
+					ApplyMaterialTexture(DetailMaterial, Time, Material.Texture2, DetailTransform, nullptr, &DetailWorld, nullptr, Device ? Device->DetailTexMipBias : 0.f);
 					FMatrix Scale = FMatrix::Identity;
 					Scale.M[0][0] = DetailScale;
 					Scale.M[1][1] = DetailScale;
@@ -1196,7 +1196,7 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 			ApplyMaterial(Fallback, Time);
 		}
 	}
-	if (!Material.Invalid && Device && Device.UsesDetailTextures())
+	if (!Material.Invalid && Device && Device->DetailTextures)
 	{
 		UMaterial* Simple = Input;
 		bool HasFinalBlend = false;
@@ -1210,7 +1210,7 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 		{
 			FMatrix DetailTransform = FMatrix::Identity;
 			INT DetailWorld = 0;
-			ApplyMaterialTexture(Texture->Detail, Time, Material.Texture2, DetailTransform, nullptr, &DetailWorld, nullptr, *Device.DetailTexMipBias);
+			ApplyMaterialTexture(Texture->Detail, Time, Material.Texture2, DetailTransform, nullptr, &DetailWorld, nullptr, Device->DetailTexMipBias);
 			FMatrix Scale = FMatrix::Identity;
 			Scale.M[0][0] = Texture->DetailScale;
 			Scale.M[1][1] = Texture->DetailScale;
@@ -1237,11 +1237,11 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 
 void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
 {
-	if (Texture->m_pRenDev && Texture->m_pRenDev != Device.Device)
+	if (Texture->m_pRenDev && Texture->m_pRenDev != Device)
 		Texture->Flush();
-	if (Texture->m_pRenDev == Device.Device && ResourceCached(Texture->GetCacheId()))
+	if (Texture->m_pRenDev == Device && ResourceCached(Texture->GetCacheId()))
 		return;
-	if (Texture->m_pRenDev == Device.Device)
+	if (Texture->m_pRenDev == Device)
 		Texture->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -1250,14 +1250,14 @@ void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
 		if (!ResourceCached(Candidate))
 		{
 			TextureIds[Candidate] = Texture;
-			Texture->SetCacheId(Candidate, Device.Device);
+			Texture->SetCacheId(Candidate, Device);
 			return;
 		}
 	}
 	GLog->Logf(TEXT("Vulkan texture cache ID space exhausted; flushing textures"));
 	FlushResources();
 	TextureIds[NextCacheId] = Texture;
-	Texture->SetCacheId(NextCacheId, Device.Device);
+	Texture->SetCacheId(NextCacheId, Device);
 	NextCacheId = (NextCacheId + 1) % INVALID_CACHEID;
 }
 
@@ -1287,7 +1287,7 @@ void FVulkanRenderInterface::ReleaseBoundTexture(const FVulkanTexture* Texture)
 		Saved.Material.ClearTexture(Texture);
 	}
 	if (Device)
-		Device.GetContext()->ReleaseTexture(Texture);
+		Device->GetContext()->ReleaseTexture(Texture);
 }
 
 void FVulkanRenderInterface::FlushResource(_WORD CacheId)
@@ -1398,7 +1398,7 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 				if (Variant.second && Variant.first == FVulkanSamplerState() && Variant.second->Revision == Revision &&
 					Variant.second->Width == BaseWidth && Variant.second->MipCount == (uint32_t)StoredMipCount)
 					return Variant.second;
-		const FVulkanTexture* UploadedCube = Device.GetContext()->CreateCubeTexture(BaseWidth, Faces, Revision);
+		const FVulkanTexture* UploadedCube = Device->GetContext()->CreateCubeTexture(BaseWidth, Faces, Revision);
 		if (UploadedCube)
 		{
 			const_cast<FVulkanTexture*>(UploadedCube)->DebugName = Cubemap->GetUCubemap()
@@ -1412,7 +1412,7 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 	FVulkanSamplerState SamplerState;
 	SamplerState.AddressU = Texture->GetUClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	SamplerState.AddressV = Texture->GetVClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
-	SamplerState.LodBias = Movie ? 0.f : LodBias > -1000.f ? LodBias : Device ? *Device.DefaultTexMipBias : 0.f;
+	SamplerState.LodBias = Movie ? 0.f : LodBias > -1000.f ? LodBias : Device ? Device->DefaultTexMipBias : 0.f;
 	const UBitmapMaterial* Bitmap = Movie;
 	if (!Bitmap)
 		Bitmap = Cast<UBitmapMaterial>(Texture->GetTextureInterface()->GetUTexture());
@@ -1441,7 +1441,7 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 				{
 					std::vector<BYTE> Pixels(size_t(Width) * Height * 4);
 					Texture->GetTextureInterface()->GetTextureData(0, Pixels.data(), Width * 4, TEXF_RGBA8, 0);
-					if (Device.GetContext()->UpdateTexture(Variant.second, Width, Height, Pixels.data(), Pixels.size(), Texture->GetRevision()))
+					if (Device->GetContext()->UpdateTexture(Variant.second, Width, Height, Pixels.data(), Pixels.size(), Texture->GetRevision()))
 						return Variant.second;
 				}
 			}
@@ -1470,7 +1470,7 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 			Mips[Level].resize(size_t(RowBytes) * ((MipHeight + 3) / 4));
 			Texture->GetTextureInterface()->GetTextureData(FirstMip + Level, Mips[Level].data(), RowBytes, SourceFormat, 0);
 		}
-		Result = Device.GetContext()->CreateCompressedTexture(Width, Height, Format, Mips[0].data(), Mips[0].size(), Texture->GetRevision(), SamplerState);
+		Result = Device->GetContext()->CreateCompressedTexture(Width, Height, Format, Mips[0].data(), Mips[0].size(), Texture->GetRevision(), SamplerState);
 	}
 	else
 	{
@@ -1523,11 +1523,11 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 				}
 			}
 		}
-		Result = Device.GetContext()->CreateTexture(Width, Height, Mips[0].data(), Mips[0].size(), Texture->GetRevision(), SamplerState);
+		Result = Device->GetContext()->CreateTexture(Width, Height, Mips[0].data(), Mips[0].size(), Texture->GetRevision(), SamplerState);
 	}
-	if (Result && MipCount > 1 && !Device.GetContext()->AddTextureMips(Result, Mips))
+	if (Result && MipCount > 1 && !Device->GetContext()->AddTextureMips(Result, Mips))
 	{
-		Device.GetContext()->ReleaseTexture(Result);
+		Device->GetContext()->ReleaseTexture(Result);
 		return nullptr;
 	}
 	if (Result)
@@ -1543,11 +1543,11 @@ void FVulkanRenderInterface::RegisterVertexStream(FVertexStream* Stream)
 {
 	if (!Device || !Stream)
 		return;
-	if (Stream->m_pRenDev && Stream->m_pRenDev != Device.Device)
+	if (Stream->m_pRenDev && Stream->m_pRenDev != Device)
 		Stream->Flush();
-	if (Stream->m_pRenDev == Device.Device && ResourceCached(Stream->GetCacheId(), CH_VertexBuffer))
+	if (Stream->m_pRenDev == Device && ResourceCached(Stream->GetCacheId(), CH_VertexBuffer))
 		return;
-	if (Stream->m_pRenDev == Device.Device)
+	if (Stream->m_pRenDev == Device)
 		Stream->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -1556,7 +1556,7 @@ void FVulkanRenderInterface::RegisterVertexStream(FVertexStream* Stream)
 		if (!ResourceCached(Candidate, CH_VertexBuffer))
 		{
 			StreamResources[Candidate] = Stream;
-			Stream->SetCacheId(Candidate, Device.Device);
+			Stream->SetCacheId(Candidate, Device);
 			return;
 		}
 	}
@@ -1569,11 +1569,11 @@ void FVulkanRenderInterface::RegisterIndexBuffer(FIndexBuffer* Buffer)
 {
 	if (!Device || !Buffer)
 		return;
-	if (Buffer->m_pRenDev && Buffer->m_pRenDev != Device.Device)
+	if (Buffer->m_pRenDev && Buffer->m_pRenDev != Device)
 		Buffer->Flush();
-	if (Buffer->m_pRenDev == Device.Device && ResourceCached(Buffer->GetCacheId(), CH_IndexBuffer))
+	if (Buffer->m_pRenDev == Device && ResourceCached(Buffer->GetCacheId(), CH_IndexBuffer))
 		return;
-	if (Buffer->m_pRenDev == Device.Device)
+	if (Buffer->m_pRenDev == Device)
 		Buffer->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -1582,7 +1582,7 @@ void FVulkanRenderInterface::RegisterIndexBuffer(FIndexBuffer* Buffer)
 		if (!ResourceCached(Candidate, CH_IndexBuffer))
 		{
 			IndexResources[Candidate] = Buffer;
-			Buffer->SetCacheId(Candidate, Device.Device);
+			Buffer->SetCacheId(Candidate, Device);
 			return;
 		}
 	}
@@ -2504,8 +2504,8 @@ void FVulkanRenderInterface::DiscardFrame()
 {
 	if (Device)
 	{
-		Device.GetContext()->ReleaseFrame(Frame);
-		Device.GetContext()->ReleaseFrame(DefaultFrame);
+		Device->GetContext()->ReleaseFrame(Frame);
+		Device->GetContext()->ReleaseFrame(DefaultFrame);
 	}
 	Frame = FVulkanFrame();
 	DefaultFrame = FVulkanFrame();
@@ -2518,13 +2518,13 @@ void FVulkanRenderInterface::FlushResources()
 	if (Device)
 	{
 		if (Pending)
-			Device.GetContext()->PreserveFrame(Frame, CurrentTarget ? RenderTargets[CurrentTarget] : nullptr);
+			Device->GetContext()->PreserveFrame(Frame, CurrentTarget ? RenderTargets[CurrentTarget] : nullptr);
 		if (HasDefaultFrame)
-			Device.GetContext()->PreserveFrame(DefaultFrame);
+			Device->GetContext()->PreserveFrame(DefaultFrame);
 	}
 	for (const auto& Entry : RenderTargets)
 		if (Device)
-			Device.GetContext()->ReleaseTexture(Entry.second);
+			Device->GetContext()->ReleaseTexture(Entry.second);
 	const FVulkanTexture* ActiveTarget = Pending && CurrentTarget ? RenderTargets[CurrentTarget] : nullptr;
 	RenderTargets.clear();
 	if (ActiveTarget)
@@ -2538,7 +2538,7 @@ void FVulkanRenderInterface::FlushResources()
 		Entry.first->SetCacheId(INVALID_CACHEID, nullptr);
 		if (Device)
 			for (const auto& Variant : Entry.second)
-				Device.GetContext()->ReleaseTexture(Variant.second);
+				Device->GetContext()->ReleaseTexture(Variant.second);
 	}
 	TextureIds.clear();
 	TextureCache.clear();

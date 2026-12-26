@@ -1,0 +1,29 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/ParticleEditor.cpp b/src/UnrealEd/Src/ParticleEditor.cpp
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Src/ParticleEditor.cpp
+rename to src/UnrealEd/Src/ParticleEditor.cpp
+index 1d943be9fc685be9d961581ae7b7d8f6a1f148b9..e7bc29ca9ded1a8e09cdc639ea16a0e97e604341 100644
+--- a/Avaris-UC2004/UnrealEd/Src/ParticleEditor.cpp
++++ b/src/UnrealEd/Src/ParticleEditor.cpp
+@@ -676,8 +676,8 @@ void WParticleEditor::OnSize( DWORD Flags, INT NewX, INT NewY )
+ // Constructor.
+ WParticleEditorNewEmitterDlg::WParticleEditorNewEmitterDlg( WWindow* InOwnerWindow, AEmitter* InEditTarget)
+ :		WDialog			( TEXT("Add Emitter"), IDPS_ADD_EMITTER, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WParticleEditorNewEmitterDlg::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WParticleEditorNewEmitterDlg::EndDialogFalse) )
+ 	,	NameEdit		( this, IDC_Name )
+ 	,	EmitterType		( this, IDPS_PICK_CLASS )
+ 	,	EditTarget(InEditTarget)
+@@ -755,8 +755,8 @@ void WParticleEditorNewEmitterDlg::OnOk()
+ // Constructor.
+ WParticleEditorExportDlg::WParticleEditorExportDlg( WWindow* InOwnerWindow, AEmitter* InEditTarget)
+ :		WDialog			( TEXT("Export Particle System to Script"), IDDIALOG_PE_EXPORT, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WParticleEditorExportDlg::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WParticleEditorExportDlg::EndDialogFalse) )
+ 	,	ClassEdit		( this, IDEC_CLASSNAME )
+ 	,	PackageEdit		( this, IDEC_PACKAGENAME )
+ 	,	AutoDestroyCheck( this, IDC_AUTODESTROY )

@@ -1,0 +1,19 @@
+diff --git a/Avaris-UC2004/Editor/Src/UMakeCommandlet.cpp b/src/Editor/Src/UMakeCommandlet.cpp
+similarity index 94%
+rename from Avaris-UC2004/Editor/Src/UMakeCommandlet.cpp
+rename to src/Editor/Src/UMakeCommandlet.cpp
+index 299c3c992589a362a532577fa79a25842616f7a9..93639e6ef294c5a2f72c48aa638ee1b18f4f74f6 100644
+--- a/Avaris-UC2004/Editor/Src/UMakeCommandlet.cpp
++++ b/src/Editor/Src/UMakeCommandlet.cpp
+@@ -50,6 +50,11 @@ class UMakeCommandlet : public UCommandlet
+ 			EndPkg[0] = '\0';
+ 		}
+ #endif
++		// A package to build on top of the ones in the ini.
++		FString ExtraPackage;
++		if( Parse(appCmdLine(),TEXT("PACKAGE="),ExtraPackage) )
++			GEditor->EditPackages.AddUniqueItem( ExtraPackage );
++
+ 		// Load classes for editing.
+ 		UClassFactoryUC* ClassFactory = new UClassFactoryUC;
+ 		for( INT i=0; i<GEditor->EditPackages.Num(); i++ )

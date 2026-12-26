@@ -1,0 +1,134 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/TerrainEditSheet.h b/src/UnrealEd/Inc/TerrainEditSheet.h
+similarity index 93%
+rename from Avaris-UC2004/UnrealEd/Inc/TerrainEditSheet.h
+rename to src/UnrealEd/Inc/TerrainEditSheet.h
+index e97c46f04e9a569b4690a5e19b998293414d90d1..fb39f04120656be17520eb5eefda82db753be547 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/TerrainEditSheet.h
++++ b/src/UnrealEd/Inc/TerrainEditSheet.h
+@@ -55,7 +55,7 @@ class WPageToolsTerrains : public WPropertyPage
+ 		// Create child controls and let the base class determine their proper positions.
+ 		TerrainsList = NEW WListBox( this, IDLB_TERRAINS );
+ 		TerrainsList->OpenWindow( 1, 0, 0, 0, 1 );
+-		NewTerrainButton = NEW WButton( this, IDPB_TERRAIN_NEW, FDelegate(this,(TDelegate)OnNewTerrain) );
++		NewTerrainButton = NEW WButton( this, IDPB_TERRAIN_NEW, FDelegate(this,(TDelegate)&WPageToolsTerrains::OnNewTerrain) );
+ 		NewTerrainButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
+ 
+ 		PlaceControl( TerrainsList );
+@@ -63,8 +63,8 @@ class WPageToolsTerrains : public WPropertyPage
+ 
+ 		Finalize();
+ 
+-		TerrainsList->SelectionChangeDelegate = FDelegate(this,(TDelegate)OnTerrainsSelectionChange);
+-		TerrainsList->DoubleClickDelegate = FDelegate(this, (TDelegate)OnTerrainsDblClick);
++		TerrainsList->SelectionChangeDelegate = FDelegate(this,(TDelegate)&WPageToolsTerrains::OnTerrainsSelectionChange);
++		TerrainsList->DoubleClickDelegate = FDelegate(this, (TDelegate)&WPageToolsTerrains::OnTerrainsDblClick);
+ 
+ 		NewTerrainButton->SetBitmap( NewBitmap );
+ 
+@@ -295,19 +295,19 @@ class WPageToolsLayers : public WPropertyPage
+ 		WPropertyPage::OpenWindow( InDlgId, InHMOD );
+ 
+ 		// Create child controls and let the base class determine their proper positions.
+-		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)OnNew) );
++		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)&WPageToolsLayers::OnNew) );
+ 		NewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
+-		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)OnDelete) );
++		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)&WPageToolsLayers::OnDelete) );
+ 		DeleteButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+-		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)OnDuplicate) );
++		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)&WPageToolsLayers::OnDuplicate) );
+ 		DuplicateButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("D") );
+-		MoveUpButton = NEW WButton( this, IDPB_MOVE_UP, FDelegate(this,(TDelegate)OnMoveUp) );
++		MoveUpButton = NEW WButton( this, IDPB_MOVE_UP, FDelegate(this,(TDelegate)&WPageToolsLayers::OnMoveUp) );
+ 		MoveUpButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("+") );
+-		MoveDownButton = NEW WButton( this, IDPB_MOVE_DOWN, FDelegate(this,(TDelegate)OnMoveDown) );
++		MoveDownButton = NEW WButton( this, IDPB_MOVE_DOWN, FDelegate(this,(TDelegate)&WPageToolsLayers::OnMoveDown) );
+ 		MoveDownButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("-") );
+ 		LayerScrollBar = NEW WScrollBar( this, IDSB_LAYERS );
+ 		LayerScrollBar->OpenWindow( 1, 0, 0, 10, 10 );
+-		ShowGridButton = NEW WButton( this, IDPB_SHOW_GRID, FDelegate(this,(TDelegate)OnShowGrid) );
++		ShowGridButton = NEW WButton( this, IDPB_SHOW_GRID, FDelegate(this,(TDelegate)&WPageToolsLayers::OnShowGrid) );
+ 		ShowGridButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("-") );
+ 
+ 		PlaceControl( NewButton );
+@@ -766,15 +766,15 @@ class WPageToolsDecoLayers : public WPropertyPage
+ 		WPropertyPage::OpenWindow( InDlgId, InHMOD );
+ 
+ 		// Create child controls and let the base class determine their proper positions.
+-		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)OnNew) );
++		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)&WPageToolsDecoLayers::OnNew) );
+ 		NewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
+-		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)OnDelete) );
++		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)&WPageToolsDecoLayers::OnDelete) );
+ 		DeleteButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+-		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)OnDuplicate) );
++		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)&WPageToolsDecoLayers::OnDuplicate) );
+ 		DuplicateButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("D") );
+ 		LayerScrollBar = NEW WScrollBar( this, IDSB_LAYERS );
+ 		LayerScrollBar->OpenWindow( 1, 0, 0, 10, 10 );
+-		ShowOnTerrainButton = NEW WButton( this, IDPB_SHOW_ON_TERRAIN, FDelegate(this,(TDelegate)OnShowOnTerrain) );
++		ShowOnTerrainButton = NEW WButton( this, IDPB_SHOW_ON_TERRAIN, FDelegate(this,(TDelegate)&WPageToolsDecoLayers::OnShowOnTerrain) );
+ 		ShowOnTerrainButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("-") );
+ 		ShowAlphaLayerCheck = NEW WCheckBox( this, IDCK_DISPLAY_ALPHA_LAYER );
+ 		ShowAlphaLayerCheck->OpenWindow( 1, 0, 0, 0, 0, TEXT("") );
+@@ -788,7 +788,7 @@ class WPageToolsDecoLayers : public WPropertyPage
+ 
+ 		Finalize();
+ 
+-		ShowAlphaLayerCheck->ClickDelegate = FDelegate(this, (TDelegate)OnShowAlphaLayerClick);
++		ShowAlphaLayerCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageToolsDecoLayers::OnShowAlphaLayerClick);
+ 
+ 		ShowOnTerrainButton->SetBitmap( ShowOnTerrainBitmap );
+ 
+@@ -1363,22 +1363,22 @@ class WPageTools : public WPropertyPage
+ 		RefreshToolValues();
+ 
+ 		// Delegates.
+-		SelectButton->ClickDelegate = FDelegate(this, (TDelegate)OnSelectClick);
+-		UndoButton->ClickDelegate = FDelegate(this, (TDelegate)OnResetMoveClick);
+-		InnerRadiusBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)InnerRadiusPosChange);
+-		InnerRadiusBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)InnerRadiusPosChange);
+-		OuterRadiusBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)OuterRadiusPosChange);
+-		OuterRadiusBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)OuterRadiusPosChange);
+-		StrengthBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)StrengthPosChange);
+-		StrengthBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)StrengthPosChange);
+-		AutoSoftSelCheck->ClickDelegate = FDelegate(this, (TDelegate)OnAutoSoftSelClick);
+-		PerToolCheck->ClickDelegate = FDelegate(this, (TDelegate)OnPerToolClick);
+-		LockSlidersCheck->ClickDelegate = FDelegate(this, (TDelegate)OnLockSlidersClick);
+-		BrushesList->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnTypesSelChange);
+-		AdjustEdit->ChangeDelegate = FDelegate(this, (TDelegate)OnAdjustChange);
+-		MirrorCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnMirrorSelChange);
+-		ColorButton->ClickDelegate = FDelegate(this, (TDelegate)OnColorClicked);
+-		IgnoreInvisQuadsCheck->ClickDelegate = FDelegate(this, (TDelegate)OnIgnoreInvisibleQuadsClick);
++		SelectButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageTools::OnSelectClick);
++		UndoButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageTools::OnResetMoveClick);
++		InnerRadiusBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)&WPageTools::InnerRadiusPosChange);
++		InnerRadiusBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)&WPageTools::InnerRadiusPosChange);
++		OuterRadiusBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)&WPageTools::OuterRadiusPosChange);
++		OuterRadiusBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)&WPageTools::OuterRadiusPosChange);
++		StrengthBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)&WPageTools::StrengthPosChange);
++		StrengthBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)&WPageTools::StrengthPosChange);
++		AutoSoftSelCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageTools::OnAutoSoftSelClick);
++		PerToolCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageTools::OnPerToolClick);
++		LockSlidersCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageTools::OnLockSlidersClick);
++		BrushesList->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WPageTools::OnTypesSelChange);
++		AdjustEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WPageTools::OnAdjustChange);
++		MirrorCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WPageTools::OnMirrorSelChange);
++		ColorButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageTools::OnColorClicked);
++		IgnoreInvisQuadsCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageTools::OnIgnoreInvisibleQuadsClick);
+ 
+ 		LockSlidersCheck->SetBitmap( LockSlidersBitmap );
+ 
+@@ -1653,9 +1653,9 @@ class WPageMisc : public WPropertyPage
+ 		UseEntireHeightmapCheck->SetCheck( bUseEntireHeightmap );
+ 
+ 		// Delegates.
+-		MoveActorsCheck->ClickDelegate = FDelegate(this, (TDelegate)OnMoveActorsClick);
+-		UseEntireHeightmapCheck->ClickDelegate = FDelegate(this, (TDelegate)OnUseEntireHeightmapClick);
+-		BuildButton->ClickDelegate = FDelegate(this, (TDelegate)OnBuildClick);
++		MoveActorsCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageMisc::OnMoveActorsClick);
++		UseEntireHeightmapCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageMisc::OnUseEntireHeightmapClick);
++		BuildButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageMisc::OnBuildClick);
+ 
+ 		StepsEdit->SetText(TEXT("5"));
+ 		StrengthEdit->SetText(TEXT("250"));

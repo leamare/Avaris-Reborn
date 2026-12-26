@@ -1,0 +1,31 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserMusic.h b/src/UnrealEd/Inc/BrowserMusic.h
+similarity index 93%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserMusic.h
+rename to src/UnrealEd/Inc/BrowserMusic.h
+index aceab77ce404ad9cdecf64b0d99e68d60770cc15..98717b9f067634d92603dd0c547367a5b5de27b7 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserMusic.h
++++ b/src/UnrealEd/Inc/BrowserMusic.h
+@@ -36,10 +36,10 @@ class WDlgImportMusic : public WDialog
+ 	// Constructor.
+ 	WDlgImportMusic( UObject* InContext, WBrowser* InOwnerWindow )
+ 	:	WDialog			( TEXT("Import Music"), IDDIALOG_IMPORT_MUSIC, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	OkAllButton		( this, IDPB_OKALL,		FDelegate(this,(TDelegate)OnOkAll) )
+-	,	SkipButton		( this, IDPB_SKIP,		FDelegate(this,(TDelegate)OnSkip) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgImportMusic::OnOk) )
++	,	OkAllButton		( this, IDPB_OKALL,		FDelegate(this,(TDelegate)&WDlgImportMusic::OnOkAll) )
++	,	SkipButton		( this, IDPB_SKIP,		FDelegate(this,(TDelegate)&WDlgImportMusic::OnSkip) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgImportMusic::EndDialogFalse) )
+ 	,	NameEdit		( this, IDEC_NAME )
+ 	,	FilenameStatic	( this, IDSC_FILENAME )
+ 	{
+@@ -228,7 +228,7 @@ class WBrowserMusic : public WBrowser
+ 
+ 		pListMusic = NEW WListBox( this, IDLB_MUSIC );
+ 		pListMusic->OpenWindow( 1, 0, 0, 0, 1 );
+-		pListMusic->DoubleClickDelegate = FDelegate(this, (TDelegate)OnListMusicDblClick);
++		pListMusic->DoubleClickDelegate = FDelegate(this, (TDelegate)&WBrowserMusic::OnListMusicDblClick);
+ 
+ 		hWndToolBar = CreateToolbarEx( 
+ 			hWnd, WS_CHILD | WS_BORDER | WS_VISIBLE | CCS_ADJUSTABLE,

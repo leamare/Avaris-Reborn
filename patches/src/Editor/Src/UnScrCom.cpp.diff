@@ -1,0 +1,113 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnScrCom.cpp b/src/Editor/Src/UnScrCom.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UnScrCom.cpp
+rename to src/Editor/Src/UnScrCom.cpp
+index b089b0df8b7905bb26f3734f62dc3a8c5b09a615..a9c8abb2c76d2b52f518d762285fd3141ffaef66 100644
+--- a/Avaris-UC2004/Editor/Src/UnScrCom.cpp
++++ b/src/Editor/Src/UnScrCom.cpp
+@@ -1689,7 +1689,7 @@ void FScriptCompiler::CompileConst( UStruct* Scope )
+ 			Start++;
+ 
+ 		// Format constant.
+-		appStrncpy( Value, Start, Min(1024,Input+InputPos-Start+1) );
++		appStrncpy( Value, Start, Min<INT>(1024,Input+InputPos-Start+1) );
+ 	}
+ 
+ 	// Create constant.
+@@ -2048,7 +2048,7 @@ UBOOL FScriptCompiler::CompileFieldExpr
+ 			ResultType.PropertyClass = Scope->GetOwnerClass()->ClassWithin;
+ 
+ 		if( OuterSizeFixup )
+-			TopNode->Script(OuterSizeFixup) = (BYTE)ResultType.GetSize();
++			TopNode->Script(OuterSizeFixup) = (BYTE)ResultType.GetPackageSize();
+ 
+ 		// if this field is a local property, mark it as referenced
+ 		if ( Scope->GetClass() == UFunction::StaticClass() )
+@@ -2172,7 +2172,7 @@ UBOOL FScriptCompiler::CompileFieldExpr
+ 			Writer << Function->FriendlyName;
+ 
+ 			if( OuterSizeFixup )
+-				TopNode->Script(OuterSizeFixup) = (BYTE)ResultType.GetSize();
++				TopNode->Script(OuterSizeFixup) = (BYTE)ResultType.GetPackageSize();
+ 
+ 			ResultType = FToken(FPropertyBase(CPT_Delegate));	
+ 			return 1;
+@@ -2381,7 +2381,7 @@ UBOOL FScriptCompiler::CompileFieldExpr
+ 		ResultType.PropertyFlags &= ~CPF_OutParm;
+ 
+ 		if( OuterSizeFixup )
+-			TopNode->Script(OuterSizeFixup) = (BYTE)ResultType.GetSize();
++			TopNode->Script(OuterSizeFixup) = (BYTE)ResultType.GetPackageSize();
+ 
+ //scion bcl - conditional compling
+ 		// Re-enable emitting here.
+@@ -3034,7 +3034,7 @@ UBOOL FScriptCompiler::CompileExpr
+ 					// Insert skipover info for handling null contexts.
+ 					FRetryPoint ContextEnd; InitRetry(ContextEnd);
+ 					_WORD wSkip = TopNode->Script.Num() - ContextStart.CodeTop; Writer << wSkip;
+-					EmitSize( Token.GetSize(), TEXT("Context expression") );//!!hardcoded size
++					EmitSize( Token.GetPackageSize(), TEXT("Context expression") );//!!hardcoded size
+ 					CodeSwitcheroo( ContextStart, ContextEnd );
+ 					continue;
+ 				}
+@@ -3061,7 +3061,7 @@ UBOOL FScriptCompiler::CompileExpr
+ 			_WORD wSkip = TopNode->Script.Num() - ContextStart.CodeTop;
+ 			Writer << wSkip;
+ 			
+-			EmitSize( Token.GetSize(), TEXT("Context expression") );//!!hardcoded size
++			EmitSize( Token.GetPackageSize(), TEXT("Context expression") );//!!hardcoded size
+ 			CodeSwitcheroo( ContextStart, ContextEnd );
+ 		}
+ 		else break;
+@@ -5993,7 +5993,7 @@ void FScriptCompiler::CompileCommand( FToken& Token, UBOOL& NeedSemicolon )
+ 		if( TopNest->SwitchType.ArrayDim != 1 )
+ 			appThrowf( TEXT("Can't switch on arrays") );
+ 		FRetryPoint HighRetry; InitRetry(HighRetry);
+-		EmitSize( TopNest->SwitchType.GetSize(), TEXT("'Switch'") );//!!hardcoded size
++		EmitSize( TopNest->SwitchType.GetPackageSize(), TEXT("'Switch'") );//!!hardcoded size
+ 		CodeSwitcheroo(LowRetry,HighRetry);
+ 		TopNest->SwitchType.PropertyFlags &= ~(CPF_OutParm);
+ 
+@@ -7288,6 +7288,15 @@ static void SaveRecursiveFields( FTransactionBase* Tr, UField* Field )
+ 	unguard;
+ }
+ 
++//
++// Whether a class can be compiled. The retail packages went through "ucc stripsource", which
++// leaves a blank text behind; those classes are final.
++//
++static UBOOL HasSource( UClass* Class )
++{
++	return Class->ScriptText && Class->ScriptText->Text.Len() > 1;
++}
++
+ //
+ // Make all scripts.
+ // Returns 1 if success, 0 if errors.
+@@ -7319,7 +7328,7 @@ UBOOL UEditorEngine::MakeScripts( UClass* BaseClass, FFeedbackContext* Warn, UBO
+ 		debugf( NAME_DevCompile, TEXT("DowngradeClasses:") );
+ 	for( TArray<UClass*>::TIterator It(AllClasses); It; ++It )
+ 	{
+-		if ((*It)->ScriptText &&
++		if (HasSource(*It) &&
+ 		    ((*It)->Dependencies.Num()==0 || (*It)->GetScriptTextCRC()!=(*It)->Dependencies(0).ScriptTextCRC || MakeAll) )
+ 		{
+ 			if( Compiler.ShowDep )
+@@ -7336,7 +7345,7 @@ UBOOL UEditorEngine::MakeScripts( UClass* BaseClass, FFeedbackContext* Warn, UBO
+ 	guard(DowngradeParents);
+ 	for( TArray<UClass*>::TIterator It(AllClasses); It; ++It )
+ 	{
+-		if( (*It)->ScriptText )
++		if( HasSource(*It) )
+ 		{
+ 			for( UClass* Parent=(*It)->GetSuperClass(); Parent; Parent=Parent->GetSuperClass() )
+ 			{
+@@ -7356,7 +7365,7 @@ UBOOL UEditorEngine::MakeScripts( UClass* BaseClass, FFeedbackContext* Warn, UBO
+ 	for( TArray<UClass*>::TIterator It(AllClasses); It; ++It )
+ 	{
+ 		// If this class has unparsed dependencies, mark it uncompiled.
+-		if( (*It)->ScriptText )
++		if( HasSource(*It) )
+ 		{
+ 			for( INT i=1; i<(*It)->Dependencies.Num(); i++ )
+ 			{

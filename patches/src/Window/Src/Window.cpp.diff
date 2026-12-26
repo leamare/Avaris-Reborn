@@ -1,0 +1,57 @@
+diff --git a/Avaris-UC2004/Window/Src/Window.cpp b/src/Window/Src/Window.cpp
+similarity index 95%
+rename from Avaris-UC2004/Window/Src/Window.cpp
+rename to src/Window/Src/Window.cpp
+index 8120a07693adf43f076f5246e81eb80b1f27a2cf..fb3ddc1ec2c2b786419a6e130ac8c72921317cbf 100644
+--- a/Avaris-UC2004/Window/Src/Window.cpp
++++ b/src/Window/Src/Window.cpp
+@@ -1642,24 +1642,24 @@ void WEditTerminal::OnChar( TCHAR Ch )
+ 	if( Ch!=('C'-'@') )
+ 	{
+ 		OwnerTerminal->TypeChar( Ch );
+-		throw TEXT("NoRoute");
++		throw (TCHAR*)TEXT("NoRoute");
+ 	}
+ }
+ 
+ void WEditTerminal::OnRightButtonDown()
+ {
+-	throw TEXT("NoRoute");
++	throw (TCHAR*)TEXT("NoRoute");
+ }
+ 
+ void WEditTerminal::OnPaste()
+ {
+ 	OwnerTerminal->Paste();
+-	throw TEXT("NoRoute");
++	throw (TCHAR*)TEXT("NoRoute");
+ }
+ 
+ void WEditTerminal::OnUndo()
+ {
+-	throw TEXT("NoRoute");
++	throw (TCHAR*)TEXT("NoRoute");
+ }
+ 
+ /*-----------------------------------------------------------------------------
+@@ -2003,9 +2003,9 @@ void WLog::OnCopyData( HWND hWndSender, COPYDATASTRUCT* CD )
+ 		Exec->Exec( TEXT("TakeFocus"), *GLogWindow );
+ 		TCHAR NewURL[1024];
+ 		if
+-		(	ParseToken(*(TCHAR**)&CD->lpData,NewURL,ARRAY_COUNT(NewURL),0)
++		(	ParseToken(*(const TCHAR**)&CD->lpData,NewURL,ARRAY_COUNT(NewURL),0)
+ 		&&	NewURL[0]!='-')
+-			Exec->Exec( *(US+TEXT("Open ")+NewURL),*GLogWindow );
++			Exec->Exec( *FString::Printf(TEXT("Open %s"),NewURL),*GLogWindow );
+ 	}
+ 	unguard;
+ }
+@@ -2014,7 +2014,7 @@ UBOOL WLog::OnClose()
+ {
+ 	guard(WLog::OnClose);
+ 	Show( 0 );
+-	throw TEXT("NoRoute");
++	throw (TCHAR*)TEXT("NoRoute");
+     return (true);
+ 	unguard;
+ }

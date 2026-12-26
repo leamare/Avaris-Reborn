@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnStaticMesh.h b/src/Engine/Inc/UnStaticMesh.h
+similarity index 95%
+rename from Avaris-UC2004/Engine/Inc/UnStaticMesh.h
+rename to src/Engine/Inc/UnStaticMesh.h
+index d0a150dc57f6fa53e12bea5f1abd02d3fa25c0b1..6b12110ca069e6a8932c4edc9e8330cce356993f 100644
+--- a/Avaris-UC2004/Engine/Inc/UnStaticMesh.h
++++ b/src/Engine/Inc/UnStaticMesh.h
+@@ -300,7 +300,7 @@ public:
+ 
+ 	// Serializer.
+ 
+-	friend FArchive& operator<<(FArchive& Ar,FStaticMeshTriangle& T);
++	friend ENGINE_API FArchive& operator<<(FArchive& Ar,FStaticMeshTriangle& T);
+ };
+ 
+ //

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Inc/UnTemplate.h b/src/Core/Inc/UnTemplate.h
 similarity index 93%
 rename from Avaris-UC2004/Core/Inc/UnTemplate.h
 rename to src/Core/Inc/UnTemplate.h
-index f8d0c70e9a7425205aa3e974fff3b49c52c7b3e7..14035f4488dd3458d9dc65e3f6f5e270274e6503 100644
+index f8d0c70e9a7425205aa3e974fff3b49c52c7b3e7..11a6b60e7c02d8b40240fc88924397545ebe409f 100644
 --- a/Avaris-UC2004/Core/Inc/UnTemplate.h
 +++ b/src/Core/Inc/UnTemplate.h
 @@ -134,7 +134,7 @@ template< class T > inline T Clamp( const T X, const T Min, const T Max )
@@ -128,13 +128,15 @@ index f8d0c70e9a7425205aa3e974fff3b49c52c7b3e7..14035f4488dd3458d9dc65e3f6f5e270
  		}
  		unguardSlow;
  	}
-@@ -2081,9 +2077,9 @@ public:
+@@ -2080,10 +2076,10 @@ public:
+ 	TI& AddUnique( typename TTypeInfo<TK>::ConstInitType InKey, typename TTypeInfo<TI>::ConstInitType InValue )
  #endif
  	{
- 		AllocHash();
+-		AllocHash();
 -		for( INT i=Hash[(GetTypeHash(InKey) & (HashCount-1))]; i!=INDEX_NONE; i=Pairs(i).HashNext )
 -			if( Pairs(i).Key==InKey && Pairs(i).Value==InValue )
 -				return Pairs(i).Value;
++		this->AllocHash();
 +		for( INT i=this->Hash[(GetTypeHash(InKey) & (this->HashCount-1))]; i!=INDEX_NONE; i=this->Pairs(i).HashNext )
 +			if( this->Pairs(i).Key==InKey && this->Pairs(i).Value==InValue )
 +				return this->Pairs(i).Value;

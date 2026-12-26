@@ -1,0 +1,61 @@
+diff --git a/Avaris-UC2004/Editor/Src/TTFontImport.cpp b/src/Editor/Src/TTFontImport.cpp
+similarity index 94%
+rename from Avaris-UC2004/Editor/Src/TTFontImport.cpp
+rename to src/Editor/Src/TTFontImport.cpp
+index d2a719daa8ec0d9dc0ccd8ab8c2d0743df012c54..e4dd4e311944ff27038ecffbdb2e1cfbdadf7367 100644
+--- a/Avaris-UC2004/Editor/Src/TTFontImport.cpp
++++ b/src/Editor/Src/TTFontImport.cpp
+@@ -6,12 +6,16 @@
+ #include "EditorPrivate.h"
+ 
+ // Windows includes.
++#ifdef _WIN32
+ #define STRICT
+ #undef TEXT
+ #undef HANDLE
+ #undef HINSTANCE
+ #undef INFINITE
+ #include <windows.h>
++#undef TEXT
++#define TEXT(s) s
++#endif
+ 
+ /*------------------------------------------------------------------------------
+ 	UTrueTypeFontFactory.
+@@ -52,7 +56,7 @@ void UTrueTypeFontFactory::StaticConstructor()
+ 	Chars				= TEXT("");
+ 	Wildcard			= TEXT("");
+ 	Path				= TEXT("");
+-	Style	            = FW_NORMAL;
++	Style	            = 400 /* FW_NORMAL */;
+ 	Italic	            = 0;
+ 	Underline           = 0;
+ 	new(GetClass(),TEXT("Style"),             RF_Public)UIntProperty  (CPP_PROPERTY(Style            ), TEXT(""), CPF_Edit );
+@@ -91,6 +95,18 @@ UTrueTypeFontFactory::UTrueTypeFontFactory()
+ 	guard(UTrueTypeFontFactory::UTrueTypeFontFactory);
+ 	unguard;
+ }
++#ifndef _WIN32
++// The importer rasterizes through GDI.
++UObject* UTrueTypeFontFactory::FactoryCreateNew( UClass*, UObject*, FName, DWORD, UObject*, FFeedbackContext* Warn )
++{
++	Warn->Logf( NAME_Error, TEXT("TrueType fonts can only be imported on Windows") );
++	return NULL;
++}
++UTexture* UTrueTypeFontFactory::CreateTextureFromDC( UFont*, DWORD, INT, INT )
++{
++	return NULL;
++}
++#else
+ UObject* UTrueTypeFontFactory::FactoryCreateNew
+ (
+ 	UClass*				Class,
+@@ -518,6 +534,8 @@ UTexture* UTrueTypeFontFactory::CreateTextureFromDC( UFont* Font, DWORD Indc, IN
+ }
+ 
+ 
++#endif
++
+ IMPLEMENT_CLASS(UTrueTypeFontFactory);
+ 
+ /*------------------------------------------------------------------------------

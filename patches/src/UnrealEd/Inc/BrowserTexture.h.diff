@@ -1,0 +1,87 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserTexture.h b/src/UnrealEd/Inc/BrowserTexture.h
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserTexture.h
+rename to src/UnrealEd/Inc/BrowserTexture.h
+index 8e7c9b8e12bfc57078c1a546364a8bfd83ad1066..c2808a607f08aa6a34affb1e270cda754f58a6f4 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserTexture.h
++++ b/src/UnrealEd/Inc/BrowserTexture.h
+@@ -43,8 +43,8 @@ class WDlgNewTexture : public WDialog
+ 	// Constructor.
+ 	WDlgNewTexture( UObject* InContext, WBrowser* InOwnerWindow )
+ 		:	WDialog			( TEXT("New Texture"), IDDIALOG_NEW_TEXTURE, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgNewTexture::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgNewTexture::EndDialogFalse) )
+ 	,	PackageEdit		( this, IDEC_PACKAGE )
+ 	,	GroupEdit		( this, IDEC_GROUP )
+ 	,	NameEdit		( this, IDEC_NAME )
+@@ -182,10 +182,10 @@ class WDlgImportTexture : public WDialog
+ 	// Constructor.
+ 	WDlgImportTexture( UObject* InContext, WBrowser* InOwnerWindow )
+ 	:	WDialog			( TEXT("Import Texture"), IDDIALOG_IMPORT_TEXTURE, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	OkAllButton		( this, IDPB_OKALL,		FDelegate(this,(TDelegate)OnOkAll) )
+-	,	SkipButton		( this, IDPB_SKIP,		FDelegate(this,(TDelegate)OnSkip) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgImportTexture::OnOk) )
++	,	OkAllButton		( this, IDPB_OKALL,		FDelegate(this,(TDelegate)&WDlgImportTexture::OnOkAll) )
++	,	SkipButton		( this, IDPB_SKIP,		FDelegate(this,(TDelegate)&WDlgImportTexture::OnSkip) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgImportTexture::EndDialogFalse) )
+ 	,	PackageEdit		( this, IDEC_PACKAGE )
+ 	,	GroupEdit		( this, IDEC_GROUP )
+ 	,	NameEdit		( this, IDEC_NAME )
+@@ -432,13 +432,13 @@ class WPageMaterials : public WPropertyPage
+ 		ScrollBar->OpenWindow( 1, 0, 0, 0, 0, 1 );
+ 		PackageCombo = NEW WComboBox( this, IDCB_PACKAGE );
+ 		PackageCombo->OpenWindow( 1, 1 );
+-		PackageCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnPackageComboSelChange);
++		PackageCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WPageMaterials::OnPackageComboSelChange);
+ 		GroupCombo = NEW WComboBox( this, IDCB_GROUP );
+ 		GroupCombo->OpenWindow( 1, 1 );
+-		GroupCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnGroupComboSelChange);
+-		GroupAllCheck = NEW WCheckBox( this, IDCK_GRP_ALL, FDelegate(this, (TDelegate)OnGroupAllClick) );
++		GroupCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WPageMaterials::OnGroupComboSelChange);
++		GroupAllCheck = NEW WCheckBox( this, IDCK_GRP_ALL, FDelegate(this, (TDelegate)&WPageMaterials::OnGroupAllClick) );
+ 		GroupAllCheck->OpenWindow( 1, 0, 0, 1, 1, TEXT("All"), 1, 0, BS_PUSHLIKE );
+-		RealtimeCheck = NEW WCheckBox( this, IDCK_REALTIME, FDelegate(this, (TDelegate)OnRealtimeClick) );
++		RealtimeCheck = NEW WCheckBox( this, IDCK_REALTIME, FDelegate(this, (TDelegate)&WPageMaterials::OnRealtimeClick) );
+ 		RealtimeCheck->OpenWindow( 1, 0, 0, 1, 1, TEXT("!"), 1, 0, BS_PUSHLIKE );
+ 
+ 		PlaceControl( ViewportLabel );
+@@ -1197,7 +1197,7 @@ class WBrowserTexture : public WBrowser
+ 		FilterEdit = NEW WEdit( this, IDEC_FILTER );
+ 		FilterEdit->OpenWindow( 1, 0, 0 );
+ 		FilterEdit->SetText( TEXT("") );
+-		FilterEdit->ChangeDelegate = FDelegate(this, (TDelegate)OnFilterEditChange);
++		FilterEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WBrowserTexture::OnFilterEditChange);
+ 		ViewportLabel = NEW WLabel( this, IDSC_VIEWPORT );
+ 		ViewportLabel->OpenWindow( 1, 0 );
+ 
+@@ -1398,7 +1398,7 @@ class WBrowserTexture : public WBrowser
+ 			//3dbuzz
+ 			case IDMN_TB_INUSE:
+ 			{
+-				(new WDlgPackageBuilder( NULL, this, FDelegate(this, (TDelegate)RefreshAll) ))->DoModeless( );
++				(new WDlgPackageBuilder( NULL, this, FDelegate(this, (TDelegate)&WBrowserTexture::RefreshAll) ))->DoModeless( );
+ 			}
+ 			break;
+ 
+@@ -1406,7 +1406,7 @@ class WBrowserTexture : public WBrowser
+ 			{
+ 				FString Package = MaterialsPage->PackageCombo->GetString( MaterialsPage->PackageCombo->GetCurrent() );
+ 				FString Group = MaterialsPage->GroupCombo->GetString( MaterialsPage->GroupCombo->GetCurrent() );
+-				(NEW WDlgNewMaterial( NULL, this, FDelegate(this, (TDelegate)OnNewMaterial) ))->DoModeless( Package, Group );
++				(NEW WDlgNewMaterial( NULL, this, FDelegate(this, (TDelegate)&WBrowserTexture::OnNewMaterial) ))->DoModeless( Package, Group );
+ 			}
+ 			break;
+ 
+@@ -2239,7 +2239,7 @@ class WBrowserTexture : public WBrowser
+ 		{
+ 			Extra = *FString::Printf( TEXT("%s %s"), GUnrealEd->CurrentMaterial->GetClass()->GetName(), GUnrealEd->CurrentMaterial->GetPathName() );
+ 			if( Cast<UBitmapMaterial>(GUnrealEd->CurrentMaterial) )
+-				Extra = *FString::Printf( TEXT("%s (%dx%d)"), Extra, Cast<UBitmapMaterial>(GUnrealEd->CurrentMaterial)->USize, Cast<UBitmapMaterial>(GUnrealEd->CurrentMaterial)->VSize );
++				Extra = *FString::Printf( TEXT("%s (%dx%d)"), *Extra, Cast<UBitmapMaterial>(GUnrealEd->CurrentMaterial)->USize, Cast<UBitmapMaterial>(GUnrealEd->CurrentMaterial)->VSize );
+ 		}
+ 
+ 		WBrowser::SetCaption( &Extra );

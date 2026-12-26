@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Window/Src/Controls.cpp b/src/Window/Src/Controls.cpp
+similarity index 95%
+rename from Avaris-UC2004/Window/Src/Controls.cpp
+rename to src/Window/Src/Controls.cpp
+index fc134ecdbe28da29e567f8d13e6d850fff6ff12f..e1d5a8b3d8706450b7dae4cf42208ff80333f5e9 100644
+--- a/Avaris-UC2004/Window/Src/Controls.cpp
++++ b/src/Window/Src/Controls.cpp
+@@ -372,7 +372,7 @@ void WPropertySheet::OnCreate()
+ 
+ 	Tabs = NEW WTabControl( this, WPS_TABS );
+ 	Tabs->OpenWindow( 1, bMultiLine ? TCS_MULTILINE : 0 );
+-	Tabs->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnTabsSelChange);
++	Tabs->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WPropertySheet::OnTabsSelChange);
+ 
+ 	unguard;
+ }

@@ -1,0 +1,85 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/MatineeSheet.h b/src/UnrealEd/Inc/MatineeSheet.h
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Inc/MatineeSheet.h
+rename to src/UnrealEd/Inc/MatineeSheet.h
+index 87c7398bc2084213fb0b55e17211e45e1fe26efe..34859bdd04ac7af5c943078ae5f9fe0e2b5eac8f 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/MatineeSheet.h
++++ b/src/UnrealEd/Inc/MatineeSheet.h
+@@ -75,13 +75,13 @@ class WPageScenes : public WPropertyPage
+ 		ScenesBox->OpenWindow( 1, 0 );
+ 		ScrollBar = NEW WScrollBar( this, IDSB_SCENES );
+ 		ScrollBar->OpenWindow( 1, 0, 0, 10, 10 );
+-		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)OnNew) );
++		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)&WPageScenes::OnNew) );
+ 		NewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
+-		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)OnDuplicate) );
++		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)&WPageScenes::OnDuplicate) );
+ 		DuplicateButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
+-		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)OnDelete) );
++		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)&WPageScenes::OnDelete) );
+ 		DeleteButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+-		PreviewButton = NEW WButton( this, IDPB_PREVIEW, FDelegate(this,(TDelegate)OnPreview) );
++		PreviewButton = NEW WButton( this, IDPB_PREVIEW, FDelegate(this,(TDelegate)&WPageScenes::OnPreview) );
+ 		PreviewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+ 
+ 		PlaceControl( ScenesBox );
+@@ -428,17 +428,17 @@ class WPageActions : public WPropertyPage
+ 		ActionsBox->OpenWindow( 1, 0 );
+ 		ScrollBar = NEW WScrollBar( this, IDSB_ACTIONS );
+ 		ScrollBar->OpenWindow( 1, 0, 0, 10, 10 );
+-		MoveUpButton = NEW WButton( this, IDPB_MOVE_UP, FDelegate(this,(TDelegate)OnMoveUp) );
++		MoveUpButton = NEW WButton( this, IDPB_MOVE_UP, FDelegate(this,(TDelegate)&WPageActions::OnMoveUp) );
+ 		MoveUpButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("+") );
+-		MoveDownButton = NEW WButton( this, IDPB_MOVE_DOWN, FDelegate(this,(TDelegate)OnMoveDown) );
++		MoveDownButton = NEW WButton( this, IDPB_MOVE_DOWN, FDelegate(this,(TDelegate)&WPageActions::OnMoveDown) );
+ 		MoveDownButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("-") );
+-		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)OnNew) );
++		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)&WPageActions::OnNew) );
+ 		NewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
+-		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)OnDuplicate) );
++		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)&WPageActions::OnDuplicate) );
+ 		DuplicateButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("D") );
+-		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)OnDelete) );
++		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)&WPageActions::OnDelete) );
+ 		DeleteButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+-		PreviewButton = NEW WButton( this, IDPB_PREVIEW, FDelegate(this,(TDelegate)OnPreview) );
++		PreviewButton = NEW WButton( this, IDPB_PREVIEW, FDelegate(this,(TDelegate)&WPageActions::OnPreview) );
+ 		PreviewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+ 
+ 		PlaceControl( ActionsBox );
+@@ -857,17 +857,17 @@ class WPageSubActions : public WPropertyPage
+ 		SubActionsBox->OpenWindow( 1, 0 );
+ 		ScrollBar = NEW WScrollBar( this, IDSB_SUBACTIONS );
+ 		ScrollBar->OpenWindow( 1, 0, 0, 10, 10 );
+-		MoveUpButton = NEW WButton( this, IDPB_MOVE_UP, FDelegate(this,(TDelegate)OnMoveUp) );
++		MoveUpButton = NEW WButton( this, IDPB_MOVE_UP, FDelegate(this,(TDelegate)&WPageSubActions::OnMoveUp) );
+ 		MoveUpButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("+") );
+-		MoveDownButton = NEW WButton( this, IDPB_MOVE_DOWN, FDelegate(this,(TDelegate)OnMoveDown) );
++		MoveDownButton = NEW WButton( this, IDPB_MOVE_DOWN, FDelegate(this,(TDelegate)&WPageSubActions::OnMoveDown) );
+ 		MoveDownButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("-") );
+-		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)OnNew) );
++		NewButton = NEW WButton( this, IDPB_NEW, FDelegate(this,(TDelegate)&WPageSubActions::OnNew) );
+ 		NewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
+-		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)OnDuplicate) );
++		DuplicateButton = NEW WButton( this, IDPB_DUPLICATE, FDelegate(this,(TDelegate)&WPageSubActions::OnDuplicate) );
+ 		DuplicateButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("D") );
+-		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)OnDelete) );
++		DeleteButton = NEW WButton( this, IDPB_DELETE, FDelegate(this,(TDelegate)&WPageSubActions::OnDelete) );
+ 		DeleteButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+-		PreviewButton = NEW WButton( this, IDPB_PREVIEW, FDelegate(this,(TDelegate)OnPreview) );
++		PreviewButton = NEW WButton( this, IDPB_PREVIEW, FDelegate(this,(TDelegate)&WPageSubActions::OnPreview) );
+ 		PreviewButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("X") );
+ 
+ 		PlaceControl( SubActionsBox );
+@@ -1246,9 +1246,9 @@ class WPageMatTools : public WPropertyPage
+ 		// Create child controls and let the base class determine their proper positions.
+ 		MatToolsBox = NEW WGroupBox( this, IDGP_TOOLS );
+ 		MatToolsBox->OpenWindow( 1, 0 );
+-		AddIPButton = NEW WButton( this, IDPB_ADD_IP, FDelegate(this,(TDelegate)OnAddIP) );
++		AddIPButton = NEW WButton( this, IDPB_ADD_IP, FDelegate(this,(TDelegate)&WPageMatTools::OnAddIP) );
+ 		AddIPButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("") );
+-		AddLookTargetButton = NEW WButton( this, IDPB_ADD_LOOKTARGET, FDelegate(this,(TDelegate)OnAddLookTarget) );
++		AddLookTargetButton = NEW WButton( this, IDPB_ADD_LOOKTARGET, FDelegate(this,(TDelegate)&WPageMatTools::OnAddLookTarget) );
+ 		AddLookTargetButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("") );
+ 
+ 		PlaceControl( MatToolsBox );

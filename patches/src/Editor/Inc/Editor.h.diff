@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Editor/Inc/Editor.h b/src/Editor/Inc/Editor.h
+similarity index 97%
+rename from Avaris-UC2004/Editor/Inc/Editor.h
+rename to src/Editor/Inc/Editor.h
+index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..78c2d46bf037ca7902447988438431094772420f 100644
+--- a/Avaris-UC2004/Editor/Inc/Editor.h
++++ b/src/Editor/Inc/Editor.h
+@@ -609,7 +609,7 @@ public:
+ #define OUT_ARRAY_EXPORT_RDF_PF TEXT(".\\Source\\%s.uma")
+ #define OUT_ARRAY_EXPORT_PF TEXT("..\\XboxTextures\\Source\\%s.uma")
+ 
+-//#include "UnLinker.h"
++#include "UnLinker.h"
+ 
+ /**
+  * This exporter knows how to export the various arrays contained within a

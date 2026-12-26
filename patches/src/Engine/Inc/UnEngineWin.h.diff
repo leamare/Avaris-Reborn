@@ -1,0 +1,20 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnEngineWin.h b/src/Engine/Inc/UnEngineWin.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/UnEngineWin.h
+rename to src/Engine/Inc/UnEngineWin.h
+index 952ba8593226b5afc03fe7a9feb7b1e7956b64e8..16233e1ae908078a9e2a289360a766def5c24e76 100644
+--- a/Avaris-UC2004/Engine/Inc/UnEngineWin.h
++++ b/src/Engine/Inc/UnEngineWin.h
+@@ -172,9 +172,9 @@ class WConfigPageSafeMode : public WWizardPage
+ 	WCoolButton RunButton, SafeModeButton, WebButton;
+ 	WConfigPageSafeMode( WConfigWizard* InOwner )
+ 	: WWizardPage    ( TEXT("ConfigPageSafeMode"), IDDIALOG_ConfigPageSafeMode, InOwner )
+-	, RunButton      ( this, IDC_Run,      FDelegate(this,(TDelegate)OnRun) )
+-	, SafeModeButton ( this, IDC_SafeMode, FDelegate(this,(TDelegate)OnSafeMode) )
+-	, WebButton      ( this, IDC_Web,      FDelegate(this,(TDelegate)OnWeb) )
++	, RunButton      ( this, IDC_Run,      FDelegate(this,(TDelegate)&WConfigPageSafeMode::OnRun) )
++	, SafeModeButton ( this, IDC_SafeMode, FDelegate(this,(TDelegate)&WConfigPageSafeMode::OnSafeMode) )
++	, WebButton      ( this, IDC_Web,      FDelegate(this,(TDelegate)&WConfigPageSafeMode::OnWeb) )
+ 	, Owner          (InOwner)
+ 	{}
+ 	void OnRun()

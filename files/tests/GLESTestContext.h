@@ -18,7 +18,8 @@ public:
 	{
 		return (Requested || Fail("Readback must be requested before rendering a frame")) && FOpenGLContext::ReadPixels(Output);
 	}
-	bool Present() { return Render(FVulkanFrame()); }
+	bool Present() { return Render(FOpenGLFrame()); }
+	void BeginTargetBatch() {}
 	bool ReadSceneSnapshot(std::vector<uint8_t>& Output)
 	{
 		GLuint Framebuffer = 0;
@@ -40,7 +41,36 @@ private:
 	bool Requested = false;
 };
 
+// The tests name the Vulkan renderer's types and constants.
 #define FVulkanContext FGLESTestContext
-#undef SDL_WINDOW_VULKAN
+#define FVulkanSamplerState FOpenGLSamplerState
+#define FVulkanTexture FOpenGLTexture
+#define FVulkanVertex FOpenGLVertex
+#define FVulkanDrawCall FOpenGLDrawCall
+#define FVulkanFrame FOpenGLFrame
+#define VulkanSaveBMP OpenGLSaveBMP
+#define CubeCompatible Cube
+#define VkFormat GLenum
+#define VK_FORMAT_BC1_RGB_UNORM_BLOCK GL_COMPRESSED_RGB_S3TC_DXT1_EXT
+#define VK_FORMAT_BC1_RGBA_UNORM_BLOCK GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
+#define VK_FORMAT_BC2_UNORM_BLOCK GL_COMPRESSED_RGBA_S3TC_DXT3_EXT
+#define VK_FORMAT_BC3_UNORM_BLOCK GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+#define VK_FILTER_NEAREST GL_NEAREST
+#define VK_SAMPLER_MIPMAP_MODE_NEAREST GL_NEAREST
+#define VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE GL_CLAMP_TO_EDGE
+#define VK_COMPARE_OP_EQUAL GL_EQUAL
+#define VK_STENCIL_OP_REPLACE GL_REPLACE
+#define VMF_CubeSpecular OMF_CubeSpecular
+#define VMF_DiffuseLighting2X OMF_DiffuseLighting2X
+#define VMF_DynamicProjectorModulate OMF_DynamicProjectorModulate
+#define VMF_MaskedAdd OMF_MaskedAdd
+#define VMF_ParticleSubdivisionBlend OMF_ParticleSubdivisionBlend
+#define VMF_ProjectorAlphaBlend OMF_ProjectorAlphaBlend
+#define VMF_SelfIlluminationMask OMF_SelfIlluminationMask
+#define VMF_Specular OMF_Specular
+#define VMF_SpecularMaskDiffuse OMF_SpecularMaskDiffuse
+#define VMF_StaticProjectorModulate OMF_StaticProjectorModulate
+#define VMF_TerrainLayerTransparent OMF_TerrainLayerTransparent
 // The context attributes have to be set before the window exists.
+#undef SDL_WINDOW_VULKAN
 #define SDL_WINDOW_VULKAN (FOpenGLContext::SetWindowAttributes(), SDL_WINDOW_OPENGL)

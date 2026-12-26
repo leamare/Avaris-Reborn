@@ -1,0 +1,188 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/ParticleEditorTools.cpp b/src/UnrealEd/Src/ParticleEditorTools.cpp
+similarity index 93%
+rename from Avaris-UC2004/UnrealEd/Src/ParticleEditorTools.cpp
+rename to src/UnrealEd/Src/ParticleEditorTools.cpp
+index 2e3f5343bae23994238c17a51731af419e2a1f9c..6523a0538cf0ad4c56faefb190989d098c5eb657 100644
+--- a/Avaris-UC2004/UnrealEd/Src/ParticleEditorTools.cpp
++++ b/src/UnrealEd/Src/ParticleEditorTools.cpp
+@@ -235,9 +235,9 @@ void WRangeEdit::OpenWindow(HMODULE InHMOD )
+ 	Finalize();
+ 
+ 
+-	MinEdit->ChangeDelegate = FDelegate(this, (TDelegate)OnTextChangeMin);
+-	MaxEdit->ChangeDelegate = FDelegate(this, (TDelegate)OnTextChangeMax);
+-	LockButton->ClickDelegate = FDelegate(this, (TDelegate)OnLockClick);
++	MinEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WRangeEdit::OnTextChangeMin);
++	MaxEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WRangeEdit::OnTextChangeMax);
++	LockButton->ClickDelegate = FDelegate(this, (TDelegate)&WRangeEdit::OnLockClick);
+ }
+ 
+ 
+@@ -641,13 +641,13 @@ void WRangeVectorEdit::OpenWindow(HMODULE InHMOD, INT InDlgId)
+ 
+ 	for(i = 0; i < 3; i++)
+ 	{
+-		MinEdit[i]->ChangeDelegate = FDelegate(this, (TDelegate)OnTextChangeMin);
+-		MaxEdit[i]->ChangeDelegate = FDelegate(this, (TDelegate)OnTextChangeMax);
+-		LinkCheck[i]->ClickDelegate = FDelegate(this, (TDelegate)OnLinkClick);
++		MinEdit[i]->ChangeDelegate = FDelegate(this, (TDelegate)&WRangeVectorEdit::OnTextChangeMin);
++		MaxEdit[i]->ChangeDelegate = FDelegate(this, (TDelegate)&WRangeVectorEdit::OnTextChangeMax);
++		LinkCheck[i]->ClickDelegate = FDelegate(this, (TDelegate)&WRangeVectorEdit::OnLinkClick);
+ 	}
+-	LockButton[0]->ClickDelegate = FDelegate(this, (TDelegate)OnLockClickX);
+-	LockButton[1]->ClickDelegate = FDelegate(this, (TDelegate)OnLockClickY);
+-	LockButton[2]->ClickDelegate = FDelegate(this, (TDelegate)OnLockClickZ);
++	LockButton[0]->ClickDelegate = FDelegate(this, (TDelegate)&WRangeVectorEdit::OnLockClickX);
++	LockButton[1]->ClickDelegate = FDelegate(this, (TDelegate)&WRangeVectorEdit::OnLockClickY);
++	LockButton[2]->ClickDelegate = FDelegate(this, (TDelegate)&WRangeVectorEdit::OnLockClickZ);
+ }
+ 
+ 
+@@ -1021,7 +1021,7 @@ void WColorScaleEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	for(INT i = 0;  i < FieldNames.Num(); i++)
+ 	{
+-		ColorEdits(i)->ChangeDelegate = FDelegate(this, (TDelegate)OnColorTextChange);
++		ColorEdits(i)->ChangeDelegate = FDelegate(this, (TDelegate)&WColorScaleEdit::OnColorTextChange);
+ 	}
+ 
+ 	FieldNames.Empty();
+@@ -1047,7 +1047,7 @@ void WColorScaleEdit::OpenWindow(HMODULE InHMOD )
+ 	EnableWindow( RelTimeEdit->hWnd, FALSE );
+ 	EnableWindow( RelTimeSlide->hWnd, FALSE );
+ 
+-	RelTimeEdit->ChangeDelegate = FDelegate(this, (TDelegate)OnRelTimeTextChange);
++	RelTimeEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WColorScaleEdit::OnRelTimeTextChange);
+ }
+ 
+ 
+@@ -1549,7 +1549,7 @@ void WEnumEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	PlaceControl( ValEdit );
+ 	Finalize();
+-	ValEdit->SelectionChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
++	ValEdit->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WEnumEdit::UpdateTarget);
+ }
+ 
+ 
+@@ -1681,7 +1681,7 @@ void WBoolEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	ValEdit->SetText(*GetToolName());
+ 
+-	ValEdit->ClickDelegate = FDelegate(this, (TDelegate)UpdateTarget);
++	ValEdit->ClickDelegate = FDelegate(this, (TDelegate)&WBoolEdit::UpdateTarget);
+ }
+ 
+ 
+@@ -1832,7 +1832,7 @@ void WNameEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	Finalize();
+ 
+-	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
++	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WNameEdit::UpdateTarget);
+ }
+ 
+ 
+@@ -1914,7 +1914,7 @@ void WStringEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	Finalize();
+ 
+-	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
++	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WStringEdit::UpdateTarget);
+ }
+ 
+ 
+@@ -1995,9 +1995,9 @@ void WPercentEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	PercentTrack->SetRange(0, 100);
+ 
+-	PercentEdit->ChangeDelegate = FDelegate(this, (TDelegate)OnEditChange);
+-	PercentTrack->ThumbTrackDelegate	= FDelegate(this, (TDelegate)OnTrackChange);
+-	PercentTrack->ThumbPositionDelegate	= FDelegate(this, (TDelegate)OnTrackChange);
++	PercentEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WPercentEdit::OnEditChange);
++	PercentTrack->ThumbTrackDelegate	= FDelegate(this, (TDelegate)&WPercentEdit::OnTrackChange);
++	PercentTrack->ThumbPositionDelegate	= FDelegate(this, (TDelegate)&WPercentEdit::OnTrackChange);
+ }
+ 
+ 
+@@ -2130,8 +2130,8 @@ void WTexturePickEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	Finalize();
+ 
+-	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
+-	UseButton->ClickDelegate = FDelegate(this, (TDelegate)OnUseClick);
++	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WTexturePickEdit::UpdateTarget);
++	UseButton->ClickDelegate = FDelegate(this, (TDelegate)&WTexturePickEdit::OnUseClick);
+ }
+ 
+ 
+@@ -2224,8 +2224,8 @@ void WSoundPickEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	Finalize();
+ 
+-	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
+-	UseButton->ClickDelegate = FDelegate(this, (TDelegate)OnUseClick);
++	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WSoundPickEdit::UpdateTarget);
++	UseButton->ClickDelegate = FDelegate(this, (TDelegate)&WSoundPickEdit::OnUseClick);
+ }
+ 
+ 
+@@ -2309,8 +2309,8 @@ void WMeshPickEdit::OpenWindow(HMODULE InHMOD )
+ 
+ 	Finalize();
+ 
+-	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
+-	UseButton->ClickDelegate = FDelegate(this, (TDelegate)OnUseClick);
++	ValEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WMeshPickEdit::UpdateTarget);
++	UseButton->ClickDelegate = FDelegate(this, (TDelegate)&WMeshPickEdit::OnUseClick);
+ }
+ 
+ 
+@@ -2418,7 +2418,7 @@ void WColorEdit::OpenWindow( HMODULE InHMOD )
+ 	WVectorEdit<BYTE>::OpenWindow(InHMOD);
+ 
+ 	// create the pick button
+-	PickButton = NEW WColorButton( this, 0, FDelegate(this, (TDelegate)PickClicked));
++	PickButton = NEW WColorButton( this, 0, FDelegate(this, (TDelegate)&WColorEdit::PickClicked));
+ 	PickButton->OpenWindow(TRUE, 0);
+ 	PickButton->MoveWindow(365, 1, 20, 20, TRUE);
+ 	PickButton->SetColor(ColorToEdit->R, ColorToEdit->G, ColorToEdit->B);
+@@ -2806,11 +2806,11 @@ void WFadingEdit::OpenWindow(HMODULE InHMOD )
+ 	LockSlidersCheck->SetBitmap( LockSlidersBitmap );
+ 	LockSlidersCheck->SetCheck( LockSliders ? BST_CHECKED : BST_UNCHECKED );
+ 
+-	FadeInBar->ThumbTrackDelegate		= FDelegate(this, (TDelegate)FadeInChange);
+-	FadeInBar->ThumbPositionDelegate	= FDelegate(this, (TDelegate)FadeInChange);
+-	fadeOutBar->ThumbTrackDelegate		= FDelegate(this, (TDelegate)FadeOutChange);
+-	fadeOutBar->ThumbPositionDelegate	= FDelegate(this, (TDelegate)FadeOutChange);
+-	LockSlidersCheck->ClickDelegate = FDelegate(this, (TDelegate)LockSlidersClick);
++	FadeInBar->ThumbTrackDelegate		= FDelegate(this, (TDelegate)&WFadingEdit::FadeInChange);
++	FadeInBar->ThumbPositionDelegate	= FDelegate(this, (TDelegate)&WFadingEdit::FadeInChange);
++	fadeOutBar->ThumbTrackDelegate		= FDelegate(this, (TDelegate)&WFadingEdit::FadeOutChange);
++	fadeOutBar->ThumbPositionDelegate	= FDelegate(this, (TDelegate)&WFadingEdit::FadeOutChange);
++	LockSlidersCheck->ClickDelegate = FDelegate(this, (TDelegate)&WFadingEdit::LockSlidersClick);
+ }
+ 
+ 
+@@ -2943,8 +2943,8 @@ void WScaleEmitterEdit::OpenWindow(HMODULE InHMOD )
+ 	PlaceControl(ScaleSlide);
+ 	Finalize();
+ 
+-	ApplyButton->ClickDelegate = FDelegate(this, (TDelegate)OnApply);	
+-	ScaleEdit->ChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
++	ApplyButton->ClickDelegate = FDelegate(this, (TDelegate)&WScaleEmitterEdit::OnApply);	
++	ScaleEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WScaleEmitterEdit::UpdateTarget);
+ 
+ }
+ 
+@@ -3071,8 +3071,8 @@ void WSpeedScaleEdit::OpenWindow(HMODULE InHMOD )
+ 	PlaceControl(ScaleSlide);
+ 	Finalize();
+ 
+-	ApplyButton->ClickDelegate = FDelegate(this, (TDelegate)OnApply);	
+-	ScaleEdit->ChangeDelegate = FDelegate(this, (TDelegate)UpdateTarget);
++	ApplyButton->ClickDelegate = FDelegate(this, (TDelegate)&WSpeedScaleEdit::OnApply);	
++	ScaleEdit->ChangeDelegate = FDelegate(this, (TDelegate)&WSpeedScaleEdit::UpdateTarget);
+ 
+ }
+ 

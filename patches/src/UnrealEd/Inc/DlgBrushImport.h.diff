@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgBrushImport.h b/src/UnrealEd/Inc/DlgBrushImport.h
+similarity index 87%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgBrushImport.h
+rename to src/UnrealEd/Inc/DlgBrushImport.h
+index 026c1a4caa7d4ed1b9049a2786452a383ba1abc2..875a691fb4556b160ed5e070cf23f745c13b7e14 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgBrushImport.h
++++ b/src/UnrealEd/Inc/DlgBrushImport.h
+@@ -23,8 +23,8 @@ class WDlgBrushImport : public WDialog
+ 	// Constructor.
+ 	WDlgBrushImport( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("Brush Import"), IDDIALOG_IMPORT_BRUSH, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgBrushImport::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgBrushImport::EndDialogFalse) )
+ 	,	MergeCheck		( this, IDCK_MERGE_FACES )
+ 	,	SolidCheck		( this, IDRB_SOLID )
+ 	,	NonSolidCheck	( this, IDRB_NONSOLID )

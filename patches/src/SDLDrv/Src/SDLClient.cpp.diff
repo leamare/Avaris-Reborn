@@ -1,11 +1,20 @@
 diff --git a/Avaris-UC2004/SDLDrv/Src/SDLClient.cpp b/src/SDLDrv/Src/SDLClient.cpp
-similarity index 83%
+similarity index 82%
 rename from Avaris-UC2004/SDLDrv/Src/SDLClient.cpp
 rename to src/SDLDrv/Src/SDLClient.cpp
-index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d284306929234a1a2b7 100644
+index c70c67db852802e03f31e29a2d4b0e572c247ad6..a459a98b3f707ad08bf483e1e60ed0d88cf33a2d 100644
 --- a/Avaris-UC2004/SDLDrv/Src/SDLClient.cpp
 +++ b/src/SDLDrv/Src/SDLClient.cpp
-@@ -82,13 +82,7 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -7,6 +7,8 @@
+ Revision history:
+ 	* Created by Ryan C. Gordon, based on WinDrv.
+       This is an updated rewrite of the original SDLDrv.
++
++	Avaris Reborn: heavily modified for SDL3 (video and joystick setup, display modes).
+ =============================================================================*/
+ 
+ #include "SDLDrv.h"
+@@ -82,13 +84,7 @@ void USDLClient::Init( UEngine* InEngine )
  	// Init base.
  	UClient::Init( InEngine );
  
@@ -20,7 +29,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
      {
          const TCHAR *err = appFromAnsi(SDL_GetError());
  		appErrorf(TEXT("Couldn't initialize SDL: %s\n"), err);
-@@ -107,11 +101,10 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -107,11 +103,10 @@ void USDLClient::Init( UEngine* InEngine )
  		WindowedViewportY  = FullscreenViewportY  /*= MenuViewportY*/   = 480;
  	}
  
@@ -34,7 +43,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
      JoystickButtons = 0;
      JoystickAxes = 0;
      debugf( NAME_Init, TEXT("Detected %d joysticks"), joystickCount);
-@@ -123,14 +116,14 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -123,14 +118,14 @@ void USDLClient::Init( UEngine* InEngine )
              JoystickNumber = 0;
      	}
  
@@ -51,7 +60,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
  		if ( Joystick == NULL )
  		{
  		    debugf( NAME_Init, TEXT("Couldn't open joystick [%s]"), joyName );
-@@ -138,13 +131,13 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -138,13 +133,13 @@ void USDLClient::Init( UEngine* InEngine )
    		}
     	    else
     		{
@@ -68,7 +77,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
     		    debugf( NAME_Init, TEXT("Joystick has %i balls"), JoystickBalls );
  
              if ((JoystickHatNumber < 0) || (JoystickHatNumber >= JoystickHats))
-@@ -159,14 +152,14 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -159,14 +154,14 @@ void USDLClient::Init( UEngine* InEngine )
              if ((JoystickButtons > 12) && (JoystickHats > 0) && (!IgnoreHat))
                  JoystickButtons = 12;  /* joy13 is first hat "button" */
  
@@ -85,7 +94,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
     			debugf( NAME_Init, TEXT("Joystick has %i axes"   ), JoystickAxes );
  
              // x + y + z + r + u + v + 2 "sliders" == 8 axes.
-@@ -177,6 +170,9 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -177,6 +172,9 @@ void USDLClient::Init( UEngine* InEngine )
              }
     	    }
  	}
@@ -95,7 +104,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
  	// Success.
  	debugf( NAME_Init, TEXT("SDLClient initialized.") );
  
-@@ -191,13 +187,16 @@ void USDLClient::Destroy()
+@@ -191,13 +189,16 @@ void USDLClient::Destroy()
  {
  	guard(USDLClient::Destroy);
  
@@ -116,7 +125,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
  	unguard;
  }
  
-@@ -208,7 +207,6 @@ void USDLClient::Destroy()
+@@ -208,7 +209,6 @@ void USDLClient::Destroy()
  void USDLClient::ShutdownAfterError()
  {
  	debugf( NAME_Exit, TEXT("Executing USDLClient::ShutdownAfterError") );
@@ -124,7 +133,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
  
  	if (Engine && Engine->Audio)
  	{
-@@ -222,6 +220,8 @@ void USDLClient::ShutdownAfterError()
+@@ -222,6 +222,8 @@ void USDLClient::ShutdownAfterError()
  	}
  
  	Super::ShutdownAfterError();
@@ -133,7 +142,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
  }
  
  void USDLClient::NotifyDestroy( void* Src )
-@@ -249,7 +249,7 @@ UBOOL USDLClient::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -249,7 +251,7 @@ UBOOL USDLClient::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  // all realtime viewports, and all non-realtime viewports which have been
  // updated, to be blitted.
  //
@@ -142,7 +151,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..f6e5f514bbd38eb0f87e1d2843069292
  {
  	guard(USDLClient::Tick);
  
-@@ -264,6 +264,34 @@ void USDLClient::Tick()
+@@ -264,6 +266,34 @@ void USDLClient::Tick()
  	unguard;
  }
  

@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Editor/Src/UAnalyzeMeshesCommandlet.cpp b/src/Editor/Src/UAnalyzeMeshesCommandlet.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UAnalyzeMeshesCommandlet.cpp
+rename to src/Editor/Src/UAnalyzeMeshesCommandlet.cpp
+index eafa39015debe3f06cc35b9ee34d019c72a86896..0438d62a5c17b075da74562ee7f92c67b1f40013 100644
+--- a/Avaris-UC2004/Editor/Src/UAnalyzeMeshesCommandlet.cpp
++++ b/src/Editor/Src/UAnalyzeMeshesCommandlet.cpp
+@@ -131,6 +131,7 @@ private:
+ 		// check LOD models
+ 		for( INT Idx=0; Idx < Mesh->LODModels.Num(); Idx++ )
+ 		{
++#undef MAXFLOAT
+ 			const FLOAT MAXFLOAT=3.402823466e+38F;
+ 			FLOAT U[2]={MAXFLOAT,-MAXFLOAT},V[2]={MAXFLOAT,-MAXFLOAT};
+ 			warnf( TEXT("LOD Model=%d"), Idx );

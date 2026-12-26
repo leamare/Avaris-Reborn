@@ -1,0 +1,35 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgSearchActors.h b/src/UnrealEd/Inc/DlgSearchActors.h
+similarity index 85%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgSearchActors.h
+rename to src/UnrealEd/Inc/DlgSearchActors.h
+index 9e856da6411e4e4eacf8cb21e1bd2edb8bca0ce0..53c833e5db076eba548682768389ea0464c115dc 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgSearchActors.h
++++ b/src/UnrealEd/Inc/DlgSearchActors.h
+@@ -21,9 +21,9 @@ class WDlgSearchActors : public WDialog
+ 	// Constructor.
+ 	WDlgSearchActors( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("Search for Actors"), IDDIALOG_SEARCH, InOwnerWindow )
+-	,	CloseButton		( this, IDPB_CLOSE,			FDelegate(this,(TDelegate)OnClose) )
+-	,	GotoActorButton	( this, IDPB_GOTOACTOR,		FDelegate(this,(TDelegate)OnActorListDblClick) )
+-	,	DeleteActorButton( this, IDPB_DELETEACTOR,	FDelegate(this,(TDelegate)OnDeleteActor) )
++	,	CloseButton		( this, IDPB_CLOSE,			FDelegate(this,(TDelegate)&WDlgSearchActors::OnClose) )
++	,	GotoActorButton	( this, IDPB_GOTOACTOR,		FDelegate(this,(TDelegate)&WDlgSearchActors::OnActorListDblClick) )
++	,	DeleteActorButton( this, IDPB_DELETEACTOR,	FDelegate(this,(TDelegate)&WDlgSearchActors::OnDeleteActor) )
+ 	,	NameEdit		( this, IDEC_NAME )
+ 	,	EventEdit		( this, IDEC_EVENT )
+ 	,	TagEdit			( this, IDEC_TAG )
+@@ -36,10 +36,10 @@ class WDlgSearchActors : public WDialog
+ 	{
+ 		guard(WDlgSearchActors::OnInitDialog);
+ 		WDialog::OnInitDialog();
+-		ActorList.DoubleClickDelegate = FDelegate(this, (TDelegate)OnActorListDblClick);
+-		NameEdit.ChangeDelegate = FDelegate(this, (TDelegate)OnNameEditChange);
+-		EventEdit.ChangeDelegate = FDelegate(this, (TDelegate)OnEventEditChange);
+-		TagEdit.ChangeDelegate = FDelegate(this, (TDelegate)OnTagEditChange);
++		ActorList.DoubleClickDelegate = FDelegate(this, (TDelegate)&WDlgSearchActors::OnActorListDblClick);
++		NameEdit.ChangeDelegate = FDelegate(this, (TDelegate)&WDlgSearchActors::OnNameEditChange);
++		EventEdit.ChangeDelegate = FDelegate(this, (TDelegate)&WDlgSearchActors::OnEventEditChange);
++		TagEdit.ChangeDelegate = FDelegate(this, (TDelegate)&WDlgSearchActors::OnTagEditChange);
+ 		RefreshActorList();
+ 		unguard;
+ 	}

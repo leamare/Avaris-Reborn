@@ -34,10 +34,13 @@ CC=clang CXX=clang++ ./build.sh
 ctest --test-dir build/linux --output-on-failure
 ```
 
+New UnrealScript lives in the `UCRevivedPatch` package. The launchers compile it with the native `UCC` against the original packages, which stay unmodified (`build-scripts.sh` does only that step).
+
 Windows build with the original D3D8 renderer, run through Wine. Needs clang-cl, lld-link and Wine, plus the MSVC CRT/SDK (`xwin`) in `build/dependencies/msvc` and the SDL3 VC package in `build/dependencies/sdl3-vc`:
 
 ```sh
 ./run-windows.sh --build
+./run-windows.sh --editor   # UnrealEd; copies the content (3.5 GB) to build/windows, maps are saved there
 ```
 
 | Build and launcher variables | |

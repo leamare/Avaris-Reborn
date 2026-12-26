@@ -1,7 +1,7 @@
 #pragma once
 
 #include "UnNullRenderDevice.h"
-#include "FrameContext.h"
+#include "VulkanContext.h"
 #include <list>
 #include <map>
 #include <memory>
@@ -12,24 +12,10 @@
 class UVulkanRenderDevice;
 struct FProjectorRenderInfo;
 
-// The render device behind the interface, which may be the Vulkan or the OpenGL ES one.
-struct FFrameDevice
-{
-	URenderDevice* Device = nullptr;
-	FFrameContext* (*FindContext)(URenderDevice*) = nullptr;
-	const FLOAT* DefaultTexMipBias = nullptr;
-	const FLOAT* DetailTexMipBias = nullptr;
-
-	explicit operator bool() const { return Device != nullptr; }
-	FFrameContext* GetContext() const { return FindContext(Device); }
-	bool UsesDetailTextures() const { return Device->DetailTextures != 0; }
-};
-
 class FVulkanRenderInterface : public FNullRenderInterface
 {
 public:
 	explicit FVulkanRenderInterface(UVulkanRenderDevice* InDevice);
-	explicit FVulkanRenderInterface(const FFrameDevice& InDevice);
 
 	void Locked(UViewport* InViewport, BYTE* InHitData, INT* InHitSize);
 	void Unlocked() {}
@@ -275,7 +261,7 @@ private:
 	bool DecodedVerticesValid = false;
 	uint64_t DecodedStreamRebuilds = 0;
 
-	FFrameDevice Device;
+	UVulkanRenderDevice* Device;
 	UViewport* Viewport = nullptr;
 	FViewportRenderTarget DefaultTarget;
 	FRenderTargetPool TargetPool;

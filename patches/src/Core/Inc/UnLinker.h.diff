@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnLinker.h b/src/Core/Inc/UnLinker.h
+similarity index 96%
+rename from Avaris-UC2004/Core/Inc/UnLinker.h
+rename to src/Core/Inc/UnLinker.h
+index fedb9245a77bb071f05cb91b55e0ae63143c8483..21a7714a6e8c393002b65732fe48d81ed2aa2f73 100644
+--- a/Avaris-UC2004/Core/Inc/UnLinker.h
++++ b/src/Core/Inc/UnLinker.h
+@@ -6,6 +6,8 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
++#pragma once
++
+ /*-----------------------------------------------------------------------------
+ 	FObjectExport.
+ -----------------------------------------------------------------------------*/

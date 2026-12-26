@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgDepth.h b/src/UnrealEd/Inc/DlgDepth.h
+similarity index 85%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgDepth.h
+rename to src/UnrealEd/Inc/DlgDepth.h
+index c33f04f0bc23d59efb5fb5cdffbc94fdb4da94ee..4f092c770a1684d427d4b8d2f33cce3798f15416 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgDepth.h
++++ b/src/UnrealEd/Inc/DlgDepth.h
+@@ -22,8 +22,8 @@ class WDlgDepth : public WDialog
+ 	// Constructor.
+ 	WDlgDepth( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog				( TEXT("Depth"), IDDIALOG_Depth, InOwnerWindow )
+-	,	CancelButton		( this, IDCANCEL, FDelegate(this,(TDelegate)EndDialogFalse) )
+-	,	OKButton			( this, IDOK, FDelegate(this,(TDelegate)OnOK) )
++	,	CancelButton		( this, IDCANCEL, FDelegate(this,(TDelegate)&WDlgDepth::EndDialogFalse) )
++	,	OKButton			( this, IDOK, FDelegate(this,(TDelegate)&WDlgDepth::OnOK) )
+ 	,	DepthEdit			( this, IDEC_DEPTH )
+ 	{
+ 	}

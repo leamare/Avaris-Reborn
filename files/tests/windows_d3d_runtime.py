@@ -28,7 +28,7 @@ def cmake_sources(root, name, kind="SHARED"):
 FFMPEG_VERSION = "9.1"
 FFMPEG_SHA256 = "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
 FFMPEG_DLLS = ("avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swresample-7.dll", "swscale-10.dll")
-MOVIE_SOURCES = ("src/VulkanDrv/Src/MoviePlayback.cpp", "src/VulkanDrv/Src/VulkanMovie.cpp", "src/VulkanDrv/Src/FFmpegLoader.cpp")
+MOVIE_SOURCES = ("src/Movie/Src/MoviePlayback.cpp", "src/Movie/Src/FFmpegMoviePlayer.cpp", "src/Movie/Src/FFmpegLoader.cpp")
 
 
 def ensure_ffmpeg(root, msvc, jobs):
@@ -110,7 +110,45 @@ def write_user_ini(system):
     existing.write_text("\n\n".join(name + "\n" + "\n".join(lines) for name, lines in sections) + "\n", encoding="utf-8")
 
 
-def stage_runtime(root, output, original, prefix):
+def windows_path(directory, value):
+    # The resource scripts were written for a file system that ignores case.
+    path = directory
+    for part in value.replace("\\\\", "/").replace("\\", "/").split("/"):
+        if part == "..":
+            path = path.parent
+            continue
+        path = next((entry for entry in path.iterdir() if entry.name.lower() == part.lower()), None)
+        if path is None:
+            raise RuntimeError(f"resource file {value} not found from {directory}")
+    return path
+
+
+def resource_script(source, target):
+    text = source.read_text(encoding="cp1252")
+    text = re.sub(r'"([^"\n]*\.(?:bmp|ico|cur|avi))"', lambda match: f'"{windows_path(source.parent, match[1])}"', text, flags=re.I)
+    # llvm-rc takes only unsigned 16-bit commands.
+    header = (source.parent / "resource.h").read_text(encoding="cp1252") if (source.parent / "resource.h").is_file() else ""
+    for name, value in re.findall(r"#define\s+(\w+)\s+-(\d+)", header):
+        text = re.sub(rf"\b{name}\b", str(65536 - int(value)), text)
+    target.write_text(text, encoding="cp1252")
+
+
+def copy_files(source, target):
+    # Replaces links by copies and keeps files that are already real, e.g. maps saved by the editor.
+    if target.is_symlink():
+        target.unlink()
+    target.mkdir(exist_ok=True)
+    for entry in sorted(source.iterdir()):
+        copy = target / entry.name
+        if entry.is_dir():
+            copy_files(entry, copy)
+        elif copy.is_symlink() or not copy.exists():
+            partial = target / (entry.name + ".partial")
+            shutil.copy2(entry, partial)
+            os.replace(partial, copy)
+
+
+def stage_runtime(root, output, original, prefix, editor=False):
     if output == original or original in output.parents or output in original.parents:
         print("FAIL: the Windows runtime must be separate from the supplied assets", file=sys.stderr)
         return 1
@@ -122,16 +160,24 @@ def stage_runtime(root, output, original, prefix):
     system.mkdir(exist_ok=True)
     default_existed = (system / "Default.ini").exists()
     user_existed = (system / "User.ini").exists()
-    for directory in ("Animations", "Fonts", "GUIRes", "Help", "KarmaData", "Maps", "Movies", "Music", "ShaderData",
-                      "SoundData", "Sounds", "StaticMeshes", "TestMaps", "Textures"):
+    for directory in ("Animations", "Maps", "Music", "Sounds", "StaticMeshes", "TestMaps", "Textures"):
+        target = output / directory
+        if editor:
+            # The editor saves here, and Wine deletes the file behind a link instead of the link.
+            copy_files(original / directory, target)
+        elif not target.exists():
+            target.symlink_to(original / directory, target_is_directory=True)
+    for directory in ("Fonts", "GUIRes", "Help", "KarmaData", "Movies", "ShaderData", "SoundData"):
         target = output / directory
         if not target.exists():
             target.symlink_to(original / directory, target_is_directory=True)
     for source in (original / "System").iterdir():
         if source.is_file() and source.suffix.lower() in (".u", ".ini"):
             target = system / source.name
+            if editor and target.is_symlink():
+                target.unlink()
             if not target.exists():
-                if source.suffix.lower() == ".ini":
+                if editor or source.suffix.lower() == ".ini":
                     shutil.copy2(source, target)
                 else:
                     target.symlink_to(source)
@@ -147,6 +193,18 @@ def stage_runtime(root, output, original, prefix):
         (system / "Default.ini").write_text(config, encoding="utf-8")
     if not user_existed or "[Engine.Input]" not in (system / "User.ini").read_text(encoding="utf-8", errors="replace"):
         write_user_ini(system)
+    if editor:
+        # The editor puts viewports into its own windows, which only the original client can do.
+        if not (system / "Editor.ini").exists():
+            config = (system / "Default.ini").read_text(encoding="utf-8")
+            config = config.replace("ViewportManager=SDLDrv.SDLClient", "ViewportManager=WinDrv.WindowsClient")
+            (system / "Editor.ini").write_text(config, encoding="utf-8")
+        if not (system / "UnrealEd.ini").exists():
+            shutil.copy2(original / "System/DefUnrealEd.ini", system / "UnrealEd.ini")
+        if (system / "EdSplash.bmp").is_symlink() or not (system / "EdSplash.bmp").exists():
+            (system / "EdSplash.bmp").unlink(missing_ok=True)
+            shutil.copy2(original / "System/EdSplash.bmp", system / "EdSplash.bmp")
+        copy_files(windows_path(original / "System", "EditorRes"), system / "EditorRes")
     for tool in ("wine", "xvfb-run", "timeout"):
         if not shutil.which(tool):
             print(f"SKIP: {tool} is required for the Wine comparison", file=sys.stderr)
@@ -172,6 +230,7 @@ def main():
     parser.add_argument("--run", action="store_true", help="run a real graphical Wine capture after building")
     parser.add_argument("--link-only", action="store_true", help="reuse previously compiled objects from this output directory")
     parser.add_argument("--stage-only", action="store_true", help="stage existing build outputs and Wine without compiling or launching")
+    parser.add_argument("--editor", action="store_true", help="also build UnrealEd.exe, its DLLs and UCC.exe")
     parser.add_argument("--rebuild-module", action="append", default=[], help="recompile this module even with --link-only")
     parser.add_argument("--frames", type=int, default=70)
     parser.add_argument("--capture-frame", type=int, default=60)
@@ -196,7 +255,7 @@ def main():
             print("FAIL: --stage-only requires the supplied UC2 assets", file=sys.stderr)
             return 1
         prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
-        result = stage_runtime(root, output, original, prefix)
+        result = stage_runtime(root, output, original, prefix, arguments.editor)
         if result:
             return result
         print(f"PASS: staged Windows original-D3D8 runtime at {output / 'System'}")
@@ -292,6 +351,51 @@ def main():
             raise RuntimeError(f"{module} link failed")
         print(f"PASS: {module}.dll")
 
+    def link_exe(name, objects, libraries, subsystem):
+        command = ["lld-link", "/machine:x86", f"/subsystem:{subsystem}", "/safeseh:no", "/nodefaultlib:libcpmt",
+                   *libpaths, f"/out:{system / (name + '.exe')}", f"/map:{system / (name + '.map')}",
+                   *(str(path) for path in objects), *libraries, *runtime]
+        result = run_logged(command, system / f"{name}-link.log", root)
+        if result.returncode:
+            print(result.stdout[-40000:], end="")
+            raise RuntimeError(f"{name} link failed")
+        print(f"PASS: {name}.exe")
+
+    def compile_resources(module, relative):
+        # Icons, cursors and bitmaps come from the supplied tree.
+        directory = output / "objects" / module
+        directory.mkdir(parents=True, exist_ok=True)
+        source = original / relative
+        script = directory / source.name
+        resource_script(source, script)
+        result = run_logged(["llvm-rc", "/nologo", "/C", "1252", f"/I{source.parent}", *(f"/I{path}" for path in msvc_includes),
+                             f"/FO{script.with_suffix('.res')}", str(script)], directory / "resources.log", root)
+        if result.returncode:
+            print(result.stdout[-20000:], end="")
+            raise RuntimeError(f"{module} resources failed")
+        return script.with_suffix(".res")
+
+    def build_editor():
+        library = lambda name: str(system / f"{name}.lib")
+        base = [library("Engine"), library("Core")]
+        def sources(module):
+            return sorted((root / "src" / module / "Src").glob("*.cpp"))
+        window = compile_sources("Window", sources("Window"), includes + msvc_includes)
+        window.append(compile_resources("Window", "Window/Src/Res/WindowRes.rc"))
+        link_dll("Window", window, [*base, "comctl32.lib", "comdlg32.lib"], ["/nodefaultlib:libcpmt"])
+        windrv = compile_sources("WinDrv", sources("WinDrv"), includes + msvc_includes)
+        windrv.append(compile_resources("WinDrv", "WinDrv/Src/Res/WinDrvRes.rc"))
+        link_dll("WinDrv", windrv, [library("Window"), *base, "imm32.lib"],
+                 [f"/libpath:{dx8_lib}", "/nodefaultlib:libc", "/nodefaultlib:libcpmt", "dinput8.lib", "dxguid.lib", "dxerr8.lib"])
+        link_dll("UWeb", compile_sources("UWeb", cmake_sources(root, "UWeb"), includes + msvc_includes),
+                 [library("IpDrv"), *base], ["/nodefaultlib:libcpmt"])
+        link_dll("Editor", compile_sources("Editor", cmake_sources(root, "Editor"), includes + msvc_includes), base, ["/nodefaultlib:libcpmt"])
+        editor = compile_sources("UnrealEd", sources("UnrealEd"), includes + msvc_includes)
+        editor.append(compile_resources("UnrealEd", "UnrealEd/Src/res/UnrealEd.rc"))
+        link_exe("UnrealEd", editor + zlib_objects, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
+        ucc = compile_sources("UCC", [root / "src/UCC/Src/UCC.cpp"], includes + msvc_includes)
+        link_exe("UCC", ucc + zlib_objects, base, "console")
+
     try:
         core_includes = [root / "src/Core/Inc", root / "src/Core/Src", root / "src/Vorbis/Inc",
                          Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
@@ -344,6 +448,8 @@ def main():
         for name in FFMPEG_DLLS:
             shutil.copy2(ffmpeg / "bin" / name, system / name)
         print("PASS: Avaris.exe")
+        if arguments.editor:
+            build_editor()
         fixed_test_objects = compile_sources("D3DFixedFunctionTests", [root / "tests/D3DFixedFunctionTests.cpp"], includes + msvc_includes)
         command = ["lld-link", "/machine:x86", "/subsystem:console", "/safeseh:no", "/nodefaultlib:libcpmt",
                    *libpaths, f"/out:{system / 'D3DFixedFunctionTests.exe'}", *(str(path) for path in fixed_test_objects),
@@ -360,7 +466,7 @@ def main():
         print("PASS: complete Windows original-D3D8 diagnostic build; runtime comparison not requested")
         return 0
     prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
-    result = stage_runtime(root, output, original, prefix)
+    result = stage_runtime(root, output, original, prefix, arguments.editor)
     if result:
         return result
     base_environment = dict(os.environ, WINEPREFIX=str(prefix), WINEARCH="win64", WINEDEBUG="-all",

@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgTipOfTheDay.h b/src/UnrealEd/Inc/DlgTipOfTheDay.h
+similarity index 93%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgTipOfTheDay.h
+rename to src/UnrealEd/Inc/DlgTipOfTheDay.h
+index 9b93a2abddf36e1baa293bf9aa9cf6c088c90484..d8a482022a078cf1ef15c96f81f6ff09f53a7f9f 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgTipOfTheDay.h
++++ b/src/UnrealEd/Inc/DlgTipOfTheDay.h
+@@ -23,8 +23,8 @@ class WDlgTipOfTheDay : public WDialog
+ 	// Constructor.
+ 	WDlgTipOfTheDay( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("Tip of the Day"), IDDIALOG_TOTD, InOwnerWindow )
+-	,	CloseButton		( this, IDOK,			FDelegate(this,(TDelegate)OnClose) )
+-	,	NextTipButton	( this, IDPB_NEXT_TIP,	FDelegate(this,(TDelegate)OnNextTip) )
++	,	CloseButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgTipOfTheDay::OnClose) )
++	,	NextTipButton	( this, IDPB_NEXT_TIP,	FDelegate(this,(TDelegate)&WDlgTipOfTheDay::OnNextTip) )
+ 	,	ShowTipsCheck	( this, IDCK_SHOW_TIPS )
+ 	{
+ 		bitmapTOTD = (HBITMAP)LoadImageA( hInstance, MAKEINTRESOURCEA(IDBM_TIPOFTHEDAY), IMAGE_BITMAP, 0, 0, LR_DEFAULTCOLOR );	check(bitmapTOTD);

@@ -1,0 +1,38 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserMesh.h b/src/UnrealEd/Inc/BrowserMesh.h
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserMesh.h
+rename to src/UnrealEd/Inc/BrowserMesh.h
+index 3331f978b8195f6f2d21dee3b0c9a29314b25acf..a1afc777de88ccdbeab2d7ba558eabf4289383af 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserMesh.h
++++ b/src/UnrealEd/Inc/BrowserMesh.h
+@@ -100,16 +100,16 @@ class WBrowserMesh : public WBrowser
+ 		AnimList->OpenWindow( 1, 0, 0, 0, 0, WS_VSCROLL );
+ 
+ 		SendMessageX( AnimList->hWnd, LB_SETCOLUMNWIDTH, 96, 0 );
+-		MeshCombo->SelectionChangeDelegate = FDelegate(this,(TDelegate)OnMeshSelectionChange);
+-		AnimList->DoubleClickDelegate = FDelegate(this,(TDelegate)OnAnimDoubleClick);
+-		AnimList->SelectionChangeDelegate = FDelegate(this,(TDelegate)OnAnimSelectionChange);
++		MeshCombo->SelectionChangeDelegate = FDelegate(this,(TDelegate)&WBrowserMesh::OnMeshSelectionChange);
++		AnimList->DoubleClickDelegate = FDelegate(this,(TDelegate)&WBrowserMesh::OnAnimDoubleClick);
++		AnimList->SelectionChangeDelegate = FDelegate(this,(TDelegate)&WBrowserMesh::OnAnimSelectionChange);
+ 
+ 		AnimFrameBar = NEW WTrackBar( this, IDTB_ANIMFRAMES );
+ 		AnimFrameBar->OpenWindow( 1, 0 );
+ 		AnimFrameBar->SetTicFreq( 1000 );
+ 		AnimFrameBar->SetRange( 1, 10000 );
+-		AnimFrameBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)OnSliderMove ); 
+-		AnimFrameBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)OnSliderMove );    
++		AnimFrameBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)&WBrowserMesh::OnSliderMove ); 
++		AnimFrameBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)&WBrowserMesh::OnSliderMove );    
+ 
+ 		// Create the < viewport
+ 		//
+@@ -180,7 +180,7 @@ class WBrowserMesh : public WBrowser
+ 
+ 		if( GetCurrentMeshName().Len() )
+ 			Caption += FString::Printf( TEXT(" - %s"),
+-				GetCurrentMeshName() );
++				*GetCurrentMeshName() );
+ 
+ 		SetText( *Caption );
+ 		unguard;

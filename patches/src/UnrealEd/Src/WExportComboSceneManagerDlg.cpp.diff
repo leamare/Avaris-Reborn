@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/WExportComboSceneManagerDlg.cpp b/src/UnrealEd/Src/WExportComboSceneManagerDlg.cpp
+similarity index 88%
+rename from Avaris-UC2004/UnrealEd/Src/WExportComboSceneManagerDlg.cpp
+rename to src/UnrealEd/Src/WExportComboSceneManagerDlg.cpp
+index 35ae4bb674e2af19558db844e86f88379332668f..e9fb6dd404a1dbe1fc4a8c7eaabdeac820b9c938 100644
+--- a/Avaris-UC2004/UnrealEd/Src/WExportComboSceneManagerDlg.cpp
++++ b/src/UnrealEd/Src/WExportComboSceneManagerDlg.cpp
+@@ -20,8 +20,8 @@
+  */
+ WExportComboSceneManagerDlg::WExportComboSceneManagerDlg(WWindow* pOwner) :
+ 	WDialog(FName(TEXT("ExportComboSceneManager")),IDD_EXPORTCOMBOMANAGER,
+-	pOwner), OkButton(this,IDOK,FDelegate(this,(TDelegate)OnOk)),
+-	CancelButton(this,IDCANCEL,FDelegate(this,(TDelegate)EndDialogFalse))
++	pOwner), OkButton(this,IDOK,FDelegate(this,(TDelegate)&WExportComboSceneManagerDlg::OnOk)),
++	CancelButton(this,IDCANCEL,FDelegate(this,(TDelegate)&WExportComboSceneManagerDlg::EndDialogFalse))
+ {
+ }
+ 

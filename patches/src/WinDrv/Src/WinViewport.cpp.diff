@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/WinDrv/Src/WinViewport.cpp b/src/WinDrv/Src/WinViewport.cpp
+similarity index 96%
+rename from Avaris-UC2004/WinDrv/Src/WinViewport.cpp
+rename to src/WinDrv/Src/WinViewport.cpp
+index 56ee1c18aac99931f76925d28725dc57c8a5135f..ee63c042772d4ed49db7edaf3c526bd58dbbd61b 100644
+--- a/Avaris-UC2004/WinDrv/Src/WinViewport.cpp
++++ b/src/WinDrv/Src/WinViewport.cpp
+@@ -317,7 +317,7 @@ UBOOL UWindowsViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 	else if( ParseCommand(&Cmd,TEXT("SETRES")) )
+ 	{
+ 		INT X=appAtoi(Cmd);
+-		TCHAR* CmdTemp = appStrchr(Cmd,'x') ? appStrchr(Cmd,'x')+1 : appStrchr(Cmd,'X') ? appStrchr(Cmd,'X')+1 : TEXT("");
++		const TCHAR* CmdTemp = appStrchr(Cmd,'x') ? appStrchr(Cmd,'x')+1 : appStrchr(Cmd,'X') ? appStrchr(Cmd,'X')+1 : TEXT("");
+ 		INT Y=appAtoi(CmdTemp);
+ 		Cmd = CmdTemp;
+ 		CmdTemp = appStrchr(Cmd,'x') ? appStrchr(Cmd,'x')+1 : appStrchr(Cmd,'X') ? appStrchr(Cmd,'X')+1 : TEXT("");
+@@ -352,7 +352,7 @@ UBOOL UWindowsViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 	else if( ParseCommand(&Cmd,TEXT("TEMPSETRES")) )
+ 	{
+ 		INT X=appAtoi(Cmd);
+-		TCHAR* CmdTemp = appStrchr(Cmd,'x') ? appStrchr(Cmd,'x')+1 : appStrchr(Cmd,'X') ? appStrchr(Cmd,'X')+1 : TEXT("");
++		const TCHAR* CmdTemp = appStrchr(Cmd,'x') ? appStrchr(Cmd,'x')+1 : appStrchr(Cmd,'X') ? appStrchr(Cmd,'X')+1 : TEXT("");
+ 		INT Y=appAtoi(CmdTemp);
+ 		Cmd = CmdTemp;
+ 		CmdTemp = appStrchr(Cmd,'x') ? appStrchr(Cmd,'x')+1 : appStrchr(Cmd,'X') ? appStrchr(Cmd,'X')+1 : TEXT("");

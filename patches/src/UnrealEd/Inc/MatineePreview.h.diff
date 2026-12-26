@@ -1,0 +1,44 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/MatineePreview.h b/src/UnrealEd/Inc/MatineePreview.h
+similarity index 93%
+rename from Avaris-UC2004/UnrealEd/Inc/MatineePreview.h
+rename to src/UnrealEd/Inc/MatineePreview.h
+index bf8a826c928750ffb24fdec960fb323c8271aa51..585893c67ae97d616d9c8a89ad2f505d52d200cc 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/MatineePreview.h
++++ b/src/UnrealEd/Inc/MatineePreview.h
+@@ -94,27 +94,27 @@ class WMatineePreview : public WWindow
+ 
+ 		TimeScrollBar = NEW WTimeScrollBar( this, IDSB_TIME );
+ 		TimeScrollBar->OpenWindow( 0, 0, 1 );
+-		FirstButton = NEW WButton( this, IDPB_VCR_FIRST, FDelegate(this,(TDelegate)OnVCRFirst) );
++		FirstButton = NEW WButton( this, IDPB_VCR_FIRST, FDelegate(this,(TDelegate)&WMatineePreview::OnVCRFirst) );
+ 		FirstButton->OpenWindow( 1, 0, 0, 24, 24, NULL, 0, BS_OWNERDRAW );
+-		StopButton = NEW WButton( this, IDPB_VCR_STOP, FDelegate(this,(TDelegate)OnVCRStop) );
++		StopButton = NEW WButton( this, IDPB_VCR_STOP, FDelegate(this,(TDelegate)&WMatineePreview::OnVCRStop) );
+ 		StopButton->OpenWindow( 1, 0, 0, 24, 24, NULL, 0, BS_OWNERDRAW );
+-		ForwardButton = NEW WButton( this, IDPB_VCR_FORWARD, FDelegate(this,(TDelegate)OnVCRForward) );
++		ForwardButton = NEW WButton( this, IDPB_VCR_FORWARD, FDelegate(this,(TDelegate)&WMatineePreview::OnVCRForward) );
+ 		ForwardButton->OpenWindow( 1, 0, 0, 24, 24, NULL, 0, BS_OWNERDRAW );
+-		RefreshButton = NEW WButton( this, IDPB_MAT_REFRESH, FDelegate(this,(TDelegate)OnRefreshClick) );
++		RefreshButton = NEW WButton( this, IDPB_MAT_REFRESH, FDelegate(this,(TDelegate)&WMatineePreview::OnRefreshClick) );
+ 		RefreshButton->OpenWindow( 1, 0, 0, 24, 24, NULL, 0, BS_OWNERDRAW );
+-		ResetButton = NEW WButton( this, IDPB_RESET, FDelegate(this,(TDelegate)OnResetClick) );
++		ResetButton = NEW WButton( this, IDPB_RESET, FDelegate(this,(TDelegate)&WMatineePreview::OnResetClick) );
+ 		ResetButton->OpenWindow( 1, 0, 0, 24, 24, NULL, 0, BS_OWNERDRAW );
+ 		ShowRotationsCheck = NEW WCheckBox( this, IDPB_SHOW_ROTATIONS );
+ 		ShowRotationsCheck->OpenWindow( 1, 0, 0, 24, 24, NULL, 1, 1, BS_PUSHLIKE | BS_OWNERDRAW );
+-		ShowRotationsCheck->ClickDelegate = FDelegate(this,(TDelegate)OnShowRotations);
++		ShowRotationsCheck->ClickDelegate = FDelegate(this,(TDelegate)&WMatineePreview::OnShowRotations);
+ 		ShowPathsCheck = NEW WCheckBox( this, IDPB_SHOW_PATHS );
+ 		ShowPathsCheck->OpenWindow( 1, 0, 0, 24, 24, NULL, 1, 1, BS_PUSHLIKE | BS_OWNERDRAW );
+-		ShowPathsCheck->ClickDelegate = FDelegate(this,(TDelegate)OnShowPaths);
++		ShowPathsCheck->ClickDelegate = FDelegate(this,(TDelegate)&WMatineePreview::OnShowPaths);
+ 		CinematicsCheck = NEW WCheckBox( this, IDPB_CINEMATICS );
+ 		CinematicsCheck->OpenWindow( 1, 0, 0, 24, 24, NULL, 1, 1, BS_PUSHLIKE | BS_OWNERDRAW );
+-		CinematicsCheck->ClickDelegate = FDelegate(this,(TDelegate)OnCinematics);
++		CinematicsCheck->ClickDelegate = FDelegate(this,(TDelegate)&WMatineePreview::OnCinematics);
+ 
+-		TimeScrollBar->PosChangedDelegate = FDelegate(this, (TDelegate)OnTimePosChanged);
++		TimeScrollBar->PosChangedDelegate = FDelegate(this, (TDelegate)&WMatineePreview::OnTimePosChanged);
+ 
+ 		FirstButton->SetBitmap( FirstBitmap );
+ 		StopButton->SetBitmap( StopBitmap );

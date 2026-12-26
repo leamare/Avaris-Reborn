@@ -1,0 +1,66 @@
+diff --git a/Avaris-UC2004/Window/Inc/Window.h b/src/Window/Inc/Window.h
+similarity index 95%
+rename from Avaris-UC2004/Window/Inc/Window.h
+rename to src/Window/Inc/Window.h
+index 522dbdd28a13c5ed254102559b13be95dc01b8c8..b067135cfce356b5205be342efcff38967cbbc9d 100644
+--- a/Avaris-UC2004/Window/Inc/Window.h
++++ b/src/Window/Inc/Window.h
+@@ -7,8 +7,8 @@
+ =============================================================================*/
+ 
+ #include <commctrl.h>
+-#include "..\Src\Res\WindowRes.h"
+-#include "..\..\core\inc\unmsg.h"
++#include "../Src/Res/WindowRes.h"
++#include "../../Core/Inc/UnMsg.h"
+ #include <richedit.h>
+ 
+ #ifndef SM_CXVIRTUALSCREEN
+@@ -1405,7 +1405,7 @@ class WINDOW_API WUrlButton : public WCoolButton
+ 	WUrlButton()
+ 	{}
+ 	WUrlButton( WWindow* InOwner, const TCHAR* InURL, INT InId=0 )
+-	: WCoolButton( InOwner, InId, FDelegate(this,(TDelegate)OnClick) )
++	: WCoolButton( InOwner, InId, FDelegate(this,(TDelegate)&WUrlButton::OnClick) )
+ 	, URL( InURL )
+ 	{
+ 		FrameFlags = CBFF_ShowOver | CBFF_UrlStyle | CBFF_NoCenter;
+@@ -1691,9 +1691,9 @@ class WINDOW_API WCrashBoxDialog : public WDialog
+ 	WCrashBoxDialog( const TCHAR* InCaption, const TCHAR* InMessage )
+ 	: WDialog	( TEXT("CrashBox"), IDDIALOG_CrashBox )
+ 	, TextEdit  ( this, IDEDIT_TextEdit )
+-	, OkButton  ( this, IDOK, FDelegate(this,(TDelegate)EndDialogTrue) )
+-	, CopyButton( this, IDC_Copy, FDelegate(this,(TDelegate)OnCopy) )
+-	, BugReportButton( this, IDC_BugReport, FDelegate(this,(TDelegate)OnBugReport) )
++	, OkButton  ( this, IDOK, FDelegate(this,(TDelegate)&WCrashBoxDialog::EndDialogTrue) )
++	, CopyButton( this, IDC_Copy, FDelegate(this,(TDelegate)&WCrashBoxDialog::OnCopy) )
++	, BugReportButton( this, IDC_BugReport, FDelegate(this,(TDelegate)&WCrashBoxDialog::OnBugReport) )
+ 	, Caption   ( InCaption )
+ 	, Message   ( InMessage )
+ 	{}
+@@ -2301,8 +2301,8 @@ class WINDOW_API WProperties : public WPropertiesBase
+ 		if( PersistentName!=NAME_None )
+ 			GConfig->GetInt( TEXT("WindowPositions"), *(FString(*PersistentName)+TEXT(".Split")), DividerWidth );
+ 		PropertiesWindows.AddItem( this );
+-		List.DoubleClickDelegate     = FDelegate(this,(TDelegate)OnListDoubleClick);
+-		List.SelectionChangeDelegate = FDelegate(this,(TDelegate)OnListSelectionChange);
++		List.DoubleClickDelegate     = FDelegate(this,(TDelegate)&WProperties::OnListDoubleClick);
++		List.SelectionChangeDelegate = FDelegate(this,(TDelegate)&WProperties::OnListSelectionChange);
+ 		bAllowForceRefresh = 1;
+ 		unguard;
+ 	}
+@@ -2596,10 +2596,10 @@ class WINDOW_API WWizardDialog : public WDialog
+ 	WWizardDialog()
+ 	: WDialog	    ( TEXT("WizardDialog"), IDDIALOG_WizardDialog )
+ 	, PageHolder    ( this, IDC_PageHolder )
+-	, BackButton    ( this, IDC_Back,   FDelegate(this,(TDelegate)OnBack  ) )
+-	, NextButton    ( this, IDC_Next,   FDelegate(this,(TDelegate)OnNext  ) )
+-	, FinishButton  ( this, IDC_Finish, FDelegate(this,(TDelegate)OnFinish) )
+-	, CancelButton  ( this, IDCANCEL,   FDelegate(this,(TDelegate)OnCancel) )
++	, BackButton    ( this, IDC_Back,   FDelegate(this,(TDelegate)&WWizardDialog::OnBack  ) )
++	, NextButton    ( this, IDC_Next,   FDelegate(this,(TDelegate)&WWizardDialog::OnNext  ) )
++	, FinishButton  ( this, IDC_Finish, FDelegate(this,(TDelegate)&WWizardDialog::OnFinish) )
++	, CancelButton  ( this, IDCANCEL,   FDelegate(this,(TDelegate)&WWizardDialog::OnCancel) )
+ 	, Pages         ()
+ 	, CurrentPage   ( NULL )
+ 	{}

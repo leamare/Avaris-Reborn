@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/UnEdCam.cpp b/src/UnrealEd/Src/UnEdCam.cpp
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Src/UnEdCam.cpp
+rename to src/UnrealEd/Src/UnEdCam.cpp
+index 5cc241d4373c71d3022f49fc419ed31561e25292..98a15eee4a0364319c5ab466aeea49f5f43bdc81 100644
+--- a/Avaris-UC2004/UnrealEd/Src/UnEdCam.cpp
++++ b/src/UnrealEd/Src/UnEdCam.cpp
+@@ -2982,7 +2982,7 @@ void DrawMaterial( UViewport* InViewport, UMaterial* InMaterial, FString InName,
+ 
+ 	FLOAT TexW, TexH;
+ 	InViewport->Canvas->WrappedStrLenf( InViewport->Canvas->SmallFont, TexW, TexH, *Title );
+-	INT W = DrawField( InViewport, InX+Width+8, InY, BorderColor, TEXT(""), BorderColor, TEXT("%s"), Title );
++	INT W = DrawField( InViewport, InX+Width+8, InY, BorderColor, TEXT(""), BorderColor, TEXT("%s"), *Title );
+ 	if( InName.Len() )
+ 		DrawField( InViewport, InX+Width+8+W, InY, FColor(0,255,255), TEXT(""), FColor(0,255,255), TEXT(" (%s)"), *InName );
+ 
+@@ -3713,7 +3713,7 @@ void DrawMatineeActions( UViewport* Viewport )
+ 
+ 		CurY += FontHeight*2;
+ 		if( Action->Comment.Len() )
+-			DrawField( Viewport, CurX, CurY, FColor(0,0,0), TEXT(""), FColor(0,255,255), TEXT("%s"), Action->Comment );
++			DrawField( Viewport, CurX, CurY, FColor(0,0,0), TEXT(""), FColor(0,255,255), TEXT("%s"), *Action->Comment );
+ 
+ 		CurX = 4;
+ 
+@@ -4724,7 +4724,7 @@ void UUnrealEdEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit,
+ 			}
+ 		}
+ 
+-        Viewport->Canvas->pCanvasUtil->Flush(); 
++        Viewport->Canvas->GetCanvasUtil()->Flush(); 
+ 		Viewport->Unlock();
+ 
+ 		if(Blit)

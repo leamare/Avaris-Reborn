@@ -21,7 +21,7 @@ def main():
         root / "src/Engine/Inc",
         root / "src/Core/Inc",
         root / "src/DirectX8/Inc",
-        root / "src/VulkanDrv/Inc",
+        root / "src/Movie/Inc",
     ]
     if os.name != "nt":
         wine_includes = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]

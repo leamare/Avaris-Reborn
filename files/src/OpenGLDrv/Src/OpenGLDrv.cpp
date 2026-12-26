@@ -1,8 +1,7 @@
 // OpenGL ES 3 render device.
 //
 // Started from OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit
-// 0f3cb76, Mozilla Public License 2.0). Modified for Avaris to share the Vulkan renderer's
-// material and vertex layer, see OpenGLContext.h.
+// 0f3cb76, Mozilla Public License 2.0). Modified for Avaris, see OpenGLContext.h.
 
 #include "OpenGLDrv.h"
 #include "RenderTrace.h"
@@ -10,12 +9,6 @@
 
 IMPLEMENT_PACKAGE(OpenGLDrv);
 IMPLEMENT_CLASS(UOpenGLRenderDevice);
-
-UOpenGLRenderDevice::UOpenGLRenderDevice()
-	: RenderInterface(FFrameDevice{this, [](URenderDevice* Device) -> FFrameContext* { return ((UOpenGLRenderDevice*)Device)->GetContext(); },
-		&DefaultTexMipBias, &DetailTexMipBias})
-{
-}
 
 void UOpenGLRenderDevice::StaticConstructor()
 {
@@ -88,7 +81,7 @@ void UOpenGLRenderDevice::Present(UViewport* Viewport)
 	std::vector<uint8_t> Pixels;
 	if (Capture && GetContext()->ReadPixels(Pixels))
 	{
-		if (VulkanSaveBMP(*CaptureFile, GetContext()->GetWidth(), GetContext()->GetHeight(), Pixels.data()))
+		if (OpenGLSaveBMP(*CaptureFile, GetContext()->GetWidth(), GetContext()->GetHeight(), Pixels.data()))
 			GLog->Logf(TEXT("OpenGL ES screenshot saved: %s"), *CaptureFile);
 		else
 			GLog->Logf(TEXT("OpenGL ES screenshot failed: %s"), appFromAnsi(SDL_GetError()));

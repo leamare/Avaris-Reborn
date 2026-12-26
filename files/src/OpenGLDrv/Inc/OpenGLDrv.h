@@ -1,14 +1,13 @@
 // OpenGL ES 3 render device.
 //
 // Started from OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit
-// 0f3cb76, Mozilla Public License 2.0). Modified for Avaris to share the Vulkan renderer's
-// material and vertex layer, see OpenGLContext.h.
+// 0f3cb76, Mozilla Public License 2.0). Modified for Avaris, see OpenGLContext.h.
 #pragma once
 
 #include "Engine.h"
 #include "UnNullRenderDevice.h"
 #include "OpenGLContext.h"
-#include "VulkanRenderInterface.h"
+#include "OpenGLRenderInterface.h"
 
 #ifndef OPENGLDRV_API
 #define OPENGLDRV_API DLL_IMPORT
@@ -22,11 +21,12 @@ class OPENGLDRV_API UOpenGLRenderDevice : public UNullRenderDevice
 	BYTE AntiAliasing = 1;
 	FLOAT DefaultTexMipBias = -0.5f;
 	FLOAT DetailTexMipBias = 0.8f;
-	FVulkanRenderInterface RenderInterface;
+	FOpenGLRenderInterface RenderInterface;
 	FOpenGLContext* GetContext();
+	friend class FOpenGLRenderInterface;
 
 public:
-	UOpenGLRenderDevice();
+	UOpenGLRenderDevice() : RenderInterface(this) {}
 	void StaticConstructor();
 	void Destroy();
 

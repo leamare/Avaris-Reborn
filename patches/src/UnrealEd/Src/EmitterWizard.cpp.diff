@@ -1,0 +1,38 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/EmitterWizard.cpp b/src/UnrealEd/Src/EmitterWizard.cpp
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Src/EmitterWizard.cpp
+rename to src/UnrealEd/Src/EmitterWizard.cpp
+index 9db6a1b118ba3e090052af323a8cf601725f0ac5..d11b7ca65843961f6850f915ab27b809eda6b9f1 100644
+--- a/Avaris-UC2004/UnrealEd/Src/EmitterWizard.cpp
++++ b/src/UnrealEd/Src/EmitterWizard.cpp
+@@ -13,9 +13,9 @@
+ WEmitterWizard::WEmitterWizard(WWindow* InOwnerWindow, AEmitter* InEditTarget)
+ 	: EditTarget(InEditTarget),
+ 	  WDialog( TEXT("Emitter Wizard"), IDPS_EMITTER_WIZARD, InOwnerWindow ),
+-	  NextButton( this, ID_NEXT, FDelegate(this,(TDelegate)OnNext) ),
+-	  BackButton( this, ID_BACK, FDelegate(this,(TDelegate)OnBack) ),
+-	  CancelButton( this, ID_CANCEL, FDelegate(this,(TDelegate)OnCancel) ),
++	  NextButton( this, ID_NEXT, FDelegate(this,(TDelegate)&WEmitterWizard::OnNext) ),
++	  BackButton( this, ID_BACK, FDelegate(this,(TDelegate)&WEmitterWizard::OnBack) ),
++	  CancelButton( this, ID_CANCEL, FDelegate(this,(TDelegate)&WEmitterWizard::OnCancel) ),
+ 	  CurrentPage(NULL),
+ 	  NewParticleEmitter(NULL)
+ {
+@@ -949,7 +949,7 @@ void WTextureWP::OpenWindow()
+ 
+ 	Finalize();
+ 
+-	UseButton->ClickDelegate = FDelegate(this, (TDelegate)OnUseClick);
++	UseButton->ClickDelegate = FDelegate(this, (TDelegate)&WTextureWP::OnUseClick);
+ 
+ }
+ 
+@@ -1035,7 +1035,7 @@ void WMeshWP::OpenWindow()
+ 
+ 	Finalize();
+ 
+-	UseButton->ClickDelegate = FDelegate(this, (TDelegate)OnUseClick);
++	UseButton->ClickDelegate = FDelegate(this, (TDelegate)&WMeshWP::OnUseClick);
+ 
+ }
+ 

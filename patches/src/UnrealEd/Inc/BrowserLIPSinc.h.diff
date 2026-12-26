@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserLIPSinc.h b/src/UnrealEd/Inc/BrowserLIPSinc.h
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserLIPSinc.h
+rename to src/UnrealEd/Inc/BrowserLIPSinc.h
+index bb61726a5d0a5b1c2311a71e0023f6867dc14285..b36c95c335e4e04eb436e52d99fcca544f46011a 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserLIPSinc.h
++++ b/src/UnrealEd/Inc/BrowserLIPSinc.h
+@@ -12,7 +12,7 @@
+ 
+ #ifdef WITH_LIPSINC
+ 
+-#include "..\\..\\ImpersonatorLib\\include\\ImpersonatorLib.h"
++#include "../../ImpersonatorLib/include/ImpersonatorLib.h"
+ 
+ struct LIPSincToolTipStrings
+ {

@@ -1,0 +1,418 @@
+#version 300 es
+// The material formulas of the UC2 pixel shaders (ShaderData/PixelShaders/*.psh). The Vulkan renderer
+// has its own copy, a change has to be made in both.
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp samplerCube;
+uniform vec4 MaterialConstants[8];
+uniform uint FogColorBits;
+uniform float LodBias[9];
+#define Tint MaterialConstants[0]
+#define Options MaterialConstants[1]
+#define Options2 MaterialConstants[2]
+#define Options3 MaterialConstants[3]
+#define Options4 MaterialConstants[4]
+#define Options5 MaterialConstants[5]
+#define Options6 MaterialConstants[6]
+#define Options7 MaterialConstants[7]
+uniform sampler2D Texture;
+vec4 Sample_Texture(vec2 UV) { return texture(Texture, UV, LodBias[0]); }
+uniform sampler2D Texture2;
+vec4 Sample_Texture2(vec2 UV) { return texture(Texture2, UV, LodBias[1]); }
+uniform sampler2D MaskTexture;
+vec4 Sample_MaskTexture(vec2 UV) { return texture(MaskTexture, UV, LodBias[2]); }
+uniform sampler2D LightmapTexture;
+vec4 Sample_LightmapTexture(vec2 UV) { return texture(LightmapTexture, UV, LodBias[3]); }
+uniform sampler2D SpecularTexture;
+vec4 Sample_SpecularTexture(vec2 UV) { return texture(SpecularTexture, UV, LodBias[4]); }
+uniform sampler2D SelfIlluminationTexture;
+vec4 Sample_SelfIlluminationTexture(vec2 UV) { return texture(SelfIlluminationTexture, UV, LodBias[5]); }
+uniform sampler2D SpecularMaskTexture;
+vec4 Sample_SpecularMaskTexture(vec2 UV) { return texture(SpecularMaskTexture, UV, LodBias[6]); }
+uniform sampler2D OpacityTexture;
+vec4 Sample_OpacityTexture(vec2 UV) { return texture(OpacityTexture, UV, LodBias[7]); }
+uniform samplerCube ReflectionCubeTexture;
+vec4 Sample_ReflectionCubeTexture(vec3 UV) { return texture(ReflectionCubeTexture, UV, LodBias[8]); }
+in vec4 VertexColor;
+in vec2 TextureUV;
+in vec2 TextureUV2;
+in vec2 TextureUV3;
+in vec2 TextureUV4;
+in vec2 TextureUV5;
+in vec2 TextureUV6;
+in vec2 TextureUV7;
+in vec2 TextureUV8;
+in vec4 ProjectorAtten;
+in float FogDepthOut;
+#define FogDepth FogDepthOut
+in vec3 ReflectionDirectionOut;
+layout(location = 0) out vec4 OutputColor;
+vec4 ApplyFog(vec4 Color)
+{
+    float FogStart = Options6.w;
+    float FogEnd = Options7.x;
+    if (FogEnd > FogStart)
+    {
+        uint PackedColor = FogColorBits;
+        vec3 FogColor = vec3(float(PackedColor & 255u), float((PackedColor >> 8) & 255u), float((PackedColor >> 16) & 255u)) / 255.0;
+        float Factor = clamp((FogEnd - FogDepth) / (FogEnd - FogStart), 0.0, 1.0);
+        Color.rgb = mix(FogColor, Color.rgb, Factor);
+    }
+    return Color;
+}
+void main()
+{
+    vec4 Base = VertexColor * Tint;
+    if ((int(Options5.x + 0.5) & 2048) != 0)
+    {
+        vec4 Projected = Sample_Texture( TextureUV);
+        Projected.rgb = mix(vec3(127.0 / 255.0), Projected.rgb, VertexColor.a);
+        OutputColor = ApplyFog(Projected);
+        return;
+    }
+    if ((int(Options5.x + 0.5) & 4096) != 0)
+    {
+        vec4 Particle = mix(Sample_Texture( TextureUV), Sample_Texture2( TextureUV2), VertexColor.a);
+        Particle.rgb *= VertexColor.rgb;
+        if (Options.x >= 0.0 && Particle.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Particle);
+        return;
+    }
+    int Flags = int(Options5.x + 0.5);
+    if ((Flags & 16384) != 0)
+    {
+        vec4 Projected = Sample_Texture( TextureUV);
+        vec3 Direction = ProjectorAtten.xyz;
+        float Facing = clamp(Direction.z * inversesqrt(max(dot(Direction, Direction), 1e-8)), 0.0, 1.0);
+        float Fade = Facing * Sample_Texture2( TextureUV2).a;
+        Projected.rgb = mix(vec3(127.0 / 255.0), Projected.rgb, Fade);
+        OutputColor = ApplyFog(Projected);
+        return;
+    }
+    if ((Flags & 8192) != 0)
+    {
+        vec4 First = Sample_Texture( TextureUV);
+        vec4 Second = Sample_Texture2( TextureUV2);
+        vec3 Color = clamp(Second.rgb + Second.a * First.rgb, 0.0, 1.0);
+        if ((Flags & 1024) == 0)
+            Color *= VertexColor.rgb * ((Flags & 512) != 0 ? 2.0 : 1.0);
+        vec4 Combined = vec4(Color, First.a) * Tint;
+        if (Options.x >= 0.0 && Combined.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Combined);
+        return;
+    }
+    if ((Flags & 1024) != 0)
+        Base = Tint;
+    int SkinShader = int(Options3.w + 0.5);
+    int TerrainLayers = int(Options7.w + 0.5);
+    if (SkinShader == 1 || SkinShader == 2)
+    {
+        vec4 Weights = Sample_Texture( TextureUV);
+        vec4 Layered = Sample_Texture2( TextureUV2) * Weights.r;
+        Layered += Sample_MaskTexture( TextureUV3) * Weights.g;
+        Layered += Sample_LightmapTexture( TextureUV4) * Weights.b;
+        if (TerrainLayers > 3)
+            Layered += Sample_SpecularTexture( TextureUV5) * Weights.a;
+        OutputColor = ApplyFog(Layered * Base * 2.0);
+        return;
+    }
+    if (SkinShader == 100)
+    {
+        vec4 Layered = Sample_Texture( TextureUV) * Sample_Texture2( TextureUV2);
+        if (TerrainLayers > 1)
+            Layered += Sample_MaskTexture( TextureUV3) * Sample_LightmapTexture( TextureUV4);
+        if (TerrainLayers > 2)
+            Layered += Sample_SpecularTexture( TextureUV5) * Sample_SelfIlluminationTexture( TextureUV6);
+        if (TerrainLayers > 3)
+            Layered += Sample_SpecularMaskTexture( TextureUV7) * Sample_OpacityTexture( TextureUV8);
+        OutputColor = ApplyFog(vec4(Layered.rgb * Base.rgb * 2.0, Base.a));
+        return;
+    }
+    if (SkinShader == 101)
+    {
+        vec4 Layer = Sample_Texture( TextureUV);
+        float Alpha = Sample_Texture2( TextureUV2).a;
+        if ((int(Options5.x + 0.5) & 256) != 0)
+            Alpha *= Layer.a;
+        Base.rgb = Layer.rgb * Base.rgb * Options3.y;
+        Base.a = Alpha;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if (SkinShader == 13)
+    {
+        vec2 Distort = (Sample_Texture( TextureUV).rg * 2.0 - 1.0) * Options7.x * VertexColor.a;
+        vec2 ScreenUV = gl_FragCoord.xy * Options7.yz;
+        Base = Sample_Texture2( ScreenUV + Distort * Options7.yz);
+        Base.a = Sample_MaskTexture( TextureUV3).a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = Base;
+        return;
+    }
+    if (SkinShader == 90)
+    {
+        vec4 Opacity = Sample_Texture( TextureUV);
+        vec4 First = Sample_Texture2( TextureUV2);
+        vec4 Second = Sample_MaskTexture( TextureUV3);
+        vec4 Third = Sample_LightmapTexture( TextureUV4);
+        int Count = int(Options5.z + 0.5);
+        vec3 Attenuation = ProjectorAtten.xyz;
+        if (Count < 2)
+            Attenuation.y = 0.0;
+        if (Count < 3)
+            Attenuation.z = 0.0;
+        float FirstAlpha = First.a * Attenuation.x;
+        float SecondAlpha = Second.a * Attenuation.y;
+        float ThirdAlpha = Third.a * Attenuation.z;
+        int Mode = int(Options5.w + 0.5);
+        if (Mode == 3)
+        {
+            Base.rgb = (First.rgb * Attenuation.x + Second.rgb * Attenuation.y + Third.rgb * Attenuation.z) * Opacity.a;
+            Base.a = clamp(FirstAlpha + SecondAlpha + ThirdAlpha, 0.0, 1.0);
+        }
+        else if (Mode == 1)
+        {
+            vec3 Midpoint = vec3(127.0 / 255.0);
+            vec3 FirstColor = (First.rgb * Attenuation.x + Midpoint * (1.0 - Attenuation.x)) * 2.0;
+            vec3 SecondColor = Count >= 2 ? (Second.rgb * Attenuation.y + Midpoint * (1.0 - Attenuation.y)) * 2.0 : vec3(1.0);
+            vec3 ThirdColor = Count >= 3 ? Third.rgb * Attenuation.z + Midpoint * (1.0 - Attenuation.z) : vec3(1.0);
+            Base.rgb = FirstColor * SecondColor * ThirdColor;
+            Base.a = Opacity.a;
+        }
+        else
+        {
+            Base.rgb = First.rgb * FirstAlpha + Second.rgb * SecondAlpha + Third.rgb * ThirdAlpha;
+            Base.a = clamp(FirstAlpha + SecondAlpha + ThirdAlpha, 0.0, 1.0) * Opacity.a;
+        }
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if (SkinShader >= 63 && SkinShader <= 66)
+    {
+        vec4 Diffuse = Sample_Texture( TextureUV);
+        vec3 Specular = Sample_SpecularTexture( TextureUV5).rgb;
+        if (SkinShader >= 65)
+            Specular *= Sample_MaskTexture( TextureUV3).a;
+        if ((SkinShader & 1) == 0)
+            Base.rgb = (Diffuse.rgb + Specular) * Base.rgb * 2.0;
+        else
+            Base.rgb = Diffuse.rgb * Base.rgb * 2.0 + Specular;
+        Base.a = Diffuse.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if (SkinShader == 94)
+    {
+        vec4 Diffuse = Sample_Texture( TextureUV);
+        Base.rgb = Diffuse.rgb * Base.rgb * 2.0;
+        Base.a = Sample_OpacityTexture( TextureUV8).a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if (SkinShader >= 18 && SkinShader <= 26)
+    {
+        vec4 Diffuse = Sample_Texture( TextureUV);
+        vec4 Specular = Sample_SpecularTexture( TextureUV5);
+        vec4 Rim = SkinShader == 23 || SkinShader == 24
+            ? Sample_OpacityTexture( TextureUV8) : Sample_SelfIlluminationTexture( TextureUV6);
+        // The min() calls are the Xbox registers saturating between instructions.
+        vec4 Shine = min(Specular * Diffuse.a + Rim, 1.0);
+        if (SkinShader == 18 || SkinShader == 23)
+            Base = min(Diffuse * Base * 2.0, 1.0) * Options4 + Shine;
+        else if (SkinShader == 19)
+            Base = min((Diffuse + Shine) * Base, 1.0) * 2.0 * Options4;
+        else if (SkinShader == 24)
+            Base = min(min(Diffuse + Shine, 1.0) * Base * 2.0, 1.0) * Options4;
+        else
+        {
+            // Team skins (TeamSkinShader*.psh): any diffuse alpha selects the unlit
+            // team color, the rest is lit diffuse; specular is masked by stage 3.
+            // c1 is 16 in the engine, but Xbox constants end at 1.
+            vec3 Lighting = Base.rgb;
+            float Team = clamp(Diffuse.a * 8.0, 0.0, 1.0);
+            vec3 TeamColor = Options4.rgb * Diffuse.rgb;
+            if (SkinShader == 22)
+                TeamColor *= Diffuse.a;
+            vec3 Highlight = Specular.rgb * Sample_SpecularMaskTexture( TextureUV7).a;
+            if (SkinShader <= 22)
+                Highlight += Rim.rgb;
+            if (SkinShader == 21 || SkinShader == 26)
+                Highlight = min(Highlight * 2.0, 1.0) * Lighting;
+            else if (SkinShader == 22)
+                Highlight = min(Highlight, 1.0) * Lighting;
+            Base.rgb = mix(min(Diffuse.rgb * Lighting * 2.0, 1.0), TeamColor, Team) + Highlight;
+            Base.a = SkinShader == 22 ? Options4.a : Team;
+        }
+        Base.rgb = min(Base.rgb, 1.0);
+        if (SkinShader >= 23)
+            Base.a = Sample_MaskTexture( TextureUV3).a + Options4.a - 0.5;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if (SkinShader >= 27 && SkinShader <= 30)
+    {
+        vec4 Diffuse = Sample_Texture( TextureUV);
+        vec4 Specular = Sample_SpecularTexture( TextureUV5).rgba * Sample_SelfIlluminationTexture( TextureUV6).a;
+        float TeamMask = Sample_SpecularMaskTexture( TextureUV7).a;
+        if (SkinShader == 27)
+            Base = Diffuse * Base * 2.0 + Specular;
+        else if (SkinShader == 28)
+            Base = (Diffuse + Specular) * Base * 2.0;
+        else if (SkinShader == 29)
+            Base = Diffuse * Base * 2.0;
+        else
+            Base = Diffuse;
+        Base = mix(Base, Options4 * Base, TeamMask);
+        if (SkinShader == 30)
+            Base.rgb *= Sample_LightmapTexture( clamp(TextureUV4, vec2(0.0), vec2(1.0))).rgb;
+        Base.a = Options4.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if (SkinShader == 74)
+    {
+        vec4 Diffuse = Sample_Texture( TextureUV);
+        vec3 Specular = Sample_SpecularTexture( TextureUV5).rgb * Options4.rgb;
+        float EmissiveMask = Sample_SpecularMaskTexture( TextureUV7).a;
+        float Blend = clamp(EmissiveMask * 16.0, 0.0, 1.0);
+        Base.rgb = mix(Diffuse.rgb * Base.rgb * 2.0, Specular, Blend);
+        Base.a = EmissiveMask * Options4.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if ((SkinShader >= 68 && SkinShader <= 70) || SkinShader == 72 || SkinShader == 73)
+    {
+        vec4 Diffuse = Sample_Texture( TextureUV);
+        vec4 Specular = Sample_SpecularTexture( TextureUV5).rgba;
+        Specular.rgb *= Sample_SelfIlluminationTexture( TextureUV6).a;
+        vec4 Emissive = Diffuse * Options4;
+        float EmissiveMask = Sample_SpecularMaskTexture( TextureUV7).a;
+        float Blend = clamp(EmissiveMask * 64.0, 0.0, 1.0);
+        Blend = clamp(Blend * Blend * 4.0, 0.0, 1.0);
+        if (SkinShader == 69 || SkinShader == 70 || SkinShader == 73)
+            Base = (Diffuse + Specular) * Base * 2.0;
+        else
+            Base = Diffuse * Base * 2.0 + Specular;
+        Base.rgb = mix(Base.rgb, Emissive.rgb, Blend);
+        Base.a = Specular.a * Options4.a;
+        if (Options.x >= 0.0 && Base.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Base);
+        return;
+    }
+    if (Options.y > 0.5)
+        Base *= Sample_Texture( TextureUV);
+    if ((Flags & 512) != 0)
+    {
+        Base.rgb *= 2.0;
+        if (Options6.z > 0.5)
+            Base.rgb = clamp(Base.rgb, 0.0, 1.0);
+    }
+    if (Options3.x > 0.5 && (Options3.w < 70.5 || Options3.w > 71.5))
+    {
+        if (Options3.z > 0.5)
+            Base = vec4(1.0);
+        Base.rgb *= Sample_LightmapTexture( clamp(TextureUV4, vec2(0.0), vec2(1.0))).rgb * Options3.y;
+    }
+    if (Options3.w > 70.5 && Options3.w < 71.5)
+    {
+        float EmissiveMask = Sample_MaskTexture( TextureUV3).a;
+        float Blend = clamp(EmissiveMask * 64.0, 0.0, 1.0);
+        Blend = clamp(Blend * Blend * 4.0, 0.0, 1.0);
+        vec3 Diffuse = Options.y > 0.5 ? Sample_Texture( TextureUV).rgb : vec3(1.0);
+        Base.rgb = mix(Base.rgb * 2.0, Diffuse * Options4.rgb, Blend);
+        Base.a = EmissiveMask * Options4.a;
+    }
+    if ((Flags & 64) != 0)
+    {
+        float Mask = Sample_MaskTexture( TextureUV3).a;
+        Base.rgb = mix(Base.rgb, Sample_SelfIlluminationTexture( TextureUV6).rgb, Mask);
+        Base.a = Mask;
+    }
+    if (Options6.z > 0.5)
+        Base.rgb *= Sample_Texture2( TextureUV2).rgb * 2.0;
+    if ((Flags & 2) != 0 || (Flags & 32768) != 0)
+    {
+        float SpecularMask = 1.0;
+        if ((Flags & 4) != 0)
+            SpecularMask = Base.a;
+        else if ((Flags & 8) != 0)
+            SpecularMask = Sample_SpecularMaskTexture( TextureUV7).a;
+        else if ((Flags & 32) != 0)
+            SpecularMask = Options5.y;
+        vec3 SpecularTerm = (Flags & 128) != 0 ? VertexColor.rgb : vec3(SpecularMask);
+        vec3 SpecularSample = (Flags & 32768) != 0
+            ? Sample_ReflectionCubeTexture( ReflectionDirectionOut).rgb
+            : Sample_SpecularTexture( TextureUV5).rgb;
+        Base.rgb += SpecularSample * SpecularTerm;
+    }
+    vec4 Second = Sample_Texture2( TextureUV2);
+    vec4 Mask = Sample_MaskTexture( TextureUV3);
+    int Operation = int(Options.z + 0.5);
+    int AlphaOperation = int(Options2.x + 0.5);
+    float MaskAlpha = Options2.z > 0.5 ? Mask.a : Second.a;
+    if (Operation == 5 && Options2.z <= 0.5 &&
+        (int(Options5.x + 0.5) & 65536) != 0)
+        MaskAlpha = Second.a;
+    else if (Operation == 5 && Options2.z <= 0.5)
+        MaskAlpha = Base.a;
+    if (Options2.w > 0.5)
+        MaskAlpha = 1.0 - MaskAlpha;
+    vec3 Color = Base.rgb;
+    if (Operation == 0)
+        Color = Base.rgb;
+    else if (Operation == 1)
+        Color = Second.rgb;
+    else if (Operation == 2)
+        Color = Base.rgb * Second.rgb * Options.w;
+    else if (Operation == 3)
+        Color = Base.rgb + Second.rgb;
+    else if (Operation == 4)
+        Color = Base.rgb - Second.rgb;
+    else if (Operation == 5)
+        Color = mix(Base.rgb, Second.rgb, MaskAlpha);
+    else if (Operation == 6)
+        Color = Base.rgb + Second.rgb * MaskAlpha;
+    else if (Operation == 7)
+        Color = Options2.z > 0.5 ? Mask.rgb : Second.rgb;
+    float Alpha = Base.a;
+    if (Operation == 5 && AlphaOperation == 4 &&
+        (int(Options5.x + 0.5) & 65536) != 0)
+        Alpha = Second.a;
+    else if (AlphaOperation == 0 && Options2.z > 0.5 && Options3.w < 70.5)
+        Alpha = MaskAlpha;
+    else if (AlphaOperation == 1)
+        Alpha = Base.a * MaskAlpha;
+    else if (AlphaOperation == 2)
+        Alpha = Base.a + MaskAlpha;
+    else if (AlphaOperation == 4)
+        Alpha = Second.a;
+    if (Options6.x > 0.5)
+    {
+        float Opacity = Options6.y;
+        if (Options6.x < 1.5)
+            Opacity *= Sample_OpacityTexture( TextureUV8).a;
+        Alpha *= Opacity;
+    }
+    if (Options.x >= 0.0 && Alpha <= Options.x)
+        discard;
+    OutputColor = ApplyFog(vec4(Color, Alpha));
+}

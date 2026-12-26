@@ -188,10 +188,6 @@
     "to": "src/Core/Inc/FFileManagerLinear.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerLinux.h",
-    "to": "src/Core/Inc/FFileManagerLinux.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FFileManagerPSX2.h",
     "to": "src/Core/Inc/FFileManagerPSX2.h"
   },
@@ -316,10 +312,6 @@
     "to": "src/Core/Inc/UnGCNEmu.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnLinker.h",
-    "to": "src/Core/Inc/UnLinker.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnMWerks.h",
     "to": "src/Core/Inc/UnMWerks.h"
   },
@@ -406,10 +398,6 @@
   {
     "from": "Avaris-UC2004/Core/Src/UnGCN.cpp",
     "to": "src/Core/Src/UnGCN.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnGUID.cpp",
-    "to": "src/Core/Src/UnGUID.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnLinker.cpp",
@@ -992,20 +980,12 @@
     "to": "src/Editor/Editor.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Editor/Inc/Editor.h",
-    "to": "src/Editor/Inc/Editor.h"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Inc/EditorClasses.h",
     "to": "src/Editor/Inc/EditorClasses.h"
   },
   {
     "from": "Avaris-UC2004/Editor/Inc/FTextFilter.h",
     "to": "src/Editor/Inc/FTextFilter.h"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Inc/Perlin.h",
-    "to": "src/Editor/Inc/Perlin.h"
   },
   {
     "from": "Avaris-UC2004/Editor/Inc/UBrushBuilder.h",
@@ -1030,18 +1010,6 @@
   {
     "from": "Avaris-UC2004/Editor/Src/FTextFilter.cpp",
     "to": "src/Editor/Src/FTextFilter.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/TTFontImport.cpp",
-    "to": "src/Editor/Src/TTFontImport.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UAnalyzeContentCommandlet.cpp",
-    "to": "src/Editor/Src/UAnalyzeContentCommandlet.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UAnalyzeMeshesCommandlet.cpp",
-    "to": "src/Editor/Src/UAnalyzeMeshesCommandlet.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UAnalyzeScriptCommandlet.cpp",
@@ -1120,10 +1088,6 @@
     "to": "src/Editor/Src/UListDuplicateEmittersCommandlet.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UMakeCommandlet.cpp",
-    "to": "src/Editor/Src/UMakeCommandlet.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UMapConvertCommandlet.cpp",
     "to": "src/Editor/Src/UMapConvertCommandlet.cpp"
   },
@@ -1192,10 +1156,6 @@
     "to": "src/Editor/Src/UnEdLevelStat.h"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UnEdSrv.cpp",
-    "to": "src/Editor/Src/UnEdSrv.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UnEdTran.cpp",
     "to": "src/Editor/Src/UnEdTran.cpp"
   },
@@ -1228,14 +1188,6 @@
     "to": "src/Editor/Src/UnPrefab.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UnScrCom.cpp",
-    "to": "src/Editor/Src/UnScrCom.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UnScrCom.h",
-    "to": "src/Editor/Src/UnScrCom.h"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UnShadow.cpp",
     "to": "src/Editor/Src/UnShadow.cpp"
   },
@@ -1250,10 +1202,6 @@
   {
     "from": "Avaris-UC2004/Editor/Src/UnTopics.h",
     "to": "src/Editor/Src/UnTopics.h"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UnVisi.cpp",
-    "to": "src/Editor/Src/UnVisi.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/xObjExporters.cpp",
@@ -2644,10 +2592,6 @@
     "to": "src/Engine/Inc/UnEngineGnuG.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnEngineWin.h",
-    "to": "src/Engine/Inc/UnEngineWin.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnForceFeedbackWaveform.h",
     "to": "src/Engine/Inc/UnForceFeedbackWaveform.h"
   },
@@ -2738,10 +2682,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnStatGraph.h",
     "to": "src/Engine/Inc/UnStatGraph.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnStaticMesh.h",
-    "to": "src/Engine/Inc/UnStaticMesh.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnStats.h",
@@ -3018,10 +2958,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnStatGraph.cpp",
     "to": "src/Engine/Src/UnStatGraph.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnStaticMesh.cpp",
-    "to": "src/Engine/Src/UnStaticMesh.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnStaticMeshBuild.cpp",
@@ -12564,108 +12500,16 @@
     "to": "src/UnrealEd/Inc/BottomBar.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BottomBarStandard.h",
-    "to": "src/UnrealEd/Inc/BottomBarStandard.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/Browser.h",
     "to": "src/UnrealEd/Inc/Browser.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserActor.h",
-    "to": "src/UnrealEd/Inc/BrowserActor.h"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/BrowserAnimation.h",
     "to": "src/UnrealEd/Inc/BrowserAnimation.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserGroup.h",
-    "to": "src/UnrealEd/Inc/BrowserGroup.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserLIPSinc.h",
-    "to": "src/UnrealEd/Inc/BrowserLIPSinc.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserMaster.h",
-    "to": "src/UnrealEd/Inc/BrowserMaster.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserMesh.h",
-    "to": "src/UnrealEd/Inc/BrowserMesh.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserMusic.h",
-    "to": "src/UnrealEd/Inc/BrowserMusic.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserPrefab.h",
-    "to": "src/UnrealEd/Inc/BrowserPrefab.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserSound.h",
-    "to": "src/UnrealEd/Inc/BrowserSound.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserStaticMesh.h",
-    "to": "src/UnrealEd/Inc/BrowserStaticMesh.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/BrowserTexture.h",
-    "to": "src/UnrealEd/Inc/BrowserTexture.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/BuildPropSheet.h",
     "to": "src/UnrealEd/Inc/BuildPropSheet.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/ButtonBar.h",
-    "to": "src/UnrealEd/Inc/ButtonBar.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/CodeFrame.h",
-    "to": "src/UnrealEd/Inc/CodeFrame.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgAddSpecial.h",
-    "to": "src/UnrealEd/Inc/DlgAddSpecial.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgBrushBuilder.h",
-    "to": "src/UnrealEd/Inc/DlgBrushBuilder.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgBrushImport.h",
-    "to": "src/UnrealEd/Inc/DlgBrushImport.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgDepth.h",
-    "to": "src/UnrealEd/Inc/DlgDepth.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgGeneric.h",
-    "to": "src/UnrealEd/Inc/DlgGeneric.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgLoadErrors.h",
-    "to": "src/UnrealEd/Inc/DlgLoadErrors.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgMapCheck.h",
-    "to": "src/UnrealEd/Inc/DlgMapCheck.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgMapImport.h",
-    "to": "src/UnrealEd/Inc/DlgMapImport.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgNewMaterial.h",
-    "to": "src/UnrealEd/Inc/DlgNewMaterial.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgPackageBuilder.h",
-    "to": "src/UnrealEd/Inc/DlgPackageBuilder.h"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/DlgProgress.h",
@@ -12676,32 +12520,8 @@
     "to": "src/UnrealEd/Inc/DlgProgressBuilder.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgRename.h",
-    "to": "src/UnrealEd/Inc/DlgRename.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgScaleLights.h",
-    "to": "src/UnrealEd/Inc/DlgScaleLights.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgSearchActors.h",
-    "to": "src/UnrealEd/Inc/DlgSearchActors.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/DlgTexProp.h",
     "to": "src/UnrealEd/Inc/DlgTexProp.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgTexReplace.h",
-    "to": "src/UnrealEd/Inc/DlgTexReplace.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgTipOfTheDay.h",
-    "to": "src/UnrealEd/Inc/DlgTipOfTheDay.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/DlgViewportConfig.h",
-    "to": "src/UnrealEd/Inc/DlgViewportConfig.h"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/DockingFrame.h",
@@ -12724,20 +12544,8 @@
     "to": "src/UnrealEd/Inc/KarmaEditorSupport.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/MDIFrame.h",
-    "to": "src/UnrealEd/Inc/MDIFrame.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/MRUList.h",
     "to": "src/UnrealEd/Inc/MRUList.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/MatineePreview.h",
-    "to": "src/UnrealEd/Inc/MatineePreview.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/MatineeSheet.h",
-    "to": "src/UnrealEd/Inc/MatineeSheet.h"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/ParticleEditor.h",
@@ -12760,24 +12568,12 @@
     "to": "src/UnrealEd/Inc/ParticleEditorToolLabel.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/ParticleEditorTools.h",
-    "to": "src/UnrealEd/Inc/ParticleEditorTools.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/SurfacePropSheet.h",
     "to": "src/UnrealEd/Inc/SurfacePropSheet.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/TerrainEditSheet.h",
-    "to": "src/UnrealEd/Inc/TerrainEditSheet.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/TopBar.h",
     "to": "src/UnrealEd/Inc/TopBar.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/TwoDeeShapeEditor.h",
-    "to": "src/UnrealEd/Inc/TwoDeeShapeEditor.h"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/UnEdModeTools.h",
@@ -12800,10 +12596,6 @@
     "to": "src/UnrealEd/Inc/UnTexAlignTools.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/UnrealEd.h",
-    "to": "src/UnrealEd/Inc/UnrealEd.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/UnrealEdClasses.h",
     "to": "src/UnrealEd/Inc/UnrealEdClasses.h"
   },
@@ -12820,40 +12612,8 @@
     "to": "src/UnrealEd/Inc/WExportComboSceneManagerDlg.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Src/Browser.cpp",
-    "to": "src/UnrealEd/Src/Browser.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp",
-    "to": "src/UnrealEd/Src/BrowserAnimation.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/BrowserLIPSinc.cpp",
-    "to": "src/UnrealEd/Src/BrowserLIPSinc.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/BuildPropSheet.cpp",
-    "to": "src/UnrealEd/Src/BuildPropSheet.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/DlgArray.h",
-    "to": "src/UnrealEd/Src/DlgArray.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/DlgTexProp.cpp",
-    "to": "src/UnrealEd/Src/DlgTexProp.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/EdHook.cpp",
-    "to": "src/UnrealEd/Src/EdHook.cpp"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Src/EdModes.cpp",
     "to": "src/UnrealEd/Src/EdModes.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/EmitterWizard.cpp",
-    "to": "src/UnrealEd/Src/EmitterWizard.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/GenericDlgOptions.cpp",
@@ -12872,14 +12632,6 @@
     "to": "src/UnrealEd/Src/KarmaEditorSupport.cpp"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Src/Main.cpp",
-    "to": "src/UnrealEd/Src/Main.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditor.cpp",
-    "to": "src/UnrealEd/Src/ParticleEditor.cpp"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorComponent.cpp",
     "to": "src/UnrealEd/Src/ParticleEditorComponent.cpp"
   },
@@ -12888,28 +12640,8 @@
     "to": "src/UnrealEd/Src/ParticleEditorControls.cpp"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorTab.cpp",
-    "to": "src/UnrealEd/Src/ParticleEditorTab.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorToolLabel.cpp",
-    "to": "src/UnrealEd/Src/ParticleEditorToolLabel.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorTools.cpp",
-    "to": "src/UnrealEd/Src/ParticleEditorTools.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/SurfacePropSheet.cpp",
-    "to": "src/UnrealEd/Src/SurfacePropSheet.cpp"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Src/UnEdAct.cpp",
     "to": "src/UnrealEd/Src/UnEdAct.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/UnEdCam.cpp",
-    "to": "src/UnrealEd/Src/UnEdCam.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnEdClick.cpp",
@@ -12942,14 +12674,6 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp",
     "to": "src/UnrealEd/Src/UnrealEdSrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/ViewportFrame.cpp",
-    "to": "src/UnrealEd/Src/ViewportFrame.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/WExportComboSceneManagerDlg.cpp",
-    "to": "src/UnrealEd/Src/WExportComboSceneManagerDlg.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/res/afxres.h",
@@ -13500,10 +13224,6 @@
     "to": "src/WinDrv/Inc/UnDelphiInterface.h"
   },
   {
-    "from": "Avaris-UC2004/WinDrv/Inc/WinDrv.h",
-    "to": "src/WinDrv/Inc/WinDrv.h"
-  },
-  {
     "from": "Avaris-UC2004/WinDrv/Src/Res/WinDrvRes.h",
     "to": "src/WinDrv/Src/Res/WinDrvRes.h"
   },
@@ -13524,30 +13244,6 @@
     "to": "src/WinDrv/Src/WinClient.cpp"
   },
   {
-    "from": "Avaris-UC2004/WinDrv/Src/WinDrv.cpp",
-    "to": "src/WinDrv/Src/WinDrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/WinDrv/Src/WinViewport.cpp",
-    "to": "src/WinDrv/Src/WinViewport.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Window/Inc/Window.h",
-    "to": "src/Window/Inc/Window.h"
-  },
-  {
-    "from": "Avaris-UC2004/Window/Src/Controls.cpp",
-    "to": "src/Window/Src/Controls.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Window/Src/Dialogs.cpp",
-    "to": "src/Window/Src/Dialogs.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Window/Src/Properties.cpp",
-    "to": "src/Window/Src/Properties.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Window/Src/Res/WindowRes.h",
     "to": "src/Window/Src/Res/WindowRes.h"
   },
@@ -13558,10 +13254,6 @@
   {
     "from": "Avaris-UC2004/Window/Src/Utils.cpp",
     "to": "src/Window/Src/Utils.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Window/Src/Window.cpp",
-    "to": "src/Window/Src/Window.cpp"
   },
   {
     "from": "Avaris-UC2004/XboxAssetConversion/Src/Launch.cpp",

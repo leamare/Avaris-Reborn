@@ -1,23 +1,25 @@
-// OpenGL ES 3 executor of the frames FVulkanRenderInterface builds.
+// OpenGL ES 3 context that draws the frames FOpenGLRenderInterface builds.
 //
 // Started from OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit
 // 0f3cb76, Mozilla Public License 2.0): context setup, framebuffers, sampler objects, program
-// building, the GL state cache and the frame fence. Modified for Avaris: draws come as the flattened
-// draw calls of the Vulkan renderer with its shaders, which cover the UC2 materials.
+// building, the GL state cache and the frame fence. Modified for Avaris: draws come as flattened draw
+// calls that cover the UC2 materials.
 //
-// Every framebuffer holds the top row first, like Direct3D and Vulkan, because the shared vertex
-// shader flips Y. Present turns the picture around for the window.
+// Every framebuffer holds the top row first, like Direct3D, because the vertex shader flips Y. Present turns the picture around for the window.
 
 #include "OpenGLContext.h"
 
 #include <algorithm>
 #include <cstring>
+#include <limits>
 
-#include "PrimitiveVertES.h"
-#include "PrimitiveFragES.h"
-#include "PostVertES.h"
-#include "FXAAFragES.h"
-#include "SSAAFragES.h"
+#include "ESPrimitivevert.h"
+#include "ESPrimitivefrag.h"
+#include "ESPostvert.h"
+#include "ESFXAAfrag.h"
+#include "ESSSAAfrag.h"
+
+#define SHADER(Name) std::string(reinterpret_cast<const char*>(Name), Name##_len)
 
 void FOpenGLContext::SetWindowAttributes()
 {
@@ -75,9 +77,9 @@ bool FOpenGLContext::InitContext()
 	else if (SDL_GL_ExtensionSupported("GL_EXT_draw_elements_base_vertex"))
 		DrawElementsBaseVertex = reinterpret_cast<PFNGLDRAWELEMENTSBASEVERTEXOESPROC>(SDL_GL_GetProcAddress("glDrawElementsBaseVertexEXT"));
 
-	PrimitiveProgram = CompileProgram(PrimitiveVertES, PrimitiveFragES);
-	FXAAProgram = CompileProgram(PostVertES, FXAAFragES);
-	SSAAProgram = CompileProgram(PostVertES, SSAAFragES);
+	PrimitiveProgram = CompileProgram(SHADER(ESPrimitivevert), SHADER(ESPrimitivefrag));
+	FXAAProgram = CompileProgram(SHADER(ESPostvert), SHADER(ESFXAAfrag));
+	SSAAProgram = CompileProgram(SHADER(ESPostvert), SHADER(ESSSAAfrag));
 	if (!PrimitiveProgram || !FXAAProgram || !SSAAProgram)
 		return false;
 	static const char* const SamplerNames[NUM_TEXTURES] = {"Texture", "Texture2", "MaskTexture", "LightmapTexture", "SpecularTexture",
@@ -122,8 +124,9 @@ bool FOpenGLContext::InitContext()
 	return CreateFramebuffers(Width, Height);
 }
 
-GLuint FOpenGLContext::CompileShader(GLenum Type, const char* Source)
+GLuint FOpenGLContext::CompileShader(GLenum Type, const std::string& Text)
 {
+	const char* Source = Text.c_str();
 	const GLuint Shader = glCreateShader(Type);
 	glShaderSource(Shader, 1, &Source, nullptr);
 	glCompileShader(Shader);
@@ -138,7 +141,7 @@ GLuint FOpenGLContext::CompileShader(GLenum Type, const char* Source)
 	return 0;
 }
 
-GLuint FOpenGLContext::CompileProgram(const char* VertexSource, const char* FragmentSource)
+GLuint FOpenGLContext::CompileProgram(const std::string& VertexSource, const std::string& FragmentSource)
 {
 	const GLuint Vertex = CompileShader(GL_VERTEX_SHADER, VertexSource);
 	const GLuint Fragment = Vertex ? CompileShader(GL_FRAGMENT_SHADER, FragmentSource) : 0;
@@ -165,12 +168,12 @@ GLuint FOpenGLContext::CompileProgram(const char* VertexSource, const char* Frag
 	return Program;
 }
 
-GLuint FOpenGLContext::GetSampler(const FVulkanSamplerState& Source, bool Cube)
+GLuint FOpenGLContext::GetSampler(const FOpenGLSamplerState& Source, bool Cube)
 {
-	const bool Nearest = Source.Filter == VK_FILTER_NEAREST;
-	const bool MipNearest = Source.MipmapMode == VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	const bool ClampU = Cube || Source.AddressU == VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	const bool ClampV = Cube || Source.AddressV == VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	const bool Nearest = Source.Filter == GL_NEAREST;
+	const bool MipNearest = Source.MipmapMode == GL_NEAREST;
+	const bool ClampU = Cube || Source.AddressU == GL_CLAMP_TO_EDGE;
+	const bool ClampV = Cube || Source.AddressV == GL_CLAMP_TO_EDGE;
 	const uint32_t MaxLod = Source.MaxLod >= 0.f ? uint32_t(std::min(Source.MaxLod, 100.f) * 16.f) + 1 : 0;
 	GLuint& Sampler = Samplers[Nearest | MipNearest << 1 | ClampU << 2 | ClampV << 3 | MaxLod << 4];
 	if (Sampler)
@@ -257,22 +260,19 @@ bool FOpenGLContext::SetAntiAliasingMode(int Mode)
 	return !Context || CreateFramebuffers(Main.Width, Main.Height);
 }
 
-void FOpenGLContext::UploadTexture(FVulkanTexture& Texture)
+void FOpenGLContext::UploadTexture(FOpenGLTexture& Texture)
 {
-	const bool Cube = Texture.CubeCompatible;
+	const bool Cube = Texture.Cube;
 	const GLenum Target = Cube ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D;
-	const bool Compressed = Texture.Format != VK_FORMAT_B8G8R8A8_UNORM;
-	const GLenum Format = Texture.Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK ? GL_COMPRESSED_RGB_S3TC_DXT1_EXT
-		: Texture.Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ? GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
-		: Texture.Format == VK_FORMAT_BC2_UNORM_BLOCK ? GL_COMPRESSED_RGBA_S3TC_DXT3_EXT
-		: Texture.Format == VK_FORMAT_BC3_UNORM_BLOCK ? GL_COMPRESSED_RGBA_S3TC_DXT5_EXT : GL_RGBA8;
+	const bool Compressed = Texture.Format != GL_BGRA_EXT;
+	const GLenum Format = Compressed ? Texture.Format : GL_RGBA8;
 	const int BlockBytes = Format == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || Format == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ? 8 : 16;
 	glActiveTexture(GL_TEXTURE0);
 	State.Textures[0] = 0;
-	const bool New = !Texture.GLTexture;
+	const bool New = !Texture.Texture;
 	if (New)
-		glGenTextures(1, &Texture.GLTexture);
-	glBindTexture(Target, Texture.GLTexture);
+		glGenTextures(1, &Texture.Texture);
+	glBindTexture(Target, Texture.Texture);
 	if (New)
 	{
 		glTexStorage2D(Target, Texture.MipCount, Format, Texture.Width, Texture.Height);
@@ -287,13 +287,13 @@ void FOpenGLContext::UploadTexture(FVulkanTexture& Texture)
 	{
 		if (!New)
 			return;
-		glGenRenderbuffers(1, &Texture.GLDepth);
-		glBindRenderbuffer(GL_RENDERBUFFER, Texture.GLDepth);
+		glGenRenderbuffers(1, &Texture.DepthStencil);
+		glBindRenderbuffer(GL_RENDERBUFFER, Texture.DepthStencil);
 		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, Texture.Width, Texture.Height);
-		glGenFramebuffers(1, &Texture.GLFramebuffer);
-		glBindFramebuffer(GL_FRAMEBUFFER, Texture.GLFramebuffer);
-		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Texture.GLTexture, 0);
-		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, Texture.GLDepth);
+		glGenFramebuffers(1, &Texture.Framebuffer);
+		glBindFramebuffer(GL_FRAMEBUFFER, Texture.Framebuffer);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Texture.Texture, 0);
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, Texture.DepthStencil);
 		return;
 	}
 	// The first levels of all faces come first, then the remaining levels face by face.
@@ -314,33 +314,32 @@ void FOpenGLContext::UploadTexture(FVulkanTexture& Texture)
 		}
 	Texture.Pixels.clear();
 	Texture.AdditionalMips.clear();
-	Texture.MipOffsets.clear();
 }
 
 void FOpenGLContext::UploadTextures()
 {
-	for (FVulkanTexture* Texture : PendingTextures)
+	for (FOpenGLTexture* Texture : PendingTextures)
 		UploadTexture(*Texture);
 	PendingTextures.clear();
 }
 
-void FOpenGLContext::DestroyTexture(FVulkanTexture& Texture)
+void FOpenGLContext::DestroyTexture(FOpenGLTexture& Texture)
 {
 	if (!Context)
 		return;
-	glDeleteFramebuffers(1, &Texture.GLFramebuffer);
-	glDeleteRenderbuffers(1, &Texture.GLDepth);
-	glDeleteTextures(1, &Texture.GLTexture);
+	glDeleteFramebuffers(1, &Texture.Framebuffer);
+	glDeleteRenderbuffers(1, &Texture.DepthStencil);
+	glDeleteTextures(1, &Texture.Texture);
 	// The name may be reused, so the cache must not take the new texture for this one.
 	for (GLuint& Bound : State.Textures)
-		if (Bound == Texture.GLTexture)
+		if (Bound == Texture.Texture)
 			Bound = 0;
 }
 
-void FOpenGLContext::ReleaseTexture(const FVulkanTexture* Texture)
+void FOpenGLContext::ReleaseTexture(const FOpenGLTexture* Texture)
 {
 	const auto Existing = std::find_if(Textures.begin(), Textures.end(),
-		[Texture](const std::unique_ptr<FVulkanTexture>& Candidate) { return Candidate.get() == Texture; });
+		[Texture](const std::unique_ptr<FOpenGLTexture>& Candidate) { return Candidate.get() == Texture; });
 	if (!Texture || Existing == Textures.end())
 		return;
 	// The frame under construction may already reference it; keep the pending upload.
@@ -367,12 +366,12 @@ void FOpenGLContext::ResetStateCache()
 	State.DepthBias = INT32_MIN;
 }
 
-void FOpenGLContext::UploadGeometry(const FVulkanFrame& Frame)
+void FOpenGLContext::UploadGeometry(const FOpenGLFrame& Frame)
 {
 	glBindVertexArray(VertexArray);
 	glBindBuffer(GL_ARRAY_BUFFER, VertexBuffer);
 	// New storage every time, the GPU may still read the last frame's.
-	glBufferData(GL_ARRAY_BUFFER, Frame.Vertices.size() * sizeof(FVulkanVertex), Frame.Vertices.data(), GL_STREAM_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, Frame.Vertices.size() * sizeof(FOpenGLVertex), Frame.Vertices.data(), GL_STREAM_DRAW);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, Frame.Indices.size() * sizeof(uint32_t), Frame.Indices.data(), GL_STREAM_DRAW);
 	State.BaseVertex = -1;
 }
@@ -384,28 +383,28 @@ void FOpenGLContext::SetAttributes(int BaseVertex)
 	State.BaseVertex = BaseVertex;
 	const auto Attribute = [BaseVertex](GLuint Index, GLint Size, GLenum Type, size_t Offset)
 	{
-		glVertexAttribPointer(Index, Size, Type, Type == GL_UNSIGNED_BYTE, sizeof(FVulkanVertex),
-			reinterpret_cast<const void*>(BaseVertex * sizeof(FVulkanVertex) + Offset));
+		glVertexAttribPointer(Index, Size, Type, Type == GL_UNSIGNED_BYTE, sizeof(FOpenGLVertex),
+			reinterpret_cast<const void*>(BaseVertex * sizeof(FOpenGLVertex) + Offset));
 	};
-	Attribute(0, 4, GL_FLOAT, offsetof(FVulkanVertex, Position));
-	Attribute(1, 4, GL_UNSIGNED_BYTE, offsetof(FVulkanVertex, Color));
-	Attribute(2, 2, GL_FLOAT, offsetof(FVulkanVertex, UV));
-	Attribute(3, 2, GL_FLOAT, offsetof(FVulkanVertex, UV2));
-	Attribute(4, 2, GL_FLOAT, offsetof(FVulkanVertex, UV3));
-	Attribute(5, 2, GL_FLOAT, offsetof(FVulkanVertex, UV4));
-	Attribute(6, 2, GL_FLOAT, offsetof(FVulkanVertex, UV5));
-	Attribute(7, 2, GL_FLOAT, offsetof(FVulkanVertex, UV6));
-	Attribute(8, 2, GL_FLOAT, offsetof(FVulkanVertex, UV7));
-	Attribute(9, 2, GL_FLOAT, offsetof(FVulkanVertex, UV8));
-	Attribute(10, 4, GL_FLOAT, offsetof(FVulkanVertex, ProjectorAttenuation));
-	Attribute(11, 1, GL_FLOAT, offsetof(FVulkanVertex, FogDepth));
-	Attribute(12, 3, GL_FLOAT, offsetof(FVulkanVertex, ReflectionDirection));
+	Attribute(0, 4, GL_FLOAT, offsetof(FOpenGLVertex, Position));
+	Attribute(1, 4, GL_UNSIGNED_BYTE, offsetof(FOpenGLVertex, Color));
+	Attribute(2, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV));
+	Attribute(3, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV2));
+	Attribute(4, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV3));
+	Attribute(5, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV4));
+	Attribute(6, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV5));
+	Attribute(7, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV6));
+	Attribute(8, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV7));
+	Attribute(9, 2, GL_FLOAT, offsetof(FOpenGLVertex, UV8));
+	Attribute(10, 4, GL_FLOAT, offsetof(FOpenGLVertex, ProjectorAttenuation));
+	Attribute(11, 1, GL_FLOAT, offsetof(FOpenGLVertex, FogDepth));
+	Attribute(12, 3, GL_FLOAT, offsetof(FOpenGLVertex, ReflectionDirection));
 }
 
 void FOpenGLContext::BeginPass(GLuint Framebuffer, const float* ClearColor)
 {
 	glBindFramebuffer(GL_FRAMEBUFFER, Framebuffer);
-	// Clears obey the write masks, Vulkan's do not.
+	// Clears obey the write masks.
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 	glDepthMask(GL_TRUE);
 	glStencilMask(0xff);
@@ -435,18 +434,6 @@ bool FOpenGLContext::CaptureScene(int Width, int Height)
 	return true;
 }
 
-static GLenum CompareFunction(VkCompareOp Compare)
-{
-	static const GLenum Functions[] = {GL_NEVER, GL_LESS, GL_EQUAL, GL_LEQUAL, GL_GREATER, GL_NOTEQUAL, GL_GEQUAL, GL_ALWAYS};
-	return Functions[Compare];
-}
-
-static GLenum StencilOperation(VkStencilOp Operation)
-{
-	static const GLenum Operations[] = {GL_KEEP, GL_ZERO, GL_REPLACE, GL_INCR, GL_DECR, GL_INVERT, GL_INCR_WRAP, GL_DECR_WRAP};
-	return Operations[Operation];
-}
-
 static void Enable(GLenum Capability, bool On)
 {
 	if (On)
@@ -455,8 +442,7 @@ static void Enable(GLenum Capability, bool On)
 		glDisable(Capability);
 }
 
-// The states of FVulkanContext::GetPipeline.
-void FOpenGLContext::SetDrawState(const FVulkanDrawCall& Call)
+void FOpenGLContext::SetDrawState(const FOpenGLDrawCall& Call)
 {
 	if (State.BlendMode != Call.BlendMode)
 	{
@@ -508,38 +494,38 @@ void FOpenGLContext::SetDrawState(const FVulkanDrawCall& Call)
 	{
 		State.StencilTest = Call.StencilTest;
 		Enable(GL_STENCIL_TEST, Call.StencilTest != 0);
-		glStencilFunc(CompareFunction(Call.StencilCompare), Call.StencilReference, Call.StencilCompareMask);
-		glStencilOp(StencilOperation(Call.StencilFail), StencilOperation(Call.StencilDepthFail), StencilOperation(Call.StencilPass));
+		glStencilFunc(Call.StencilCompare, Call.StencilReference, Call.StencilCompareMask);
+		glStencilOp(Call.StencilFail, Call.StencilDepthFail, Call.StencilPass);
 		glStencilMask(Call.StencilWriteMask);
 	}
 }
 
-void FOpenGLContext::BindTextures(const FVulkanDrawCall& Call)
+void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 {
-	static const FVulkanSamplerState Linear;
-	static const FVulkanSamplerState Nearest = [] {
-		FVulkanSamplerState Result;
-		Result.Filter = VK_FILTER_NEAREST;
-		Result.AddressU = Result.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	static const FOpenGLSamplerState Linear;
+	static const FOpenGLSamplerState Nearest = [] {
+		FOpenGLSamplerState Result;
+		Result.Filter = GL_NEAREST;
+		Result.AddressU = Result.AddressV = GL_CLAMP_TO_EDGE;
 		return Result;
 	}();
-	static const FVulkanSamplerState Lightmap = [] {
-		FVulkanSamplerState Result;
-		Result.AddressU = Result.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	static const FOpenGLSamplerState Lightmap = [] {
+		FOpenGLSamplerState Result;
+		Result.AddressU = Result.AddressV = GL_CLAMP_TO_EDGE;
 		return Result;
 	}();
-	const FVulkanTexture* const Sources[NUM_TEXTURES] = {Call.Texture, Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture,
+	const FOpenGLTexture* const Sources[NUM_TEXTURES] = {Call.Texture, Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture,
 		Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ReflectionCubeTexture};
 	const bool Terrain = Call.ShaderType == 1 || Call.ShaderType == 2 || Call.ShaderType == 100 || Call.ShaderType == 101;
 	float LodBias[NUM_TEXTURES];
 	for (int Index = 0; Index < NUM_TEXTURES; ++Index)
 	{
 		const bool Cube = Index == 8;
-		const FVulkanTexture* Source = Sources[Index];
-		if (Cube && Source && !Source->CubeCompatible)
+		const FOpenGLTexture* Source = Sources[Index];
+		if (Cube && Source && !Source->Cube)
 			Source = nullptr;
-		const FVulkanSamplerState* Sampling = Source ? &Source->SamplerState : &Linear;
-		GLuint Name = Source ? Source->GLTexture : Cube ? WhiteCube : WhiteTexture->GLTexture;
+		const FOpenGLSamplerState* Sampling = Source ? &Source->SamplerState : &Linear;
+		GLuint Name = Source ? Source->Texture : Cube ? WhiteCube : WhiteTexture->Texture;
 		LodBias[Index] = Sampling->LodBias;
 		if (Index == 1 && Call.ShaderType == 13)
 		{
@@ -572,8 +558,7 @@ void FOpenGLContext::BindTextures(const FVulkanDrawCall& Call)
 	}
 }
 
-// The counterpart of FVulkanContext::RecordDrawCalls.
-bool FOpenGLContext::DrawFrame(const FVulkanFrame& Frame, EPass Pass, int Width, int Height, int Scale)
+bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, int Scale)
 {
 	if (Frame.Vertices.empty())
 		return true;
@@ -595,7 +580,7 @@ bool FOpenGLContext::DrawFrame(const FVulkanFrame& Frame, EPass Pass, int Width,
 		glEndQuery(GL_ANY_SAMPLES_PASSED);
 		ActiveQuery = -1;
 	};
-	for (const FVulkanDrawCall& Call : Frame.DrawCalls)
+	for (const FOpenGLDrawCall& Call : Frame.DrawCalls)
 	{
 		if (Pass != PASS_All && (Call.Layer == 0) != (Pass == PASS_Scene))
 			continue;
@@ -663,13 +648,13 @@ bool FOpenGLContext::DrawFrame(const FVulkanFrame& Frame, EPass Pass, int Width,
 	return true;
 }
 
-bool FOpenGLContext::RenderToTexture(const FVulkanTexture* Target, const FVulkanFrame& Frame)
+bool FOpenGLContext::RenderToTexture(const FOpenGLTexture* Target, const FOpenGLFrame& Frame)
 {
 	if (!Context || !Target || !Target->RenderTarget)
 		return Fail("Invalid offscreen render target");
 	UploadTextures();
 	UploadGeometry(Frame);
-	BeginPass(Target->GLFramebuffer, Frame.ClearColor);
+	BeginPass(Target->Framebuffer, Frame.ClearColor);
 	return DrawFrame(Frame, PASS_All, Target->Width, Target->Height, 1);
 }
 
@@ -690,8 +675,8 @@ void FOpenGLContext::Resolve()
 	Enable(GL_DEPTH_TEST, Supersampled);
 	glDepthMask(Supersampled);
 	glDepthFunc(GL_ALWAYS);
-	FVulkanSamplerState Clamp;
-	Clamp.AddressU = Clamp.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	FOpenGLSamplerState Clamp;
+	Clamp.AddressU = Clamp.AddressV = GL_CLAMP_TO_EDGE;
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, Scene.Texture);
 	glBindSampler(0, GetSampler(Clamp, false));
@@ -700,7 +685,7 @@ void FOpenGLContext::Resolve()
 		glStencilMask(0xff);
 		glClearStencil(0);
 		glClear(GL_STENCIL_BUFFER_BIT);
-		Clamp.Filter = VK_FILTER_NEAREST;
+		Clamp.Filter = GL_NEAREST;
 		glActiveTexture(GL_TEXTURE1);
 		glBindTexture(GL_TEXTURE_2D, Scene.DepthTexture);
 		glBindSampler(1, GetSampler(Clamp, false));
@@ -715,7 +700,7 @@ void FOpenGLContext::Resolve()
 	State.BaseVertex = BaseVertex;
 }
 
-bool FOpenGLContext::Render(const FVulkanFrame& Frame)
+bool FOpenGLContext::Render(const FOpenGLFrame& Frame)
 {
 	if (!Context)
 		return Fail("OpenGL ES is not initialized");
@@ -764,7 +749,7 @@ void FOpenGLContext::Present()
 	}
 	FrameFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 	if (PacePresents)
-		PaceFrame(Window);
+		PaceFrame();
 }
 
 static void ReadFramebuffer(GLuint Framebuffer, int Width, int Height, std::vector<uint8_t>& Output)
@@ -785,12 +770,12 @@ bool FOpenGLContext::ReadPixels(std::vector<uint8_t>& Output)
 	return true;
 }
 
-bool FOpenGLContext::ReadTargetPixels(const FVulkanTexture* Target, std::vector<uint8_t>& Output)
+bool FOpenGLContext::ReadTargetPixels(const FOpenGLTexture* Target, std::vector<uint8_t>& Output)
 {
 	Output.clear();
-	if (!Context || !Target || !Target->GLFramebuffer)
+	if (!Context || !Target || !Target->Framebuffer)
 		return Fail("Invalid target readback");
-	ReadFramebuffer(Target->GLFramebuffer, Target->Width, Target->Height, Output);
+	ReadFramebuffer(Target->Framebuffer, Target->Width, Target->Height, Output);
 	return true;
 }
 
@@ -859,4 +844,221 @@ void FOpenGLContext::Shutdown()
 	SnapshotWidth = SnapshotHeight = 0;
 	Main = FOpenGLFramebuffer();
 	Scene = FOpenGLFramebuffer();
+}
+
+bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixels)
+{
+	if (!Filename || Width <= 0 || Height <= 0 || !Pixels)
+		return false;
+	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRA32, const_cast<void*>(Pixels), Width * 4);
+	if (!Surface)
+		return false;
+	const bool Result = SDL_SaveBMP(Surface, Filename);
+	SDL_DestroySurface(Surface);
+	return Result;
+}
+
+const FOpenGLTexture* FOpenGLContext::CreateCompressedTexture(int Width, int Height, GLenum Format, const void* Pixels, size_t Size, int Revision, const FOpenGLSamplerState& SamplerState)
+{
+	if (Format != GL_COMPRESSED_RGB_S3TC_DXT1_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT1_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT3_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT5_EXT)
+	{
+		Error = "Unsupported compressed texture format";
+		return nullptr;
+	}
+	size_t Expected = size_t((Width + 3) / 4) * ((Height + 3) / 4) * ((Format == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || Format == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT) ? 8 : 16);
+	if (Width <= 0 || Height <= 0 || !Pixels || Size != Expected)
+	{
+		Error = "Invalid compressed texture upload dimensions";
+		return nullptr;
+	}
+	const FOpenGLTexture* Result = CreateTexture(Width, Height, Pixels, Size, Revision, SamplerState);
+	if (Result)
+		const_cast<FOpenGLTexture*>(Result)->Format = Format;
+	return Result;
+}
+
+const FOpenGLTexture* FOpenGLContext::CreateTexture(int Width, int Height, const void* Pixels, size_t Size, int Revision, const FOpenGLSamplerState& SamplerState)
+{
+	size_t Blocks = size_t((Width + 3) / 4) * ((Height + 3) / 4);
+	if (Width <= 0 || Height <= 0 || !Pixels ||
+		(Size != size_t(Width) * Height * 4 && Size != Blocks * 8 && Size != Blocks * 16))
+	{
+		Error = "Invalid texture upload dimensions";
+		return nullptr;
+	}
+	std::unique_ptr<FOpenGLTexture> Texture(new FOpenGLTexture);
+	Texture->Width = Width;
+	Texture->Height = Height;
+	Texture->Revision = Revision;
+	Texture->SamplerState = SamplerState;
+	Texture->Pixels.resize(Size);
+	memcpy(Texture->Pixels.data(), Pixels, Size);
+	FOpenGLTexture* Result = Texture.get();
+	Textures.push_back(std::move(Texture));
+	PendingTextures.push_back(Result);
+	return Result;
+}
+
+const FOpenGLTexture* FOpenGLContext::CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
+	const FOpenGLSamplerState& SamplerState)
+{
+	if (Width <= 0 || size_t(Width) > std::numeric_limits<size_t>::max() / size_t(Width) / 4)
+	{
+		Error = "Invalid cubemap face dimensions";
+		return nullptr;
+	}
+	const size_t FaceCount = FaceMips[0].size();
+	size_t MaxMipCount = 1;
+	for (size_t Dimension = size_t(Width); Dimension > 1; Dimension /= 2)
+		++MaxMipCount;
+	if (!FaceCount || FaceCount > MaxMipCount)
+	{
+		Error = "Cubemap mip count exceeds its dimensions";
+		return nullptr;
+	}
+	std::vector<size_t> MipSizes(FaceCount);
+	size_t FaceBytes = 0;
+	size_t MipWidth = size_t(Width);
+	for (size_t Level = 0; Level < FaceCount; ++Level)
+	{
+		if (MipWidth > std::numeric_limits<size_t>::max() / MipWidth / 4)
+		{
+			Error = "Cubemap mip dimensions overflow";
+			return nullptr;
+		}
+		MipSizes[Level] = MipWidth * MipWidth * 4;
+		if (FaceBytes > std::numeric_limits<size_t>::max() - MipSizes[Level])
+		{
+			Error = "Cubemap mip data size overflow";
+			return nullptr;
+		}
+		FaceBytes += MipSizes[Level];
+		MipWidth = std::max<size_t>(1, MipWidth / 2);
+	}
+	for (const auto& Face : FaceMips)
+	{
+		if (Face.size() != FaceCount)
+		{
+			Error = "Cubemap faces have different mip counts";
+			return nullptr;
+		}
+		for (size_t Level = 0; Level < FaceCount; ++Level)
+			if (Face[Level].size() != MipSizes[Level])
+			{
+				Error = "Cubemap requires equally sized RGBA8 mip levels on all faces";
+				return nullptr;
+			}
+	}
+	if (FaceBytes > std::numeric_limits<size_t>::max() / FaceMips.size())
+	{
+		Error = "Cubemap total data size overflow";
+		return nullptr;
+	}
+	std::unique_ptr<FOpenGLTexture> Texture(new FOpenGLTexture);
+	Texture->Width = Width;
+	Texture->Height = Width;
+	Texture->Revision = Revision;
+	Texture->SamplerState = SamplerState;
+	Texture->MipCount = FaceCount;
+	Texture->Cube = true;
+	Texture->Pixels.reserve(MipSizes[0] * FaceMips.size());
+	Texture->AdditionalMips.reserve((FaceBytes - MipSizes[0]) * FaceMips.size());
+	for (const auto& Face : FaceMips)
+	{
+		Texture->Pixels.insert(Texture->Pixels.end(), Face[0].begin(), Face[0].end());
+		for (size_t Level = 1; Level < FaceCount; ++Level)
+			Texture->AdditionalMips.insert(Texture->AdditionalMips.end(), Face[Level].begin(), Face[Level].end());
+	}
+	FOpenGLTexture* Result = Texture.get();
+	Textures.push_back(std::move(Texture));
+	PendingTextures.push_back(Result);
+	return Result;
+}
+
+bool FOpenGLContext::AddTextureMips(const FOpenGLTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips)
+{
+	if (!Texture || Texture->RenderTarget || Texture->Texture || Mips.empty() || Mips[0].size() != Texture->Pixels.size())
+	{
+		Error = "Invalid texture mip upload state";
+		return false;
+	}
+	uint32_t Dimension = std::max(Texture->Width, Texture->Height), MaxLevels = 1;
+	while (Dimension > 1)
+	{
+		Dimension /= 2;
+		++MaxLevels;
+	}
+	if (Mips.size() > MaxLevels)
+	{
+		Error = "Too many texture mip levels";
+		return false;
+	}
+	std::vector<uint8_t> Additional;
+	for (size_t Level = 0; Level < Mips.size(); ++Level)
+	{
+		const int Width = std::max(1, Texture->Width >> Level);
+		const int Height = std::max(1, Texture->Height >> Level);
+		const size_t BlockBytes = Texture->Format == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || Texture->Format == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ? 8 : 16;
+		const size_t Expected = Texture->Format == GL_BGRA_EXT ? size_t(Width) * Height * 4
+			: size_t((Width + 3) / 4) * ((Height + 3) / 4) * BlockBytes;
+		if (Mips[Level].size() != Expected)
+		{
+			Error = "Invalid texture mip dimensions";
+			return false;
+		}
+		if (Level)
+			Additional.insert(Additional.end(), Mips[Level].begin(), Mips[Level].end());
+	}
+	FOpenGLTexture* Updated = const_cast<FOpenGLTexture*>(Texture);
+	Updated->AdditionalMips = std::move(Additional);
+	Updated->MipCount = Mips.size();
+	return true;
+}
+
+bool FOpenGLContext::UpdateTexture(const FOpenGLTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision)
+{
+	if (!Texture || Width <= 0 || Height <= 0 || !Pixels || Size != size_t(Width) * Height * 4 ||
+		Texture->Width != Width || Texture->Height != Height || Texture->Format != GL_BGRA_EXT || Texture->MipCount != 1)
+	{
+		Error = "Invalid streaming texture update";
+		return false;
+	}
+	FOpenGLTexture* Updated = const_cast<FOpenGLTexture*>(Texture);
+	Updated->Pixels.assign(static_cast<const uint8_t*>(Pixels), static_cast<const uint8_t*>(Pixels) + Size);
+	Updated->Revision = Revision;
+	if (std::find(PendingTextures.begin(), PendingTextures.end(), Updated) == PendingTextures.end())
+		PendingTextures.push_back(Updated);
+	return true;
+}
+
+const FOpenGLTexture* FOpenGLContext::CreateRenderTarget(int Width, int Height)
+{
+	if (Width <= 0 || Height <= 0)
+	{
+		Error = "Invalid render-target dimensions";
+		return nullptr;
+	}
+	std::unique_ptr<FOpenGLTexture> Texture(new FOpenGLTexture);
+	Texture->Width = Width;
+	Texture->Height = Height;
+	Texture->RenderTarget = true;
+	Texture->SamplerState.AddressU = GL_CLAMP_TO_EDGE;
+	Texture->SamplerState.AddressV = GL_CLAMP_TO_EDGE;
+	FOpenGLTexture* Result = Texture.get();
+	Textures.push_back(std::move(Texture));
+	PendingTextures.push_back(Result);
+	return Result;
+}
+
+void FOpenGLContext::PaceFrame()
+{
+	const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(Window));
+	const double Rate = Mode && Mode->refresh_rate > 0.f ? Mode->refresh_rate : 60.0;
+	const uint64_t Interval = static_cast<uint64_t>(SDL_NS_PER_SECOND / Rate);
+	const uint64_t Now = SDL_GetTicksNS();
+	if (NextFrameTime + Interval < Now)
+		NextFrameTime = Now;
+	else if (NextFrameTime > Now)
+		SDL_DelayPrecise(NextFrameTime - Now);
+	NextFrameTime += Interval;
 }

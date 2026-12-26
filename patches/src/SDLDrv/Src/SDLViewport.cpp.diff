@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewpo
 similarity index 50%
 rename from Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 rename to src/SDLDrv/Src/SDLViewport.cpp
-index d517624dcac5f599634dc3ff79f25b74aebb008c..0565060deaa0aad58bb6319f59fc266fb4bb623c 100644
+index d517624dcac5f599634dc3ff79f25b74aebb008c..e27685227e99064a251ab8743d122c3de1cd06ea 100644
 --- a/Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp
 +++ b/src/SDLDrv/Src/SDLViewport.cpp
-@@ -1,1403 +1,852 @@
+@@ -1,1403 +1,854 @@
 -/*=============================================================================
 -	SDLViewport.cpp: USDLViewport code.
 -	Copyright 2002 Epic Games, Inc. All Rights Reserved.
@@ -1418,6 +1418,8 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..0565060deaa0aad58bb6319f59fc266f
 +Revision history:
 +	* Created by Ryan C. Gordon, based on WinDrv.
 +      This is an updated rewrite of the original SDLDrv.
++
++	Avaris Reborn: heavily modified for SDL3 (windows, fullscreen, mouse capture, input).
 +=============================================================================*/
 +
 +#include "SDLDrv.h"

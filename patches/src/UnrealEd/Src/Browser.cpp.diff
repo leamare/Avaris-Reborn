@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/Browser.cpp b/src/UnrealEd/Src/Browser.cpp
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Src/Browser.cpp
+rename to src/UnrealEd/Src/Browser.cpp
+index 7b5ef4c5da1feb8ffaacd5d65428f4db0247b49c..6bc9373b5f4d43682ff56b1093b3cf1186c95a0a 100644
+--- a/Avaris-UC2004/UnrealEd/Src/Browser.cpp
++++ b/src/UnrealEd/Src/Browser.cpp
+@@ -171,7 +171,7 @@ void WBrowser::SetCaption( FString* Tail )
+ 	Caption = Description;
+ 
+ 	if( Tail && Tail->Len() )
+-		Caption = *FString::Printf(TEXT("%s - %s"), *Caption, *Tail );
++		Caption = *FString::Printf(TEXT("%s - %s"), *Caption, **Tail );
+ 
+ 	if( IsDocked() )
+ 		OwnerWindow->SetText( *Caption );

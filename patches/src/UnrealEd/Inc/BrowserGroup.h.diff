@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserGroup.h b/src/UnrealEd/Inc/BrowserGroup.h
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserGroup.h
+rename to src/UnrealEd/Inc/BrowserGroup.h
+index 6ab77bd380c32c22cbccbb95a50ed05e63a78f21..f3e71137698679cf73ae5c193bba364fbe0593f9 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserGroup.h
++++ b/src/UnrealEd/Inc/BrowserGroup.h
+@@ -32,8 +32,8 @@ class WDlgGroup : public WDialog
+ 	// Constructor.
+ 	WDlgGroup( UObject* InContext, WBrowser* InOwnerWindow )
+ 	:	WDialog			( TEXT("Group"), IDDIALOG_GROUP, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgGroup::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgGroup::EndDialogFalse) )
+ 	,	NameEdit		( this, IDEC_NAME )
+ 	{
+ 	}

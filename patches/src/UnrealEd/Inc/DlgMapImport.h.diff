@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgMapImport.h b/src/UnrealEd/Inc/DlgMapImport.h
+similarity index 85%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgMapImport.h
+rename to src/UnrealEd/Inc/DlgMapImport.h
+index ef7de3944f9c6d97a30aa442702ec70fed570466..ffec6966729d2b94fbc4949ee195a04ca1203d4a 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgMapImport.h
++++ b/src/UnrealEd/Inc/DlgMapImport.h
+@@ -24,8 +24,8 @@ class WDlgMapImport : public WDialog
+ 	// Constructor.
+ 	WDlgMapImport( WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("Map Import"), IDDIALOG_IMPORT_MAP, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgMapImport::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgMapImport::EndDialogFalse) )
+ 	,	ImportIntoExistingCheck		( this, IDCK_IMPORT_INTO_EXISTING)
+ 	{
+ 		bImportIntoExistingCheck = 0;

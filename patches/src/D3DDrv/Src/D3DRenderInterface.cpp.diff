@@ -2,10 +2,15 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp b/src/D3DDrv/Src/D3
 similarity index 90%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
 rename to src/D3DDrv/Src/D3DRenderInterface.cpp
-index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69369883af 100644
+index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..fb51080217d83ec78ec9145101da6401fea194f7 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
 +++ b/src/D3DDrv/Src/D3DRenderInterface.cpp
-@@ -7,6 +7,55 @@
+@@ -4,9 +4,60 @@
+ 
+ 	Revision history:
+ 		* Created by Andrew Scheidecker
++
++	Avaris Reborn: modified to build with clang and to trace draws for renderer comparison.
  =============================================================================*/
  
  #include "D3DDrv.h"
@@ -61,7 +66,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  
  //
  //	FD3DRenderInterface::FD3DSavedState::FD3DSavedState
-@@ -26,12 +75,16 @@ FD3DRenderInterface::FD3DSavedState::FD3DSavedState()
+@@ -26,12 +77,16 @@ FD3DRenderInterface::FD3DSavedState::FD3DSavedState()
  
  	VertexShader		= NULL;
  	appMemzero(Streams,sizeof(Streams));
@@ -78,7 +83,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  
  	CullMode			= D3DCULL_NONE;
  
-@@ -93,6 +146,8 @@ FD3DRenderInterface::FD3DRenderInterface(UD3DRenderDevice* InRenDev)
+@@ -93,6 +148,8 @@ FD3DRenderInterface::FD3DRenderInterface(UD3DRenderDevice* InRenDev)
  	// scion sz - default pass none
  	PostProcessStage = PP_STAGE_NONE;
  
@@ -87,7 +92,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  	unguard;
  }
  
-@@ -115,6 +170,7 @@ void FD3DRenderInterface::Locked( UViewport* InViewport, BYTE* InHitData,INT* In
+@@ -115,6 +172,7 @@ void FD3DRenderInterface::Locked( UViewport* InViewport, BYTE* InHitData,INT* In
  	guard(FD3DRenderInterface::Locked)
  
  	Viewport = InViewport;
@@ -95,7 +100,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  #ifndef _XBOX //scion jg -- Not used on xbox
  	HitCount = 0;
  	HitData = InHitData;
-@@ -298,7 +354,7 @@ void FD3DRenderInterface::PopState()
+@@ -298,7 +356,7 @@ void FD3DRenderInterface::PopState()
   *
   * ============================================================================
   */
@@ -104,7 +109,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  	IDirect3DSurface8* pNewZStencil,IDirect3DSurface8* pOldTarget,
  	UD3DRenderDevice* RenDev)
  {
-@@ -1490,6 +1546,7 @@ void FD3DRenderInterface::EnableStencil(UBOOL bEnable)
+@@ -1490,6 +1548,7 @@ void FD3DRenderInterface::EnableStencil(UBOOL bEnable)
  {
  	guard(FD3DRenderInterface::EnableStencil);
  	// Mark it as dirty so it gets updated in commit
@@ -112,7 +117,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  	RenDev->DeferredState.SetRenderState(RS_STENCILENABLE,bEnable);
  	RenDev->DeferredState.SetStencilDirty();
  	unguard;
-@@ -1915,6 +1972,7 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
+@@ -1915,6 +1974,7 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
  		if(CurrentState->Streams[StreamIndex] != NULL)
  		{
  			CurrentState->Streams[StreamIndex] = NULL;
@@ -120,7 +125,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  			RenDev->DeferredState.SetStreamSource(StreamIndex,NULL,0);
  		}
  	}
-@@ -1978,10 +2036,12 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
+@@ -1978,10 +2038,12 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
  
  		RenDev->DeferredState.SetStreamSource(StreamIndex,D3DVertexStream->Direct3DVertexBuffer8,Stride);
  		CurrentState->Streams[StreamIndex]		= D3DVertexStream;
@@ -133,7 +138,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  
  #ifndef FINAL_RELEASE
  	GStats.DWORDStats(RenDev->D3DStats.STATS_SetVertexStreamsCalls)++;
-@@ -2011,16 +2071,19 @@ INT FD3DRenderInterface::SetDynamicStream(QWORD VertexShaderEnum,FVertexStream*
+@@ -2011,16 +2073,19 @@ INT FD3DRenderInterface::SetDynamicStream(QWORD VertexShaderEnum,FVertexStream*
  	// Set the dynamic vertex stream.
  	RenDev->DeferredState.SetStreamSource(0,RenDev->DynamicVertexStream->Direct3DVertexBuffer8,Stride);
  	CurrentState->Streams[0] = RenDev->DynamicVertexStream;
@@ -153,7 +158,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  
  	// Find or create an appropriate vertex shader.
  	FShaderDeclaration	ShaderDeclaration;
-@@ -2109,6 +2172,9 @@ INT FD3DRenderInterface::SetIndexBuffer(FIndexBuffer* IndexBuffer,INT BaseVertex
+@@ -2109,6 +2174,9 @@ INT FD3DRenderInterface::SetIndexBuffer(FIndexBuffer* IndexBuffer,INT BaseVertex
  		}
  	}
  
@@ -163,7 +168,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  #ifndef FINAL_RELEASE
  	GStats.DWORDStats(RenDev->D3DStats.STATS_SetIndexBufferCalls)++;
  #endif
-@@ -2147,6 +2213,8 @@ INT FD3DRenderInterface::SetDynamicIndexBuffer(FIndexBuffer* IndexBuffer,INT Bas
+@@ -2147,6 +2215,8 @@ INT FD3DRenderInterface::SetDynamicIndexBuffer(FIndexBuffer* IndexBuffer,INT Bas
  	// Set the dynamic index buffer.
  	CurrentState->IndexBuffer = DynamicIndexBuffer;
  	CurrentState->IndexBufferBase = BaseVertexIndex;
@@ -172,7 +177,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  	RenDev->DeferredState.SetIndices(DynamicIndexBuffer->Direct3DIndexBuffer8,BaseVertexIndex);
  
  #ifndef FINAL_RELEASE
-@@ -2203,6 +2271,10 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
+@@ -2203,6 +2273,10 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
  				CurrentState->VertexShaderEnum | CurrentState->MaterialPasses[pass]->MaterialVertexShaderEnum);
  		}
  
@@ -183,7 +188,7 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..62a48c45069a819c8d63ded07d1dbd69
  		RenDev->DeferredState.Commit();		
  
  #define VALIDATE_DEVICE 0
-@@ -2247,6 +2319,116 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
+@@ -2247,6 +2321,116 @@ void FD3DRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType,INT FirstIn
  			debugf(NAME_DevD3D,TEXT("INSERT BREAKPOINT HERE"));
  #endif
  

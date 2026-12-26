@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/ParticleEditorTab.cpp b/src/UnrealEd/Src/ParticleEditorTab.cpp
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Src/ParticleEditorTab.cpp
+rename to src/UnrealEd/Src/ParticleEditorTab.cpp
+index 1a86b553bf47647b038273c025855c7b3992bef4..613be7515bc7213d64e67d3a7c1fed922e7b01f9 100644
+--- a/Avaris-UC2004/UnrealEd/Src/ParticleEditorTab.cpp
++++ b/src/UnrealEd/Src/ParticleEditorTab.cpp
+@@ -74,7 +74,7 @@ void WParticleEditorTab::OnCreate()
+ 	CategoryList = NEW WCheckListBox( this, IDLB_PARTICLE_EDITOR_CATS );
+ 	CategoryList->OpenWindow( 1, 0, 1, 1 );
+ 	Anchors.Set((DWORD)CategoryList->hWnd, FWindowAnchor(hWnd, CategoryList->hWnd, ANCHOR_TL, 0, 0, ANCHOR_BOTTOM | ANCHOR_WIDTH, 100, 0 ) );
+-	CategoryList->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnComponentSelChange);
++	CategoryList->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WParticleEditorTab::OnComponentSelChange);
+ 
+ 	CreateComponents();
+ 

@@ -5,12 +5,6 @@
 IMPLEMENT_PACKAGE(VulkanDrv);
 IMPLEMENT_CLASS(UVulkanRenderDevice);
 
-FVulkanRenderInterface::FVulkanRenderInterface(UVulkanRenderDevice* InDevice)
-	: FVulkanRenderInterface(InDevice ? FFrameDevice{InDevice, [](URenderDevice* Device) -> FFrameContext* { return ((UVulkanRenderDevice*)Device)->GetContext(); },
-		&InDevice->DefaultTexMipBias, &InDevice->DetailTexMipBias} : FFrameDevice())
-{
-}
-
 void UVulkanRenderDevice::StaticConstructor()
 {
 	new(GetClass(),TEXT("Context"),RF_Public)UIntProperty(CPP_PROPERTY(VulkanContext),TEXT("Native"),CPF_Native|CPF_Transient);

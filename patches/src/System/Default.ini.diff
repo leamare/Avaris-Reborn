@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/System/Default.ini b/src/System/Default.ini
-similarity index 90%
+similarity index 89%
 rename from Avaris-UC2004/System/Default.ini
 rename to src/System/Default.ini
-index 2efd38d2f647d1384e074002f85f28e564668d50..f7315e9e88caddd5d3ef0a222997e382c4204da8 100644
+index 2efd38d2f647d1384e074002f85f28e564668d50..6a73fe91441aeb260cd71660e606a2b1c06ca2c8 100644
 --- a/Avaris-UC2004/System/Default.ini
 +++ b/src/System/Default.ini
 @@ -9,17 +9,17 @@ Portal=
@@ -35,7 +35,15 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..f7315e9e88caddd5d3ef0a222997e382
  Render=Render.Render
  Input=Engine.Input
  Canvas=Engine.Canvas
-@@ -132,10 +132,10 @@ NoFractalAnim=False
+@@ -82,6 +82,7 @@ Suppress=DevStats
+ Suppress=DevRon
+ 
+ [Engine.GameEngine]
++MainMenuClass=UCRevivedPatch.RevivedMainMenu
+ CacheSizeMegs=32
+ UseSound=True
+ ;ServerActors=IpDrv.UdpBeacon
+@@ -132,10 +133,10 @@ NoFractalAnim=False
  ScaleHUDX=0.0
  
  [SDLDrv.SDLClient]
@@ -50,7 +58,7 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..f7315e9e88caddd5d3ef0a222997e382
  MenuViewportX=640
  MenuViewportY=480
  Brightness=0.800000
-@@ -164,6 +164,7 @@ TextureDetailWorld=Normal
+@@ -164,6 +165,7 @@ TextureDetailWorld=Normal
  TextureDetailRenderMap=Normal
  TextureDetailLightmap=UltraHigh
  NoFractalAnim=False
@@ -58,7 +66,7 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..f7315e9e88caddd5d3ef0a222997e382
  
  [Engine.Player]
  ConfiguredInternetSpeed=10000
-@@ -271,17 +272,19 @@ UseNPatches=False
+@@ -271,17 +273,19 @@ UseNPatches=False
  TesselationFactor=1.0
  CheckForOverflow=False
  

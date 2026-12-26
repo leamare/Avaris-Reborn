@@ -110,6 +110,8 @@ for directory in asset_directories:
 				target.symlink_to(source_file)
 PY
 
+AVARIS_BUILD_DIR="$build_dir" "$root/build-scripts.sh" "$assets_dir" "$runtime_dir/System"
+
 export AVARIS_ASSETS_DIR="$assets_dir"
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
 export LD_LIBRARY_PATH="$runtime_dir/System${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

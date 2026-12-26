@@ -1,0 +1,27 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/ParticleEditorTools.h b/src/UnrealEd/Inc/ParticleEditorTools.h
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Inc/ParticleEditorTools.h
+rename to src/UnrealEd/Inc/ParticleEditorTools.h
+index a5e913481a71ad69b10fb6a525bcea73ac01b21f..ca9a928a70c1aeade35c6bdd4ccb57a4b8f2b011 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/ParticleEditorTools.h
++++ b/src/UnrealEd/Inc/ParticleEditorTools.h
+@@ -1391,7 +1391,7 @@ public:
+ 
+ 		for(INT i = 0;  i < FieldNames.Num(); i++)
+ 		{
+-			ValEdits(i)->ChangeDelegate = FDelegate(this, (TDelegate)OnTextChange);
++			ValEdits(i)->ChangeDelegate = FDelegate(this, (TDelegate)&WVectorEdit::OnTextChange);
+ 		}
+ 	}
+ 
+@@ -2316,8 +2316,8 @@ public:
+ 		DeleteButton = NEW WButton(this);
+ 		DeleteButton->OpenWindow( TRUE, 40, 0, 40, 20, TEXT("Delete") );
+ 
+-		InsertButton->ClickDelegate = FDelegate(this, (TDelegate)OnInsertClick);
+-		DeleteButton->ClickDelegate = FDelegate(this, (TDelegate)OnDeleteClick);
++		InsertButton->ClickDelegate = FDelegate(this, (TDelegate)&WParticleArrayTool::OnInsertClick);
++		DeleteButton->ClickDelegate = FDelegate(this, (TDelegate)&WParticleArrayTool::OnDeleteClick);
+ 	}
+ 
+ 

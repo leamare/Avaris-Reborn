@@ -2,10 +2,16 @@ diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
 similarity index 86%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e53b04b6ad 100644
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..d05a2c1a4edaae39b71dc479e912fc81e6fa57b8 100644
 --- a/Avaris-UC2004/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
-@@ -8,6 +8,15 @@ Revision history:
+@@ -4,10 +4,21 @@
+ 
+ Revision history:
+ 	* Created by Tim Sweeney
++
++	Avaris Reborn: modified for linear mouse look and weapon switching with the wheel.
+ =============================================================================*/
  
  #include "EnginePrivate.h"
  
@@ -21,7 +27,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e5
  /*-----------------------------------------------------------------------------
  	Internal.
  -----------------------------------------------------------------------------*/
-@@ -76,7 +85,7 @@ void UInput::StaticInitInput()
+@@ -76,7 +87,7 @@ void UInput::StaticInitInput()
  		if( InputKeys->Names(i)!=NAME_None )
  		{
  			const TCHAR* Str = *InputKeys->Names(i);
@@ -30,7 +36,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e5
  		}
  	}
  	StaticClass()->Link( ArDummy, 0 );
-@@ -200,6 +209,12 @@ void UInput::Init( UViewport* InViewport )
+@@ -200,6 +211,12 @@ void UInput::Init( UViewport* InViewport )
  	// Set objects.
  	Viewport = InViewport;
  
@@ -43,7 +49,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e5
  	// Reset.
  	ResetInput();
  
-@@ -316,7 +331,19 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -316,7 +333,19 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  			} else {
  				if( GetInputAction() == IST_Axis )
  				{
@@ -64,7 +70,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e5
  				}
  				else if( GetInputAction() == IST_Hold )
  				{
-@@ -414,6 +441,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
+@@ -414,6 +443,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
  //
  // Process input. Returns 1 if handled, 0 if not.
  //
@@ -83,7 +89,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e5
  UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FLOAT Delta )
  {
  	guard(UInput::Process);
-@@ -424,7 +463,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
+@@ -424,7 +465,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
  	{
  		// Process each line of the binding string.
  		SetInputAction( State, Delta );
@@ -93,7 +99,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..8b5bdcaff3fbac1e8a6d3f54d25f47e5
  		SetInputAction( IST_None );
  		return 1;
  	}
-@@ -560,7 +601,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
+@@ -560,7 +603,7 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
  {
  	guard(UInput::GetLocalizedKeyName);
  	if( Key>=0 && Key<IK_MAX )

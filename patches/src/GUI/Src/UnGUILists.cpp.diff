@@ -2,10 +2,19 @@ diff --git a/Avaris-UC2004/GUI/Src/UnGUILists.cpp b/src/GUI/Src/UnGUILists.cpp
 similarity index 89%
 rename from Avaris-UC2004/GUI/Src/UnGUILists.cpp
 rename to src/GUI/Src/UnGUILists.cpp
-index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f635460da 100644
+index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..6ca33643a56091d4355d67a1c75b7e89f20d9340 100644
 --- a/Avaris-UC2004/GUI/Src/UnGUILists.cpp
 +++ b/src/GUI/Src/UnGUILists.cpp
-@@ -198,6 +198,32 @@ void UGUIListBase::execSortList( FFrame& Stack, RESULT_DECL )
+@@ -4,6 +4,8 @@
+ 
+ Revision history:
+ 	* Moved from UnGUI.cpp by Ron Prestenback
++
++	Avaris Reborn: modified for mouse selection and hover in lists.
+ =============================================================================*/
+ 
+ //jg -- DO NOT BREAK MY PCH SETTINGS!
+@@ -198,6 +200,32 @@ void UGUIListBase::execSortList( FFrame& Stack, RESULT_DECL )
  	unguardexec;
  }
  
@@ -38,7 +47,7 @@ index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f
  void UGUIListBase::DrawItem(UCanvas* Canvas, INT Item, FLOAT X, FLOAT Y, FLOAT W, FLOAT H)
  {
  	guard(UGUIListBase::DrawItem);
-@@ -217,6 +243,8 @@ void UGUIListBase::DrawItem(UCanvas* Canvas, INT Item, FLOAT X, FLOAT Y, FLOAT W
+@@ -217,6 +245,8 @@ void UGUIListBase::DrawItem(UCanvas* Canvas, INT Item, FLOAT X, FLOAT Y, FLOAT W
  			ItemStyle->Draw( Canvas, itemMenuState, X, Y, W, H);
  			Canvas->ForcedAlpha = lastAlpha;
  		}
@@ -47,7 +56,7 @@ index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f
  
  		// Adjust the bounds to account for the bounding box graphic
  		Y += ItemStyle->BorderOffsets[1];
-@@ -304,6 +332,7 @@ void UGUIVertList::Draw(UCanvas* Canvas)
+@@ -304,6 +334,7 @@ void UGUIVertList::Draw(UCanvas* Canvas)
  		else SelIndex = INDEX_NONE;
  	}
  
@@ -55,7 +64,7 @@ index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f
  	for ( INT i = Top; i < Top + ItemsPerPage; i++ )
  	{
  		if ( i >= Count )
-@@ -336,9 +365,12 @@ void UGUIVertList::Draw(UCanvas* Canvas)
+@@ -336,9 +367,12 @@ void UGUIVertList::Draw(UCanvas* Canvas)
  */
  			DrawItem( Canvas, i, X, Y, XL, ItemHeight );
  		}
@@ -68,7 +77,7 @@ index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f
  
  	unguardobj;
  }
-@@ -435,6 +467,7 @@ void UGUIHorzList::Draw(UCanvas* Canvas)
+@@ -435,6 +469,7 @@ void UGUIHorzList::Draw(UCanvas* Canvas)
  		else SelIndex = INDEX_NONE;
  	}
  
@@ -76,7 +85,7 @@ index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f
  	for ( INT i = Top; i < Top + ItemsPerPage; i++ )
  	{
  		if ( i >= Count )
-@@ -443,9 +476,12 @@ void UGUIHorzList::Draw(UCanvas* Canvas)
+@@ -443,9 +478,12 @@ void UGUIHorzList::Draw(UCanvas* Canvas)
  		UBOOL bIsSelected = (i == SelIndex);
  		if( !(DELEGATE_IS_SET(OnDrawItem)) || !delegateOnDrawItem( Canvas, i, X, Y, ItemWidth, YL, bIsSelected ) )
  			DrawItem( Canvas, i, X, Y, ItemWidth, YL);
@@ -89,7 +98,7 @@ index 7a98fbc6c9e36db0c153b689fc2cef98a1244476..0d8677650519ec4dd8fea32d9fa0971f
  
  	unguardobj;
  }
-@@ -1040,3 +1076,21 @@ void UGUIScrollText::execGetWordUnderCursor( FFrame& Stack, RESULT_DECL )
+@@ -1040,3 +1078,21 @@ void UGUIScrollText::execGetWordUnderCursor( FFrame& Stack, RESULT_DECL )
  /*-----------------------------------------------------------------------------
  	The End.
  -----------------------------------------------------------------------------*/

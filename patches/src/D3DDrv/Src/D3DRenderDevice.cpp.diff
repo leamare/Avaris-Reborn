@@ -2,10 +2,15 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRe
 similarity index 91%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af649cd273b 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f799680ce6 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
-@@ -7,6 +7,8 @@
+@@ -4,9 +4,13 @@
+ 
+ 	Revision history:
+ 		* Created by Andrew Scheidecker
++
++	Avaris Reborn: heavily modified, adds PC versions of the Xbox distortion, emissive and team skin shaders.
  =============================================================================*/
  
  #include "D3DDrv.h"
@@ -14,7 +19,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  #ifdef _XBOX
  #define LOAD_PIXEL_SHADERS_HEADERS
-@@ -602,7 +604,7 @@ UBOOL UD3DRenderDevice::Init()
+@@ -602,7 +606,7 @@ UBOOL UD3DRenderDevice::Init()
  	debugf(NAME_DevD3D,TEXT("D3D Device: dwRevision=%i"),    DeviceIdentifier.Revision);
  	unguard;
  
@@ -23,7 +28,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  	// Hardware-specific initialization and workarounds for driver and hardware! bugs.
  	CubemapTextureAddressing	= D3DTADDRESS_CLAMP;
-@@ -855,7 +857,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+@@ -855,7 +859,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
  	Direct3DDevice8->PersistDisplay();
  #else
  
@@ -32,7 +37,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  	RestoreGamma();
  
-@@ -875,6 +877,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+@@ -875,6 +879,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
  		ReleaseDC(hWnd,hDC);
  
  #endif
@@ -40,7 +45,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  	unguard;
  }
  
-@@ -1044,10 +1047,12 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+@@ -1044,10 +1049,12 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
  
  		// Setup the presentation parameters.
  		guard(SetupPresentParms);
@@ -54,7 +59,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  		PresentParms.SwapEffect				= D3DSWAPEFFECT_DISCARD;//Fullscreen ? D3DSWAPEFFECT_DISCARD : D3DSWAPEFFECT_COPY;
  		PresentParms.BackBufferWidth		= FullScreenWidth;
  		PresentParms.BackBufferHeight		= FullScreenHeight;
-@@ -1255,7 +1260,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+@@ -1255,7 +1262,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
  #endif
  
  			// Create the device.
@@ -63,7 +68,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  			if(Result != D3D_OK)
  				return UnSetRes(TEXT("CreateDevice failed"),Result,1);
-@@ -1411,7 +1416,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+@@ -1411,7 +1418,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
  #ifndef _XBOX
  	if( GIsEditor )
  	{
@@ -72,7 +77,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  		hDC		= GetDC( hWnd );
  	}
  	else
-@@ -1474,6 +1479,9 @@ void UD3DRenderDevice::Flush(UViewport* Viewport)
+@@ -1474,6 +1481,9 @@ void UD3DRenderDevice::Flush(UViewport* Viewport)
  	DynamicVertexStream = NULL;
  	DynamicIndexBuffer16 = NULL;
  	DynamicIndexBuffer32 = NULL;
@@ -82,7 +87,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  	guard(ResourceList);
  	while(ResourceList)
-@@ -1856,7 +1864,7 @@ FRenderInterface* UD3DRenderDevice::Lock(UViewport* Viewport,BYTE* InHitData,INT
+@@ -1856,7 +1866,7 @@ FRenderInterface* UD3DRenderDevice::Lock(UViewport* Viewport,BYTE* InHitData,INT
  	if( !CurrentFullscreen )
  	{
  		RECT ClientRect;
@@ -91,7 +96,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  		ViewportInfo.Width      = ClientRect.right;
  		ViewportInfo.Height     = ClientRect.bottom;
  	}
-@@ -1999,6 +2007,24 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -1999,6 +2009,24 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  
  	if( Direct3DDevice8 )
  	{
@@ -116,7 +121,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  #ifndef _XBOX
  	    // Stall HW to reduce mouse lag. (unless it's a Kyro)
-@@ -2013,7 +2039,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -2013,7 +2041,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  #ifdef _XBOX
  			appErrorf( TEXT("DUMMY") );
  #else
@@ -125,7 +130,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  		    RECT ClientRect;
      
  		    //GetClientRect( hwnd, &ClientRect );
-@@ -2027,6 +2053,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -2027,6 +2055,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  		}
  	}
  
@@ -133,7 +138,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  	STAT_INC(GStats.DWORDStats(D3DStats.STATS_PresentCalls));
  	unguard;
  }
-@@ -2039,7 +2066,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2039,7 +2068,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	guard(UD3DRenderDevice::ReadPixels);
  
  	// Retrieve the last back buffer.
@@ -151,7 +156,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  	HRESULT	Result = Direct3DDevice8->GetBackBuffer(0,D3DBACKBUFFER_TYPE_MONO,&BackBuffer);
  
-@@ -2054,25 +2090,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2054,25 +2092,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	if( FAILED(Result) )
  		appErrorf(TEXT("GetDesc failed: %s"),*D3DError(Result));
  
@@ -186,7 +191,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  #ifndef _XBOX
  	if( Viewport && Pixels )
-@@ -2109,11 +2143,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2109,11 +2145,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	}
  #endif
  
@@ -200,7 +205,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  
  	unguard;
  }
-@@ -4079,6 +4110,252 @@ public:
+@@ -4079,6 +4112,252 @@ public:
  	{
  	}
  };
@@ -453,7 +458,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  #endif
  
  // scion sz - load from arrays
-@@ -4338,16 +4615,26 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+@@ -4338,16 +4617,26 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
  	case PS_SkinShaderSpecLight:
  		return NEW FSkinShaderSpecLight(this);
  	case PS_TeamSkinShader:
@@ -480,7 +485,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ec1512c79e37245478272a7f10db2af6
  		return NEW FTeamSkinShaderSpecLightOpacity(this);
  //scion jg -- Skins end
  //scion jg -- Dual diffuse start
-@@ -4451,11 +4738,28 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+@@ -4451,11 +4740,28 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
  		return NEW FUseTexIndexMasked(this);
  	case PS_DiffuseOpacity:
  		return NEW FDiffuseOpacity(this);

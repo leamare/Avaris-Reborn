@@ -2,10 +2,19 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp b/src/D3DDrv/Src/D3DM
 similarity index 92%
 rename from Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 rename to src/D3DDrv/Src/D3DMaterialState.cpp
-index 64a3b142d961d4adff4986a89a27be03263f1106..bc1e6565f2ac8556dbeb4bf9336e55bc9fa68d90 100644
+index 64a3b142d961d4adff4986a89a27be03263f1106..c4cdeec713f6ef8f151c405f4e9c5ce6a9da1ea9 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
 +++ b/src/D3DDrv/Src/D3DMaterialState.cpp
-@@ -1450,6 +1450,152 @@ void FD3DRenderInterface::HandlePSVertexShader( UMaterial* InMaterial, FD3DMater
+@@ -4,6 +4,8 @@
+ 
+ 	Revision history:
+ 		* Created by Daniel Vogel
++
++	Avaris Reborn: heavily modified, adds the distortion materials and movies the Xbox build had.
+ =============================================================================*/
+ 
+ #include "D3DDrv.h"
+@@ -1450,6 +1452,152 @@ void FD3DRenderInterface::HandlePSVertexShader( UMaterial* InMaterial, FD3DMater
  	unguard;
  }
  
@@ -158,7 +167,7 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..bc1e6565f2ac8556dbeb4bf9336e55bc
  // scion sz - 
  // FD3DRenderInterface::SetShaderMaterial
  //
-@@ -1466,7 +1612,11 @@ UBOOL FD3DRenderInterface::SetPixelShaderMaterial( UPixelShaderMaterial* InShade
+@@ -1466,7 +1614,11 @@ UBOOL FD3DRenderInterface::SetPixelShaderMaterial( UPixelShaderMaterial* InShade
  	HandlePSVertexShader( InShader, MaterialState );
  
  #ifndef _XBOX
@@ -171,7 +180,7 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..bc1e6565f2ac8556dbeb4bf9336e55bc
  #endif
  	{
  		// -- set the desired pixel shader 
-@@ -4759,24 +4909,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
+@@ -4759,24 +4911,73 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
  
  #else
  
@@ -190,7 +199,7 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..bc1e6565f2ac8556dbeb4bf9336e55bc
 +#include "MoviePlayback.h"
 +
 +/*
-+ * PC: decode with the shared FFmpeg movie player (VulkanDrv/Src/MoviePlayback.cpp).
++ * PC: decode with the shared FFmpeg movie player (Movie/Src/MoviePlayback.cpp).
 + * FMovieTexture exposes the current frame and the texture cache re-uploads it
 + * whenever the frame revision changes. Stage setup matches the Xbox path above.
   */

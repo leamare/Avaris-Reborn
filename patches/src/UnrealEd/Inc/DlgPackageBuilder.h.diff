@@ -1,0 +1,26 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgPackageBuilder.h b/src/UnrealEd/Inc/DlgPackageBuilder.h
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgPackageBuilder.h
+rename to src/UnrealEd/Inc/DlgPackageBuilder.h
+index d9b402c89885039bc61d642b5b9e1193bdebc5ef..d12db6c4252ee03233bbe82b3aaf619155409354 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgPackageBuilder.h
++++ b/src/UnrealEd/Inc/DlgPackageBuilder.h
+@@ -61,14 +61,14 @@ class WDlgPackageBuilder : public WDialog
+ 	// Constructor.
+ 	WDlgPackageBuilder( UObject* InContext, WWindow* InOwnerWindow, FDelegate InOnNewPackage )
+ 		:	WDialog		( TEXT("New Material"), IDDIALOG_PACKAGE_BUILDER, InOwnerWindow )
+-		,	NewButton	( this, IDPB_CREATEPACKAGE, FDelegate(this,(TDelegate)OnCreate) )
+-		,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++		,	NewButton	( this, IDPB_CREATEPACKAGE, FDelegate(this,(TDelegate)&WDlgPackageBuilder::OnCreate) )
++		,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgPackageBuilder::EndDialogFalse) )
+ 		,	PackageTextureEdit			( this, IDEC_TEXTURE )
+ 		,	PackageStaticMeshEdit		( this, IDEC_STATICMESH )
+ 		,	chkReplaceTextureCheck		( this, IDC_REPLACETEXTURES )
+ 		,	chkReplaceStaticMeshCheck	( this, IDC_REPLACESTATICMESHES )
+-		,	chkCreateTexture			( this, IDC_CREATETEXTURE, FDelegate(this,(TDelegate)OnTextureCheck) )
+-		,	chkCreateStaticMesh			( this, IDC_CREATESTATICMESH, FDelegate(this,(TDelegate)OnStaticCheck) )
++		,	chkCreateTexture			( this, IDC_CREATETEXTURE, FDelegate(this,(TDelegate)&WDlgPackageBuilder::OnTextureCheck) )
++		,	chkCreateStaticMesh			( this, IDC_CREATESTATICMESH, FDelegate(this,(TDelegate)&WDlgPackageBuilder::OnStaticCheck) )
+ 		,	lstTexture					( this, IDC_TEXTURE_LIST )
+ 		,	lstStaticMesh				( this, IDC_STATICMESH_LIST )
+ 		,	OriginalCheck				( this, IDRB_ORIGINAL )

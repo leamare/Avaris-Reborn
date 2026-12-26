@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Window/Src/Dialogs.cpp b/src/Window/Src/Dialogs.cpp
+similarity index 95%
+rename from Avaris-UC2004/Window/Src/Dialogs.cpp
+rename to src/Window/Src/Dialogs.cpp
+index 9d4b7023a29582e80063b10f2c73cb46923fb015..1fe52d747ff7e810859d3840ff33503d23a94884 100644
+--- a/Avaris-UC2004/Window/Src/Dialogs.cpp
++++ b/src/Window/Src/Dialogs.cpp
+@@ -235,7 +235,7 @@ UBOOL WWizardDialog::OnClose()
+ {
+ 	guard(WLog::OnClose);
+ 	Pages.Last()->OnCancel();
+-	throw TEXT("NoRoute");
++	throw (TCHAR*)TEXT("NoRoute");
+     return true;
+ 	unguard;
+ }

@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnEdSrv.cpp b/src/Editor/Src/UnEdSrv.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UnEdSrv.cpp
+rename to src/Editor/Src/UnEdSrv.cpp
+index 3491f630923dfd7c31c5a32b8c72e0f9f254f294..9401e7bc83766e617d380bec3387b4dcd7e56f05 100644
+--- a/Avaris-UC2004/Editor/Src/UnEdSrv.cpp
++++ b/src/Editor/Src/UnEdSrv.cpp
+@@ -4659,7 +4659,7 @@ UBOOL UEditorEngine::Exec_Level( const TCHAR* Str, FOutputDevice& Ar )
+ 			if( Cast<ATeleporter>(Level->Actors(i)) )
+ 			{
+ 				ATeleporter& Teleporter = *(ATeleporter *)Level->Actors(i);
+-				Results->Logf( TEXT("   %s\r\n"), Teleporter.URL );
++				Results->Logf( TEXT("   %s\r\n"), *Teleporter.URL );
+ 				if( appStrchr(*Teleporter.URL,'//') )
+ 					External++;
+ 				else

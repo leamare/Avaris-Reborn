@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Src/Main.cpp
+rename to src/UnrealEd/Src/Main.cpp
+index c1d4bd2140712536c377cca3f84f631a2392c435..0c9075224ca7990a72a83accb813ac7472274a84 100644
+--- a/Avaris-UC2004/UnrealEd/Src/Main.cpp
++++ b/src/UnrealEd/Src/Main.cpp
+@@ -125,7 +125,7 @@ const DWORD GShowFlags =
+ #include "BrowserStaticMesh.h"
+ #include "BrowserMesh.h"
+ #include "BrowserPrefab.h"
+-#include "..\..\core\inc\unmsg.h"
++#include "../../Core/Inc/UnMsg.h"
+ 
+ // The last viewport to get the focus.  The main editor
+ // app uses this to draw a white outline around the current viewport.

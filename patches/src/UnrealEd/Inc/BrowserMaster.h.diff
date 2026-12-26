@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserMaster.h b/src/UnrealEd/Inc/BrowserMaster.h
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserMaster.h
+rename to src/UnrealEd/Inc/BrowserMaster.h
+index b60dfdea493472ecc5ea2d365404d67b1d98b799..c777ac8a3f2c746998f0010c8a3180d2a4426e3b 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserMaster.h
++++ b/src/UnrealEd/Inc/BrowserMaster.h
+@@ -93,7 +93,7 @@ class WBrowserMaster : public WBrowser
+ 
+ 		BrowserTabs = NEW WTabControl( this, IDCB_BROWSER );
+ 		BrowserTabs->OpenWindow( 1 );
+-		BrowserTabs->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnBrowserTabSelChange);
++		BrowserTabs->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WBrowserMaster::OnBrowserTabSelChange);
+ 
+ 		PositionChildControls();
+ 

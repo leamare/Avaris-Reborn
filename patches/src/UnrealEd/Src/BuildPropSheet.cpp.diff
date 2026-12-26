@@ -1,0 +1,67 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/BuildPropSheet.cpp b/src/UnrealEd/Src/BuildPropSheet.cpp
+similarity index 91%
+rename from Avaris-UC2004/UnrealEd/Src/BuildPropSheet.cpp
+rename to src/UnrealEd/Src/BuildPropSheet.cpp
+index 09b76d9721d1a67b2697d22ac78c6d2911ef9b71..545321d1abe4bba7cfeef4f5205499c822dcef45 100644
+--- a/Avaris-UC2004/UnrealEd/Src/BuildPropSheet.cpp
++++ b/src/UnrealEd/Src/BuildPropSheet.cpp
+@@ -125,28 +125,28 @@ void WPageOptions::OpenWindow( INT InDlgId, HMODULE InHMOD )
+ 	Finalize();
+ 
+ 	// Delegates.
+-	GeomCheck->ClickDelegate = FDelegate(this, (TDelegate)OnGeomClick);
+-	BSPCheck->ClickDelegate = FDelegate(this, (TDelegate)OnBSPClick);
+-	LightingCheck->ClickDelegate = FDelegate(this, (TDelegate)OnLightingClick);
+-	DefinePathsCheck->ClickDelegate = FDelegate(this, (TDelegate)OnDefinePathsClick);
+-	BuildOnlyVisibleCheck->ClickDelegate = FDelegate(this, (TDelegate)OnBuildOnlyVisibleClick);
+-	BuildButton->ClickDelegate = FDelegate(this, (TDelegate)OnBuildClick);
+-	BuildPathsButton->ClickDelegate = FDelegate(this, (TDelegate)OnBuildPathsClick);
+-	PathsChangedButton->ClickDelegate = FDelegate(this, (TDelegate)OnPathsChangedClick);
+-	BalanceBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)OnBalanceBarMove);
+-	BalanceBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)OnBalanceBarMove);
+-	PortalBiasBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)OnPortalBiasBarMove);
+-	PortalBiasBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)OnPortalBiasBarMove);
+-	SaveButton->ClickDelegate = FDelegate(this, (TDelegate)OnSaveClick);
+-	DeleteButton->ClickDelegate = FDelegate(this, (TDelegate)OnDeleteClick);
+-	ConfigCombo->SelectionChangeDelegate = FDelegate(this,(TDelegate)OnConfigComboSelChange);
+-	LightmapCompressionCombo->SelectionChangeDelegate = FDelegate(this,(TDelegate)OnLightmapCompressionComboSelChange);
+-	DitherLightmapsCheck->ClickDelegate = FDelegate(this, (TDelegate)OnDitherLightmaps);
+-	SaveLightmapsCheck->ClickDelegate = FDelegate(this, (TDelegate)OnSaveLightmaps);
+-	LameButton->ClickDelegate = FDelegate(this, (TDelegate)OnLameClicked);
+-	GoodButton->ClickDelegate = FDelegate(this, (TDelegate)OnGoodClicked);
+-	OptimalButton->ClickDelegate = FDelegate(this, (TDelegate)OnOptimalClicked);
+-	ReportErrorsCheck->ClickDelegate = FDelegate(this, (TDelegate)OnReportErrors);
++	GeomCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnGeomClick);
++	BSPCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnBSPClick);
++	LightingCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnLightingClick);
++	DefinePathsCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnDefinePathsClick);
++	BuildOnlyVisibleCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnBuildOnlyVisibleClick);
++	BuildButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnBuildClick);
++	BuildPathsButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnBuildPathsClick);
++	PathsChangedButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnPathsChangedClick);
++	BalanceBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnBalanceBarMove);
++	BalanceBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnBalanceBarMove);
++	PortalBiasBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnPortalBiasBarMove);
++	PortalBiasBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnPortalBiasBarMove);
++	SaveButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnSaveClick);
++	DeleteButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnDeleteClick);
++	ConfigCombo->SelectionChangeDelegate = FDelegate(this,(TDelegate)&WPageOptions::OnConfigComboSelChange);
++	LightmapCompressionCombo->SelectionChangeDelegate = FDelegate(this,(TDelegate)&WPageOptions::OnLightmapCompressionComboSelChange);
++	DitherLightmapsCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnDitherLightmaps);
++	SaveLightmapsCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnSaveLightmaps);
++	LameButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnLameClicked);
++	GoodButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnGoodClicked);
++	OptimalButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnOptimalClicked);
++	ReportErrorsCheck->ClickDelegate = FDelegate(this, (TDelegate)&WPageOptions::OnReportErrors);
+ 
+ 	BalanceBar->SetRange( 1, 100 );
+ 	BalanceBar->SetTicFreq( 10 );
+@@ -658,7 +658,7 @@ void WPageLevelStats::OpenWindow( INT InDlgId, HMODULE InHMOD )
+ 	Finalize();
+ 
+ 	// Delegates.
+-	RefreshButton->ClickDelegate = FDelegate(this, (TDelegate)Refresh);
++	RefreshButton->ClickDelegate = FDelegate(this, (TDelegate)&WPageLevelStats::Refresh);
+ 
+ 	// Initialize controls.
+ 

@@ -1,0 +1,131 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp b/src/UnrealEd/Src/BrowserAnimation.cpp
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
+rename to src/UnrealEd/Src/BrowserAnimation.cpp
+index 46671bfd29193dd22d9d3d60891de4eb770df9c9..1e9539effbdbc6cb6903d968011d21a4f2d51c89 100644
+--- a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
++++ b/src/UnrealEd/Src/BrowserAnimation.cpp
+@@ -223,8 +223,8 @@ class WDlgNewMesh : public WDialog
+ 	// Constructor.
+ 	WDlgNewMesh( UObject* InContext, WBrowser* InOwnerWindow, UBOOL ImportAnimFlag, UBOOL AnimAppendFlag )
+ 		:	WDialog			( TEXT("New Mesh/Animation"), IDDIALOG_IMPORT_MESH, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgNewMesh::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgNewMesh::EndDialogFalse) )
+ 	,	PackageEdit		( this, IDEC_PACKAGE )
+ 	,	NameEdit		( this, IDEC_NAME )
+ 	,   MayaCheck       ( this, IDCK_MAYACOORDS )
+@@ -362,7 +362,7 @@ class WDlgShowInfo : public WDialog
+ 	// Constructor.
+ 	WDlgShowInfo( UObject* InContext, WBrowser* InOwnerWindow, USkeletalMeshInstance* MInst, UMeshAnimation* Anim, FName SeqName )
+ 		:	WDialog			( TEXT("Mesh/Animation size info"), IDDIALOG_ANIM_INFO, InOwnerWindow )		
+-	,	OkButton	   ( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
++	,	OkButton	   ( this, IDOK,			FDelegate(this,(TDelegate)&WDlgShowInfo::OnOk) )
+ 	,	MeshName	   ( this, IDC_MESHNAME)
+ 	,	AnimName       ( this, IDC_CURANIMNAME)
+ 	,   LODRenderSize  ( this, IDC_CURRENTLODRENDSIZE)
+@@ -701,19 +701,19 @@ void WBrowserAnimation::OnCreate()
+ 	//
+ 	ComboPackage = NEW WComboBox( this, IDCB_PACKAGE );
+ 	ComboPackage->OpenWindow( 1, 1 );
+-	ComboPackage->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnPackageSelectionChange);
++	ComboPackage->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WBrowserAnimation::OnPackageSelectionChange);
+ 	
+ 	// Mesh selection
+ 	//
+ 	MeshCombo = NEW WComboBox( this, IDCB_MESH );
+ 	MeshCombo->OpenWindow( 1, 0 );  // UNsorted listbox.
+-	MeshCombo->SelectionChangeDelegate    = FDelegate(this,(TDelegate)OnMeshSelectionChange );
++	MeshCombo->SelectionChangeDelegate    = FDelegate(this,(TDelegate)&WBrowserAnimation::OnMeshSelectionChange );
+ 	
+ 	// Animation combo
+ 	//
+ 	AnimCombo = NEW WComboBox( this, IDCB_ANIM );
+ 	AnimCombo->OpenWindow( 1, 0); // 2nd parameter = false: unsorted.
+-	AnimCombo->SelectionChangeDelegate    = FDelegate(this,(TDelegate)OnAnimObjectSelectionChange);
++	AnimCombo->SelectionChangeDelegate    = FDelegate(this,(TDelegate)&WBrowserAnimation::OnAnimObjectSelectionChange);
+ 	
+ 	// Splitter
+ 	//
+@@ -729,21 +729,21 @@ void WBrowserAnimation::OnCreate()
+ 
+ 	// Play buttons.
+ 	//
+-	ScrubButtonPlay = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBPLAY, FDelegate(this,(TDelegate)OnScrubPlay) );
++	ScrubButtonPlay = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBPLAY, FDelegate(this,(TDelegate)&WBrowserAnimation::OnScrubPlay) );
+ 	ScrubButtonPlay->OpenWindow( 1, 0, 0, SBTSIZE, SBTSIZE, NULL, 0, BS_OWNERDRAW );
+ 	SetClassLongX( *ScrubButtonPlay, GCL_STYLE, GetClassLongX(*ScrubButtonPlay,GCL_STYLE) & ~CS_DBLCLKS);
+-	ScrubButtonBegin = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBBEGIN, FDelegate(this,(TDelegate)OnScrubBegin) );
++	ScrubButtonBegin = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBBEGIN, FDelegate(this,(TDelegate)&WBrowserAnimation::OnScrubBegin) );
+ 	ScrubButtonBegin->OpenWindow( 1, 0, 0, SBTSIZE, SBTSIZE, NULL, 0, BS_OWNERDRAW );
+-	ScrubButtonEnd = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)OnScrubEnd) );
++	ScrubButtonEnd = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)&WBrowserAnimation::OnScrubEnd) );
+ 	ScrubButtonEnd->OpenWindow( 1, 0, 0, SBTSIZE, SBTSIZE, NULL, 0, BS_OWNERDRAW );
+ 
+-	ScrubButtonForward = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)OnScrubForward) );
++	ScrubButtonForward = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)&WBrowserAnimation::OnScrubForward) );
+ 	ScrubButtonForward->OpenWindow( 1, 0, 0, SBTSIZE, SBTSIZE, NULL, 0, BS_OWNERDRAW );
+ 	SetClassLongX( *ScrubButtonForward, GCL_STYLE, GetClassLongX(*ScrubButtonForward,GCL_STYLE) & ~CS_DBLCLKS);
+-	ScrubButtonBackward = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)OnScrubBackward) );
++	ScrubButtonBackward = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)&WBrowserAnimation::OnScrubBackward) );
+ 	ScrubButtonBackward->OpenWindow( 1, 0, 0, SBTSIZE, SBTSIZE, NULL, 0, BS_OWNERDRAW );
+ 	SetClassLongX( *ScrubButtonBackward, GCL_STYLE, GetClassLongX(*ScrubButtonBackward,GCL_STYLE) & ~CS_DBLCLKS);
+-	ScrubButtonLoop = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)OnScrubLoop) );
++	ScrubButtonLoop = NEW WButton( SplitterContainer->Pane1, IDBT_SCRUBEND, FDelegate(this,(TDelegate)&WBrowserAnimation::OnScrubLoop) );
+ 	ScrubButtonLoop->OpenWindow( 1, 0, 0, SBTSIZE, SBTSIZE, NULL, 0, BS_OWNERDRAW );
+ 	SetClassLongX( *ScrubButtonLoop, GCL_STYLE, GetClassLongX(*ScrubButtonLoop,GCL_STYLE) & ~CS_DBLCLKS);
+ 			
+@@ -762,8 +762,8 @@ void WBrowserAnimation::OnCreate()
+ 	ScrubBar->ManualTicks = 1;
+ 	ScrubBar->OpenWindow( 1, 0 );
+ 	ScrubBar->SetRange( 0, SCRUBBARRANGE );
+-	ScrubBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)OnSliderMove ); 
+-	ScrubBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)OnSliderMove );    
++	ScrubBar->ThumbPositionDelegate = FDelegate(this, (TDelegate)&WBrowserAnimation::OnSliderMove ); 
++	ScrubBar->ThumbTrackDelegate = FDelegate(this, (TDelegate)&WBrowserAnimation::OnSliderMove );    
+ 
+ 	// Create the mesh viewport
+ 	AnimBrowserLevel = new( UObject::GetTransientPackage(), TEXT("AnimBrowserLevel") )ULevel( GUnrealEd, 0 );
+@@ -780,9 +780,9 @@ void WBrowserAnimation::OnCreate()
+ 	// Create the Animation Sequence List
+ 	AnimSeqList = NEW WListBox( this, IDLB_ANIMATIONS );
+ 	AnimSeqList->OpenWindow( 1, 0, 0, 0, 0, WS_VSCROLL );
+-	AnimSeqList->SelectionChangeDelegate  = FDelegate(this,(TDelegate)OnAnimSequenceSelectionChange);
+-	AnimSeqList->DoubleClickDelegate  = FDelegate(this,(TDelegate)OnAnimSequenceDoubleClick);		
+-	AnimSeqList->RightClickDelegate  = FDelegate(this,(TDelegate)OnAnimSequenceRightClick);		
++	AnimSeqList->SelectionChangeDelegate  = FDelegate(this,(TDelegate)&WBrowserAnimation::OnAnimSequenceSelectionChange);
++	AnimSeqList->DoubleClickDelegate  = FDelegate(this,(TDelegate)&WBrowserAnimation::OnAnimSequenceDoubleClick);		
++	AnimSeqList->RightClickDelegate  = FDelegate(this,(TDelegate)&WBrowserAnimation::OnAnimSequenceRightClick);		
+ 	//AnimSeqList->Root.Sorted = 0;
+ 	SendMessageX( AnimSeqList->hWnd, LB_SETCOLUMNWIDTH, 96, 0 );
+ 
+@@ -795,11 +795,11 @@ void WBrowserAnimation::OnCreate()
+ 
+ 
+ 	// Animation sequence sort buttons.	
+-	ApplySequenceSort = NEW WCheckBox( this, IDBT_DOSEQSORT1, FDelegate(this,(TDelegate)OnApplySequenceSort) );
++	ApplySequenceSort = NEW WCheckBox( this, IDBT_DOSEQSORT1, FDelegate(this,(TDelegate)&WBrowserAnimation::OnApplySequenceSort) );
+ 	ApplySequenceSort->OpenWindow( 1, 0, 0, 1, 1, TEXT("sort"),1, 0, BS_PUSHLIKE ); 
+-	MoveSequenceUp = NEW WCheckBox( this, IDBT_DOSEQSORT2, FDelegate(this,(TDelegate)OnMoveSequenceUp) );
++	MoveSequenceUp = NEW WCheckBox( this, IDBT_DOSEQSORT2, FDelegate(this,(TDelegate)&WBrowserAnimation::OnMoveSequenceUp) );
+ 	MoveSequenceUp->OpenWindow( 1, 0, 0, 1, 1, TEXT("up"), 1, 0, BS_PUSHLIKE );	
+-	MoveSequenceDown = NEW WCheckBox( this, IDBT_DOSEQSORT3, FDelegate(this,(TDelegate)OnMoveSequenceDown) );
++	MoveSequenceDown = NEW WCheckBox( this, IDBT_DOSEQSORT3, FDelegate(this,(TDelegate)&WBrowserAnimation::OnMoveSequenceDown) );
+ 	MoveSequenceDown->OpenWindow( 1, 0, 0, 1, 1, TEXT("down"), 1, 0, BS_PUSHLIKE );	
+ 	
+ 
+@@ -951,11 +951,11 @@ void WBrowserAnimation::SetCaption( void )
+ 
+ 	if( GetCurrentMeshName().Len() )
+ 		Caption += FString::Printf( TEXT(" - %s "),
+-			GetCurrentMeshName() );
++			*GetCurrentMeshName() );
+ 
+ 	if( GetCurrentAnimName().Len() )
+ 		Caption += FString::Printf( TEXT(" - %s "),
+-			GetCurrentAnimName() );
++			*GetCurrentAnimName() );
+ 
+ 	SetText( *Caption );
+ 	unguard;

@@ -1,6 +1,8 @@
+#ifndef AVARIS_TEST_GLES
 #define private public
 #include "VulkanContext.h"
 #undef private
+#endif
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -127,11 +129,11 @@ int main()
 	CubemapSampler.LodBias = 1.f;
 	CubemapSampler.MaxLod = 1.f;
 	const FVulkanTexture* CubeTexture = Context.CreateCubeTexture(2, CubeFaces, 1, CubemapSampler);
-	if (!CubeTexture || !CubeTexture->CubeCompatible || CubeTexture->ArrayLayers != 6 || CubeTexture->MipCount != 2 ||
+	if (!CubeTexture || !CubeTexture->CubeCompatible || !VULKAN_ONLY(CubeTexture->ArrayLayers == 6) || CubeTexture->MipCount != 2 ||
 		CubeTexture->Pixels.size() != 6 * 2 * 2 * 4 || CubeTexture->AdditionalMips.size() != 6 * 4)
 	{
-		fprintf(stderr, "Cubemap upload failed: texture=%p cube=%d layers=%u mips=%u baseBytes=%llu extraBytes=%llu error=%s\n", CubeTexture,
-			CubeTexture ? CubeTexture->CubeCompatible : 0, CubeTexture ? CubeTexture->ArrayLayers : 0, CubeTexture ? CubeTexture->MipCount : 0,
+		fprintf(stderr, "Cubemap upload failed: texture=%p cube=%d mips=%u baseBytes=%llu extraBytes=%llu error=%s\n", CubeTexture,
+			CubeTexture ? CubeTexture->CubeCompatible : 0, CubeTexture ? CubeTexture->MipCount : 0,
 			(unsigned long long)(CubeTexture ? CubeTexture->Pixels.size() : 0), (unsigned long long)(CubeTexture ? CubeTexture->AdditionalMips.size() : 0), Context.GetError());
 		Context.Shutdown();
 		SDL_DestroyWindow(Window);
@@ -152,8 +154,7 @@ int main()
 	if (!Context.Present() || !VULKAN_ONLY(CubeTexture->Image != VK_NULL_HANDLE && CubeTexture->View != VK_NULL_HANDLE &&
 		CubeTexture->Sampler != VK_NULL_HANDLE) || !Context.ReadPixels(Pixels))
 	{
-		fprintf(stderr, "Cubemap Vulkan resource upload/view creation failed: image=%p view=%p sampler=%p error=%s\n",
-			(void*)CubeTexture->Image, (void*)CubeTexture->View, (void*)CubeTexture->Sampler, Context.GetError());
+		fprintf(stderr, "Cubemap upload failed: %s\n", Context.GetError());
 		Context.Shutdown();
 		SDL_DestroyWindow(Window);
 		SDL_Quit();

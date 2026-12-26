@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/ParticleEditorToolLabel.cpp b/src/UnrealEd/Src/ParticleEditorToolLabel.cpp
+similarity index 92%
+rename from Avaris-UC2004/UnrealEd/Src/ParticleEditorToolLabel.cpp
+rename to src/UnrealEd/Src/ParticleEditorToolLabel.cpp
+index 89cfb15b9b72f2127e70f110a4121b6f0280087a..136581630b672bb24c625b117d2b3a6e89198e36 100644
+--- a/Avaris-UC2004/UnrealEd/Src/ParticleEditorToolLabel.cpp
++++ b/src/UnrealEd/Src/ParticleEditorToolLabel.cpp
+@@ -112,7 +112,7 @@ void WParticleExpandingLabel::OpenWindow(HMODULE InHMOD)
+ 	ExpandButton = NEW WButton(this, 0);
+ 	ExpandButton->OpenWindow( 1, 0, 0, 15, 15, Expanded ? TEXT("-") : TEXT("+"));
+ 	ExpandButton->SetFont( (HFONT)GetStockObject(ANSI_FIXED_FONT) );
+-	ExpandButton->ClickDelegate = FDelegate(this, (TDelegate)OnExpandClick);
++	ExpandButton->ClickDelegate = FDelegate(this, (TDelegate)&WParticleExpandingLabel::OnExpandClick);
+ 
+ 
+ 	Label = NEW WLabel(this, 0);

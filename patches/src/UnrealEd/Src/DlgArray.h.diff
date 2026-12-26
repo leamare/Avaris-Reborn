@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/DlgArray.h b/src/UnrealEd/Src/DlgArray.h
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Src/DlgArray.h
+rename to src/UnrealEd/Src/DlgArray.h
+index 90b2ce02de9ecf6daf90a93ae7dd0751ae6611b2..81ce1c8f05d11b5c1b4a344cc45267c7f45151bd 100644
+--- a/Avaris-UC2004/UnrealEd/Src/DlgArray.h
++++ b/src/UnrealEd/Src/DlgArray.h
+@@ -25,8 +25,8 @@ class WDlgArray : public WDialog
+ 	// Constructor.
+ 	WDlgArray( UObject* InContext, WWindow* InOwnerWindow )
+ 		:	WDialog			( TEXT("Search for Actors"), IDDIALOG_SEARCH, InOwnerWindow )
+-		,	CloseButton		( this, IDPB_CLOSE,		FDelegate(this,(TDelegate)OnClose) )
+-		,	OkButton		( this, IDPB_OK,		FDelegate(this,(TDelegate)OnOk) )
++		,	CloseButton		( this, IDPB_CLOSE,		FDelegate(this,(TDelegate)&WDlgArray::OnClose) )
++		,	OkButton		( this, IDPB_OK,		FDelegate(this,(TDelegate)&WDlgArray::OnOk) )
+ 		,	MX		( this, IDEC_MX )
+ 		,	MY		( this, IDEC_MY )
+ 		,	MZ		( this, IDEC_MZ )

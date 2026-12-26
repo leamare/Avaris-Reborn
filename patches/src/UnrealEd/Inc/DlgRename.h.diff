@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgRename.h b/src/UnrealEd/Inc/DlgRename.h
+similarity index 88%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgRename.h
+rename to src/UnrealEd/Inc/DlgRename.h
+index 8d3d6220f0ed1adf2ced93df6e523cf897e5fba4..3afd3feb79f28905d18d9c61cad16981038e5a09 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgRename.h
++++ b/src/UnrealEd/Inc/DlgRename.h
+@@ -24,8 +24,8 @@ class WDlgRename : public WDialog
+ 	// Constructor.
+ 	WDlgRename( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog				( TEXT("Rename"), IDDIALOG_RENAME, InOwnerWindow )
+-	,	CancelButton		( this, IDCANCEL, FDelegate(this,(TDelegate)EndDialogFalse) )
+-	,	OKButton			( this, IDOK, FDelegate(this,(TDelegate)OnOK) )
++	,	CancelButton		( this, IDCANCEL, FDelegate(this,(TDelegate)&WDlgRename::EndDialogFalse) )
++	,	OKButton			( this, IDOK, FDelegate(this,(TDelegate)&WDlgRename::OnOK) )
+ 	,	NameEdit			( this, IDEC_NAME )
+ 	,	GroupEdit			( this, IDEC_NEWGROUP )
+ 	,	PackageEdit			( this, IDEC_NEWPACKAGE )

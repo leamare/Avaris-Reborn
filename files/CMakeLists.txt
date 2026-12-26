@@ -64,21 +64,21 @@ add_custom_command(
 add_custom_target(avaris_shaders DEPENDS ${AVARIS_SHADER_DIR}/PrimitiveVert.h ${AVARIS_SHADER_DIR}/PrimitiveFrag.h
   ${AVARIS_SHADER_DIR}/PostVert.h ${AVARIS_SHADER_DIR}/FXAAFrag.h ${AVARIS_SHADER_DIR}/SSAAFrag.h)
 
-add_library(avaris_ffmpeg STATIC src/VulkanDrv/Src/FFmpegLoader.cpp)
-target_include_directories(avaris_ffmpeg PUBLIC src/VulkanDrv/Inc ${FFMPEG_INCLUDE_DIRS})
+add_library(avaris_ffmpeg STATIC src/Movie/Src/FFmpegLoader.cpp)
+target_include_directories(avaris_ffmpeg PUBLIC src/Movie/Inc ${FFMPEG_INCLUDE_DIRS})
 target_link_libraries(avaris_ffmpeg PRIVATE avaris_build_flags ${CMAKE_DL_LIBS})
 
 add_library(avaris_xact STATIC src/Core/Src/XactAudio.cpp src/Core/Src/XactFFmpeg.cpp src/Core/Src/XactSoundBank.cpp)
 target_include_directories(avaris_xact PUBLIC src/Core/Inc)
 target_link_libraries(avaris_xact PRIVATE avaris_build_flags PUBLIC avaris_ffmpeg)
 
-add_library(avaris_vulkan STATIC src/VulkanDrv/Src/FrameContext.cpp src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanAntiAliasing.cpp)
+add_library(avaris_vulkan STATIC src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanAntiAliasing.cpp)
 add_dependencies(avaris_vulkan avaris_shaders)
 target_include_directories(avaris_vulkan PUBLIC src/VulkanDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
 target_link_libraries(avaris_vulkan PUBLIC SDL3::SDL3 Vulkan::Vulkan PRIVATE avaris_build_flags)
 
-add_library(avaris_movie STATIC src/VulkanDrv/Src/VulkanMovie.cpp)
-target_include_directories(avaris_movie PUBLIC src/VulkanDrv/Inc src/Core/Inc ${FFMPEG_INCLUDE_DIRS})
+add_library(avaris_movie STATIC src/Movie/Src/FFmpegMoviePlayer.cpp)
+target_include_directories(avaris_movie PUBLIC src/Movie/Inc src/Core/Inc ${FFMPEG_INCLUDE_DIRS})
 target_link_libraries(avaris_movie PUBLIC avaris_build_flags avaris_ffmpeg ${CMAKE_DL_LIBS})
 
 add_library(avaris_alcuedistance STATIC src/ALAudio/Src/ALCueDistance.cpp)
@@ -91,7 +91,7 @@ target_compile_definitions(ALAudio PRIVATE GPackage=GPackageALAudio ThisPackage=
 target_link_libraries(ALAudio PRIVATE avaris_build_flags PUBLIC Engine avaris_xact avaris_alcuedistance OpenAL::OpenAL)
 set_target_properties(ALAudio PROPERTIES PREFIX "")
 
-add_library(VulkanDrv SHARED src/VulkanDrv/Src/VulkanDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp src/VulkanDrv/Src/MoviePlayback.cpp)
+add_library(VulkanDrv SHARED src/VulkanDrv/Src/VulkanDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp src/Movie/Src/MoviePlayback.cpp)
 target_include_directories(VulkanDrv PUBLIC src/VulkanDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(VulkanDrv PRIVATE GPackage=GPackageVulkanDrv ThisPackage=VulkanDrv)
 target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_movie SDL3::SDL3 Vulkan::Vulkan)
@@ -99,22 +99,20 @@ set_target_properties(VulkanDrv PROPERTIES PREFIX "")
 
 find_library(GLESV2_LIBRARY GLESv2 REQUIRED)
 set(AVARIS_ES_HEADERS)
-foreach(Shader "Primitive.vert:PrimitiveVertES" "Primitive.frag:PrimitiveFragES" "Post.vert:PostVertES" "FXAA.frag:FXAAFragES" "SSAA.frag:SSAAFragES")
-  string(REPLACE ":" ";" Shader ${Shader})
-  list(GET Shader 0 Source)
-  list(GET Shader 1 Symbol)
-  set(Input ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/${Source})
-  set(Script ${CMAKE_CURRENT_SOURCE_DIR}/src/OpenGLDrv/Shaders/ToGLES.cmake)
+foreach(Shader Primitive.vert Primitive.frag Post.vert FXAA.frag SSAA.frag)
+  string(REPLACE "." "" Symbol ES${Shader})
+  set(Input ${CMAKE_CURRENT_SOURCE_DIR}/src/OpenGLDrv/Shaders/${Shader})
   add_custom_command(OUTPUT ${AVARIS_SHADER_DIR}/${Symbol}.h
-    COMMAND ${CMAKE_COMMAND} -DINPUT=${Input} -DOUTPUT=${AVARIS_SHADER_DIR}/${Symbol}.h -DNAME=${Symbol} -P ${Script}
-    DEPENDS ${Input} ${Script})
+    COMMAND ${GLSLANG_VALIDATOR} ${Input}
+    COMMAND ${XXD} -i -n ${Symbol} ${Input} ${AVARIS_SHADER_DIR}/${Symbol}.h
+    DEPENDS ${Input})
   list(APPEND AVARIS_ES_HEADERS ${AVARIS_SHADER_DIR}/${Symbol}.h)
 endforeach()
-add_library(avaris_opengl STATIC src/VulkanDrv/Src/FrameContext.cpp src/OpenGLDrv/Src/OpenGLContext.cpp ${AVARIS_ES_HEADERS})
-target_include_directories(avaris_opengl PUBLIC src/OpenGLDrv/Inc src/VulkanDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
-target_link_libraries(avaris_opengl PUBLIC SDL3::SDL3 Vulkan::Headers ${GLESV2_LIBRARY} PRIVATE avaris_build_flags)
+add_library(avaris_opengl STATIC src/OpenGLDrv/Src/OpenGLContext.cpp ${AVARIS_ES_HEADERS})
+target_include_directories(avaris_opengl PUBLIC src/OpenGLDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
+target_link_libraries(avaris_opengl PUBLIC SDL3::SDL3 ${GLESV2_LIBRARY} PRIVATE avaris_build_flags)
 
-add_library(OpenGLDrv SHARED src/OpenGLDrv/Src/OpenGLDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp src/VulkanDrv/Src/MoviePlayback.cpp)
+add_library(OpenGLDrv SHARED src/OpenGLDrv/Src/OpenGLDrv.cpp src/OpenGLDrv/Src/OpenGLRenderInterface.cpp src/Movie/Src/MoviePlayback.cpp)
 target_include_directories(OpenGLDrv PUBLIC src/OpenGLDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(OpenGLDrv PRIVATE GPackage=GPackageOpenGLDrv ThisPackage=OpenGLDrv)
 target_link_libraries(OpenGLDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_opengl avaris_movie SDL3::SDL3)
@@ -380,11 +378,101 @@ target_include_directories(Avaris PRIVATE src/SDLLaunch/Src)
 target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_zlib Engine)
 set_target_properties(Avaris PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 
+add_library(UWeb SHARED src/UWeb/Src/UWeb.cpp src/UWeb/Src/UWebNative.cpp src/UWeb/Src/WebServer.cpp)
+target_include_directories(UWeb PUBLIC src/UWeb/Inc PRIVATE src/Engine/Src)
+target_compile_definitions(UWeb PRIVATE GPackage=GPackageUWeb ThisPackage=UWeb)
+target_link_libraries(UWeb PRIVATE avaris_build_flags PUBLIC Engine IpDrv)
+set_target_properties(UWeb PROPERTIES PREFIX "")
+
+# Editor holds the UnrealScript compiler and the content commandlets of UCC.
+add_library(Editor SHARED
+  src/Editor/Src/Editor.cpp
+  src/Editor/Src/FTextFilter.cpp
+  src/Editor/Src/TTFontImport.cpp
+  src/Editor/Src/UAnalyzeContentCommandlet.cpp
+  src/Editor/Src/UAnalyzeMeshesCommandlet.cpp
+  src/Editor/Src/UAnalyzeScriptCommandlet.cpp
+  src/Editor/Src/UBatchExportCommandlet.cpp
+  src/Editor/Src/UBrushBuilder.cpp
+  src/Editor/Src/UCheckLODActorsCommandlet.cpp
+  src/Editor/Src/UCompileWeaponsCommandlet.cpp
+  src/Editor/Src/UConformCommandlet.cpp
+  src/Editor/Src/UContentCommandlets.cpp
+  src/Editor/Src/UConvertMaterialCommandlet.cpp
+  src/Editor/Src/UCutdownContentCommandlet.cpp
+  src/Editor/Src/UDXTConvertCommandlet.cpp
+  src/Editor/Src/UDumpIntCommandlet.cpp
+  src/Editor/Src/UFindInstancesCommandlet.cpp
+  src/Editor/Src/UFindRefCommandlet.cpp
+  src/Editor/Src/UFontKerningCommandlet.cpp
+  src/Editor/Src/UFontUpdateCommandlet.cpp
+  src/Editor/Src/UInvalidMaterialsCommandlet.cpp
+  src/Editor/Src/UListAmbientSoundsCommandlet.cpp
+  src/Editor/Src/UListBrokenDistortionCommandlet.cpp
+  src/Editor/Src/UListDuplicateEmittersCommandlet.cpp
+  src/Editor/Src/UMakeCommandlet.cpp
+  src/Editor/Src/UMapConvertCommandlet.cpp
+  src/Editor/Src/UMasterCommandlet.cpp
+  src/Editor/Src/UPkgCommandlet.cpp
+  src/Editor/Src/URebuildPathsCommandlet.cpp
+  src/Editor/Src/URedigestAnimationsCommandlet.cpp
+  src/Editor/Src/UReferenceCountCommandlet.cpp
+  src/Editor/Src/URemoveDuplicatesCommandlet.cpp
+  src/Editor/Src/URemoveTwoSidedCommandlet.cpp
+  src/Editor/Src/UResavePackageCommandlet.cpp
+  src/Editor/Src/UStaticMeshCacheEfficiency.cpp
+  src/Editor/Src/UStripSourceCommandlet.cpp
+  src/Editor/Src/UnBsp.cpp
+  src/Editor/Src/UnEdCnst.cpp
+  src/Editor/Src/UnEdCsg.cpp
+  src/Editor/Src/UnEdExp.cpp
+  src/Editor/Src/UnEdFact.cpp
+  src/Editor/Src/UnEdLevelStat.cpp
+  src/Editor/Src/UnEdSrv.cpp
+  src/Editor/Src/UnEdTran.cpp
+  src/Editor/Src/UnEditor.cpp
+  src/Editor/Src/UnLightwaveImporter.cpp
+  src/Editor/Src/UnMeshEd.cpp
+  src/Editor/Src/UnMeshLP.cpp
+  src/Editor/Src/UnParams.cpp
+  src/Editor/Src/UnPrefab.cpp
+  src/Editor/Src/UnScrCom.cpp
+  src/Editor/Src/UnShadow.cpp
+  src/Editor/Src/UnStaticMesh.cpp
+  src/Editor/Src/UnTopics.cpp
+  src/Editor/Src/UnVisi.cpp
+  src/Editor/Src/xObjExporters.cpp)
+target_include_directories(Editor PUBLIC src/Editor/Inc PRIVATE src/Editor/Src src/Engine/Src)
+target_compile_definitions(Editor PRIVATE GPackage=GPackageEditor ThisPackage=Editor)
+target_link_libraries(Editor PRIVATE avaris_build_flags PUBLIC Engine)
+set_target_properties(Editor PROPERTIES PREFIX "")
+
+add_executable(UCC src/UCC/Src/UCC.cpp)
+target_include_directories(UCC PRIVATE src/Core/Src)
+target_link_libraries(UCC PRIVATE avaris_build_flags avaris_zlib Engine)
+set_target_properties(UCC PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
+
 include(CTest)
 if(BUILD_TESTING)
   add_executable(WordWrapTests tests/WordWrapTests.cpp)
   target_link_libraries(WordWrapTests PRIVATE avaris_build_flags Core)
   add_test(NAME WordWrapTests COMMAND WordWrapTests)
+
+  add_executable(GuidTests tests/GuidTests.cpp)
+  target_include_directories(GuidTests PRIVATE src/Core/Src)
+  target_link_libraries(GuidTests PRIVATE avaris_build_flags Core)
+  add_test(NAME GuidTests COMMAND GuidTests)
+
+  add_executable(FileManagerTests tests/FileManagerTests.cpp)
+  target_include_directories(FileManagerTests PRIVATE src/Core/Src)
+  target_link_libraries(FileManagerTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME FileManagerTests COMMAND FileManagerTests)
+
+  set(AVARIS_TEST_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../Avaris-UC2004" CACHE PATH "Original assets for the script package test")
+  if(EXISTS "${AVARIS_TEST_ASSETS}/System/Engine.u")
+    add_test(NAME ScriptPackageTests COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build-scripts.sh ${AVARIS_TEST_ASSETS})
+    set_tests_properties(ScriptPackageTests PROPERTIES ENVIRONMENT "AVARIS_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
 
   add_executable(BitmapTests tests/BitmapTests.cpp)
   target_link_libraries(BitmapTests PRIVATE avaris_build_flags Core avaris_zlib)
@@ -477,7 +565,7 @@ if(BUILD_TESTING)
   add_test(NAME VulkanVertexTests COMMAND VulkanVertexTests)
 
   add_executable(MovieTests tests/MovieTests.cpp)
-  target_include_directories(MovieTests PRIVATE src/VulkanDrv/Inc)
+  target_include_directories(MovieTests PRIVATE src/Movie/Inc)
   target_link_libraries(MovieTests PRIVATE avaris_build_flags avaris_movie)
   find_program(FFMPEG_EXECUTABLE ffmpeg)
   if(FFMPEG_EXECUTABLE)

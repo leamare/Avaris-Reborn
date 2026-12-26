@@ -1,0 +1,37 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/TwoDeeShapeEditor.h b/src/UnrealEd/Inc/TwoDeeShapeEditor.h
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Inc/TwoDeeShapeEditor.h
+rename to src/UnrealEd/Inc/TwoDeeShapeEditor.h
+index 569522c10877fbf13bb02e28b68c494af3389619..34b6de576aaa82d737789d4be45763406755cbca 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/TwoDeeShapeEditor.h
++++ b/src/UnrealEd/Inc/TwoDeeShapeEditor.h
+@@ -1456,10 +1456,10 @@ class W2DShapeEditor : public WWindow
+ 		guard(W2DShapeEditor::IsInsideBox);
+ 
+ 		RECT rect = {
+-			BoxSelStart.X * GZoom[Zoom].Factor,
+-			BoxSelStart.Y * GZoom[Zoom].Factor,
+-			BoxSelEnd.X * GZoom[Zoom].Factor,
+-			BoxSelEnd.Y * GZoom[Zoom].Factor };
++			(LONG)(BoxSelStart.X * GZoom[Zoom].Factor),
++			(LONG)(BoxSelStart.Y * GZoom[Zoom].Factor),
++			(LONG)(BoxSelEnd.X * GZoom[Zoom].Factor),
++			(LONG)(BoxSelEnd.Y * GZoom[Zoom].Factor) };
+ 		if( rect.left > rect.right ) Exchange( rect.left, rect.right );
+ 		if( rect.top > rect.bottom ) Exchange( rect.top, rect.bottom );
+ 
+@@ -1844,10 +1844,10 @@ class W2DShapeEditor : public WWindow
+ 		SelectObject( _hdc, l_pen );
+ 		RECT rect =
+ 		{
+-			l_vecLoc.X + BoxSelStart.X * GZoom[Zoom].Factor,
+-			l_vecLoc.Y - BoxSelStart.Y * GZoom[Zoom].Factor,
+-			l_vecLoc.X + BoxSelEnd.X * GZoom[Zoom].Factor,
+-			l_vecLoc.Y - BoxSelEnd.Y * GZoom[Zoom].Factor
++			(LONG)(l_vecLoc.X + BoxSelStart.X * GZoom[Zoom].Factor),
++			(LONG)(l_vecLoc.Y - BoxSelStart.Y * GZoom[Zoom].Factor),
++			(LONG)(l_vecLoc.X + BoxSelEnd.X * GZoom[Zoom].Factor),
++			(LONG)(l_vecLoc.Y - BoxSelEnd.Y * GZoom[Zoom].Factor)
+ 		};
+ 		// Rectangle must be normalized before being passed to DrawFocusRect
+ 		if( rect.left > rect.right ) Exchange( rect.left, rect.right );

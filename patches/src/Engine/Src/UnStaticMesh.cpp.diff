@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp b/src/Engine/Src/UnStaticMesh.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
+rename to src/Engine/Src/UnStaticMesh.cpp
+index c82e03632ad576c783f5eea231847b34eface699..788ada64a3b7c5c08ccbb017bb0971542796fd1d 100644
+--- a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
++++ b/src/Engine/Src/UnStaticMesh.cpp
+@@ -307,7 +307,7 @@ public:
+ //	FStaticMeshTriangle serializer.
+ //
+ 
+-FArchive& operator<<(FArchive& Ar,FStaticMeshTriangle& T)
++ENGINE_API FArchive& operator<<(FArchive& Ar,FStaticMeshTriangle& T)
+ {
+ 	if(Ar.Ver() < 111)
+ 	{

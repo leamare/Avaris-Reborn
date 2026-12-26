@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgLoadErrors.h b/src/UnrealEd/Inc/DlgLoadErrors.h
+similarity index 91%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgLoadErrors.h
+rename to src/UnrealEd/Inc/DlgLoadErrors.h
+index 9cb9f76c20fa5b2bf2968cc961084eb2f584d108..0d7494efe580a0329932a8fd0a23d656fc168afd 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgLoadErrors.h
++++ b/src/UnrealEd/Inc/DlgLoadErrors.h
+@@ -18,7 +18,7 @@ class WDlgLoadErrors : public WDialog
+ 	// Constructor.
+ 	WDlgLoadErrors( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("Load Errors"), IDDIALOG_LOAD_ERRORS, InOwnerWindow )
+-	,	OKButton		( this, IDOK, FDelegate(this,(TDelegate)EndDialogTrue) )
++	,	OKButton		( this, IDOK, FDelegate(this,(TDelegate)&WDlgLoadErrors::EndDialogTrue) )
+ 	,	PackageList		( this, IDLB_PACKAGES )
+ 	,	ResourceList	( this, IDLB_RESOURCES )
+ 	{

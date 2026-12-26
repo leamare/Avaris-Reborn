@@ -1,0 +1,34 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnVisi.cpp b/src/Editor/Src/UnVisi.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UnVisi.cpp
+rename to src/Editor/Src/UnVisi.cpp
+index c98f81d78ed4eec016429396a1b4f3d363d876b0..abf26dbbae6fc732fb177cf2c4daac8e2d319366 100644
+--- a/Avaris-UC2004/Editor/Src/UnVisi.cpp
++++ b/src/Editor/Src/UnVisi.cpp
+@@ -594,7 +594,7 @@ void FEditorVisibility::MakePortals( INT iNode )
+ 	FPoly Poly = BuildInfiniteFPoly( Model, iNode );
+ 
+ 	// Filter the portal through this subtree.
+-	MakePortalsClip( iNode, Poly, 0, AddPortal );
++	MakePortalsClip( iNode, Poly, 0, &FEditorVisibility::AddPortal );
+ 
+ 	// Make portals for front.
+ 	if( Model->Nodes(iNode).iFront != INDEX_NONE )
+@@ -629,7 +629,7 @@ void FEditorVisibility::MakePortals( INT iNode )
+ 				Model->Nodes(iOriginalNode).iLeaf[0],
+ 				Model->Nodes(iOriginalNode).iBack,
+ 				Poly,
+-				BlockPortal,
++				&FEditorVisibility::BlockPortal,
+ 				INDEX_NONE
+ 			);
+ 		}
+@@ -1194,7 +1194,7 @@ void FEditorVisibility::AssignAllZones( INT iNode, int Outside )
+ 				Model->Nodes(iOriginalNode).iLeaf [0],
+ 				Model->Nodes(iOriginalNode).iChild[0],
+ 				Poly,
+-				TagZonePortalFragment,
++				&FEditorVisibility::TagZonePortalFragment,
+ 				INDEX_NONE
+ 			);
+ 

@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgGeneric.h b/src/UnrealEd/Inc/DlgGeneric.h
+similarity index 89%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgGeneric.h
+rename to src/UnrealEd/Inc/DlgGeneric.h
+index 2136978d8d1b2c1a7fb5ac27223f3e22b4eaa3f0..658e35c6d0f38abd5d5fff8ad6d74648248e70f6 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgGeneric.h
++++ b/src/UnrealEd/Inc/DlgGeneric.h
+@@ -27,8 +27,8 @@ class WDlgGeneric : public WDialog
+ 	// Constructor.
+ 	WDlgGeneric( UObject* InContext, WWindow* InOwnerWindow, INT InProxyType, FString InDlgCaption, void* InData = NULL )
+ 	:	WDialog			( TEXT("Generic"), IDDIALOG_GENERIC, InOwnerWindow )
+-	,	OKButton		( this, IDOK, FDelegate(this,(TDelegate)OnOK) )
+-	,	CancelButton	( this, IDCANCEL, FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OKButton		( this, IDOK, FDelegate(this,(TDelegate)&WDlgGeneric::OnOK) )
++	,	CancelButton	( this, IDCANCEL, FDelegate(this,(TDelegate)&WDlgGeneric::EndDialogFalse) )
+ 	,	CommentLabel	( this, IDSC_COMMENT )
+ 	{
+ 		DlgCaption = InDlgCaption;

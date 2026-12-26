@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Inc/UnFile.h b/src/Core/Inc/UnFile.h
-similarity index 95%
+similarity index 94%
 rename from Avaris-UC2004/Core/Inc/UnFile.h
 rename to src/Core/Inc/UnFile.h
-index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..9d556170e7493234b8bf8a6f38f9b361c8ed2b98 100644
+index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..7ef87b08dc80a715c00d670c2c8537e47aab5b48 100644
 --- a/Avaris-UC2004/Core/Inc/UnFile.h
 +++ b/src/Core/Inc/UnFile.h
 @@ -78,6 +78,7 @@ CORE_API void appCreateTempFilename( const TCHAR* Path, TCHAR* Result256 );
@@ -35,7 +35,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..9d556170e7493234b8bf8a6f38f9b361
  
  typedef int QSORT_RETURN;
  typedef QSORT_RETURN(CDECL* QSORT_COMPARE)( const void* A, const void* B );
-@@ -713,13 +713,20 @@ inline void* operator new( size_t Size )
+@@ -713,12 +713,23 @@ inline void* operator new( size_t Size )
  	unguardSlow;
  }
  
@@ -46,18 +46,21 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..9d556170e7493234b8bf8a6f38f9b361
  	appFree( Ptr );
  	unguardSlow;
  }
- 
++inline void operator delete( void* Ptr, size_t ) noexcept
++{
++	operator delete( Ptr );
++}
++
 +inline void* operator new[]( size_t Size, const ANSICHAR* File, INT Line = __LINE__ )
 +{
 +	guardSlow(new[]);
 +	return appMalloc( Size, File, Line );
 +	unguardSlow;
 +}
-+
+ 
  #if PLATFORM_NEEDS_ARRAY_NEW
  inline void* operator new[]( size_t Size )
- {
-@@ -728,7 +735,7 @@ inline void* operator new[]( size_t Size )
+@@ -728,12 +739,16 @@ inline void* operator new[]( size_t Size )
  	unguardSlow;
  }
  
@@ -66,3 +69,12 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..9d556170e7493234b8bf8a6f38f9b361
  {
  	guardSlow(delete);
  	appFree( Ptr );
+ 	unguardSlow;
+ }
++inline void operator delete[]( void* Ptr, size_t ) noexcept
++{
++	operator delete[]( Ptr );
++}
+ #endif
+ 
+ #ifndef FINAL_RELEASE

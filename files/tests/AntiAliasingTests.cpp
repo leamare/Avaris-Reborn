@@ -1,4 +1,6 @@
+#ifndef AVARIS_TEST_GLES
 #include "VulkanContext.h"
+#endif
 
 #include <SDL3/SDL.h>
 #ifdef AVARIS_TEST_GLES

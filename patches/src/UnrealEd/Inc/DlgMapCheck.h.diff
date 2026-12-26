@@ -1,0 +1,31 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgMapCheck.h b/src/UnrealEd/Inc/DlgMapCheck.h
+similarity index 91%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgMapCheck.h
+rename to src/UnrealEd/Inc/DlgMapCheck.h
+index c3c89fa49c4f9fd0d00c3174b46c19c621124e1b..e6f367f88c5e3ebf693b17e90e77a478918729b8 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgMapCheck.h
++++ b/src/UnrealEd/Inc/DlgMapCheck.h
+@@ -33,10 +33,10 @@ class WDlgMapCheck : public WDialog
+ 	// Constructor.
+ 	WDlgMapCheck( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog				( TEXT("Check Map"), IDDIALOG_MAP_CHECK, InOwnerWindow )
+-	,	RefreshButton		( this, IDPB_REFRESH, FDelegate(this,(TDelegate)OnRefresh) )
+-	,	CloseButton			( this, IDPB_CLOSE, FDelegate(this,(TDelegate)OnClose) )
+-	,	GotoActorButton		( this, IDPB_GOTOACTOR, FDelegate(this,(TDelegate)OnItemListDblClk) )
+-	,	DeleteActorButton	( this, IDPB_DELETEACTOR, FDelegate(this,(TDelegate)OnDeleteActor) )
++	,	RefreshButton		( this, IDPB_REFRESH, FDelegate(this,(TDelegate)&WDlgMapCheck::OnRefresh) )
++	,	CloseButton			( this, IDPB_CLOSE, FDelegate(this,(TDelegate)&WDlgMapCheck::OnClose) )
++	,	GotoActorButton		( this, IDPB_GOTOACTOR, FDelegate(this,(TDelegate)&WDlgMapCheck::OnItemListDblClk) )
++	,	DeleteActorButton	( this, IDPB_DELETEACTOR, FDelegate(this,(TDelegate)&WDlgMapCheck::OnDeleteActor) )
+ 	,	ItemList			( this, IDLC_ITEMS )
+ 	{
+ 		Container = NULL;
+@@ -66,7 +66,7 @@ class WDlgMapCheck : public WDialog
+ 		check(himl);
+ 		ListView_SetImageList( ItemList.hWnd, himl, LVSIL_SMALL );
+ 
+-		ItemList.DblClkDelegate = FDelegate(this, (TDelegate)OnItemListDblClk);
++		ItemList.DblClkDelegate = FDelegate(this, (TDelegate)&WDlgMapCheck::OnItemListDblClk);
+ 
+ 		Anchors.Set( (DWORD)ItemList.hWnd,			FWindowAnchor( hWnd, ItemList.hWnd,			ANCHOR_TL, 4, 4,																	ANCHOR_BR, -8-STANDARD_BUTTON_WIDTH, -STANDARD_BUTTON_HEIGHT-8 ) );
+ 		Anchors.Set( (DWORD)RefreshButton.hWnd,		FWindowAnchor( hWnd, RefreshButton.hWnd,

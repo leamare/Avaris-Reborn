@@ -1,20 +1,19 @@
-// OpenGL ES 3 executor of the frames FVulkanRenderInterface builds.
+// OpenGL ES 3 context that draws the frames FOpenGLRenderInterface builds.
 //
 // Started from OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit
 // 0f3cb76, Mozilla Public License 2.0): context setup, framebuffers, sampler objects, program
-// building, the GL state cache and the frame fence. Modified for Avaris: draws come as the flattened
-// draw calls of the Vulkan renderer with its shaders, which cover the UC2 materials.
+// building, the GL state cache and the frame fence. Modified for Avaris: draws come as flattened draw
+// calls that cover the UC2 materials.
 #pragma once
 
+#include <array>
 #include <map>
 #include <memory>
 #include <vector>
 
 #include <SDL3/SDL.h>
-#include <GLES3/gl3.h>
-#include <GLES2/gl2ext.h>
 
-#include "FrameContext.h"
+#include "OpenGLFrame.h"
 
 // A color texture with depth and stencil.
 struct FOpenGLFramebuffer
@@ -27,10 +26,15 @@ struct FOpenGLFramebuffer
 	int Height = 0;
 };
 
-class FOpenGLContext : public FFrameContext
+bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixels);
+
+class FOpenGLContext
 {
 public:
-	~FOpenGLContext() override { Shutdown(); }
+	FOpenGLContext() = default;
+	~FOpenGLContext() { Shutdown(); }
+	FOpenGLContext(const FOpenGLContext&) = delete;
+	FOpenGLContext& operator=(const FOpenGLContext&) = delete;
 
 	// The attributes a window for this renderer has to be created with.
 	static void SetWindowAttributes();
@@ -40,24 +44,28 @@ public:
 	bool Resize(int Width, int Height);
 	bool SetAntiAliasingMode(int Mode);
 	int GetAntiAliasingMode() const { return AntiAliasingMode; }
-	bool Render(const FVulkanFrame& Frame);
+	bool Render(const FOpenGLFrame& Frame);
 	bool ReadPixels(std::vector<uint8_t>& Output);
-	bool ReadTargetPixels(const FVulkanTexture* Target, std::vector<uint8_t>& Output);
+	bool ReadTargetPixels(const FOpenGLTexture* Target, std::vector<uint8_t>& Output);
 	void SetDefaultTextureLodBias(float Bias) { LightmapLodBias = Bias; }
 	uint64_t GetFrameCount() const { return FrameCount; }
 	int GetWidth() const { return Main.Width; }
 	int GetHeight() const { return Main.Height; }
 	const char* GetDeviceName() const { return DeviceName.c_str(); }
+	const char* GetError() const { return Error.c_str(); }
 
-	void ReleaseTexture(const FVulkanTexture* Texture) override;
-	// GL executes in order, so a target is simply drawn when its frame arrives.
-	void BeginTargetBatch() override {}
-	bool RenderToTexture(const FVulkanTexture* Target, const FVulkanFrame& Frame) override;
-	// Released textures stay alive until the next frame is done, see DestroyReleasedTextures.
-	void PreserveFrame(const FVulkanFrame&, const FVulkanTexture* = nullptr) override {}
-	void ReleaseFrame(const FVulkanFrame&) override {}
-	bool BeginOcclusionQuery(uint32_t Query) override;
-	bool GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels) override;
+	const FOpenGLTexture* CreateTexture(int Width, int Height, const void* Pixels, size_t Size, int Revision, const FOpenGLSamplerState& SamplerState = FOpenGLSamplerState());
+	const FOpenGLTexture* CreateCompressedTexture(int Width, int Height, GLenum Format, const void* Pixels, size_t Size, int Revision, const FOpenGLSamplerState& SamplerState = FOpenGLSamplerState());
+	const FOpenGLTexture* CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
+		const FOpenGLSamplerState& SamplerState = FOpenGLSamplerState());
+	const FOpenGLTexture* CreateRenderTarget(int Width, int Height);
+	bool AddTextureMips(const FOpenGLTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips);
+	bool UpdateTexture(const FOpenGLTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision);
+	// The texture stays alive until the next frame is done, frames under construction may use it.
+	void ReleaseTexture(const FOpenGLTexture* Texture);
+	bool RenderToTexture(const FOpenGLTexture* Target, const FOpenGLFrame& Frame);
+	bool BeginOcclusionQuery(uint32_t Query);
+	bool GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels);
 
 private:
 	enum { NUM_TEXTURES = 9, NUM_QUERIES = 4096 };
@@ -89,30 +97,36 @@ private:
 
 	bool InitContext();
 	bool Fail(const char* Message);
-	GLuint CompileShader(GLenum Type, const char* Source);
-	GLuint CompileProgram(const char* VertexSource, const char* FragmentSource);
-	GLuint GetSampler(const FVulkanSamplerState& State, bool Cube);
+	GLuint CompileShader(GLenum Type, const std::string& Text);
+	GLuint CompileProgram(const std::string& VertexSource, const std::string& FragmentSource);
+	GLuint GetSampler(const FOpenGLSamplerState& State, bool Cube);
 	void CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, int Height, GLuint SharedDepth = 0);
 	void DestroyFramebuffer(FOpenGLFramebuffer& Buffer);
 	bool CreateFramebuffers(int Width, int Height);
-	void UploadTexture(FVulkanTexture& Texture);
+	void UploadTexture(FOpenGLTexture& Texture);
 	void UploadTextures();
-	void DestroyTexture(FVulkanTexture& Texture);
+	void DestroyTexture(FOpenGLTexture& Texture);
 	void DestroyReleasedTextures();
 	void ResetStateCache();
-	void UploadGeometry(const FVulkanFrame& Frame);
+	void UploadGeometry(const FOpenGLFrame& Frame);
 	void SetAttributes(int BaseVertex);
 	void BeginPass(GLuint Framebuffer, const float* ClearColor);
 	bool CaptureScene(int Width, int Height);
-	bool DrawFrame(const FVulkanFrame& Frame, EPass Pass, int Width, int Height, int Scale);
-	void SetDrawState(const FVulkanDrawCall& Call);
-	void BindTextures(const FVulkanDrawCall& Call);
+	bool DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, int Scale);
+	void SetDrawState(const FOpenGLDrawCall& Call);
+	void BindTextures(const FOpenGLDrawCall& Call);
 	void Resolve();
 	void Present();
+	// Sleeps until the display is due for another frame. Drivers would queue frames instead, which
+	// makes the cursor and camera trail the mouse.
+	void PaceFrame();
 
 	SDL_Window* Window = nullptr;
 	SDL_GLContext Context = nullptr;
 	std::string DeviceName;
+	std::string Error;
+	std::vector<std::unique_ptr<FOpenGLTexture>> Textures;
+	std::vector<FOpenGLTexture*> PendingTextures;
 	uint64_t FrameCount = 0;
 	int AntiAliasingMode = 1;
 	float LightmapLodBias = 0.f;
@@ -128,12 +142,13 @@ private:
 	GLuint EmptyVertexArray = 0;
 	GLuint VertexBuffer = 0;
 	GLuint IndexBuffer = 0;
-	const FVulkanTexture* WhiteTexture = nullptr;
+	const FOpenGLTexture* WhiteTexture = nullptr;
 	GLuint WhiteCube = 0;
 	std::map<uint32_t, GLuint> Samplers;
 	std::vector<FQuery> Queries;
 	GLsync FrameFence = nullptr;
 	bool PacePresents = false;
+	uint64_t NextFrameTime = 0;
 
 	// Main is what the window shows. With anti-aliasing the 3D scene goes to Scene first.
 	FOpenGLFramebuffer Main;
@@ -142,5 +157,5 @@ private:
 	int SnapshotWidth = 0;
 	int SnapshotHeight = 0;
 	FState State;
-	std::vector<std::unique_ptr<FVulkanTexture>> Released[2];
+	std::vector<std::unique_ptr<FOpenGLTexture>> Released[2];
 };

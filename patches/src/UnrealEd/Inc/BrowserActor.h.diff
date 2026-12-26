@@ -1,0 +1,48 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserActor.h b/src/UnrealEd/Inc/BrowserActor.h
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserActor.h
+rename to src/UnrealEd/Inc/BrowserActor.h
+index e60008b5b338d640732494337075fa108f6b1bec..46237a8f784717d6e7cbcde8bc8b643cf68144a1 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserActor.h
++++ b/src/UnrealEd/Inc/BrowserActor.h
+@@ -69,8 +69,8 @@ class WDlgNewClass : public WDialog
+ 	// Constructor.
+ 	WDlgNewClass( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog			( TEXT("New Class"), IDDIALOG_NEW_CLASS, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)OnCancel) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgNewClass::OnOk) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgNewClass::OnCancel) )
+ 	,	ParentLabel		( this, IDSC_PARENT )
+ 	,	PackageEdit		( this, IDEC_PACKAGE )
+ 	,	NameEdit		( this, IDEC_NAME )
+@@ -237,23 +237,23 @@ class WBrowserActor : public WBrowser
+ 
+ 		PackagesCombo = NEW WComboBox( this, IDCB_PACKAGE );
+ 		PackagesCombo->OpenWindow( 0, 1 ); // !!this is invisible temporarily
+-		PackagesCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnPackagesComboSelChange);
++		PackagesCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WBrowserActor::OnPackagesComboSelChange);
+ 
+ 		ObjectsCheck = NEW WCheckBox( this, IDCK_OBJECTS );
+-		ObjectsCheck->ClickDelegate = FDelegate(this, (TDelegate)OnObjectsClick);
++		ObjectsCheck->ClickDelegate = FDelegate(this, (TDelegate)&WBrowserActor::OnObjectsClick);
+ 		ObjectsCheck->OpenWindow( 1, 0, 0, 1, 1, TEXT("Use 'Actor' as Parent?") );
+ 		SendMessageX( ObjectsCheck->hWnd, BM_SETCHECK, BST_CHECKED, 0 );
+ 
+ 		PlaceableCheck = NEW WCheckBox( this, IDCK_OBJECTS );
+-		PlaceableCheck->ClickDelegate = FDelegate(this, (TDelegate)OnPlaceableClick);
++		PlaceableCheck->ClickDelegate = FDelegate(this, (TDelegate)&WBrowserActor::OnPlaceableClick);
+ 		PlaceableCheck->OpenWindow( 1, 0, 0, 1, 1, TEXT("Placeable classes Only?") );
+ 		SendMessageX( PlaceableCheck->hWnd, BM_SETCHECK, BST_CHECKED, 0 );
+ 
+ 		TreeView = NEW WTreeView( this, IDTV_TREEVIEW );
+ 		TreeView->OpenWindow( 1, 1, 0, 0, 1 );
+-		TreeView->SelChangedDelegate = FDelegate(this, (TDelegate)OnTreeViewSelChanged);
+-		TreeView->ItemExpandingDelegate = FDelegate(this, (TDelegate)OnTreeViewItemExpanding);
+-		TreeView->DblClkDelegate = FDelegate(this, (TDelegate)OnTreeViewDblClk);
++		TreeView->SelChangedDelegate = FDelegate(this, (TDelegate)&WBrowserActor::OnTreeViewSelChanged);
++		TreeView->ItemExpandingDelegate = FDelegate(this, (TDelegate)&WBrowserActor::OnTreeViewItemExpanding);
++		TreeView->DblClkDelegate = FDelegate(this, (TDelegate)&WBrowserActor::OnTreeViewDblClk);
+ 		
+ 		PackagesList = NEW WCheckListBox( this, IDLB_PACKAGES );
+ 		PackagesList->OpenWindow( 1, 0, 0, 1 );

@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/EdHook.cpp b/src/UnrealEd/Src/EdHook.cpp
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Src/EdHook.cpp
+rename to src/UnrealEd/Src/EdHook.cpp
+index d85c62cc5d3598b0ff5ffa3ebd8894628e8cecad..3f2e0333f000767e2a996bff924bd59874ef721e 100644
+--- a/Avaris-UC2004/UnrealEd/Src/EdHook.cpp
++++ b/src/UnrealEd/Src/EdHook.cpp
+@@ -14,7 +14,7 @@ Revision history:
+ #include <shlobj.h>
+ #include "UnrealEd.h"
+ #include "UnRender.h"
+-#include "..\..\Core\Inc\UnMsg.h"
++#include "../../Core/Inc/UnMsg.h"
+ 
+ // Thread exchange.
+ HANDLE			hEngineThreadStarted;
+@@ -405,7 +405,7 @@ void UUnrealEdEngine::PlayMap()
+ 	DisableRealtimeViewports();
+ 	TCHAR Parms[256];
+ 	Exec( *FString::Printf(TEXT("MAP SAVE FILE=..\\Maps\\Autoplay.%s"), *GMapExt), *GLog );
+-	appSprintf( Parms, TEXT("Autoplay.%s HWND=%i %s"), *GMapExt, (INT)hWndMain, GameCommandLine );
++	appSprintf( Parms, TEXT("Autoplay.%s HWND=%i %s"), *GMapExt, (INT)hWndMain, *GameCommandLine );
+ 	FString EXEName;
+ 	if( !GConfig->GetString( TEXT("URL"), TEXT("EXEName"), EXEName, TEXT("default.ini") ) )
+ 		EXEName = TEXT("uw.exe");

@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/WinDrv/Src/WinDrv.cpp b/src/WinDrv/Src/WinDrv.cpp
+similarity index 94%
+rename from Avaris-UC2004/WinDrv/Src/WinDrv.cpp
+rename to src/WinDrv/Src/WinDrv.cpp
+index 11659e2f14252541ec478aa9e72f27d79f72f975..f34795579e986a4c64b3c34cbda007a095d1dc0d 100644
+--- a/Avaris-UC2004/WinDrv/Src/WinDrv.cpp
++++ b/src/WinDrv/Src/WinDrv.cpp
+@@ -27,7 +27,7 @@ void WINDRV_API DirectInputError( const FString Error, HRESULT hr, UBOOL Fatal )
+ 	debugf( TEXT("%s"), Error );
+ #else
+ 	debugf( TEXT("%s"), DXGetErrorString8A(hr) );
+-	debugf( TEXT("%s"), Error );
++	debugf( TEXT("%s"), *Error );
+ #endif
+ 	if ( Fatal )
+ 		appErrorf(TEXT("unrecoverable error - bombing out"));

@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/WinDrv/Inc/WinDrv.h b/src/WinDrv/Inc/WinDrv.h
+similarity index 96%
+rename from Avaris-UC2004/WinDrv/Inc/WinDrv.h
+rename to src/WinDrv/Inc/WinDrv.h
+index d582ead6b9abee1c55656117bba8769fac6bb6b0..ad235b58340d83d2f7868055dbc996372f702a47 100644
+--- a/Avaris-UC2004/WinDrv/Inc/WinDrv.h
++++ b/src/WinDrv/Inc/WinDrv.h
+@@ -27,7 +27,7 @@ Revision history:
+ #include <windows.h>
+ #include <shlobj.h>
+ #include <dinput.h>
+-#include "Res\WinDrvRes.h"
++#include "../Src/Res/WinDrvRes.h"
+ 
+ // Unreal includes.
+ #include "Engine.h"

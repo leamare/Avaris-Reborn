@@ -1,0 +1,59 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/BrowserStaticMesh.h b/src/UnrealEd/Inc/BrowserStaticMesh.h
+similarity index 95%
+rename from Avaris-UC2004/UnrealEd/Inc/BrowserStaticMesh.h
+rename to src/UnrealEd/Inc/BrowserStaticMesh.h
+index fb545f49530fa084c9e969af1415c3532792e7bd..96466fd30d2be64667b55fdb118120510bcf4ebb 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/BrowserStaticMesh.h
++++ b/src/UnrealEd/Inc/BrowserStaticMesh.h
+@@ -46,10 +46,10 @@ class WDlgImportStaticMesh : public WDialog
+ 	// Constructor.
+ 	WDlgImportStaticMesh( UObject* InContext, WBrowser* InOwnerWindow )
+ 	:	WDialog			( TEXT("Import Static Mesh"), IDDIALOG_IMPORT_STATIC_MESH, InOwnerWindow )
+-	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)OnOk) )
+-	,	OkAllButton		( this, IDPB_OKALL,		FDelegate(this,(TDelegate)OnOkAll) )
+-	,	SkipButton		( this, IDPB_SKIP,		FDelegate(this,(TDelegate)OnSkip) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	OkButton		( this, IDOK,			FDelegate(this,(TDelegate)&WDlgImportStaticMesh::OnOk) )
++	,	OkAllButton		( this, IDPB_OKALL,		FDelegate(this,(TDelegate)&WDlgImportStaticMesh::OnOkAll) )
++	,	SkipButton		( this, IDPB_SKIP,		FDelegate(this,(TDelegate)&WDlgImportStaticMesh::OnSkip) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgImportStaticMesh::EndDialogFalse) )
+ 	,	PackageEdit		( this, IDEC_PACKAGE )
+ 	,	GroupEdit		( this, IDEC_GROUP )
+ 	,	NameEdit		( this, IDEC_NAME )
+@@ -329,22 +329,22 @@ class WBrowserStaticMesh : public WBrowser
+ 
+ 		PackageCombo = NEW WComboBox( this, IDCB_PACKAGE );
+ 		PackageCombo->OpenWindow( 1, 1 );
+-		PackageCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnPackageComboSelChange);
++		PackageCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WBrowserStaticMesh::OnPackageComboSelChange);
+ 
+ 		GroupCombo = NEW WComboBox( this, IDCB_GROUP );
+ 		GroupCombo->OpenWindow( 1, 1 );
+-		GroupCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)OnGroupComboSelChange);
++		GroupCombo->SelectionChangeDelegate = FDelegate(this, (TDelegate)&WBrowserStaticMesh::OnGroupComboSelChange);
+ 
+-		GroupAllCheck = NEW WCheckBox( this, IDCK_GRP_ALL, FDelegate(this, (TDelegate)OnGroupAllClick) );
++		GroupAllCheck = NEW WCheckBox( this, IDCK_GRP_ALL, FDelegate(this, (TDelegate)&WBrowserStaticMesh::OnGroupAllClick) );
+ 		GroupAllCheck->OpenWindow( 1, 0, 0, 1, 1, TEXT("All"), 1, 0, BS_PUSHLIKE );
+ 
+                 // 3DBuzz
+-		RealtimeCheck = new WCheckBox( this, IDCK_REALTIME, FDelegate(this, (TDelegate)OnRealtimeClick) );
++		RealtimeCheck = new WCheckBox( this, IDCK_REALTIME, FDelegate(this, (TDelegate)&WBrowserStaticMesh::OnRealtimeClick) );
+ 		RealtimeCheck->OpenWindow( 1, 0, 0, 1, 1, TEXT("!"), 1, 0, BS_PUSHLIKE );
+ 
+ 		MeshList = new WListBox( ExtraContainer, IDLB_STATIC_MESHES );
+ 		MeshList->OpenWindow( 1, 0, 0, 0, 0, WS_VSCROLL | LBS_SORT );
+-		MeshList->SelectionChangeDelegate = FDelegate(this,(TDelegate)OnMeshSelectionChange);
++		MeshList->SelectionChangeDelegate = FDelegate(this,(TDelegate)&WBrowserStaticMesh::OnMeshSelectionChange);
+ 
+ 		// 3DBuzz
+ 		SetWindowPos(MeshList->hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE);
+@@ -725,7 +725,7 @@ class WBrowserStaticMesh : public WBrowser
+ 			//3dbuzz
+ 			case IDMN_TB_INUSE:
+ 			{
+-				(new WDlgPackageBuilder( NULL, this, FDelegate(this, (TDelegate)RefreshAll) ))->DoModeless( );
++				(new WDlgPackageBuilder( NULL, this, FDelegate(this, (TDelegate)&WBrowserStaticMesh::RefreshAll) ))->DoModeless( );
+ 			}
+ 			break;
+ 

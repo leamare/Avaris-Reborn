@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/UCC/Src/UCC.cpp b/src/UCC/Src/UCC.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/UCC/Src/UCC.cpp
 rename to src/UCC/Src/UCC.cpp
-index 8adbe6622cdba123e62e0811a5b55c6c7af4e1a5..1258194b5b095b5285bab8eaf7cd9098429bb48f 100644
+index 8adbe6622cdba123e62e0811a5b55c6c7af4e1a5..26166f1f27d6a7df7f933d8f6def01ef65e56c6c 100644
 --- a/Avaris-UC2004/UCC/Src/UCC.cpp
 +++ b/src/UCC/Src/UCC.cpp
 @@ -6,7 +6,7 @@ Revision history:
@@ -23,7 +23,28 @@ index 8adbe6622cdba123e62e0811a5b55c6c7af4e1a5..1258194b5b095b5285bab8eaf7cd9098
  	#include "FFileManagerWindows.h"
  	FFileManagerWindows FileManager;
  	#include "FMallocAnsi.h"
-@@ -199,7 +199,7 @@ int main( int argc, char* argv[] )
+@@ -80,7 +80,7 @@ FFeedbackContextAnsi Warn;
+ 	FFileManagerPSX2 FileManager;
+ 	#include "FMallocAnsi.h"
+ 	FMallocAnsi Malloc;
+-#elif __LINUX_X86__
++#elif __LINUX__
+ 	#include "FFileManagerLinux.h"
+ 	FFileManagerLinux FileManager;
+ 	#include "FMallocAnsi.h"
+@@ -96,9 +96,11 @@ FFeedbackContextAnsi Warn;
+ #include "FConfigCacheIni.h"
+ 
+ //jg -- Thread synchronization factory
++#ifdef _WIN32
+ #include "UnThreadingWindows.h"
+ FSynchronizeFactoryWin SynchFactory;
+ FThreadFactoryWin ThreadFactory;
++#endif
+ 
+ /*-----------------------------------------------------------------------------
+ 	Main.
+@@ -199,7 +201,7 @@ int main( int argc, char* argv[] )
  		// Parse command line.
  		TCHAR CmdLine[1024], *CmdLinePtr=CmdLine;
  		*CmdLinePtr = 0;
@@ -32,3 +53,14 @@ index 8adbe6622cdba123e62e0811a5b55c6c7af4e1a5..1258194b5b095b5285bab8eaf7cd9098
  			ANSICHAR* Ch = GetCommandLineA();
  			while( *Ch && *Ch!=' ' )
  				Ch++;
+@@ -218,8 +220,10 @@ int main( int argc, char* argv[] )
+ 		#endif
+ 
+ 		//jg -- Set the pointer to the synchronization factory
++#ifdef _WIN32
+ 		GSynchronizeFactory = &SynchFactory;
+ 		GThreadFactory = &ThreadFactory;
++#endif
+ 
+ 		// Init engine core.
+ 		appInit( TEXT("Avaris"), CmdLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 ); //!!

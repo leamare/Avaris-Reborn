@@ -2,10 +2,19 @@ diff --git a/Avaris-UC2004/Core/Src/UnClass.cpp b/src/Core/Src/UnClass.cpp
 similarity index 90%
 rename from Avaris-UC2004/Core/Src/UnClass.cpp
 rename to src/Core/Src/UnClass.cpp
-index 164dbccca429dfb99bc87cc88c30e7aa280f088c..14b529b605caf9dba1ac0377b85cceac1813eee6 100644
+index 164dbccca429dfb99bc87cc88c30e7aa280f088c..fba7e2d9543cd7c6037bc561dd75c4eb6a4f452b 100644
 --- a/Avaris-UC2004/Core/Src/UnClass.cpp
 +++ b/src/Core/Src/UnClass.cpp
-@@ -1269,7 +1269,13 @@ void UClass::Register()
+@@ -4,6 +4,8 @@
+ 
+ 	Revision history:
+ 		* Created by Tim Sweeney
++
++	Avaris Reborn: modified to load the 32-bit script packages in a 64-bit build.
+ =============================================================================*/
+ 
+ #include "CorePrivate.h"
+@@ -1269,7 +1271,13 @@ void UClass::Register()
  	Super::Register();
  
  	// Get stashed registration info.
@@ -19,7 +28,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..14b529b605caf9dba1ac0377b85cceac
  	ClassConfigName = InClassConfigName;
  
  	// Init default object.
-@@ -1770,7 +1776,11 @@ UClass::UClass
+@@ -1770,7 +1778,11 @@ UClass::UClass
  ,	ClassStaticConstructor	( InClassStaticConstructor )
  ,	bPrecached				(0)								//scion rwd - mark this class as not precached
  {
@@ -31,7 +40,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..14b529b605caf9dba1ac0377b85cceac
  }
  
  // Called when statically linked.
-@@ -1801,7 +1811,11 @@ UClass::UClass
+@@ -1801,7 +1813,11 @@ UClass::UClass
  ,	ClassStaticConstructor	( InClassStaticConstructor )
  ,	bPrecached				(0)								//scion rwd - mark this class as not precached
  {
@@ -43,7 +52,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..14b529b605caf9dba1ac0377b85cceac
  }
  
  UBOOL CORE_API ShouldPrecacheClass(UClass *testClass)
-@@ -2086,19 +2100,135 @@ CORE_API FArchive& operator<<( FArchive& Ar, FLabelEntry &Label )
+@@ -2086,19 +2102,135 @@ CORE_API FArchive& operator<<( FArchive& Ar, FLabelEntry &Label )
  void *GSerializedPointers[MAX_SERIALIZED_POINTERS];
  INT GTotalSerializedPointers = 0;
  

@@ -1,0 +1,22 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgTexReplace.h b/src/UnrealEd/Inc/DlgTexReplace.h
+similarity index 91%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgTexReplace.h
+rename to src/UnrealEd/Inc/DlgTexReplace.h
+index 357696c5786259fdbcc75fb3f0637f6e8d3e6711..f88a18b52ae9ac1f1f46582773f4498fdb488185 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgTexReplace.h
++++ b/src/UnrealEd/Inc/DlgTexReplace.h
+@@ -23,10 +23,10 @@ class WDlgTexReplace : public WDialog
+ 	// Constructor.
+ 	WDlgTexReplace( UObject* InContext, WWindow* InOwnerWindow )
+ 	:	WDialog		( TEXT("Replace Textures"), IDDIALOG_TEX_REPLACE, InOwnerWindow )
+-	,	Set1Button	( this, IDPB_SET1, FDelegate(this,(TDelegate)OnSet1Button) )
+-	,	Set2Button	( this, IDPB_SET2, FDelegate(this,(TDelegate)OnSet2Button) )
+-	,	ReplaceButton	( this, IDPB_REPLACE, FDelegate(this,(TDelegate)OnReplaceButton) )
+-	,	CancelButton	( this, IDCANCEL, FDelegate(this,(TDelegate)EndDialogTrue) )
++	,	Set1Button	( this, IDPB_SET1, FDelegate(this,(TDelegate)&WDlgTexReplace::OnSet1Button) )
++	,	Set2Button	( this, IDPB_SET2, FDelegate(this,(TDelegate)&WDlgTexReplace::OnSet2Button) )
++	,	ReplaceButton	( this, IDPB_REPLACE, FDelegate(this,(TDelegate)&WDlgTexReplace::OnReplaceButton) )
++	,	CancelButton	( this, IDCANCEL, FDelegate(this,(TDelegate)&WDlgTexReplace::EndDialogTrue) )
+ 	,	TexName1Label	(this, IDSC_TEX_NAME1 )
+ 	,	TexName2Label	(this, IDSC_TEX_NAME2 )
+ 	{

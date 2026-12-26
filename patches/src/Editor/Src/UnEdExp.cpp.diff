@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
 similarity index 95%
 rename from Avaris-UC2004/Editor/Src/UnEdExp.cpp
 rename to src/Editor/Src/UnEdExp.cpp
-index dc0f864bf13608d99bf2b0dae27dc08dcf805050..1afdbdb29af15e1732e12a450ff5eae37f97871f 100644
+index dc0f864bf13608d99bf2b0dae27dc08dcf805050..b4b6a0f10fc539c212532ffdbd02589cd1d102c9 100644
 --- a/Avaris-UC2004/Editor/Src/UnEdExp.cpp
 +++ b/src/Editor/Src/UnEdExp.cpp
 @@ -287,13 +287,15 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
@@ -11,7 +11,7 @@ index dc0f864bf13608d99bf2b0dae27dc08dcf805050..1afdbdb29af15e1732e12a450ff5eae3
  					Ar.Logf( appSpc(TextIndent+4) );
 +					if( LastIt && LastIt->IsA(UBoolProperty::StaticClass()) &&
 +						!It2->IsA(UBoolProperty::StaticClass()) &&
-+						!(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++						!(((UBoolProperty*)*LastIt)->BitMask & 0x80000000) )
 +						Ar.Logf( TEXT("    BYTE _RetailPadding%i[3];\r\n"), LastIt->Offset );
  					It2->ExportCpp( Ar, 0, 0, 0,
  						((ItS->StructFlags&STRUCT_Export) || (ItS->StructFlags&STRUCT_Transient)) ? 1 : 0 );
@@ -33,7 +33,7 @@ index dc0f864bf13608d99bf2b0dae27dc08dcf805050..1afdbdb29af15e1732e12a450ff5eae3
 +				INT Padding = 0;
 +				if( LastIt->IsA(UBoolProperty::StaticClass()) )
 +				{
-+					if( !(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++					if( !(((UBoolProperty*)*LastIt)->BitMask & 0x80000000) )
 +						Padding = 3;
 +				}
 +				else
@@ -51,7 +51,7 @@ index dc0f864bf13608d99bf2b0dae27dc08dcf805050..1afdbdb29af15e1732e12a450ff5eae3
  				Ar.Logf( appSpc(TextIndent+4) );
 +				if( LastIt && LastIt->IsA(UBoolProperty::StaticClass()) &&
 +					!It->IsA(UBoolProperty::StaticClass()) &&
-+					!(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++					!(((UBoolProperty*)*LastIt)->BitMask & 0x80000000) )
 +					Ar.Logf( TEXT("    BYTE _RetailPadding%i[3];\r\n"), LastIt->Offset );
  				It->ExportCpp( Ar, 0, 0, 0, 0 );
  				if (It->IsA(UBoolProperty::StaticClass()))
@@ -72,7 +72,7 @@ index dc0f864bf13608d99bf2b0dae27dc08dcf805050..1afdbdb29af15e1732e12a450ff5eae3
 +			INT Padding = 0;
 +			if( LastIt->IsA(UBoolProperty::StaticClass()) )
 +			{
-+				if( !(((UBoolProperty*)LastIt)->BitMask & 0x80000000) )
++				if( !(((UBoolProperty*)*LastIt)->BitMask & 0x80000000) )
 +					Padding = 3;
 +			}
 +			else

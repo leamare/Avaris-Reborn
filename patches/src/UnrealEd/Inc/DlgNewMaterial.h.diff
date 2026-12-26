@@ -1,0 +1,27 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/DlgNewMaterial.h b/src/UnrealEd/Inc/DlgNewMaterial.h
+similarity index 93%
+rename from Avaris-UC2004/UnrealEd/Inc/DlgNewMaterial.h
+rename to src/UnrealEd/Inc/DlgNewMaterial.h
+index d3372f420f9b5522dd97a0e2f6ea2afc122cd9e7..d69452426fb3dad1735b2c218ded0bdc8769abb4 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/DlgNewMaterial.h
++++ b/src/UnrealEd/Inc/DlgNewMaterial.h
+@@ -29,8 +29,8 @@ class WDlgNewMaterial : public WDialog
+ 	// Constructor.
+ 	WDlgNewMaterial( UObject* InContext, WWindow* InOwnerWindow, FDelegate InOnNewMaterial )
+ 	:	WDialog		( TEXT("New Material"), IDDIALOG_NEW_MATERIAL, InOwnerWindow )
+-	,	NewButton	( this, IDPB_NEWMATERIAL, FDelegate(this,(TDelegate)OnNew) )
+-	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)EndDialogFalse) )
++	,	NewButton	( this, IDPB_NEWMATERIAL, FDelegate(this,(TDelegate)&WDlgNewMaterial::OnNew) )
++	,	CancelButton	( this, IDCANCEL,		FDelegate(this,(TDelegate)&WDlgNewMaterial::EndDialogFalse) )
+ 	,	PackageEdit		( this, IDEC_PACKAGE )
+ 	,	GroupEdit		( this, IDEC_GROUP )
+ 	,	NameEdit		( this, IDEC_NAME )
+@@ -39,7 +39,7 @@ class WDlgNewMaterial : public WDialog
+ 	,	pProps			( NULL )
+ 	,	OnNewMaterial	( InOnNewMaterial )
+ 	{
+-		FactoryCombo.SelectionChangeDelegate = FDelegate( this, (TDelegate)(OnFactoryChange) );
++		FactoryCombo.SelectionChangeDelegate = FDelegate( this, (TDelegate)&WDlgNewMaterial::OnFactoryChange );
+ 	}
+ 
+ 	// WDialog interface.

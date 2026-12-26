@@ -1,0 +1,30 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/DlgTexProp.cpp b/src/UnrealEd/Src/DlgTexProp.cpp
+similarity index 94%
+rename from Avaris-UC2004/UnrealEd/Src/DlgTexProp.cpp
+rename to src/UnrealEd/Src/DlgTexProp.cpp
+index dbf61210436ffe89d2f1268685a4451c44af13ca..7fed3b1cc7e9200107de794946bf34fcf6cdb499 100644
+--- a/Avaris-UC2004/UnrealEd/Src/DlgTexProp.cpp
++++ b/src/UnrealEd/Src/DlgTexProp.cpp
+@@ -27,15 +27,15 @@ INT GLastViewportNum = -1;
+ 
+ WDlgTexProp::WDlgTexProp( UObject* InContext, WWindow* InOwnerWindow, UMaterial* InTexture )
+ :	WDialog			( TEXT("Material Properties"), IDDIALOG_TEX_PROP, InOwnerWindow )
+-,	ClearButton		( this, IDPB_CLEAR, FDelegate(this,(TDelegate)OnClear) )
+-,	FillButton		( this, IDPB_FILL, FDelegate(this,(TDelegate)OnFill) )
+-,	CubeButton		( this, IDPB_CUBE, FDelegate(this,(TDelegate)OnCube) )
+-,	SphereButton	( this, IDPB_SPHERE, FDelegate(this,(TDelegate)OnSphere) )
++,	ClearButton		( this, IDPB_CLEAR, FDelegate(this,(TDelegate)&WDlgTexProp::OnClear) )
++,	FillButton		( this, IDPB_FILL, FDelegate(this,(TDelegate)&WDlgTexProp::OnFill) )
++,	CubeButton		( this, IDPB_CUBE, FDelegate(this,(TDelegate)&WDlgTexProp::OnCube) )
++,	SphereButton	( this, IDPB_SPHERE, FDelegate(this,(TDelegate)&WDlgTexProp::OnSphere) )
+ ,	ScrollBar		( this, IDSB_TREE )
+-,	ShowBackdrop	( this, IDCK_BACKDROP, FDelegate(this,(TDelegate)OnShowBackdrop) )
+-,	ShowTopLevel	( this, IDCK_TOPLEVEL, FDelegate(this,(TDelegate)OnShowTopLevel) )
++,	ShowBackdrop	( this, IDCK_BACKDROP, FDelegate(this,(TDelegate)&WDlgTexProp::OnShowBackdrop) )
++,	ShowTopLevel	( this, IDCK_TOPLEVEL, FDelegate(this,(TDelegate)&WDlgTexProp::OnShowTopLevel) )
+ ,	ErrorLabel		( this, IDC_MATERIALERROR )
+-,	ErrorButton		( this, IDC_ERRORBUTTON, FDelegate(this,(TDelegate)OnError) )
++,	ErrorButton		( this, IDC_ERRORBUTTON, FDelegate(this,(TDelegate)&WDlgTexProp::OnError) )
+ {
+ 	OldUSize = OldVSize = 0;
+ 	StaticMesh = NULL;

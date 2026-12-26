@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnCorSc.cpp b/src/Core/Src/UnCorSc.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnCorSc.cpp
 rename to src/Core/Src/UnCorSc.cpp
-index 07c194dc4d21a21045677ef481fec89191dfd7cc..05beee8aad646550b0f714b394350cacc9c5eaa1 100644
+index 07c194dc4d21a21045677ef481fec89191dfd7cc..27fe0e495ee400221a99b56ad8b1eb04163fa99d 100644
 --- a/Avaris-UC2004/Core/Src/UnCorSc.cpp
 +++ b/src/Core/Src/UnCorSc.cpp
 @@ -391,7 +391,7 @@ EGotoState UObject::GotoState( FName NewState, UBOOL bReset, UBOOL bSkipNotifica
@@ -14,7 +14,57 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..05beee8aad646550b0f714b394350cac
  				StateFrame->Step(this,NULL);
  		}
  		else if ( GDebugger )
-@@ -5320,7 +5320,7 @@ void UObject::CallFunction( FFrame& Stack, RESULT_DECL, UFunction* Function )
+@@ -572,6 +572,29 @@ void UObject::execLocalOutVariable(FFrame& Stack, RESULT_DECL)
+ }
+ IMPLEMENT_FUNCTION(UObject, EX_LocalOutVariable, execLocalOutVariable);
+ 
++// Bytes to clear for the value of a skipped expression. The size in the bytecode is the 32-bit
++// one, which would leave half of a pointer uncleared in a 64-bit build.
++static INT SkippedValueSize( const BYTE* Code, INT PackageSize )
++{
++#if SERIAL_POINTER_INDEX
++	UProperty* Property = NULL;
++	switch( *Code )
++	{
++	case EX_InstanceVariable:
++	case EX_DefaultVariable:
++	case EX_StructMember:
++		Property = Cast<UProperty>( (UObject*)GSerializedPointers[*(INT*)(Code + 1)] );
++		break;
++	case EX_FinalFunction:
++		Property = CastChecked<UFunction>( (UObject*)GSerializedPointers[*(INT*)(Code + 1)] )->GetReturnProperty();
++		break;
++	}
++	if( PackageSize && Property )
++		return Property->ElementSize;
++#endif
++	return PackageSize;
++}
++
+ void UObject::execClassContext( FFrame& Stack, RESULT_DECL )
+ {
+ 	guard(UObject::execClassContext);
+@@ -598,7 +621,8 @@ void UObject::execClassContext( FFrame& Stack, RESULT_DECL )
+ #endif
+ 
+ 		INT wSkip = Stack.ReadWord();
+-		BYTE bSize = *Stack.Code++;
++		INT bSize = *Stack.Code++;
++		bSize = SkippedValueSize( Stack.Code, bSize );
+ 		Stack.Code += wSkip;
+ 		GPropAddr = NULL;
+ 		GPropObject = NULL;
+@@ -1259,7 +1283,8 @@ void UObject::execContext( FFrame& Stack, RESULT_DECL )
+ #endif
+ 
+ 		INT wSkip = Stack.ReadWord();
+-		BYTE bSize = *Stack.Code++;
++		INT bSize = *Stack.Code++;
++		bSize = SkippedValueSize( Stack.Code, bSize );
+ 		Stack.Code += wSkip;
+ 		GPropAddr = NULL;
+ 		GProperty = NULL;
+@@ -5320,7 +5345,7 @@ void UObject::CallFunction( FFrame& Stack, RESULT_DECL, UFunction* Function )
  		// when the DebugInfo gets read out of the bytecode, it'll be called
  		// AFTER the function returns, which is not useful. This is one of the
  		// few places I check for debug information.
@@ -23,7 +73,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..05beee8aad646550b0f714b394350cac
  			Stack.Step( Stack.Object, NULL );
  #endif
  
-@@ -5379,7 +5379,7 @@ void UObject::ProcessInternal( FFrame& Stack, RESULT_DECL )
+@@ -5379,7 +5404,7 @@ void UObject::ProcessInternal( FFrame& Stack, RESULT_DECL )
  
  #ifndef _XBOX
  		//DEBUGGER: Necessary for the call stack. Grab an optional 'PREVSTACK' debug info.
@@ -32,7 +82,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..05beee8aad646550b0f714b394350cac
  			Stack.Step( Stack.Object, Result );
  #endif
  		
-@@ -5637,7 +5637,7 @@ void UObject::execGetDelegateInfo(FFrame &Stack,RESULT_DECL)
+@@ -5637,7 +5662,7 @@ void UObject::execGetDelegateInfo(FFrame &Stack,RESULT_DECL)
  		// get the current function name
  		*FuncName =	Delegate->FunctionName;
  		// and get the current function object
