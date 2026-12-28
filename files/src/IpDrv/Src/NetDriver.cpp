@@ -140,24 +140,32 @@ UBOOL UTcpNetDriver::Open(UBOOL Client, FURL& URL, FString& Error)
 UBOOL UTcpNetDriver::InitConnect(FNetworkNotify* InNotify, FURL& ConnectURL, FString& Error)
 {
 	guard(UTcpNetDriver::InitConnect);
-	if (!Super::InitConnect(InNotify, ConnectURL, Error) || !Open(1, ConnectURL, Error))
-		return 0;
-	ServerConnection = new UTcpipConnection(Socket, this, FIpAddr(INADDR_ANY, ConnectURL.Port), USOCK_Pending, ConnectURL);
-	debugf(NAME_DevNet, TEXT("Game client on port %i, rate %i"), LocalAddr.Port, ServerConnection->CurrentNetSpeed);
-	ServerConnection->CreateChannel(CHTYPE_Control, 1, 0);
-	return 1;
+	const UBOOL bReady = Super::InitConnect(InNotify, ConnectURL, Error) && Open(1, ConnectURL, Error);
+	if (bReady)
+	{
+		// The address stays open until the name of the server is resolved, only the port is known.
+		const FIpAddr Server(INADDR_ANY, ConnectURL.Port);
+		UTcpipConnection* Connection = new UTcpipConnection(Socket, this, Server, USOCK_Pending, ConnectURL);
+		ServerConnection = Connection;
+		Connection->CreateChannel(CHTYPE_Control, 1, 0);
+		debugf(NAME_DevNet, TEXT("Joining from UDP port %i with %i bytes per second"), LocalAddr.Port, Connection->CurrentNetSpeed);
+	}
+	return bReady;
 	unguard;
 }
 
 UBOOL UTcpNetDriver::InitListen(FNetworkNotify* InNotify, FURL& LocalURL, FString& Error)
 {
 	guard(UTcpNetDriver::InitListen);
-	if (!Super::InitListen(InNotify, LocalURL, Error) || !Open(0, LocalURL, Error))
-		return 0;
-	LocalURL.Host = LocalAddr.GetString(0);
-	LocalURL.Port = LocalAddr.Port;
-	debugf(NAME_DevNet, TEXT("Game server on port %i"), LocalURL.Port);
-	return 1;
+	const UBOOL bReady = Super::InitListen(InNotify, LocalURL, Error) && Open(0, LocalURL, Error);
+	if (bReady)
+	{
+		// Tell the level where it can be reached: the port may be another one than asked for.
+		LocalURL.Port = LocalAddr.Port;
+		LocalURL.Host = LocalAddr.GetString(0);
+		debugf(NAME_DevNet, TEXT("Waiting for players on UDP port %i"), LocalAddr.Port);
+	}
+	return bReady;
 	unguard;
 }
 

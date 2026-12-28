@@ -17,6 +17,11 @@ IMPLEMENT_CLASS(UUCScreenSniperOverlay);
 IMPLEMENT_CLASS(UUCScreenTeleportOverlay);
 IMPLEMENT_CLASS(USubActionDepthOfField);
 
+template<class T> static void MakePart(T*& Part)
+{
+	Part = ConstructObject<T>(T::StaticClass());
+}
+
 template<class T> static void DeletePart(T*& Part)
 {
 	delete Part;
@@ -38,8 +43,8 @@ static FLOAT TakeFrameTime(FLOAT& LastTime, UViewport* Viewport)
 
 UUCScreenEmissiveWithBloom::UUCScreenEmissiveWithBloom()
 {
-	EmissiveCamEffect = ConstructObject<UUCScreenEmissive>(UUCScreenEmissive::StaticClass());
-	BloomCamEffect = ConstructObject<UUCScreenBloom>(UUCScreenBloom::StaticClass());
+	MakePart(EmissiveCamEffect);
+	MakePart(BloomCamEffect);
 }
 
 void UUCScreenEmissiveWithBloom::Destroy()

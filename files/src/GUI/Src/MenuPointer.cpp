@@ -137,29 +137,36 @@ UGUIVertList* FindScrollableList(UGUIComponent* Root, FLOAT X, FLOAT Y)
 	Prompts.
 -----------------------------------------------------------------------------*/
 
+static void FitPrompt(UGUIComponent* Prompt)
+{
+	UGUILabel* Button = ObjectMember<UGUILabel>(Prompt, TEXT("lbl_Button"));
+	const UBoolProperty* Layout = FindField<UBoolProperty>(Prompt->GetClass(), TEXT("bDoLayout"));
+	if (!Button || Button->Caption.Len() == 0 || !Layout || !FButtonGlyph::ButtonFont)
+		return;
+
+	// The width that the scripts give to a button, unless it is the name of a key.
+	FLOAT Width = 23.f;
+	const FButtonGlyph* Glyph = FButtonGlyph::Find(FButtonGlyph::ButtonFont, (*Button->Caption)[0]);
+	if (Glyph && Glyph->Label.Len() > 0)
+		Width = appCeil(Glyph->Width * Button->ScaleX) + 1;
+	if (Button->WinWidth != Width)
+	{
+		Button->WinWidth = Width;
+		*(BITFIELD*)((BYTE*)Prompt + Layout->Offset) |= Layout->BitMask;
+	}
+}
+
+// Prompts that are disabled are drawn too, so they need their room as well.
 void FitPrompts(UGUIComponent* Root)
 {
-	Search(Root, [](UGUIComponent* Component)
-	{
-		if (!IsPrompt(Component))
-			return SEARCH_Deeper;
-		UGUILabel* Button = ObjectMember<UGUILabel>(Component, TEXT("lbl_Button"));
-		const UBoolProperty* Layout = FindField<UBoolProperty>(Component->GetClass(), TEXT("bDoLayout"));
-		if (!Button || Button->Caption.Len() == 0 || !Layout || !FButtonGlyph::ButtonFont)
-			return SEARCH_Nothing;
-
-		// The width that the scripts give to a button, unless it is the name of a key.
-		FLOAT Width = 23.f;
-		const FButtonGlyph* Glyph = FButtonGlyph::Find(FButtonGlyph::ButtonFont, (*Button->Caption)[0]);
-		if (Glyph && Glyph->Label.Len() > 0)
-			Width = appCeil(Glyph->Width * Button->ScaleX) + 1;
-		if (Button->WinWidth != Width)
-		{
-			Button->WinWidth = Width;
-			*(BITFIELD*)((BYTE*)Component + Layout->Offset) |= Layout->BitMask;
-		}
-		return SEARCH_Nothing;
-	});
+	UGUIMultiComponent* Parent = Cast<UGUIMultiComponent>(Root);
+	if (!Parent || !Parent->bVisible)
+		return;
+	if (IsPrompt(Parent))
+		FitPrompt(Parent);
+	else
+		for (INT Index = 0; Index < Parent->Controls.Num(); ++Index)
+			FitPrompts(Parent->Controls(Index));
 }
 
 // Shows that a prompt can be clicked.

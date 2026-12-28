@@ -153,6 +153,21 @@ UBOOL UGUIController::NativeKeyEvent(BYTE& Key, BYTE& State, FLOAT Delta)
 	unguard;
 }
 
+// Every modifier has three codes: one for either side of the keyboard and one for both.
+void UGUIController::NoteModifiers(UViewport* Viewport)
+{
+	auto IsAnyDown = [this, Viewport](BYTE Either, BYTE Left, BYTE Right)
+	{
+		UBOOL bDown = 0;
+		for (const BYTE Code : { Either, Left, Right })
+			bDown |= KeyDown(Viewport, Code) != 0;
+		return bDown;
+	};
+	CtrlPressed = IsAnyDown(IK_Ctrl, IK_LControl, IK_RControl);
+	AltPressed = IsAnyDown(IK_Alt, IK_UnknownA4, IK_UnknownA5);
+	ShiftPressed = IsAnyDown(IK_Shift, IK_LShift, IK_RShift);
+}
+
 UBOOL UGUIController::Dispatch(UViewport* Viewport, BYTE& Key, BYTE& State, FLOAT Delta)
 {
 	// The player assigns a key: any one will do, as soon as it is released.
@@ -169,15 +184,13 @@ UBOOL UGUIController::Dispatch(UViewport* Viewport, BYTE& Key, BYTE& State, FLOA
 		return 1;
 	}
 
-	// Switches between the window and the full screen.
-	if (Key == IK_Enter && AltPressed)
+	// Alt from the last key on, together with Enter: the window driver switches to the full screen or back.
+	if (AltPressed && Key == IK_Enter)
 	{
 		ResetInput();
 		return 1;
 	}
-	ShiftPressed = KeyDown(Viewport, IK_Shift) || KeyDown(Viewport, IK_LShift) || KeyDown(Viewport, IK_RShift);
-	AltPressed = KeyDown(Viewport, IK_Alt) || KeyDown(Viewport, IK_UnknownA4) || KeyDown(Viewport, IK_UnknownA5);
-	CtrlPressed = KeyDown(Viewport, IK_Ctrl) || KeyDown(Viewport, IK_LControl) || KeyDown(Viewport, IK_RControl);
+	NoteModifiers(Viewport);
 	if (bModAuthor && DesignKey(Key, State, Delta))
 		return 1;
 

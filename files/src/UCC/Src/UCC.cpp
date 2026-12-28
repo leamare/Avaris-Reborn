@@ -101,59 +101,68 @@ static void ListCommandlets(const TArray<FRegistryObjectInfo>& Known)
 	unguard;
 }
 
-static void DescribeCommandlet(const UCommandlet* Default)
+// A heading and the lines below it, after an empty line unless it is the first part.
+static void PrintPart(const TCHAR* Heading, const TArray<FString>& Lines, UBOOL bFirst = 0)
+{
+	if (Lines.Num() == 0)
+		return;
+	if (!bFirst)
+		Warn.Log(TEXT(""));
+	Warn.Log(Heading);
+	for (INT Index = 0; Index < Lines.Num(); ++Index)
+		Warn.Log(FString(TEXT("   ")) + Lines(Index));
+}
+
+static void DescribeCommandlet(const UCommandlet* Help)
 {
 	guard(DescribeCommandlet);
-	if (Default->HelpUsage != TEXT(""))
-	{
-		Warn.Log(TEXT("Usage:"));
-		Warn.Logf(TEXT("   ucc %s"), *Default->HelpUsage);
-	}
-	if (Default->HelpParm[0] != TEXT(""))
-	{
-		Warn.Log(TEXT(""));
-		Warn.Log(TEXT("Parameters:"));
-		for (INT Index = 0; Index < ARRAY_COUNT(Default->HelpParm) && Default->HelpParm[Index] != TEXT(""); ++Index)
-			Warn.Logf(TEXT("   %s %s"), *Pad(Default->HelpParm[Index], 16), *Default->HelpDesc[Index]);
-	}
-	if (Default->HelpWebLink != TEXT(""))
-	{
-		Warn.Log(TEXT(""));
-		Warn.Log(TEXT("For more info, see"));
-		Warn.Logf(TEXT("   %s"), *Default->HelpWebLink);
-	}
+	TArray<FString> Usage, Parameters, Link;
+	if (Help->HelpUsage.Len() > 0)
+		new(Usage) FString(FString(TEXT("ucc ")) + Help->HelpUsage);
+	for (INT Index = 0; Index < ARRAY_COUNT(Help->HelpParm) && Help->HelpParm[Index].Len() > 0; ++Index)
+		new(Parameters) FString(Pad(Help->HelpParm[Index], 16) + TEXT(" ") + Help->HelpDesc[Index]);
+	if (Help->HelpWebLink.Len() > 0)
+		new(Link) FString(Help->HelpWebLink);
+
+	PrintPart(TEXT("Usage:"), Usage, 1);
+	PrintPart(TEXT("Parameters:"), Parameters);
+	PrintPart(TEXT("For more info, see"), Link);
 	unguard;
+}
+
+// Shows on the screen what goes only to the log otherwise. The log file gets it either way.
+static void ShowLog(UBOOL bOnScreen)
+{
+	Warn.AuxOut = bOnScreen ? &Log : NULL;
+	GLog = bOnScreen ? (FOutputDevice*)&Warn : &Log;
 }
 
 static void RunCommandlet(UClass* Class)
 {
 	guard(RunCommandlet);
-	const UCommandlet* Default = (UCommandlet*)Class->GetDefaultObject();
-	if (Default->LogToStdout)
-	{
-		Warn.AuxOut = GLog;
-		GLog = &Warn;
-	}
-	if (Default->ShowBanner)
+	const UCommandlet* Settings = (UCommandlet*)Class->GetDefaultObject();
+	const UBOOL bOnScreen = Settings->LogToStdout;
+	if (bOnScreen)
+		ShowLog(1);
+	if (Settings->ShowBanner)
 		ShowBanner();
+
+	// A commandlet says which part of the engine it wants to be.
+	GLazyLoad = Settings->LazyLoad;
+	GIsEditor = Settings->IsEditor;
+	GIsServer = Settings->IsServer;
+	GIsClient = Settings->IsClient;
+
 	debugf(TEXT("Executing %s"), Class->GetFullName());
-
-	GIsClient = Default->IsClient;
-	GIsServer = Default->IsServer;
-	GIsEditor = Default->IsEditor;
-	GLazyLoad = Default->LazyLoad;
-	UCommandlet* Commandlet = ConstructObject<UCommandlet>(Class);
-	Commandlet->InitExecution();
-	Commandlet->ParseParms(appCmdLine());
-	Commandlet->Main(appCmdLine());
-
-	if (Commandlet->ShowErrorCount)
+	const TCHAR* const Parameters = appCmdLine();
+	UCommandlet* Task = ConstructObject<UCommandlet>(Class);
+	Task->InitExecution();
+	Task->ParseParms(Parameters);
+	Task->Main(Parameters);
+	if (Task->ShowErrorCount)
 		warnf(TEXT("%s - %d error(s), %d warning(s)"), Warn.ErrorCount ? TEXT("Failure") : TEXT("Success"), Warn.ErrorCount, Warn.WarningCount);
-	if (Default->LogToStdout)
-	{
-		Warn.AuxOut = NULL;
-		GLog = &Log;
-	}
+	if (bOnScreen)
+		ShowLog(0);
 	unguard;
 }
 

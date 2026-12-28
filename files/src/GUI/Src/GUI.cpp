@@ -53,14 +53,13 @@ SCRIPT_BODY(UXboxLiveInterface, StartExtraInfoQuery)
 
 UStatsManager* UStatsManager::GetInstance()
 {
-	static UStatsManager* Instance = NULL;
-	if (!Instance)
+	static UStatsManager* const Only = []
 	{
-		Instance = ConstructObject<UStatsManager>(StaticClass(), UObject::GetTransientPackage(), NAME_None,
-			RF_Public | RF_Standalone | RF_Native);
-		Instance->AddToRoot();
-	}
-	return Instance;
+		UObject* Made = StaticConstructObject(StaticClass(), GetTransientPackage(), NAME_None, RF_Public | RF_Standalone | RF_Native);
+		Made->AddToRoot();
+		return CastChecked<UStatsManager>(Made);
+	}();
+	return Only;
 }
 void UStatsManager::BeginLadderQuery(TArray<FName> RungNames, INT LadderIndex)	{}
 void UStatsManager::BeginRungQuery(FName RungName, INT LadderIndex)				{}

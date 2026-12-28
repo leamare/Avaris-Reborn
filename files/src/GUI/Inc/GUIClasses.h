@@ -1150,6 +1150,7 @@ private:
 
 	// Keys.
 	UBOOL Dispatch(UViewport* Viewport, BYTE& Key, BYTE& State, FLOAT Delta);
+	void NoteModifiers(UViewport* Viewport);
 	UBOOL MayControl(BYTE Id);
 	UBOOL TurnIntoPress(BYTE Key, BYTE& State, UBOOL bMoved);
 	UBOOL ControllerButton(BYTE Key, BYTE State, UBOOL bIsEnter);

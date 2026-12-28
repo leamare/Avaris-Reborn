@@ -57,25 +57,14 @@ void UGUIScrollingPanel::Paint(UCanvas* Canvas)
 	guard(UGUIScrollingPanel::Paint);
 	if (!Controller)
 		return;
+	FDrawWithin Within(Canvas, Bounds);
 
-	const FLOAT ClipX = Canvas->ClipX, ClipY = Canvas->ClipY, OrgX = Canvas->OrgX, OrgY = Canvas->OrgY;
-	Canvas->OrgX = Bounds[0];
-	Canvas->OrgY = Bounds[1];
-	Canvas->ClipX = Bounds[2];
-	Canvas->ClipY = Bounds[3];
-	Canvas->SetCanvasMask(Bounds[0], Bounds[1], Bounds[2], Bounds[3]);
-
-	// The delegates are called once more here, so that they can draw within the bounds.
-	if (!DELEGATE_IS_SET(OnDraw) || !delegateOnDraw(Canvas))
+	// Both delegates have been called for the page already, but only here can they draw inside the panel.
+	const UBOOL bDrawnByScript = DELEGATE_IS_SET(OnDraw) && delegateOnDraw(Canvas);
+	if (!bDrawnByScript)
 		Super::Paint(Canvas);
 	if (DELEGATE_IS_SET(OnRender))
 		delegateOnRender(Canvas);
-
-	Canvas->ClearCanvasMask();
-	Canvas->ClipX = ClipX;
-	Canvas->ClipY = ClipY;
-	Canvas->OrgX = OrgX;
-	Canvas->OrgY = OrgY;
 	unguardobj;
 }
 

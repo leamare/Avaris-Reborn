@@ -376,6 +376,19 @@ private:
 		unguard;
 	}
 
+	// The number under which the master server keeps this match. The clients get it by replication.
+	void ReceiveMatchNumber()
+	{
+		INT Number = 0;
+		*ArRecv << Number;
+		if (ArRecv->IsError())
+			return;
+		Actor->MatchID = Number;
+		const AGameInfo* Game = Actor->Level->Game;
+		if (AGameReplicationInfo* Info = Game ? Game->GameReplicationInfo : NULL)
+			Info->MatchID = Number;
+	}
+
 	void ReceiveCommand()
 	{
 		guard(FMasterServerUplinkLink::ReceiveCommand);
@@ -401,15 +414,7 @@ private:
 			Fail(1);
 			break;
 		case MTS_MatchID:
-			{
-				INT MatchID = 0;
-				*ArRecv << MatchID;
-				if (ArRecv->IsError())
-					break;
-				Actor->MatchID = MatchID;
-				if (Actor->Level->Game && Actor->Level->Game->GameReplicationInfo)
-					Actor->Level->Game->GameReplicationInfo->MatchID = MatchID;
-			}
+			ReceiveMatchNumber();
 			break;
 		default:
 			debugf(TEXT("The master server sent the unknown command %i"), Command);

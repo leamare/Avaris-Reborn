@@ -49,6 +49,34 @@ private:
 	FLOAT		Before;
 };
 
+// Confines drawing to a rectangle: its corner becomes the origin, and what goes beyond the edges is not shown.
+class FDrawWithin
+{
+public:
+	FDrawWithin(UCanvas* InCanvas, const FLOAT (&Edges)[4]) : Canvas(InCanvas)
+	{
+		FLOAT* const Now[4] = { &Canvas->OrgX, &Canvas->OrgY, &Canvas->ClipX, &Canvas->ClipY };
+		for (INT Side = 0; Side < 4; ++Side)
+		{
+			Before[Side] = *Now[Side];
+			*Now[Side] = Edges[Side];
+		}
+		Canvas->SetCanvasMask(Edges[0], Edges[1], Edges[2], Edges[3]);
+	}
+	~FDrawWithin()
+	{
+		Canvas->ClearCanvasMask();
+		Canvas->OrgX = Before[0];
+		Canvas->OrgY = Before[1];
+		Canvas->ClipX = Before[2];
+		Canvas->ClipY = Before[3];
+	}
+
+private:
+	UCanvas*	Canvas;
+	FLOAT		Before[4];
+};
+
 // Buttons are shown as the menus use them, not as the player has bound them for the game.
 struct FMenuPrompts
 {

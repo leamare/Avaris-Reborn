@@ -377,21 +377,20 @@ void UGUIVertScrollBar::LayoutControls(UCanvas* Canvas)
 	if (!bVisible || !MyList || MyList->Elements.Num() == 0)
 		return;
 
-	// The buttons are squares, unless their pictures are higher.
+	// The buttons are squares, unless a picture is higher. The lower button is at least as high as the upper one.
 	const FArea Place = Area();
 	FLOAT ButtonHeight = Place.W;
-	if (MyUpButton)
+	auto PlaceButton = [&](UGUIVertScrollButton* Button, UBOOL bAtBottom)
 	{
-		if (MyUpButton->Graphic)
-			ButtonHeight = Max<FLOAT>(ButtonHeight, MyUpButton->Graphic->MaterialVSize());
-		MyUpButton->SetDims(Place.W, ButtonHeight, Place.X, Place.Y);
-	}
-	if (MyDownButton)
-	{
-		if (MyDownButton->Graphic)
-			ButtonHeight = Max<FLOAT>(ButtonHeight, MyDownButton->Graphic->MaterialVSize());
-		MyDownButton->SetDims(Place.W, ButtonHeight, Place.X, Place.Bottom() - ButtonHeight);
-	}
+		if (!Button)
+			return;
+		if (UMaterial* Picture = Button->Graphic)
+			ButtonHeight = Max(ButtonHeight, (FLOAT)Picture->MaterialVSize());
+		Button->SetDims(Place.W, ButtonHeight, Place.X, bAtBottom ? Place.Bottom() - ButtonHeight : Place.Y);
+	};
+	PlaceButton(MyUpButton, 0);
+	PlaceButton(MyDownButton, 1);
+
 	FLOAT ZoneTop = 0.f, ZoneHeight = 0.f;
 	if (MyScrollZone)
 	{

@@ -318,19 +318,21 @@ UGUIComponent* UGUIComponent::UnderCursor(FLOAT X, FLOAT Y)
 UBOOL UGUIComponent::MousePressed(UBOOL IsRepeat)
 {
 	guard(UGUIComponent::MousePressed);
-	if (!IsUsable() || !HitTest(Controller->MouseX, Controller->MouseY))
-		return 0;
-
-	eventSetFocus(NULL);
-	eventMenuStateChange(MSAT_Pressed);
-	if (DELEGATE_IS_SET(OnMousePressed))
-		delegateOnMousePressed(this, IsRepeat);
-	if (bRepeatClick)
+	const UBOOL bHit = IsUsable() && MenuState != MSAT_Disabled && HitTest(Controller->MouseX, Controller->MouseY);
+	if (bHit)
 	{
-		eventPlayAction(OnClickSound);
-		if (DELEGATE_IS_SET(OnClick))
-			delegateOnClick(this);
+		eventSetFocus(NULL);
+		eventMenuStateChange(MSAT_Pressed);
+		if (DELEGATE_IS_SET(OnMousePressed))
+			delegateOnMousePressed(this, IsRepeat);
 	}
+	if (!bHit || !bRepeatClick)
+		return bHit;
+
+	// Held down, such a component clicks again and again, so it does not wait for the release.
+	eventPlayAction(OnClickSound);
+	if (DELEGATE_IS_SET(OnClick))
+		delegateOnClick(this);
 	return 1;
 	unguardobj;
 }
