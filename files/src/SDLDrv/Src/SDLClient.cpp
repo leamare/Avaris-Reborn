@@ -1,20 +1,20 @@
 #include "SDLDrv.h"
+#include "NativeBinding.h"
 #include "SDLStartupScreens.h"
 #include "SDLVideoMode.h"
 
 void USDLClient::StaticConstructor()
 {
 	guard(USDLClient::StaticConstructor);
-	UClass* Class = GetClass();
-	new(Class, TEXT("StartupFullscreen"), RF_Public) UBoolProperty(CPP_PROPERTY(StartupFullscreen), TEXT("Display"), CPF_Config);
-	new(Class, TEXT("ShowStartupScreens"), RF_Public) UBoolProperty(CPP_PROPERTY(ShowStartupScreens), TEXT("Display"), CPF_Config);
-	new(Class, TEXT("UseJoystick"), RF_Public) UBoolProperty(CPP_PROPERTY(UseJoystick), TEXT("Joystick"), CPF_Config);
-	new(Class, TEXT("IgnoreHat"), RF_Public) UBoolProperty(CPP_PROPERTY(IgnoreHat), TEXT("Joystick"), CPF_Config);
-	new(Class, TEXT("JoystickNumber"), RF_Public) UIntProperty(CPP_PROPERTY(JoystickNumber), TEXT("Joystick"), CPF_Config);
-	new(Class, TEXT("JoystickHatNumber"), RF_Public) UIntProperty(CPP_PROPERTY(JoystickHatNumber), TEXT("Joystick"), CPF_Config);
+	Script::Setting<UBoolProperty>(this, TEXT("StartupFullscreen"), StartupFullscreen, TEXT("Display"));
+	Script::Setting<UBoolProperty>(this, TEXT("ShowStartupScreens"), ShowStartupScreens, TEXT("Display"));
+	Script::Setting<UBoolProperty>(this, TEXT("UseJoystick"), UseJoystick, TEXT("Joystick"));
+	Script::Setting<UBoolProperty>(this, TEXT("IgnoreHat"), IgnoreHat, TEXT("Joystick"));
+	Script::Setting<UIntProperty>(this, TEXT("JoystickNumber"), JoystickNumber, TEXT("Joystick"));
+	Script::Setting<UIntProperty>(this, TEXT("JoystickHatNumber"), JoystickHatNumber, TEXT("Joystick"));
 
 	// Configurations written before the setting existed do not mention it.
-	((USDLClient*)Class->GetDefaultObject())->ShowStartupScreens = 1;
+	GetClass()->GetDefaultObject<USDLClient>()->ShowStartupScreens = 1;
 	unguard;
 }
 
