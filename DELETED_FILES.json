@@ -120,6 +120,7 @@
   "Avaris-UC2004/System/request_avaris_build.bat",
   "Avaris-UC2004/System/tdm-dedsrv.bat",
   "Avaris-UC2004/UCAnnouncements/UCAnnouncements.vcproj",
+  "Avaris-UC2004/UCC/Src/UCC.cpp",
   "Avaris-UC2004/UCC/Src/UCC.vcproj",
   "Avaris-UC2004/UCC/Src/makefile",
   "Avaris-UC2004/UCCharacters/UCCharacters.vcproj",
