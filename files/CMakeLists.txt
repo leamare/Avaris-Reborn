@@ -266,16 +266,16 @@ target_link_libraries(Engine PRIVATE avaris_build_flags PUBLIC Core)
 set_target_properties(Engine PROPERTIES PREFIX "")
 
 add_library(IpDrv SHARED
-  src/IpDrv/Src/HTTPDownload.cpp
-  src/IpDrv/Src/IpDrv.cpp
-  src/IpDrv/Src/InternetLink.cpp
-  src/IpDrv/Src/TcpLink.cpp
-  src/IpDrv/Src/UdpLink.cpp
-  src/IpDrv/Src/UnSocket.cpp
-  src/IpDrv/Src/TcpNetDriver.cpp
-  src/IpDrv/Src/MasterServerClient.cpp
-  src/IpDrv/Src/MasterServerUplink.cpp
-  src/IpDrv/Src/UCompressCommandlet.cpp)
+  src/IpDrv/Src/CompressFiles.cpp
+  src/IpDrv/Src/GameSpy.cpp
+  src/IpDrv/Src/HttpDownload.cpp
+  src/IpDrv/Src/IpDrvPackage.cpp
+  src/IpDrv/Src/NetDriver.cpp
+  src/IpDrv/Src/NetLinks.cpp
+  src/IpDrv/Src/ScriptLinks.cpp
+  src/IpDrv/Src/ServerQuery.cpp
+  src/IpDrv/Src/ServerUplink.cpp
+  src/IpDrv/Src/Sockets.cpp)
 target_include_directories(IpDrv PUBLIC src/IpDrv/Inc PRIVATE src/IpDrv/Src)
 target_compile_definitions(IpDrv PRIVATE GPackage=GPackageIpDrv ThisPackage=IpDrv)
 target_link_libraries(IpDrv PRIVATE avaris_build_flags PUBLIC Engine)
@@ -447,6 +447,11 @@ if(BUILD_TESTING)
   target_include_directories(GameSpyTests PRIVATE src/Core/Src src/IpDrv/Inc)
   target_link_libraries(GameSpyTests PRIVATE avaris_build_flags IpDrv)
   add_test(NAME GameSpyTests COMMAND GameSpyTests)
+
+  add_executable(NetworkTests tests/NetworkTests.cpp)
+  target_include_directories(NetworkTests PRIVATE src/Core/Src src/IpDrv/Inc)
+  target_link_libraries(NetworkTests PRIVATE avaris_build_flags IpDrv avaris_zlib)
+  add_test(NAME NetworkTests COMMAND NetworkTests)
 
   set(content ${CMAKE_CURRENT_SOURCE_DIR}/assets/content)
   if(NOT EXISTS ${content}/System/Engine.u)

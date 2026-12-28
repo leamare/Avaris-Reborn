@@ -558,8 +558,6 @@ def main():
                    ("SDLDrv", [engine, core, str(sdl / "lib/x86/SDL3.lib")])]
         for module, dependencies in modules:
             sources = cmake_sources(root, module)
-            if module == "IpDrv":
-                sources.append(root / "src/IpDrv/Src/TcpNetDriverXbox.cpp")
             objects = compile_sources(module, sources, includes + [sdl / "include"] + msvc_includes)
             if module == "SDLDrv":
                 objects += compile_sources("SDLMovie", [root / source for source in SDL_MOVIE_SOURCES],

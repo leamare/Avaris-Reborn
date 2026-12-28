@@ -1,0 +1,23 @@
+diff --git a/Avaris-UC2004/IpDrv/Classes/MasterServerClient.uc b/src/IpDrv/Classes/MasterServerClient.uc
+similarity index 81%
+rename from Avaris-UC2004/IpDrv/Classes/MasterServerClient.uc
+rename to src/IpDrv/Classes/MasterServerClient.uc
+index 1ca61f2fc687dfa922cee0c4eb9b4bc49a413620..58476f0878ea3717cb4c534e2cc2d9891fbc688f 100644
+--- a/Avaris-UC2004/IpDrv/Classes/MasterServerClient.uc
++++ b/src/IpDrv/Classes/MasterServerClient.uc
+@@ -3,13 +3,8 @@ class MasterServerClient extends ServerQueryClient
+ 
+ cpptext
+ {
+-	// AActor interface
+-	void Destroy();
+-	void PostScriptDestroyed();
+-	// MasterServerLink interface
+-	UBOOL Poll( INT WaitTime );
+-	// ServerQueryClient interface
+-	void Init();
++	UBOOL Poll(INT WaitTime);
++	void CloseLink();
+ }
+ 
+ enum EClientToMaster

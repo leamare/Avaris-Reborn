@@ -1,0 +1,21 @@
+diff --git a/Avaris-UC2004/IpDrv/Classes/UdpLink.uc b/src/IpDrv/Classes/UdpLink.uc
+similarity index 87%
+rename from Avaris-UC2004/IpDrv/Classes/UdpLink.uc
+rename to src/IpDrv/Classes/UdpLink.uc
+index 17a0323710eb2ec3c0db5d2bd1140161986348bc..ddd270b26d4040803ec16709bf461e629fc3f4bd 100644
+--- a/Avaris-UC2004/IpDrv/Classes/UdpLink.uc
++++ b/src/IpDrv/Classes/UdpLink.uc
+@@ -8,10 +8,10 @@ class UdpLink
+ 
+ cpptext
+ {
+-	AUdpLink();
+-	void PostScriptDestroyed();
+-	UBOOL Tick( FLOAT DeltaTime, enum ELevelTick TickType );	
++	UBOOL Tick(FLOAT DeltaTime, enum ELevelTick TickType);
+ 	FSocketData GetSocketData();
++	UBOOL SendData(FFrame& Stack, const FIpAddr& Address, const void* Data, INT Count);
++	INT ReadData(FIpAddr& Address, void* Data, INT Count);
+ }
+ 
+ //-----------------------------------------------------------------------------

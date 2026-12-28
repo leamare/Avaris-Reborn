@@ -3916,32 +3916,8 @@
     "to": "src/IpDrv/Classes/ClientBeaconReceiver.uc"
   },
   {
-    "from": "Avaris-UC2004/IpDrv/Classes/InternetLink.uc",
-    "to": "src/IpDrv/Classes/InternetLink.uc"
-  },
-  {
     "from": "Avaris-UC2004/IpDrv/Classes/LANQueryClient.uc",
     "to": "src/IpDrv/Classes/LANQueryClient.uc"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Classes/MasterServerClient.uc",
-    "to": "src/IpDrv/Classes/MasterServerClient.uc"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Classes/MasterServerLink.uc",
-    "to": "src/IpDrv/Classes/MasterServerLink.uc"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Classes/MasterServerUplink.uc",
-    "to": "src/IpDrv/Classes/MasterServerUplink.uc"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Classes/ServerQueryClient.uc",
-    "to": "src/IpDrv/Classes/ServerQueryClient.uc"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Classes/TcpLink.uc",
-    "to": "src/IpDrv/Classes/TcpLink.uc"
   },
   {
     "from": "Avaris-UC2004/IpDrv/Classes/UdpBeacon.uc",
@@ -3956,76 +3932,8 @@
     "to": "src/IpDrv/Classes/UdpGamespyUplink.uc"
   },
   {
-    "from": "Avaris-UC2004/IpDrv/Classes/UdpLink.uc",
-    "to": "src/IpDrv/Classes/UdpLink.uc"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/GameSpyClasses.h",
-    "to": "src/IpDrv/Inc/GameSpyClasses.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/GameSpyClassesPublic.h",
-    "to": "src/IpDrv/Inc/GameSpyClassesPublic.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/HTTPDownload.h",
-    "to": "src/IpDrv/Inc/HTTPDownload.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/InternetLink.h",
-    "to": "src/IpDrv/Inc/InternetLink.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/IpDrvClasses.h",
-    "to": "src/IpDrv/Inc/IpDrvClasses.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/UnIpDrvCommandlets.h",
-    "to": "src/IpDrv/Inc/UnIpDrvCommandlets.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/UnSocket.h",
-    "to": "src/IpDrv/Inc/UnSocket.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/UnSocketArchive.h",
-    "to": "src/IpDrv/Inc/UnSocketArchive.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/UnTcpNetDriver.h",
-    "to": "src/IpDrv/Inc/UnTcpNetDriver.h"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Inc/UnTcpNetDriverXbox.h",
-    "to": "src/IpDrv/Inc/UnTcpNetDriverXbox.h"
-  },
-  {
     "from": "Avaris-UC2004/IpDrv/IpDrv.ucproject",
     "to": "src/IpDrv/IpDrv.ucproject"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Src/HTTPDownload.cpp",
-    "to": "src/IpDrv/Src/HTTPDownload.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Src/IpDrv.cpp",
-    "to": "src/IpDrv/Src/IpDrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Src/TcpNetDriverXbox.cpp",
-    "to": "src/IpDrv/Src/TcpNetDriverXbox.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Src/UCompressCommandlet.cpp",
-    "to": "src/IpDrv/Src/UCompressCommandlet.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Src/UdpLink.cpp",
-    "to": "src/IpDrv/Src/UdpLink.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/IpDrv/Src/UnSocket.cpp",
-    "to": "src/IpDrv/Src/UnSocket.cpp"
   },
   {
     "from": "Avaris-UC2004/Launch/Src/Launch.cpp",

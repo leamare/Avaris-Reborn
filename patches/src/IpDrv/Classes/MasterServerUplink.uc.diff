@@ -1,0 +1,23 @@
+diff --git a/Avaris-UC2004/IpDrv/Classes/MasterServerUplink.uc b/src/IpDrv/Classes/MasterServerUplink.uc
+similarity index 88%
+rename from Avaris-UC2004/IpDrv/Classes/MasterServerUplink.uc
+rename to src/IpDrv/Classes/MasterServerUplink.uc
+index ed95ae22d5d0bcaaf2c50b0b5422fde15845d771..7fd8efcad634ee26154c3f3fd0e0a563df1508ef 100644
+--- a/Avaris-UC2004/IpDrv/Classes/MasterServerUplink.uc
++++ b/src/IpDrv/Classes/MasterServerUplink.uc
+@@ -2,15 +2,6 @@ class MasterServerUplink extends MasterServerLink
+     config
+ 	native;
+ 
+-cpptext
+-{
+-	// AActor interface
+-	void Destroy();
+-	void PostScriptDestroyed();
+-	// AServerQueryLink interface
+-	UBOOL Poll( INT WaitTime );
+-}
+-
+ enum EServerToMaster
+ {
+ 	STM_ClientResponse,
