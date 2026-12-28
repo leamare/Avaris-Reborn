@@ -102,7 +102,7 @@ modules = [
     ("Engine", cmake_sources(root, "Engine")),
     ("D3DDrv", sorted((root / "src/D3DDrv/Src").glob("*.cpp"))),
     ("D3DMovie", [root / source for source in MOVIE_SOURCES]),
-    ("IpDrv", cmake_sources(root, "IpDrv") + [root / "src/IpDrv/Src/TcpNetDriverXbox.cpp"]),
+    ("IpDrv", cmake_sources(root, "IpDrv")),
     ("UnrealGame", cmake_sources(root, "UnrealGame")),
     ("UCGameplay", cmake_sources(root, "UCGameplay")),
     ("UCElements", cmake_sources(root, "UCElements")),
