@@ -16,6 +16,7 @@ The project's files carry no additional license header. This notice takes its pl
 
 - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes): reference for minimal D3D, ALAudio, FFmpeg, PC input, and settings patch approaches. No direct source code has been imported at the time of writing.
 - [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture. `src/OpenGLDrv` started from its `OpenGLDrv` (commit 0f3cb76, Mozilla Public License 2.0) and was modified here; its files name the origin at the top.
+- [GloriousEggroll/OpenUT2k4](https://github.com/GloriousEggroll/OpenUT2k4): reference for the behaviour of Unreal Engine 2 in modules rewritten here. Its code is under the MIT License. No direct source code has been imported at the time of writing.
 - [AMD FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR): the edge adaptive upsampling (EASU) in `src/VulkanDrv/Shaders/TextureFilter.glsl`, `src/VulkanDrv/Shaders/Upscale.glsl` and `src/VulkanDrv/Src/TextureUpscale.cpp` and the sharpening (RCAS) in `Upscale.glsl` follow its algorithms and constants. Copyright (c) 2021 Advanced Micro Devices, Inc., MIT License:
 
   > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -32,9 +33,9 @@ Any future imported implementation must retain its notices and be identified her
 
 Bundled or linked libraries retain their own licenses. The packages made by `package.sh` contain SDL3 (zlib License), FFmpeg (LGPL 2.1 or later, built without GPL parts, from the unmodified release that `tests/windows_d3d_runtime.py` names) and OpenAL Soft (LGPL 2 or later; for Windows the unmodified DLL of its authors), all as separate shared libraries that can be replaced.
 
-The font of the installation window, `src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/SDLLaunch/Res/SetupFont-OFL.txt`.
 `src/ThirdParty/zlib` has the unmodified files of zlib 1.4 that the engine needs. Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler, zlib License, the text is in `src/ThirdParty/zlib/LICENSE`.
 
+The font of the installation window, `src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/SDLLaunch/Res/SetupFont-OFL.txt`.
 
 The logo of the game (`src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
 
