@@ -24,7 +24,7 @@ def main():
     if not compiler:
         print("SKIP: clang-cl is unavailable")
         return 77
-    includes = [root / "src/Core/Inc", root / "src/Core/Src", root / "src/Vorbis/Inc"]
+    includes = [root / "src/Core/Inc", root / "src/Core/Src"]
     if os.name != "nt":
         wine_includes = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
         if not all(path.is_dir() for path in wine_includes):

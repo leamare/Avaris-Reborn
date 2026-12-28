@@ -39,7 +39,7 @@ def main():
         print("SKIP: Wine headers/import libraries are unavailable")
         return 77
     output.mkdir(parents=True, exist_ok=True)
-    include_paths = [root / "src/Core/Inc", root / "src/Core/Src", root / "src/Vorbis/Inc", *wine_includes]
+    include_paths = [root / "src/Core/Inc", root / "src/Core/Src", *wine_includes]
     objects = []
     for name in SOURCES:
         source = root / "src/Core/Src" / name

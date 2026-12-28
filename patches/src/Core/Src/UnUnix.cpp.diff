@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
-similarity index 91%
+similarity index 90%
 rename from Avaris-UC2004/Core/Src/UnUnix.cpp
 rename to src/Core/Src/UnUnix.cpp
-index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34b5f2f92f 100644
+index 412397353b7d77203205cc5424572b458378e091..c7c57c33834aabc3a66f27e2197c24e12b207887 100644
 --- a/Avaris-UC2004/Core/Src/UnUnix.cpp
 +++ b/src/Core/Src/UnUnix.cpp
 @@ -9,9 +9,15 @@
@@ -21,7 +21,17 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  // Standard includes.
  #include <stdio.h>
  #include <stdlib.h>
-@@ -1202,18 +1208,18 @@ void* appCreateProc( const TCHAR* URL, const TCHAR* Parms )
+@@ -82,9 +88,6 @@ extern "C"
+ }
+ #endif
+ 
+-#include "vorbis/codec.h"
+-#include "vorbis/vorbisfile.h"
+-
+ /*-----------------------------------------------------------------------------
+ 	Globals
+ -----------------------------------------------------------------------------*/
+@@ -1202,18 +1205,18 @@ void* appCreateProc( const TCHAR* URL, const TCHAR* Parms )
  	if (pid == 0)
  		_exit( system( appToAnsi(LocalParms) ) );
  
@@ -43,7 +53,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  		return 1;
  	}
  	return 0;
-@@ -1436,14 +1442,14 @@ CORE_API DOUBLE appSecondsSlow()
+@@ -1436,14 +1439,14 @@ CORE_API DOUBLE appSecondsSlow()
  #if !DEFINED_appCycles
  CORE_API DWORD appCycles()
  {
@@ -60,7 +70,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  }
  #endif
  
-@@ -1814,6 +1820,8 @@ void appPlatformPreInit()
+@@ -1814,6 +1817,8 @@ void appPlatformPreInit()
  
  #if __LINUX_X86__
      GRunningOS = OS_LINUX_X86;
@@ -69,7 +79,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  #elif (defined __FreeBSD__)
      #error determine if x86 or Alpha or whatnot...
      GRunningOS = OS_FREEBSD_X86;
-@@ -1832,7 +1840,7 @@ void appPlatformPreInit()
+@@ -1832,7 +1837,7 @@ void appPlatformPreInit()
  FCriticalSection::FCriticalSection() {}
  FCriticalSection::~FCriticalSection() {}
  void FCriticalSection::Lock() {}
@@ -78,7 +88,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection ) {}
  FScopeCriticalSection::~FScopeCriticalSection() {}
  
-@@ -1842,7 +1850,11 @@ FCriticalSection::FCriticalSection()
+@@ -1842,7 +1847,11 @@ FCriticalSection::FCriticalSection()
  {
  	guard(FCriticalSection::FCriticalSection);
  	Handle = new pthread_mutex_t;
@@ -91,7 +101,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  	check(rc == 0);
  	unguard;
  }
-@@ -1868,16 +1880,6 @@ void FCriticalSection::Unlock()
+@@ -1868,16 +1877,6 @@ void FCriticalSection::Unlock()
  	check(rc == 0);
  }
  
@@ -108,7 +118,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  
  
  static pthread_t FileStreamingThreadId = 0;
-@@ -1914,35 +1916,8 @@ static void *FileStreamingThread( void* Arg )
+@@ -1914,35 +1913,8 @@ static void *FileStreamingThread( void* Arg )
  
  static void DoCPUID( int i, DWORD *A, DWORD *B, DWORD *C, DWORD *D )
  {
@@ -146,7 +156,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  #else
  	*A=*B=*C=*D=0;
  #endif
-@@ -2012,12 +1987,12 @@ void appPlatformInit()
+@@ -2012,12 +1984,12 @@ void appPlatformInit()
  		debugf( NAME_Init, TEXT("CPU Detected: %s (%s)"), Model, Brand );
  		debugf( NAME_Init, TEXT("CPU Features:%s"), FeatStr );
  
@@ -161,7 +171,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  	}
  
  	// CPU speed.
-@@ -2066,12 +2041,12 @@ void appPlatformInit()
+@@ -2066,12 +2038,12 @@ void appPlatformInit()
  		}
  
  		debugf( NAME_Init, TEXT("CPU Speed=%f MHz"), 0.000001 / GSecondsPerCycle );
@@ -176,7 +186,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  		GSecondsPerCycle = 1;
  	}
  
-@@ -2079,21 +2054,17 @@ void appPlatformInit()
+@@ -2079,21 +2051,17 @@ void appPlatformInit()
  	int mhz = GetCPUSpeed();  // (Carbon function.)
  	GSecondsPerCycle = 0.000001 * ((float) mhz);
  	debugf( NAME_Init, TEXT("CPU Speed=%d MHz"), (int) mhz);
@@ -201,7 +211,7 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  	}
  	unguard;
  
-@@ -2330,7 +2301,7 @@ unsigned long appGetLocalIP( void )
+@@ -2330,7 +2298,7 @@ unsigned long appGetLocalIP( void )
  			gethostbyname_mutex->Lock();
  			struct hostent *Hostinfo = gethostbyname( Hostname );
  			if (Hostinfo != NULL)
@@ -210,7 +220,96 @@ index 412397353b7d77203205cc5424572b458378e091..5beaad8e44f9c0e750d6810123baaf34
  			gethostbyname_mutex->Unlock();
  		}
  	}
-@@ -2518,6 +2489,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
+@@ -2391,49 +2359,6 @@ UBOOL FFileStream::Read( INT StreamId, INT Bytes )
+ 					Streams[StreamId].EndOfFile = 1;
+ 				return RetVal;
+ 			}
+-			case ST_Ogg:
+-			case ST_OggLooping:
+-			{
+-				long Count = 0;
+-				while ( Count < Bytes )
+-				{
+-					long Read = ov_read(
+-						(OggVorbis_File*) Streams[StreamId].TDD,
+-						((char*) Streams[StreamId].Data) + Count,
+-						Bytes - Count,
+-						0,	//!! vogel: TODO: should be 1 for big endian machines
+-						2,
+-						1,
+-						&Streams[StreamId].FileSeek
+-					);
+-
+-					if ( Read == 0 )
+-					{
+-						if( Streams[StreamId].Type == ST_OggLooping )
+-						{
+-							//Rewind our stream
+-							ov_time_seek( (OggVorbis_File*) Streams[StreamId].TDD, 0.0 );
+-						}
+-						else
+-						{
+-							// Filling the rest of the buffer with silence. Note that memset is used for reentrance reasons.
+-							memset( ((char*) Streams[StreamId].Data) + Count, 0 , Bytes - Count );
+-                            // !!! FIXME: This might be incorrect on a non-blocking file handle. --ryan.
+-							Streams[StreamId].EndOfFile = 1;
+-							return false;
+-						}
+-					}
+-					else if ( Read < 0 )
+-					{
+-						return false;
+-					}
+-					else
+-					{
+-						Count += Read;
+-					}
+-				}
+-				return true;
+-			}
+ 			default:
+ 					return false;
+ 		}
+@@ -2461,21 +2386,6 @@ UBOOL FFileStream::Create( INT StreamId, const TCHAR* Filename )
+ 				return true;
+ 			}
+ 		}
+-		case ST_Ogg:
+-		case ST_OggLooping:
+-		{
+-			void* Handle = fopen(unixpath, "rb");
+-			if ( Handle == NULL )
+-				return false;
+-			INT Error = ov_open( (FILE*) Handle, (OggVorbis_File*) Streams[StreamId].TDD, NULL, 0 );
+-			if (Error < 0)
+-				return false;
+-			else
+-			{
+-				Streams[StreamId].Handle = Handle;
+-				return true;
+-			}
+-		}
+ 		default:
+ 			return false;
+ 	}
+@@ -2496,16 +2406,6 @@ UBOOL FFileStream::Destroy( INT StreamId )
+ 			Streams[StreamId].Used		= 0;
+ 			return true;
+ 		}
+-		case ST_Ogg:
+-		case ST_OggLooping:
+-		{
+-			if ( Streams[StreamId].TDD )
+-				ov_clear( (OggVorbis_File*) Streams[StreamId].TDD );
+-			Streams[StreamId].TDD		= NULL;
+-			Streams[StreamId].Handle	= NULL;
+-			Streams[StreamId].Used		= 0;
+-			return true;
+-		}
+ 		default:
+ 			return false;
+ 	}
+@@ -2518,6 +2418,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
  	Stuff.
  -----------------------------------------------------------------------------*/
  

@@ -525,7 +525,7 @@ def main():
         link_exe("UCC", ucc + zlib_objects, base, "console")
 
     try:
-        core_includes = [root / "src/Core/Inc", root / "src/Core/Src", root / "src/Vorbis/Inc",
+        core_includes = [root / "src/Core/Inc", root / "src/Core/Src",
                          Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
         core_objects = compile_sources("Core", [root / "src/Core/Src" / source for source in CORE_SOURCES], core_includes, core=True)
         core_link = ["lld-link", "/dll", "/machine:x86", "/safeseh:no", *libpaths,

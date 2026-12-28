@@ -108,38 +108,6 @@ target_compile_definitions(SDLDrv PRIVATE GPackage=GPackageSDLDrv ThisPackage=SD
 target_link_libraries(SDLDrv PRIVATE avaris_build_flags avaris_movie avaris_xact PUBLIC Engine SDL3::SDL3)
 set_target_properties(SDLDrv PROPERTIES PREFIX "")
 
-add_library(avaris_ogg STATIC
-  src/Vorbis/ogg/src/bitwise.c
-  src/Vorbis/ogg/src/framing.c)
-target_include_directories(avaris_ogg PUBLIC src/Vorbis/ogg/include)
-target_link_libraries(avaris_ogg PRIVATE avaris_build_flags)
-
-add_library(avaris_vorbis STATIC
-  src/Vorbis/vorbis/lib/analysis.c
-  src/Vorbis/vorbis/lib/bitrate.c
-  src/Vorbis/vorbis/lib/block.c
-  src/Vorbis/vorbis/lib/codebook.c
-  src/Vorbis/vorbis/lib/envelope.c
-  src/Vorbis/vorbis/lib/floor0.c
-  src/Vorbis/vorbis/lib/floor1.c
-  src/Vorbis/vorbis/lib/info.c
-  src/Vorbis/vorbis/lib/lpc.c
-  src/Vorbis/vorbis/lib/lsp.c
-  src/Vorbis/vorbis/lib/mapping0.c
-  src/Vorbis/vorbis/lib/mdct.c
-  src/Vorbis/vorbis/lib/psy.c
-  src/Vorbis/vorbis/lib/registry.c
-  src/Vorbis/vorbis/lib/res0.c
-  src/Vorbis/vorbis/lib/sharedbook.c
-  src/Vorbis/vorbis/lib/smallft.c
-  src/Vorbis/vorbis/lib/synthesis.c
-  src/Vorbis/vorbis/lib/time0.c
-  src/Vorbis/vorbis/lib/vorbisfile.c
-  src/Vorbis/vorbis/lib/window.c)
-target_include_directories(avaris_vorbis PUBLIC src/Vorbis/vorbis/include src/Vorbis/ogg/include
-  PRIVATE src/Vorbis/vorbis/lib)
-target_link_libraries(avaris_vorbis PUBLIC avaris_ogg PRIVATE avaris_build_flags m)
-
 add_library(avaris_zlib STATIC
   src/ThirdParty/zlib/adler32.c
   src/ThirdParty/zlib/compress.c
@@ -179,7 +147,7 @@ add_library(Core SHARED
   src/Core/Src/wordwrap.cpp)
 target_include_directories(Core PUBLIC src/Core/Inc)
 target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
-target_link_libraries(Core PRIVATE avaris_build_flags avaris_vorbis avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
+target_link_libraries(Core PRIVATE avaris_build_flags avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
 set_target_properties(Core PROPERTIES PREFIX "")
 
 add_library(Engine SHARED
