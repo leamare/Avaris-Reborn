@@ -1,4 +1,4 @@
-// The links of IpDrv over the loopback interface: messages, large transfers, refused connections and broken data.
+// The links of IpDrv over the loopback interface: messages, large transfers, refused connections and broken data; the address to use.
 #ifndef _WIN32
 #include <errno.h>
 #endif
@@ -228,6 +228,41 @@ static void TestUdp()
 	Expect(Receive(3) && Second.Error, "a datagram that is too short is an error");
 }
 
+static DWORD GetBoundAddress(const TCHAR* CommandLine)
+{
+	appStrcpy(const_cast<TCHAR*>(appCmdLine()), CommandLine);
+	SOCKET Socket = OpenSocket(SOCK_DGRAM);
+	Expect(BindSocket(Socket, TestPort + 3) == TestPort + 3, "the port can be used");
+	sockaddr_in Bound = {};
+	socklen_t Size = sizeof(Bound);
+	getsockname(Socket, (sockaddr*)&Bound, &Size);
+	CloseSocket(Socket);
+	appStrcpy(const_cast<TCHAR*>(appCmdLine()), TEXT(""));
+	return ntohl(Bound.sin_addr.s_addr);
+}
+
+static void TestHomeAddress()
+{
+	Expect(GetBoundAddress(TEXT("")) == INADDR_ANY, "without an option, all addresses");
+	Expect(GetBoundAddress(TEXT("-MULTIHOME=127.0.0.1")) == INADDR_LOOPBACK, "the address of -MULTIHOME=");
+	Expect(GetBoundAddress(TEXT("-MULTIHOME=127.0.0.1:7777")) == INADDR_LOOPBACK, "-MULTIHOME= with a port");
+	Expect(GetBoundAddress(TEXT("-MULTIHOME=myhost")) == INADDR_ANY, "a wrong -MULTIHOME= is all addresses");
+}
+
+// The text can contain an address that the server has sent.
+static void TestDownloadError()
+{
+	static BYTE Memory[sizeof(UChannelDownload) + 1024];
+	UDownload* Download = (UDownload*)Memory;
+	TCHAR Text[600];
+	for (TCHAR& Letter : Text)
+		Letter = 'A';
+	Text[ARRAY_COUNT(Text) - 1] = 0;
+	Download->UDownload::DownloadError(Text);
+	Expect(appStrlen(Download->Error) == ARRAY_COUNT(Download->Error) - 1, "a long error is cut");
+	Expect(Download->Transfered == 0, "a long error stays in its place");
+}
+
 int main()
 {
 	static FMallocAnsi Malloc;
@@ -247,6 +282,8 @@ int main()
 
 	TestTcp();
 	TestUdp();
+	TestHomeAddress();
+	TestDownloadError();
 	TestRefused();
 	TestBroken(-5, "a negative length ends the link");
 	TestBroken(0, "an empty message ends the link");

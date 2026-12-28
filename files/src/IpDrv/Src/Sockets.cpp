@@ -112,13 +112,29 @@ UBOOL SetSocketOption(SOCKET Socket, INT Option, INT Value)
 	return setsockopt(Socket, SOL_SOCKET, Option, (const char*)&Value, sizeof(Value)) == 0;
 }
 
+// The address from -MULTIHOME=, a port behind it does not matter. With one that is wrong, all addresses.
+static UBOOL FindHomeAddress(FIpAddr& Address)
+{
+	TCHAR Home[64];
+	if (!Parse(appCmdLine(), TEXT("MULTIHOME="), Home, ARRAY_COUNT(Home)))
+		return 0;
+	if (TCHAR* Port = appStrchr(Home, ':'))
+		*Port = 0;
+	Address = FIpAddr::Parse(Home, 0);
+	if (Address.Addr == INADDR_NONE)
+	{
+		debugf(TEXT("%s is not an IP address, -MULTIHOME= is ignored"), Home);
+		Address.Addr = INADDR_ANY;
+	}
+	return 1;
+}
+
 INT BindSocket(SOCKET Socket, INT Port, INT Attempts)
 {
 	guard(BindSocket);
 	// All addresses of the computer, unless the player wants one of them.
-	TCHAR Home[64];
 	FIpAddr Address(INADDR_ANY, 0);
-	if (Parse(appCmdLine(), TEXT("MULTIHOME="), Home, ARRAY_COUNT(Home)) || ParseParam(appCmdLine(), TEXT("PRIMARYNET")))
+	if (!FindHomeAddress(Address) && ParseParam(appCmdLine(), TEXT("PRIMARYNET")))
 		Address = GetLocalAddress();
 
 	for (; Attempts > 0 && Port >= 0 && Port <= 65535; --Attempts, ++Port)
@@ -281,16 +297,9 @@ static void FindAddress(const char* Host, DWORD& Addr, char* Error, size_t Error
 FIpAddr GetLocalAddress()
 {
 	guard(GetLocalAddress);
-	TCHAR Home[64];
-	if (Parse(appCmdLine(), TEXT("MULTIHOME="), Home, ARRAY_COUNT(Home)))
-	{
-		const FIpAddr Address = FIpAddr::Parse(Home, 0);
-		if (Address.Addr != INADDR_NONE)
-			return Address;
-		debugf(TEXT("%s is not an IP address, -MULTIHOME= is ignored"), Home);
-	}
-
 	FIpAddr Address(INADDR_ANY, 0);
+	if (FindHomeAddress(Address))
+		return Address;
 	char Host[256] = "", Error[128] = "";
 	if (gethostname(Host, sizeof(Host) - 1) == 0)
 		FindAddress(Host, Address.Addr, Error, sizeof(Error));
