@@ -12224,14 +12224,6 @@
     "to": "src/UWeb/Classes/WebServer.uc"
   },
   {
-    "from": "Avaris-UC2004/UWeb/Inc/UWeb.h",
-    "to": "src/UWeb/Inc/UWeb.h"
-  },
-  {
-    "from": "Avaris-UC2004/UWeb/Src/WebServer.cpp",
-    "to": "src/UWeb/Src/WebServer.cpp"
-  },
-  {
     "from": "Avaris-UC2004/UWeb/UWeb.ucproject",
     "to": "src/UWeb/UWeb.ucproject"
   },

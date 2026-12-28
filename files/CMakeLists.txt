@@ -345,7 +345,7 @@ add_executable(AvarisStarter src/SDLLaunch/Src/Starter.cpp)
 add_executable(AvarisUnpack src/SDLLaunch/Src/Unpack.cpp)
 target_link_libraries(AvarisUnpack PRIVATE avaris_build_flags avaris_setup)
 
-add_library(UWeb SHARED src/UWeb/Src/UWeb.cpp src/UWeb/Src/UWebNative.cpp src/UWeb/Src/WebServer.cpp)
+add_library(UWeb SHARED src/UWeb/Src/WebServer.cpp)
 target_include_directories(UWeb PUBLIC src/UWeb/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(UWeb PRIVATE GPackage=GPackageUWeb ThisPackage=UWeb)
 target_link_libraries(UWeb PRIVATE avaris_build_flags PUBLIC Engine IpDrv)
