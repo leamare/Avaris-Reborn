@@ -291,6 +291,7 @@ add_library(UCGameplay SHARED
   src/UCGameplay/Src/UCCameraEffects.cpp
   src/UCGameplay/Src/UCGameplay.cpp
   src/UCGameplay/Src/UCHUD.cpp
+  src/UCGameplay/Src/UCHUDSides.cpp
   src/UCGameplay/Src/UCLadder.cpp
   src/UCGameplay/Src/UCManualJumpPad.cpp
   src/UCGameplay/Src/UCPawn.cpp

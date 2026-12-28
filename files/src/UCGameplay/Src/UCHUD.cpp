@@ -74,6 +74,7 @@ void AUCHUD::DrawCompass(UCanvas* Canvas, AUCPawn* Pawn)
 {
 	if (!Canvas)
 		return;
+	const FHudSide Move(Canvas, GetCompassSide());
 	Canvas->Color = HUD_COLOR(CompassGradientFill);
 	DrawMirrored(Canvas, coord_CompassGradientFill, pos_CompassGradientFill);
 	Canvas->Color = HUD_COLOR(CompassRings);
@@ -190,6 +191,7 @@ void AUCHUD::DrawVitals(UCanvas* Canvas, APawn* Pawn)
 {
 	if (!Canvas || !Pawn)
 		return;
+	const FHudSide Move(Canvas, HUD_Left);
 	DrawFrames(Canvas, Pawn);
 	DrawHealth(Canvas, Pawn);
 	if (Pawn->bDrawAdrenalineOnHUD)
@@ -519,6 +521,7 @@ void AUCHUD::DrawFFALeaderboard(UCanvas* Canvas)
 {
 	if (!Canvas || !PlayerOwner || !ScoreBoard || !PlayerOwner->GameReplicationInfo)
 		return;
+	const FHudSide Move(Canvas, GetLeaderboardSide());
 	const FLOAT TextScale = 0.9f;
 	UFont* const Font = GetSmallFont();
 	APlayerReplicationInfo* const Own = PlayerOwner->PlayerReplicationInfo;

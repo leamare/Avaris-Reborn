@@ -19,10 +19,35 @@ IMPLEMENT_CLASS(UElement_Text);
 // The point that the tree which was drawn last turned around. A tree without a turned root goes on with it.
 static FLOAT LastPivotX = 0.f, LastPivotY = 0.f;
 
+// The trees of elements that are made for one side of the picture; in a wide window they are drawn at that side of it.
+static INT GetSide(const UObject* Element)
+{
+	static const struct
+	{
+		const TCHAR*	Name;
+		INT				Side;
+	}
+	Places[] =
+	{
+		{ TEXT("Element_WeaponSelector"),		HUD_Left },
+		{ TEXT("Element_WeaponIcon_SideBar"),	HUD_Left },
+		{ TEXT("Element_VoiceMenu"),			HUD_Left },
+		{ TEXT("Element_WeaponMaster"),			HUD_Left },
+		{ TEXT("Element_KillerList"),			HUD_Right },
+	};
+	for (const UClass* Class = Element->GetClass(); Class; Class = Class->GetSuperClass())
+		for (const auto& Place : Places)
+			if (!appStricmp(Class->GetName(), Place.Name))
+				return Place.Side;
+	return HUD_Middle;
+}
+
 void UCanvasElement::RenderElement(UCanvas* Canvas, Script::Optional<FLOAT> X, Script::Optional<FLOAT> Y, Script::Optional<FLOAT> Scale)
 {
-	if (Canvas)
-		Render(Canvas, FElementFrame(X.Or(0.f), Y.Or(0.f), Scale.Or(1.f)));
+	if (!Canvas)
+		return;
+	const FHudSide Move(Canvas, GetSide(this));
+	Render(Canvas, FElementFrame(X.Or(0.f), Y.Or(0.f), Scale.Or(1.f)));
 }
 SCRIPT_BODY(UCanvasElement, RenderElement)
 

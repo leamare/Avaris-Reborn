@@ -3,6 +3,7 @@
 //==============================================================================
 class RevivedSettings_HUD extends RevivedSettings_PageBase;
 
+var() moCheckbox	chk_WideHud;
 var() moTextOption	txt_ChatSize, txt_ChatMessages;
 var automated GUIImage	img_Sample;
 
@@ -12,6 +13,7 @@ function InitOptions()
 {
 	pnl_Options.AddItem( txt_ChatSize );
 	pnl_Options.AddItem( txt_ChatMessages );
+	pnl_Options.AddItem( chk_WideHud );
 
 	Super.InitOptions();
 }
@@ -23,6 +25,7 @@ final function RevivedConsole GetConsole()
 
 function ShowSettings()
 {
+	ShowEngineCheck(chk_WideHud, CLIENT, "WideHud");
 	if ( bRestoreDefaults || GetConsole() == None )
 	{
 		ShowValue(txt_ChatSize, 1);
@@ -39,6 +42,9 @@ function SaveSettings( optional bool bNoWrite )
 {
 	if ( GetConsole() != None )
 		GetConsole().SetChatOptions(int(txt_ChatSize.GetItem(true)), int(txt_ChatMessages.GetItem(true)));
+
+	SetEngineSetting(CLIENT, "WideHud", chk_WideHud.IsChecked());
+	PlayerOwner().ConsoleCommand("savedisplay");
 
 	// Nothing here belongs to the player's profile.
 	Super.SaveSettings(true);
@@ -67,6 +73,7 @@ event Free()
 {
 	txt_ChatSize = None;
 	txt_ChatMessages = None;
+	chk_WideHud = None;
 
 	Super.Free();
 }
@@ -82,7 +89,7 @@ defaultproperties
 
 	Begin Object Class=ItemSelectionPanel Name=MainOptionPanel
 		WinWidth=0.640625
-		WinHeight=0.170000
+		WinHeight=0.250000
 		WinLeft=0.071875
 		WinTop=0.157708
 		ItemSpacing=14
@@ -133,6 +140,22 @@ defaultproperties
 		CaptionWidth=0.5
 	End Object
 	txt_ChatMessages=ChatMessagesOption
+
+	Begin Object Class=moCheckbox Name=WideHudCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=2
+		Caption="HUD AT THE SIDES"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="USES THE WHOLE WIDTH OF A WIDE SCREEN"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_WideHud=WideHudCheckbox
 
 	Begin Object Class=GUIImage Name=SampleImage
 		WinLeft=0.071875

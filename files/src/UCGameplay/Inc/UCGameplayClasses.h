@@ -594,7 +594,12 @@ public:
 	FColor GetColor(FName Name);
 	DECLARE_FUNCTION(execGetColor);
 	DECLARE_CLASS(AUCHUD, AHUD, CLASS_Transient | CLASS_Config, UCGameplay)
+	virtual void Spawned();
+	void execDrawAtSide(FFrame& Stack, RESULT_DECL);
 private:
+	INT GetCompassSide() const;
+	INT GetLeaderboardSide() const;
+	UBOOL IsSplit() const;
 	void DrawPart(UCanvas* Canvas, UMaterial* Image, FIconCoords& Coords, const FIconPosn& Posn);
 	void DrawMirrored(UCanvas* Canvas, const FIconCoords& Coords, const FIconPosn& Posn);
 	void DrawFrames(UCanvas* Canvas, APawn* Pawn);

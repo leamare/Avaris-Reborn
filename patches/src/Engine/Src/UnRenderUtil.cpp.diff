@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
-similarity index 90%
+similarity index 89%
 rename from Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
 rename to src/Engine/Src/UnRenderUtil.cpp
-index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d8970ea3d24 100644
+index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664e52c4dec 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
 +++ b/src/Engine/Src/UnRenderUtil.cpp
 @@ -4,6 +4,8 @@
@@ -50,7 +50,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d89
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -779,7 +781,13 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
+@@ -779,7 +781,15 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
  //
  
  FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
@@ -61,19 +61,21 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d89
 +	VirtualOffsetY(0.f),
 +	bScaledCanvas(0),
 +	bMouseInitialized(0),
-+	bHudCanvas(0)
++	bHudCanvas(0),
++	SideMargin(0.f),
++	Side(HUD_Middle)
  {
  	RI = InRI;
  
-@@ -789,11 +797,122 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+@@ -789,9 +799,158 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
  	if( GIsOpenGL )
  		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f,-SizeY / 2.0f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
  	else
 -		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
 +		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f - GPixelCenterShift,-SizeY / 2.0f - GPixelCenterShift,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
- 
- 	ScreenToCanvas = CanvasToScreen.Inverse();
- }
++
++	ScreenToCanvas = CanvasToScreen.Inverse();
++}
  
 +void FCanvasUtil::BeginScaledCanvas(UCanvas* Canvas, INT Width, INT Height)
 +{
@@ -101,8 +103,45 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d89
 +	Canvas->OrgX = Canvas->OrgY = Canvas->CurX = Canvas->CurY = 0.f;
 +	CanvasToScreen = FScaleMatrix(FVector(VirtualScale, VirtualScale, 1.f)) *
 +		FTranslationMatrix(FVector(VirtualOffsetX, VirtualOffsetY, 0.f)) * SavedCanvasToScreen;
-+	ScreenToCanvas = CanvasToScreen.Inverse();
+ 	ScreenToCanvas = CanvasToScreen.Inverse();
 +	bScaledCanvas = 1;
++
++	// On a very wide window the HUD stays where an eye still finds it: 21:9 is the widest it uses.
++	const UClient* Client = Canvas->Viewport ? Canvas->Viewport->GetOuterUClient() : NULL;
++	const FLOAT Widest = (Height * 64.f / 27.f - Width) * 0.5f;
++	Side = HUD_Middle;
++	SideMargin = Client && Client->WideHud ? Clamp(VirtualOffsetX / VirtualScale, 0.f, Max(Widest, 0.f)) : 0.f;
++}
++
++void FCanvasUtil::SetSide(INT NewSide)
++{
++	if (!bScaledCanvas || SideMargin <= 0.f || NewSide == Side)
++		return;
++
++	// What is waiting to be drawn belongs to the old place.
++	Flush();
++	const FLOAT Shift = (NewSide - Side) * SideMargin;
++	CanvasToScreen = FTranslationMatrix(FVector(Shift, 0.f, 0.f)) * CanvasToScreen;
++	ScreenToCanvas = CanvasToScreen.Inverse();
++	VirtualOffsetX += Shift * VirtualScale;
++	Side = NewSide;
++}
++
++FHudSide::FHudSide(UCanvas* Canvas, INT Side) :
++	Util(Canvas ? Canvas->GetCanvasUtil() : NULL),
++	Before(HUD_Middle)
++{
++	if (Util)
++	{
++		Before = Util->Side;
++		Util->SetSide(Side);
++	}
++}
++
++FHudSide::~FHudSide()
++{
++	if (Util)
++		Util->SetSide(Before);
 +}
 +
 +void FCanvasUtil::EndScaledCanvas(UCanvas* Canvas)
@@ -110,6 +149,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d89
 +	if (!bScaledCanvas || !Canvas)
 +		return;
 +
++	SetSide(HUD_Middle);
 +	CanvasToScreen = SavedCanvasToScreen;
 +	ScreenToCanvas = SavedScreenToCanvas;
 +	Canvas->SizeX = SavedSizeX;
@@ -134,7 +174,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d89
 +	if (!bHudCanvas || !bScaledCanvas || VirtualScale <= 0.f || XL <= 0.f || YL <= 0.f)
 +		return;
 +
-+	const FLOAT Width = (SavedSizeX - 2.f * VirtualOffsetX) / VirtualScale, Height = (SavedSizeY - 2.f * VirtualOffsetY) / VirtualScale;
++	const FLOAT Width = (SavedSizeX - 2.f * VirtualOffsetX) / VirtualScale + 2.f * Side * SideMargin, Height = (SavedSizeY - 2.f * VirtualOffsetY) / VirtualScale;
 +	FLOAT MinX, MinY, MaxX, MaxY, Right = X + XL, Bottom = Y + YL;
 +	GetLogicalViewBounds(MinX, MinY, MaxX, MaxY);
 +	const UBOOL bLeft = Abs(X) < 0.5f, bRight = Abs(Right - Width) < 0.5f;
@@ -184,12 +224,10 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d89
 +		X /= VirtualScale;
 +		Y /= VirtualScale;
 +	}
-+}
-+
+ }
+ 
  //
- //  FCanvasUtil::~FCanvasUtil
- //
-@@ -1715,6 +1834,11 @@ FRawColorStream::FRawColorStream()
+@@ -1715,6 +1874,11 @@ FRawColorStream::FRawColorStream()
  
  FArchive& operator<<(FArchive& Ar,FRawColorStream& ColorStream)
  {

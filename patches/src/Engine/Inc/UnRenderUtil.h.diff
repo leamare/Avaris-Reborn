@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnRenderUtil.h b/src/Engine/Inc/UnRenderUtil.h
-similarity index 90%
+similarity index 87%
 rename from Avaris-UC2004/Engine/Inc/UnRenderUtil.h
 rename to src/Engine/Inc/UnRenderUtil.h
-index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..ca1a1b8ec0f2a5e847c42eb93695e61f7d818d45 100644
+index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..80623eeef9e56f59ce3ccd132ae4a740380531ae 100644
 --- a/Avaris-UC2004/Engine/Inc/UnRenderUtil.h
 +++ b/src/Engine/Inc/UnRenderUtil.h
 @@ -247,6 +247,8 @@ public:
@@ -14,7 +14,7 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..ca1a1b8ec0f2a5e847c42eb93695e61f
  //
  //	FCanvasUtil
  //	Utilities for rendering stuff in "canvas" space.
-@@ -277,6 +279,24 @@ public:
+@@ -277,6 +279,28 @@ public:
  
  	UBOOL						bZTest;				// scion sz - to enable z-buffer test
  
@@ -25,6 +25,8 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..ca1a1b8ec0f2a5e847c42eb93695e61f
 +	UBOOL						bScaledCanvas;
 +	UBOOL						bMouseInitialized;
 +	UBOOL						bHudCanvas;			// between the two passes of the interactions: the HUD draws
++	FLOAT						SideMargin;			// logical pixels from the place in the logical canvas to that at the side
++	INT							Side;				// EHudSide
 +
 +	void BeginScaledCanvas(UCanvas* Canvas, INT Width, INT Height);
 +	void EndScaledCanvas(UCanvas* Canvas);
@@ -35,7 +37,38 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..ca1a1b8ec0f2a5e847c42eb93695e61f
 +	void ScaleLogicalDelta(FLOAT& X, FLOAT& Y) const;
 +	// A tile of the HUD that ends at an edge of the logical canvas goes on to the edge of the window.
 +	void ExtendToWindow(FLOAT& X, FLOAT& Y, FLOAT& XL, FLOAT& YL) const;
++	// Moves what follows to the left or right end of a window that is wider than the logical canvas; see FHudSide.
++	void SetSide(INT NewSide);
 +
      // Constructor/destructor.
  	FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI);
  	~FCanvasUtil();
+@@ -332,6 +356,28 @@ public:
+ 	virtual void GetRawStreamData(void ** Dest, INT FirstVertex );
+ };
+ 
++// The HUD is laid out for a television. In a wide window a part that is made for one side of the picture is drawn at
++// that side of the window: while an object of this class exists, all that the canvas draws is moved there.
++enum EHudSide
++{
++	HUD_Left	= -1,
++	HUD_Middle	= 0,
++	HUD_Right	= 1,
++};
++
++class ENGINE_API FHudSide
++{
++public:
++	FHudSide(UCanvas* Canvas, INT Side);
++	~FHudSide();
++private:
++	FHudSide(const FHudSide&);
++	FHudSide& operator=(const FHudSide&);
++	FCanvasUtil*	Util;
++	INT				Before;
++};
++
++
+ //
+ //	FScreenPrimUtil
+ //

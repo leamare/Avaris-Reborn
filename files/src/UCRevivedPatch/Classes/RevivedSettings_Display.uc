@@ -5,7 +5,7 @@ class RevivedSettings_Display extends RevivedSettings_PageBase;
 
 var() moTextOption		txt_Resolution, txt_FrameRate;
 var() RevivedDropdown	txt_Renderer;
-var() moCheckbox		chk_Fullscreen, chk_StartupVideos;
+var() moCheckbox		chk_Fullscreen, chk_WideView, chk_StartupVideos;
 var() GUILabelButton	btn_Graphics;
 
 var localized string	DisplayRateText;
@@ -19,6 +19,7 @@ function InitOptions()
 
 	pnl_Options.AddItem( txt_Resolution );
 	pnl_Options.AddItem( chk_Fullscreen );
+	pnl_Options.AddItem( chk_WideView );
 	pnl_Options.AddItem( txt_FrameRate );
 	Split(PlayerOwner().ConsoleCommand("getrenderers"), Renderers, " ");
 	pnl_Options.AddItem( txt_Renderer );
@@ -94,12 +95,14 @@ function ShowSettings()
 		// Another renderer may not work here, the running one does.
 		ShowValue(txt_Renderer, PC.ConsoleCommand("getrenderer"));
 		chk_StartupVideos.SetValue(true, true);
+		chk_WideView.SetValue(true, true);
 		return;
 	}
 
 	ShowValue(txt_FrameRate, GetEngineSetting(CLIENT, "FrameRateLimit"));
 	ShowValue(txt_Renderer, PC.ConsoleCommand("getrenderer next"));
 	ShowEngineCheck(chk_StartupVideos, CLIENT, "ShowStartupScreens");
+	ShowEngineCheck(chk_WideView, CLIENT, "WideView");
 }
 
 function SaveSettings( optional bool bNoWrite )
@@ -112,6 +115,7 @@ function SaveSettings( optional bool bNoWrite )
 	if ( txt_Renderer.GetItem(true) != PC.ConsoleCommand("getrenderer next") )
 		PC.ConsoleCommand("setrenderer" @ txt_Renderer.GetItem(true));
 	SetEngineSetting(CLIENT, "ShowStartupScreens", chk_StartupVideos.IsChecked());
+	SetEngineSetting(CLIENT, "WideView", chk_WideView.IsChecked());
 
 	Size = txt_Resolution.GetItem(true);
 	if ( Size != PC.ConsoleCommand("getcurrentres")
@@ -143,6 +147,7 @@ event Free()
 	chk_StartupVideos = None;
 	txt_FrameRate = None;
 	chk_Fullscreen = None;
+	chk_WideView = None;
 	btn_Graphics = None;
 
 	Super.Free();
@@ -202,12 +207,28 @@ defaultproperties
 	End Object
 	chk_Fullscreen=FullscreenCheckbox
 
+	Begin Object Class=moCheckbox Name=WideViewCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=2
+		Caption="WIDE VIEW"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="SHOWS MORE AT THE SIDES OF A WIDE SCREEN"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_WideView=WideViewCheckbox
+
 	Begin Object Class=moTextOption Name=FrameRateOption
 		WinLeft=49
 		WinTop=141
 		WinWidth=370
 		WinHeight=22
-		TabOrder=2
+		TabOrder=3
 		Caption="FRAME LIMIT"
 		LabelStyleName="Sui24pt_C8C8C8FF"
 		Hint="HIGHEST NUMBER OF FRAMES PER SECOND"
@@ -222,7 +243,7 @@ defaultproperties
 		WinTop=141
 		WinWidth=370
 		WinHeight=22
-		TabOrder=3
+		TabOrder=4
 		Caption="RENDERER"
 		LabelStyleName="Sui24pt_C8C8C8FF"
 		Hint="CHANGES WHEN YOU START THE GAME AGAIN"
@@ -237,7 +258,7 @@ defaultproperties
 		WinTop=141
 		WinWidth=370
 		WinHeight=0.045833
-		TabOrder=4
+		TabOrder=5
 		Caption="STARTUP VIDEOS"
 		LabelStyleName="Sui24pt_C8C8C8FF"
 		Hint="LOGOS AND NOTICES WHEN THE GAME STARTS"
@@ -254,7 +275,7 @@ defaultproperties
 		Caption="GRAPHICS"
 		Hint="CONFIGURE SHARPNESS, TEXTURES AND DETAIL"
 		OnClick=ButtonClick
-		TabOrder=5
+		TabOrder=6
 	End Object
 	btn_Graphics=GraphicsButton
 }

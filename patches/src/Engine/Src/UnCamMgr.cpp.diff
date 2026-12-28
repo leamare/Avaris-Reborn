@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp b/src/Engine/Src/UnCamMgr.cpp
-similarity index 87%
+similarity index 85%
 rename from Avaris-UC2004/Engine/Src/UnCamMgr.cpp
 rename to src/Engine/Src/UnCamMgr.cpp
-index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..22cc385de21f5764cca13be0f0b67b2e95c612f6 100644
+index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..6ec35841f4743d8edf6a825bcc3703aace682399 100644
 --- a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp
 +++ b/src/Engine/Src/UnCamMgr.cpp
 @@ -30,6 +30,31 @@ UClient::UClient()
@@ -49,7 +49,7 @@ index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..22cc385de21f5764cca13be0f0b67b2e
  	new(GetClass(),TEXT("WindowedViewportX"),	RF_Public)UIntProperty  (CPP_PROPERTY(WindowedViewportX     ), TEXT("Client"),  CPF_Config );
  	new(GetClass(),TEXT("WindowedViewportY"),	RF_Public)UIntProperty  (CPP_PROPERTY(WindowedViewportY     ), TEXT("Client"),  CPF_Config );
  	new(GetClass(),TEXT("FullscreenViewportX"),	RF_Public)UIntProperty  (CPP_PROPERTY(FullscreenViewportX   ), TEXT("Client"),  CPF_Config );
-@@ -94,6 +124,13 @@ void UClient::StaticConstructor()
+@@ -94,6 +124,16 @@ void UClient::StaticConstructor()
  
  	// scion sz - max distortion
  	new(GetClass(),TEXT("MaxDistortion"),			RF_Public)UFloatProperty(CPP_PROPERTY(MaxDistortion		), TEXT("Display"), CPF_Config );
@@ -58,12 +58,15 @@ index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..22cc385de21f5764cca13be0f0b67b2e
 +	new(GetClass(),TEXT("MouseSensitivityY"),	RF_Public)UFloatProperty(CPP_PROPERTY(MouseSensitivityY		), TEXT("Display"), CPF_Config );
 +	new(GetClass(),TEXT("InvertMouse"),			RF_Public)UBoolProperty (CPP_PROPERTY(InvertMouse			), TEXT("Display"), CPF_Config );
 +	new(GetClass(),TEXT("GamepadGlyphs"),		RF_Public)UByteProperty (CPP_PROPERTY(GamepadGlyphs			), TEXT("Display"), CPF_Config, PGamepadGlyphs );
++	new(GetClass(),TEXT("WideView"),			RF_Public)UBoolProperty (CPP_PROPERTY(WideView				), TEXT("Display"), CPF_Config );
++	new(GetClass(),TEXT("WideHud"),				RF_Public)UBoolProperty (CPP_PROPERTY(WideHud				), TEXT("Display"), CPF_Config );
++	WideView = WideHud = 1;
 +	MouseSensitivityX = 1.f;
 +	MouseSensitivityY = 0.9f;
  
  	unguard;
  }
-@@ -480,7 +517,7 @@ UBOOL UClient::BeginSplitScreen( UClient* Client, INT GamepadID )
+@@ -480,7 +520,7 @@ UBOOL UClient::BeginSplitScreen( UClient* Client, INT GamepadID )
  * ============================================================================
  */
  

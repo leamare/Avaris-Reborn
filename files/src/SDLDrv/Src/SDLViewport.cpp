@@ -383,7 +383,7 @@ bool USDLViewport::ExecDisplay(const TCHAR* Command, FOutputDevice& Ar)
 			const FString Size = FString::Printf(TEXT("%ix%i"), Width, Height);
 			if (Width < 640 || Height < 480 || Sizes.FindItemIndex(Size) != INDEX_NONE)
 				continue;
-			Sizes.AddItem(Size);
+			new(Sizes) FString(Size);
 			AddWord(List, Size);
 		}
 		SDL_free(Modes);
