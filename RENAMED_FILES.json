@@ -9752,10 +9752,6 @@
     "to": "src/UCElements/Classes/WeaponSelectorSplit.huc"
   },
   {
-    "from": "Avaris-UC2004/UCElements/Inc/UCElements.h",
-    "to": "src/UCElements/Inc/UCElements.h"
-  },
-  {
     "from": "Avaris-UC2004/UCGameplay/Classes/AlternateAnnouncerPack_MK.uc",
     "to": "src/UCGameplay/Classes/AlternateAnnouncerPack_MK.uc"
   },
