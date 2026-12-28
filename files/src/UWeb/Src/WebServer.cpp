@@ -12,92 +12,73 @@ enum { TextPart = 512, BinaryPart = 255 };		// The second is the size of the arr
 //  Requests
 // =====================================================================================================================
 
-// An empty string if the text is not base 64.
-static FString DecodeBase64(const FString& Encoded)
+static INT Base64Value(TCHAR Digit)
 {
-	guard(DecodeBase64);
-	static const TCHAR Digits[] = TEXT("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/");
-	FString Decoded;
+	return Digit >= 'A' && Digit <= 'Z' ? Digit - 'A'
+		: Digit >= 'a' && Digit <= 'z' ? Digit - 'a' + 26
+		: Digit >= '0' && Digit <= '9' ? Digit - '0' + 52
+		: Digit == '+' ? 62 : Digit == '/' ? 63 : INDEX_NONE;
+}
+
+// An empty string if the text is not base 64.
+FString UWebRequest::DecodeBase64(const FString& Encoded)
+{
+	TArray<TCHAR> Decoded;
 	DWORD Bits = 0;
 	INT BitCount = 0;
-	for (const TCHAR* Char = *Encoded; *Char && *Char != '='; ++Char)
+	for (const TCHAR* Digit = *Encoded; *Digit && *Digit != '='; ++Digit)
 	{
-		const TCHAR* Digit = appStrchr(Digits, *Char);
-		if (!Digit)
-			return TEXT("");
-		Bits = Bits << 6 | (DWORD)(Digit - Digits);
+		const INT Value = Base64Value(*Digit);
+		if (Value == INDEX_NONE)
+			return FString();
+		Bits = Bits << 6 | Value;
 		BitCount += 6;
-		if (BitCount >= 8)
-		{
-			BitCount -= 8;
-			const TCHAR Byte[2] = { (TCHAR)(Bits >> BitCount & 255), 0 };
-			if (!Byte[0])
-				break;
-			Decoded += Byte;
-		}
+		if (BitCount < 8)
+			continue;
+		BitCount -= 8;
+		const TCHAR Letter = (TCHAR)(Bits >> BitCount & 255);
+		if (!Letter)
+			break;
+		Decoded.AddItem(Letter);
 	}
-	return Decoded;
-	unguard;
+	Decoded.AddItem(0);
+	return FString(&Decoded(0));
 }
+SCRIPT_NATIVE(UWebRequest, DecodeBase64)
 
-void UWebRequest::execDecodeBase64(FFrame& Stack, RESULT_DECL)
+// A form may send several values with one name.
+void UWebRequest::AddVariable(const FString& Name, const FString& Value)
 {
-	guard(UWebRequest::execDecodeBase64);
-	P_GET_STR(Encoded);
-	P_FINISH;
-	*(FString*)Result = DecodeBase64(Encoded);
-	unguardexec;
+	VariableMap.Get().Add(*Name.Caps(), *Value);
 }
-IMPLEMENT_FUNCTION(UWebRequest, INDEX_NONE, execDecodeBase64);
+SCRIPT_NATIVE(UWebRequest, AddVariable)
 
-void UWebRequest::execAddVariable(FFrame& Stack, RESULT_DECL)
+TArray<FString> UWebRequest::GetValues(const FString& Name)
 {
-	guard(UWebRequest::execAddVariable);
-	P_GET_STR(VariableName);
-	P_GET_STR(Value);
-	P_FINISH;
-	VariableMap.Get().Add(*VariableName.Caps(), *Value);
-	unguardexec;
-}
-IMPLEMENT_FUNCTION(UWebRequest, INDEX_NONE, execAddVariable);
-
-void UWebRequest::execGetVariable(FFrame& Stack, RESULT_DECL)
-{
-	guard(UWebRequest::execGetVariable);
-	P_GET_STR(VariableName);
-	P_GET_STR_OPTX(DefaultValue, TEXT(""));
-	P_FINISH;
-	const FString* Value = VariableMap.Get().Find(VariableName.Caps());
-	*(FString*)Result = Value ? *Value : DefaultValue;
-	unguardexec;
-}
-IMPLEMENT_FUNCTION(UWebRequest, INDEX_NONE, execGetVariable);
-
-void UWebRequest::execGetVariableCount(FFrame& Stack, RESULT_DECL)
-{
-	guard(UWebRequest::execGetVariableCount);
-	P_GET_STR(VariableName);
-	P_FINISH;
 	TArray<FString> Values;
-	VariableMap.Get().MultiFind(VariableName.Caps(), Values);
-	*(INT*)Result = Values.Num();
-	unguardexec;
+	VariableMap.Get().MultiFind(Name.Caps(), Values);
+	return Values;
 }
-IMPLEMENT_FUNCTION(UWebRequest, INDEX_NONE, execGetVariableCount);
 
-void UWebRequest::execGetVariableNumber(FFrame& Stack, RESULT_DECL)
+FString UWebRequest::GetVariable(const FString& Name, Script::Optional<FString> Default)
 {
-	guard(UWebRequest::execGetVariableNumber);
-	P_GET_STR(VariableName);
-	P_GET_INT(Number);
-	P_GET_STR_OPTX(DefaultValue, TEXT(""));
-	P_FINISH;
-	TArray<FString> Values;
-	VariableMap.Get().MultiFind(VariableName.Caps(), Values);
-	*(FString*)Result = Values.IsValidIndex(Number) ? Values(Number) : DefaultValue;
-	unguardexec;
+	const FString* Value = VariableMap.Get().Find(Name.Caps());
+	return Value ? *Value : Default.Or(FString());
 }
-IMPLEMENT_FUNCTION(UWebRequest, INDEX_NONE, execGetVariableNumber);
+SCRIPT_NATIVE(UWebRequest, GetVariable)
+
+INT UWebRequest::GetVariableCount(const FString& Name)
+{
+	return GetValues(Name).Num();
+}
+SCRIPT_NATIVE(UWebRequest, GetVariableCount)
+
+FString UWebRequest::GetVariableNumber(const FString& Name, INT Number, Script::Optional<FString> Default)
+{
+	TArray<FString> Values = GetValues(Name);
+	return Values.IsValidIndex(Number) ? Values(Number) : Default.Or(FString());
+}
+SCRIPT_NATIVE(UWebRequest, GetVariableNumber)
 
 // =====================================================================================================================
 //  Responses
@@ -106,139 +87,103 @@ IMPLEMENT_FUNCTION(UWebRequest, INDEX_NONE, execGetVariableNumber);
 void UWebResponse::SendText(const FString& Text)
 {
 	guard(UWebResponse::SendText);
-	struct
-	{
-		FString		Text;
-		BITFIELD	bNoCRLF;
-	} Parms;
 	for (INT Sent = 0; Sent < Text.Len(); Sent += TextPart)
-	{
-		Parms.Text = Text.Mid(Sent, TextPart);
-		Parms.bNoCRLF = 1;
-		ProcessEvent(FindFunctionChecked(NAME_SendText), &Parms);
-	}
+		Script::Event<void, FString, BITFIELD>(this, NAME_SendText, Text.Mid(Sent, TextPart), 1);
 	unguard;
 }
 
 void UWebResponse::SendBinary(const BYTE* Data, INT Count)
 {
 	guard(UWebResponse::SendBinary);
-	struct
-	{
-		INT		Count;
-		BYTE	B[BinaryPart];
-	} Parms;
 	for (INT Sent = 0; Sent < Count; Sent += BinaryPart)
 	{
-		Parms.Count = Min<INT>(Count - Sent, BinaryPart);
-		appMemzero(Parms.B, sizeof(Parms.B));
-		appMemcpy(Parms.B, Data + Sent, Parms.Count);
-		ProcessEvent(FindFunctionChecked(NAME_SendBinary), &Parms);
+		Script::TArrayOf<BYTE, BinaryPart> Part;
+		const INT Size = Min<INT>(Count - Sent, BinaryPart);
+		appMemcpy(Part.Values, Data + Sent, Size);
+		Script::Event<void, INT, Script::TArrayOf<BYTE, BinaryPart> >(this, NAME_SendBinary, Size, Part);
 	}
 	unguard;
 }
 
 // Only files below the directory of the server may be sent.
-UBOOL UWebResponse::FindFile(const FString& Name, FString& Path) const
+static UBOOL IsBelowDirectory(const FString& Name)
 {
-	guard(UWebResponse::FindFile);
-	const FString Start = Name.Left(1);
-	if (Start == TEXT("/") || Start == TEXT("\\") || Name.InStr(TEXT("../")) >= 0 || Name.InStr(TEXT("..\\")) >= 0 || Name.InStr(TEXT(":")) >= 0)
-	{
-		debugf(NAME_Log, TEXT("WebServer: %s is outside of the directory of the server"), *Name);
+	const TCHAR* Text = *Name;
+	if (*Text == '/' || *Text == '\\')
 		return 0;
-	}
-	if (IncludePath == TEXT(""))
-	{
-		debugf(NAME_Log, TEXT("WebServer: IncludePath is not set"));
-		return 0;
-	}
-	Path = IncludePath + PATH_SEPARATOR + Name;
+	for (; *Text; ++Text)
+		if (*Text == ':' || (Text[0] == '.' && Text[1] == '.' && (Text[2] == '/' || Text[2] == '\\')))
+			return 0;
 	return 1;
+}
+
+static UBOOL Load(TArray<BYTE>& Data, const FString& Path)	{ return appLoadFileToArray(Data, *Path); }
+static UBOOL Load(FString& Text, const FString& Path)		{ return appLoadFileToString(Text, *Path); }
+
+template<class T> UBOOL UWebResponse::ReadFile(const FString& Name, T& Data) const
+{
+	guard(UWebResponse::ReadFile);
+	const TCHAR* Problem = NULL;
+	if (!IsBelowDirectory(Name))
+		Problem = TEXT("is outside of the directory of the server");
+	else if (!IncludePath.Len())
+		Problem = TEXT("cannot be found, because IncludePath is not set");
+	else if (!Load(Data, IncludePath + PATH_SEPARATOR + Name))
+		Problem = TEXT("cannot be read");
+	if (Problem)
+		debugf(NAME_Log, TEXT("WebServer: %s %s"), *Name, Problem);
+	return !Problem;
 	unguard;
 }
 
-void UWebResponse::execSubst(FFrame& Stack, RESULT_DECL)
+void UWebResponse::Subst(const FString& Name, const FString& Value, Script::Optional<UBOOL> Clear)
 {
-	guard(UWebResponse::execSubst);
-	P_GET_STR(Variable);
-	P_GET_STR(Value);
-	P_GET_UBOOL_OPTX(bClear, 0);
-	P_FINISH;
-	if (bClear)
-		ReplacementMap.Empty();
-	ReplacementMap.Get().Set(*Variable, *Value);
-	unguardexec;
+	if (Clear.Or(0))
+		ClearSubst();
+	ReplacementMap.Get().Set(*Name, *Value);
 }
-IMPLEMENT_FUNCTION(UWebResponse, INDEX_NONE, execSubst);
+SCRIPT_NATIVE(UWebResponse, Subst)
 
-void UWebResponse::execClearSubst(FFrame& Stack, RESULT_DECL)
+void UWebResponse::ClearSubst()
 {
-	guard(UWebResponse::execClearSubst);
-	P_FINISH;
 	ReplacementMap.Empty();
-	unguardexec;
 }
-IMPLEMENT_FUNCTION(UWebResponse, INDEX_NONE, execClearSubst);
+SCRIPT_NATIVE(UWebResponse, ClearSubst)
 
 // Sends a page where %name% stands for a value given to Subst, and %% for a percent sign.
-void UWebResponse::execIncludeUHTM(FFrame& Stack, RESULT_DECL)
+void UWebResponse::IncludeUHTM(const FString& Name)
 {
-	guard(UWebResponse::execIncludeUHTM);
-	P_GET_STR(Filename);
-	P_FINISH;
-
-	FString Path, Page;
-	if (!FindFile(Filename, Path))
+	guard(UWebResponse::IncludeUHTM);
+	FString Page;
+	if (!ReadFile(Name, Page) || !Page.Len())
 		return;
-	if (!appLoadFileToString(Page, *Path))
-	{
-		debugf(NAME_Log, TEXT("WebServer: %s cannot be read"), *Path);
-		return;
-	}
 
-	while (Page.Len())
+	// Of every pair of percent signs, the text between them is a name.
+	TCHAR* Text = &Page.GetCharArray()(0);
+	while (TCHAR* Start = (TCHAR*)appStrchr(Text, '%'))
 	{
-		const INT Start = Page.InStr(TEXT("%"));
-		if (Start < 0)
+		TCHAR* End = (TCHAR*)appStrchr(Start + 1, '%');
+		if (!End)
 			break;
-		SendText(Page.Left(Start));
-		Page = Page.Mid(Start + 1);
-		const INT End = Page.InStr(TEXT("%"));
-		if (End < 0)
-		{
-			// Not the start of a name.
+		*Start = *End = 0;
+		SendText(Text);
+		if (End == Start + 1)
 			SendText(TEXT("%"));
-			break;
-		}
-		if (End == 0)
-			SendText(TEXT("%"));
-		else if (const FString* Value = ReplacementMap.Get().Find(Page.Left(End)))
+		else if (const FString* Value = ReplacementMap.Get().Find(Start + 1))
 			SendText(*Value);
-		Page = Page.Mid(End + 1);
+		Text = End + 1;
 	}
-	SendText(Page);
-	unguardexec;
+	SendText(Text);
+	unguard;
 }
-IMPLEMENT_FUNCTION(UWebResponse, INDEX_NONE, execIncludeUHTM);
+SCRIPT_NATIVE(UWebResponse, IncludeUHTM)
 
-void UWebResponse::execIncludeBinaryFile(FFrame& Stack, RESULT_DECL)
+void UWebResponse::IncludeBinaryFile(const FString& Name)
 {
-	guard(UWebResponse::execIncludeBinaryFile);
-	P_GET_STR(Filename);
-	P_FINISH;
-
-	FString Path;
+	guard(UWebResponse::IncludeBinaryFile);
 	TArray<BYTE> Data;
-	if (!FindFile(Filename, Path))
-		return;
-	if (!appLoadFileToArray(Data, *Path))
-	{
-		debugf(NAME_Log, TEXT("WebServer: %s cannot be read"), *Path);
-		return;
-	}
-	if (Data.Num())
+	if (ReadFile(Name, Data) && Data.Num())
 		SendBinary(&Data(0), Data.Num());
-	unguardexec;
+	unguard;
 }
-IMPLEMENT_FUNCTION(UWebResponse, INDEX_NONE, execIncludeBinaryFile);
+SCRIPT_NATIVE(UWebResponse, IncludeBinaryFile)

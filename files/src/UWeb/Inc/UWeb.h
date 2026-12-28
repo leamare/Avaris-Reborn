@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Engine.h"
+#include "NativeBinding.h"
 
 #if !_MSC_VER
 	#define UWEB_API
@@ -61,6 +62,15 @@ public:
 
 	DECLARE_CLASS(UWebRequest, UObject, 0, UWeb)
 	NO_DEFAULT_CONSTRUCTOR(UWebRequest)
+
+	FString DecodeBase64(const FString& Encoded);
+	void AddVariable(const FString& Name, const FString& Value);
+	FString GetVariable(const FString& Name, Script::Optional<FString> Default);
+	INT GetVariableCount(const FString& Name);
+	FString GetVariableNumber(const FString& Name, INT Number, Script::Optional<FString> Default);
+
+private:
+	TArray<FString> GetValues(const FString& Name);
 };
 
 class UWEB_API UWebResponse : public UObject
@@ -80,8 +90,13 @@ public:
 	DECLARE_CLASS(UWebResponse, UObject, 0, UWeb)
 	NO_DEFAULT_CONSTRUCTOR(UWebResponse)
 
+	void Subst(const FString& Name, const FString& Value, Script::Optional<UBOOL> Clear);
+	void ClearSubst();
+	void IncludeUHTM(const FString& Name);
+	void IncludeBinaryFile(const FString& Name);
+
 private:
 	void SendText(const FString& Text);
 	void SendBinary(const BYTE* Data, INT Count);
-	UBOOL FindFile(const FString& Name, FString& Path) const;
+	template<class T> UBOOL ReadFile(const FString& Name, T& Data) const;
 };
