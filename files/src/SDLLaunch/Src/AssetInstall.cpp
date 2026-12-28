@@ -2,6 +2,7 @@
 #include "../../zlib/zlib.h"
 #include <algorithm>
 #include <map>
+#include <set>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -13,9 +14,9 @@ static const char* const AssetList[] =
 #include "AssetList.inc"
 };
 
-// Directories of the content, the last four are those of the disc.
+// Directories of the content, the last five are those of the disc.
 static const char* const Directories[] = { "System", "Animations", "Maps", "Movies", "Sounds", "StaticMeshes", "Startup", "Textures",
-	"XboxAnimations", "XboxMaps", "XboxStaticMeshes", "XboxTextures" };
+	"XboxAnimations", "XboxMaps", "XboxStaticMeshes", "XboxTextures", "XboxVertexShaders" };
 
 // Without these the game does not reach its menu: each package was taken away and the start failed.
 static const char* const KeyFiles[] =
@@ -457,6 +458,20 @@ static bool IsNeeded( const std::string& Path )
 	return EndsWith( Path, ".u" );
 }
 
+// Names on a disc or in an archive must not lead out of the directory.
+static bool IsInside( const std::string& Path )
+{
+	for( size_t From = 0; From <= Path.size(); )
+	{
+		const size_t To = std::min<size_t>( Path.find( '/', From ), Path.size() );
+		const std::string Name = Path.substr( From, To - From );
+		if( Name.empty() || Name == "." || Name == ".." || Name.find_first_of( "\\:" ) != std::string::npos )
+			return false;
+		From = To + 1;
+	}
+	return true;
+}
+
 static std::string Describe( const std::vector<std::string>& Files )
 {
 	std::string Text = std::to_string( Files.size() ) + (Files.size() == 1 ? " file is missing: " : " files are missing: ");
@@ -507,8 +522,11 @@ bool FAssetInstall::Prepare( FAssetSource& Source, std::string& Error )
 	Skipped.clear();
 	std::vector<std::string> Missing, Wanted = GetAssetList();
 	Wanted.insert( Wanted.end(), Source.Extra.begin(), Source.Extra.end() );
+	std::set<std::string> Seen;
 	for( const std::string& Path : Wanted )
 	{
+		if( !IsInside( Path ) || !Seen.insert( Lower(Path) ).second )
+			continue;
 		const auto File = Found.find( Lower(Path) );
 		if( File != Found.end() )
 			Jobs.push_back( { Path, File->second } );
@@ -579,6 +597,7 @@ bool FAssetInstall::Run( FAssetSource& Source, FInstallProgress& Progress, std::
 		Total += Jobs[Index].File->Size;
 	}
 	Progress.Total = Total;
+	std::set<std::string> Originals;
 
 	const Uint64 Free = GetFreeBytes( Root );
 	if( Free < Total + 16 * 1024 * 1024 )
@@ -597,16 +616,24 @@ bool FAssetInstall::Run( FAssetSource& Source, FInstallProgress& Progress, std::
 	for( int Index : Wanted )
 	{
 		Progress.File = Index;
-		Source.Unfit = false;
+		Source.Unfit.clear();
 		if( Progress.Cancel )
 			return false;
 		if( CopyOne( Source, Jobs[Index], Progress, Error ) )
 			continue;
-		if( Progress.Cancel || !Source.Unfit || IsNeeded(Jobs[Index].Path) )
+		if( Progress.Cancel || Source.Unfit.empty() || IsNeeded(Jobs[Index].Path) )
 			return false;
 		Skipped.push_back( Jobs[Index].Path );
 		Progress.Total -= Jobs[Index].File->Size;
 		Error.clear();
+		// The window reads Jobs meanwhile, so the original has no place there.
+		for( const FAssetSource::FFile& File : Source.Files )
+			if( File.Path == Source.Unfit && Originals.insert( File.Path ).second )
+			{
+				Progress.Total += File.Size;
+				if( !CopyOne( Source, { File.Path, &File }, Progress, Error ) )
+					return false;
+			}
 	}
 	if( !SDL_RemovePath( (Root + "/" + Marker).c_str() ) )
 	{

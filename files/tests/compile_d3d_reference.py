@@ -22,7 +22,11 @@ def main():
         root / "src/Core/Inc",
         root / "src/DirectX8/Inc",
         root / "src/Movie/Inc",
+        root / "build/dependencies/directx8",
     ]
+    if not (includes[-1] / "d3dx8math.inl").is_file():
+        print("SKIP: d3dx8math.inl of the DirectX 8 SDK is missing in build/dependencies/directx8")
+        return 77
     if os.name != "nt":
         wine_includes = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
         if not all(path.is_dir() for path in wine_includes):

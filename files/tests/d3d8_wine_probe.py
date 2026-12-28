@@ -27,7 +27,8 @@ def main():
     wine_root = Path("/usr/lib/wine/i386-windows")
     required_files = [wine_root / name for name in ("libd3d8.a", "libkernel32.a", "libuser32.a", "libmsvcrt.a")]
     required_dirs = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
-    if missing or not all(path.is_file() for path in required_files) or not all(path.is_dir() for path in required_dirs):
+    directx8 = root / "build/dependencies/directx8"
+    if missing or not all(path.is_file() for path in (*required_files, directx8 / "d3dx8math.inl")) or not all(path.is_dir() for path in required_dirs):
         print(f"SKIP: missing Wine probe dependencies: {', '.join(missing)}")
         return 77
     arguments.output.mkdir(parents=True, exist_ok=True)
@@ -37,7 +38,7 @@ def main():
     executable = arguments.output / "D3D8WineProbe.exe"
     compile_command = [
         required_tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/O1", "/Oi-", "/EHsc", "/GS-",
-        f"/I{root / 'src/DirectX8/Inc'}", f"/I{root / 'src/D3DDrv/Src'}", "/I/usr/include/wine/windows", "/I/usr/include/wine/msvcrt",
+        f"/I{root / 'src/DirectX8/Inc'}", f"/I{directx8}", f"/I{root / 'src/D3DDrv/Src'}", "/I/usr/include/wine/windows", "/I/usr/include/wine/msvcrt",
         f"/Fo{object_file}", str(source),
     ]
     result = run_logged(compile_command, arguments.output / "compile.log", root)

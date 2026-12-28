@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 
 probe, work = sys.argv[1], Path(sys.argv[2])
@@ -15,12 +16,6 @@ shutil.rmtree(work, ignore_errors=True)
 work.mkdir(parents=True)
 names = subprocess.run([probe], capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
 assert len(names) > 900 and "System/Engine.u" in names and "Maps/Entry.unr" in names
-
-# Test maps are listed apart from the content that is installed.
-assets = Path(__file__).resolve().parent.parent / "assets"
-tests = [line for line in (assets / "TestAssets.txt").read_text().splitlines() if not line.startswith("#")]
-assert tests and not {name.lower() for name in tests} & {name.lower() for name in names}
-assert all((assets / name).is_file() for name in tests), tests
 
 
 def content(name):
@@ -268,14 +263,28 @@ for index, start in enumerate((0, 0x18300000)):
         # The last row is first.
         assert data[54:60] == bytes((color, 223, 128, color, 223, 129)) and data[54 + 479 * 1920:][:3] == bytes((color, 0, 0))
 
-# Another edition, a damaged map, something missing, another game.
+# Another edition, a damaged map, something missing, another game. What cannot be converted is copied as it is.
 size, name = 2295891, "XboxMaps/DM-Apex.LIN"
 without = {key: value for key, value in disc.items() if key != "Maps/DM-Apex.unr"}
 for index, files in enumerate((without | {name: bytes(size - 1)}, without | {name: bytes(size)}, without)):
     root = new(f"edition{index}")
     result = run(root, disc_image("edition.iso", files))
     assert result[:3] == [1, 1, 0] and result[3] == result[4] > 0 and result[5] == "1 file is missing: Maps/DM-Apex.unr", result
-    complete(root, [file for file in names + textures if file != "Maps/DM-Apex.unr"], bitmaps)
+    complete(root, [file for file in names + textures if file != "Maps/DM-Apex.unr"] + ([name] if index < 2 else []), bitmaps + [name])
+    assert index == 2 or (root / name).read_bytes() == files[name]
+# What is not in the lists comes along, but not the programs and the configuration of the Xbox.
+more = {name: content(name) for name in ("XboxMaps/DM-New.LIN", "XboxTextures/New.xpr", "Textures/New.xpr", "System/New.int")}
+root = new("more")
+result = run(root, disc_image("more.iso", disc | more | {"XboxTextures/New.utx": b"new", "System/Default.ini": b"x", "media/a.bin": b"x"}))
+assert result[:3] == [1, 1, 0] and not result[5], result
+complete(root, names + textures + list(more) + ["Textures/New.utx"], bitmaps + ["Textures/New.utx"])
+# Nothing leads out of the directory, and the names of the directories get the case of the game.
+evil = {"System/../../evil.int": b"x", "Textures/../../evil.utx": b"x", "XboxTextures/../../evil.utx": b"x", "System/a:b.int": b"x"}
+root = new("evildisc")
+result = run(root, disc_image("evil.iso", disc | evil | {"sounds/New.uax": b"new"}))
+assert result[:3] == [1, 1, 0] and not result[5], result
+complete(root, names + textures + ["Sounds/New.uax"], bitmaps + ["Sounds/New.uax"])
+assert not list(work.rglob("evil.int")) and not list(work.rglob("evil.utx"))
 # Not so without the map of the menu.
 menu = int(re.search(r'\{ "Menu", (\d+),', (Path(__file__).parent.parent / "src/SDLLaunch/Src/DiscMaps.inc").read_text())[1])
 without = {key: value for key, value in disc.items() if key != "Maps/Menu.unr"}
@@ -289,7 +298,8 @@ for index, data in enumerate((b"XPR1" + bytes(100), b"x" * 17 * 1024 * 1024)):
     root = new(f"pictures{index}")
     result = run(root, disc_image("pictures.iso", disc | {"Startup/uc2startup.xpr": data}))
     assert result[:3] == [1, 1, 0] and result[5] == "2 files are missing: " + ", ".join(sorted(bitmaps, key=names.index)), result
-    complete(root, [file for file in names + textures if file not in bitmaps])
+    complete(root, [file for file in names + textures if file not in bitmaps] + ["Startup/uc2startup.xpr"], ["Startup/uc2startup.xpr"])
+    assert (root / "Startup/uc2startup.xpr").read_bytes() == data
 
 # A folder first, then an image with other content of the same size: nothing of the first stays.
 root = new("switch")
@@ -322,11 +332,14 @@ for index, change in enumerate((
     refused(new(f"broken{index}"), disc_image(f"broken{index}.iso", small, change=change), "The disc image is damaged")
 
 if os.environ.get("AVARIS_DISC_IMAGE"):
-    # The maps are compared with their checksums while they are made.
     root = new("real")
     result = run(root, os.environ["AVARIS_DISC_IMAGE"])
     assert result[:3] == [1, 1, 0], result
     files = {str(path.relative_to(root)) for path in root.rglob("*") if path.is_file()}
-    assert files == set(names + textures), files ^ set(names + textures)
+    assert files >= set(names + textures), set(names + textures) - files
+    maps = re.findall(r'\{ "([^"]+)", \d+, \w+, (\d+), (\w+),', (Path(__file__).parent.parent / "src/SDLLaunch/Src/DiscMaps.inc").read_text())
+    for name, size, check in maps:
+        data = (root / f"Maps/{name}.unr").read_bytes()
+        assert len(maps) == 58 and len(data) == int(size) and zlib.crc32(data) == int(check, 16), name
 shutil.rmtree(work)
 print("PASS")

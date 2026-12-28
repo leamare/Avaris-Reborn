@@ -36,8 +36,6 @@ The font of the installation window, `src/SDLLaunch/Res/SetupFont.png`, is drawn
 
 The logo of the game (`src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
 
-`src/DirectX8` has the headers and import libraries of the Microsoft DirectX 8 SDK, which the Direct3D 8 renderer and the Windows build need. They belong to Microsoft Corporation. Avaris-Patches does not publish the import libraries.
-
-The pictures of the Xbox buttons in `src/UCRevivedGlyphs/Textures/Xbox` are copies of those in the game and belong to Epic Games; the other button pictures were drawn for this project. Avaris-Patches does not publish them either.
+`src/DirectX8` has the headers of the Microsoft DirectX 8 SDK, which came with the original source and belong to Microsoft Corporation.
 
 Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.

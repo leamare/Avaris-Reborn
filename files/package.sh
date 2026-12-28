@@ -74,17 +74,6 @@ add_common() {
 	cp "$root"/build/dependencies/ffmpeg-src/ffmpeg-*/COPYING.LGPLv2.1 "$root/src/SDLLaunch/Res/SetupFont-OFL.txt" "$target/Help/"
 }
 
-# Test maps have a list of their own and stay out, wherever they are.
-refuse_test_assets() {
-	local name
-	while read -r name; do
-		if [[ "$name" != "#"* && -n "$(find "$target" -iname "${name##*/}" -print -quit)" ]]; then
-			printf 'Test content in a package: %s\n' "$name" >&2
-			exit 1
-		fi
-	done < "$root/assets/TestAssets.txt"
-}
-
 # Runs this script again in the container, with the same paths.
 package_linux_in_container() {
 	local engine=docker user=(--user "$(id -u):$(id -g)")
@@ -136,7 +125,6 @@ PY
 	done
 	strip --strip-unneeded "$target/Avaris" "$target/System/Avaris" "$target"/System/*.so*
 	add_common
-	refuse_test_assets
 	tar -C "$output" --owner=0 --group=0 --numeric-owner -czf "$target.tar.gz" "${target##*/}"
 	printf '%s\n' "$target.tar.gz"
 }
@@ -161,7 +149,6 @@ sys.path.insert(0, str(root / "tests"))
 from windows_d3d_runtime import windows_config
 Path(sys.argv[2]).write_text(windows_config(root), encoding="utf-8")
 PY
-	refuse_test_assets
 	rm -f -- "$target.zip"
 	(cd "$output" && cmake -E tar cf "$target.zip" --format=zip "${target##*/}")
 	printf '%s\n' "$target.zip"

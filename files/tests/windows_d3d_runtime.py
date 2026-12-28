@@ -213,11 +213,18 @@ def windows_path(directory, value):
     return path
 
 
-def resource_script(source, target):
+def editor_resources(root, path):
+    """The icons, bitmaps and resource scripts of the editor. They belong to Epic Games and are not in the repository, the
+    original source has them at the same places."""
+    places = [path.resolve()] if path else [root.parent / "UnrealEd-Resources", root.parent / "Avaris-UC2004"]
+    return next((place for place in places if (place / "UnrealEd/Src/res/UnrealEd.rc").is_file()), None)
+
+
+def resource_script(source, headers, target):
     text = source.read_text(encoding="cp1252")
     text = re.sub(r'"([^"\n]*\.(?:bmp|ico|cur|avi))"', lambda match: f'"{windows_path(source.parent, match[1])}"', text, flags=re.I)
     # llvm-rc takes only unsigned 16-bit commands.
-    header = (source.parent / "resource.h").read_text(encoding="cp1252") if (source.parent / "resource.h").is_file() else ""
+    header = (headers / "resource.h").read_text(encoding="cp1252") if (headers / "resource.h").is_file() else ""
     for name, value in re.findall(r"#define\s+(\w+)\s+-(\d+)", header):
         text = re.sub(rf"\b{name}\b", str(65536 - int(value)), text)
     target.write_text(text, encoding="cp1252")
@@ -251,7 +258,7 @@ def link_content(source, target, is_directory=False):
         target.symlink_to(source, target_is_directory=is_directory)
 
 
-def stage_runtime(root, output, original, prefix, editor=False):
+def stage_runtime(root, output, original, prefix, resources=None):
     if output == original or original in output.parents or output in original.parents:
         print("FAIL: the Windows runtime must be separate from the supplied assets", file=sys.stderr)
         return 1
@@ -268,7 +275,7 @@ def stage_runtime(root, output, original, prefix, editor=False):
         if not (original / directory).is_dir():
             # The disc has no Music and TestMaps.
             continue
-        if editor:
+        if resources:
             # The editor saves here, and Wine deletes the file behind a link instead of the link.
             copy_files(original / directory, target)
         else:
@@ -284,9 +291,9 @@ def stage_runtime(root, output, original, prefix, editor=False):
         # The packages of the menus are compiled, installed content has older ones.
         if source.is_file() and source.suffix.lower() in (".u", ".ini") and not source.name.startswith("UCRevived"):
             target = system / source.name
-            if editor and target.is_symlink():
+            if resources and target.is_symlink():
                 target.unlink()
-            if not editor and source.suffix.lower() == ".u":
+            if not resources and source.suffix.lower() == ".u":
                 link_content(source, target)
             elif not target.exists():
                 shutil.copy2(source, target)
@@ -307,7 +314,7 @@ def stage_runtime(root, output, original, prefix, editor=False):
         shutil.copy2(root / "src/System/DefUser.ini", system / "DefUser.ini")
     if not user_existed or "[Engine.Input]" not in (system / "User.ini").read_text(encoding="utf-8", errors="replace"):
         write_user_ini(system)
-    if editor:
+    if resources:
         # The editor puts viewports into its own windows, which only the original client can do.
         if not (system / "Editor.ini").exists():
             config = (system / "Default.ini").read_text(encoding="utf-8")
@@ -319,8 +326,8 @@ def stage_runtime(root, output, original, prefix, editor=False):
             shutil.copy2(root / "src/System/DefUnrealEd.ini", system / "UnrealEd.ini")
         if (system / "EdSplash.bmp").is_symlink() or not (system / "EdSplash.bmp").exists():
             (system / "EdSplash.bmp").unlink(missing_ok=True)
-            shutil.copy2(root / "src/System/EdSplash.bmp", system / "EdSplash.bmp")
-        copy_files(root / "src/System/EditorRes", system / "EditorRes")
+            shutil.copy2(resources / "System/EdSplash.bmp", system / "EdSplash.bmp")
+        copy_files(resources / "System/EditorRes", system / "EditorRes")
     for tool in ("wine", "xvfb-run", "timeout"):
         if not shutil.which(tool):
             print(f"SKIP: {tool} is required for the Wine comparison", file=sys.stderr)
@@ -347,6 +354,7 @@ def main():
     parser.add_argument("--link-only", action="store_true", help="reuse previously compiled objects from this output directory")
     parser.add_argument("--stage-only", action="store_true", help="stage existing build outputs and Wine without compiling or launching")
     parser.add_argument("--editor", action="store_true", help="also build UnrealEd.exe, its DLLs and UCC.exe")
+    parser.add_argument("--editor-resources", type=Path, help="directory with the resources of UnrealEd")
     parser.add_argument("--rebuild-module", action="append", default=[], help="recompile this module even with --link-only")
     parser.add_argument("--frames", type=int, default=70)
     parser.add_argument("--capture-frame", type=int, default=60)
@@ -365,13 +373,17 @@ def main():
         return 77
     root = Path(__file__).resolve().parent.parent
     output = arguments.output.resolve()
+    resources = editor_resources(root, arguments.editor_resources) if arguments.editor else None
+    if arguments.editor and not resources:
+        print("FAIL: the resources of UnrealEd are missing, put them into ../UnrealEd-Resources or pass --editor-resources", file=sys.stderr)
+        return 1
     if arguments.stage_only:
         original = arguments.assets.resolve() if arguments.assets else root.parent / "Avaris-UC2004"
         if not (original / "System/Core.u").is_file():
             print("FAIL: --stage-only requires the supplied UC2 assets", file=sys.stderr)
             return 1
         prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
-        result = stage_runtime(root, output, original, prefix, arguments.editor)
+        result = stage_runtime(root, output, original, prefix, resources)
         if result:
             return result
         print(f"PASS: staged Windows original-D3D8 runtime at {output / 'System'}")
@@ -396,9 +408,9 @@ def main():
     if prefix == original or original in prefix.parents or prefix in original.parents:
         print("FAIL: the Wine prefix must be separate from the supplied assets", file=sys.stderr)
         return 1
-    dx8_lib = arguments.dx8_lib.resolve() if arguments.dx8_lib else root / "src/DirectX8/Lib"
-    if not (dx8_lib / "d3d8.lib").is_file():
-        print("SKIP: pass --dx8-lib pointing to the original DirectX 8 SDK Lib directory")
+    dx8_lib = arguments.dx8_lib.resolve() if arguments.dx8_lib else root / "build/dependencies/directx8"
+    if not (dx8_lib / "d3d8.lib").is_file() or not (dx8_lib / "d3dx8math.inl").is_file():
+        print("SKIP: the libraries of the DirectX 8 SDK and d3dx8math.inl are missing in build/dependencies/directx8 (or --dx8-lib)")
         return 77
     if arguments.run and (not arguments.assets or not (original / "System/Core.u").is_file()):
         print("FAIL: --run requires --assets pointing to the supplied UC2 tree", file=sys.stderr)
@@ -407,7 +419,7 @@ def main():
     system = output / "System"
     system.mkdir(exist_ok=True)
     includes = [path for kind in ("Inc", "Src") for path in sorted((root / "src").glob(f"*/{kind}")) if path.is_dir()]
-    msvc_includes = [msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
+    msvc_includes = [dx8_lib, msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
     common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/MD", "/EHsc", "/GR-",
               "/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=",
               "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200", "/DAVARIS_NO_NVDXT=1",
@@ -481,10 +493,10 @@ def main():
     def compile_resources(module, relative):
         directory = output / "objects" / module
         directory.mkdir(parents=True, exist_ok=True)
-        source = root / "src" / relative
+        source, headers = resources / relative, (root / "src" / relative).parent
         script = directory / source.name
-        resource_script(source, script)
-        result = run_logged(["llvm-rc", "/nologo", "/C", "1252", f"/I{source.parent}", *(f"/I{path}" for path in msvc_includes),
+        resource_script(source, headers, script)
+        result = run_logged(["llvm-rc", "/nologo", "/C", "1252", f"/I{headers}", *(f"/I{path}" for path in msvc_includes),
                              f"/FO{script.with_suffix('.res')}", str(script)], directory / "resources.log", root)
         if result.returncode:
             print(result.stdout[-20000:], end="")
@@ -633,7 +645,7 @@ def main():
         print("PASS: complete Windows original-D3D8 diagnostic build; runtime comparison not requested")
         return 0
     prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
-    result = stage_runtime(root, output, original, prefix, arguments.editor)
+    result = stage_runtime(root, output, original, prefix, resources)
     if result:
         return result
     base_environment = dict(os.environ, WINEPREFIX=str(prefix), WINEARCH="win64", WINEDEBUG="-all",

@@ -41,9 +41,8 @@ Needs Clang, CMake 3.26+, Ninja, pkg-config, SDL3, Vulkan, OpenGL ES, OpenAL, FF
 `./run-windows.sh` builds the Windows version and runs it in Wine. It also needs lld, the LLVM tools and, in `build/dependencies`:
 - `msvc` - MSVC CRT and Windows SDK, from `xwin`
 - `sdl3-vc/SDL3-3.4.22` - SDL3 development package for VC
+- `directx8` - `.lib` files and `d3dx8math.inl` of the DirectX 8 SDK
 
-The `.lib` files of the DirectX 8 SDK go into `src/DirectX8/Lib`, `d3dx8math.inl` into `src/DirectX8/Inc`.
-
-`./run-windows.sh --editor` opens UnrealEd. Its icons and other resources are not in this repository, they have to be in `src`, in the same folders as in the original source.
+`./run-windows.sh --editor` opens UnrealEd. Its icons and other resources are not in this repository, they have to be in `../UnrealEd-Resources`, in the same folders as in the original source.
 
 `./package.sh linux windows` makes packages in `dist`.

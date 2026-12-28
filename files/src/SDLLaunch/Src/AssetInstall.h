@@ -26,7 +26,7 @@ public:
 
 	std::vector<FFile>			Files;
 	std::vector<std::string>	Extra;			// What this source needs besides AssetList.inc.
-	bool						Unfit = false;	// Read failed because this file is another one than expected, the others may be good.
+	std::string					Unfit;			// Read failed because the file cannot be converted: its path in Files as it is on the disc.
 };
 
 // Opens a directory, a zip archive or an image of the Xbox disc. The first two may hold the content one or more
@@ -67,7 +67,7 @@ public:
 		const FAssetSource::FFile*	File;
 	};
 	const std::vector<FJob>& GetFiles() const { return Jobs; }
-	// What the source does not have or has in a form that does not fit.
+	// What the source does not have, or has in a form that cannot be converted. The latter is copied under its own name.
 	const std::vector<std::string>& GetSkipped() const { return Skipped; }
 	// "3 files are missing: ...", or nothing.
 	std::string DescribeSkipped() const;

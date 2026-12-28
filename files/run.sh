@@ -84,7 +84,7 @@ elif ! grep -q '^FrameRateLimit=' "$runtime_dir/System/Default.ini"; then
 	sed -i '/^\[SDLDrv\.SDLClient\]/,/^\[Engine\./s/^StartupFullscreen=True/StartupFullscreen=False\nFrameRateLimit=0/' "$runtime_dir/System/Default.ini"
 fi
 
-python3 - "$assets_dir" "$runtime_dir" "$root/assets" <<'PY'
+python3 - "$assets_dir" "$runtime_dir" <<'PY'
 import os
 import shutil
 import sys
@@ -104,15 +104,6 @@ for directory in asset_directories:
 			if path.is_symlink() and not path.exists():
 				path.unlink()
 
-# Test maps have a list of their own, they are not a part of the game.
-test_assets = Path(sys.argv[3])
-for name in (test_assets / "TestAssets.txt").read_text().splitlines():
-	target = destination / name
-	if name.startswith("#") or target.exists() or not (test_assets / name).is_file():
-		continue
-	target.parent.mkdir(parents=True, exist_ok=True)
-	target.symlink_to(test_assets / name)
-
 for directory in asset_directories:
 	base = source / directory
 	if not base.is_dir():
@@ -129,7 +120,7 @@ for directory in asset_directories:
 			if source_file.name in ("UCRevivedPatch.u", "UCRevivedGlyphs.u"):
 				continue
 			# The runtime directory may have been made with other content.
-			if target.is_symlink() and os.readlink(target) not in (str(source_file), str(test_assets / relative)):
+			if target.is_symlink() and os.readlink(target) != str(source_file):
 				target.unlink()
 			if target.exists():
 				continue

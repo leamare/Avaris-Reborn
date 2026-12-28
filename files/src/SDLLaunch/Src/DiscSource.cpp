@@ -1,5 +1,7 @@
 // Reads the disc of the Xbox. Its content has other names than the one of the PC, and the maps are in linear
 // files: only the bytes the Xbox needs, in the order in which it reads them.
+// Everything in the directories of the content is taken, also what is another file than on the disc this was made
+// with. What cannot be converted keeps its form and name.
 #include "AssetInstall.h"
 #include "../../zlib/zlib.h"
 #include <algorithm>
@@ -139,6 +141,9 @@ private:
 	The content of the disc under the names of the PC.
 -----------------------------------------------------------------------------*/
 
+// Larger files are not read into memory to convert them.
+enum { MaxMapSize = 64 * 1024 * 1024, MaxPictureSize = 16 * 1024 * 1024 };
+
 // The pictures of the first screens are 640x480 with 32 bits, on the PC they are bitmaps with 24.
 enum { PictureWidth = 640, PictureHeight = 480, PictureSize = 54 + PictureWidth * PictureHeight * 3 + 2 };
 
@@ -157,9 +162,12 @@ public:
 			const std::string Path = LowerCase( File.Path );
 			if( Path == "startup/uc2startup.xpr" )
 			{
-				// Is read as a whole.
-				if( File.Size > 16 * 1024 * 1024 )
+				AddOriginal( File );
+				if( File.Size > MaxPictureSize )
+				{
+					Extra.push_back( File.Path );
 					continue;
+				}
 				Add( "Startup/UC2Legal.bmp", PictureSize, { &File, nullptr, "UC2Legal" } );
 				Add( "Startup/UC2ESRB.bmp", PictureSize, { &File, nullptr, "UC2Rating" } );
 				continue;
@@ -167,10 +175,15 @@ public:
 			if( Path.compare( 0, 9, "xboxmaps/" ) == 0 || Path == "system/script.lin" )
 			{
 				const std::string Name = Path == "system/script.lin" ? "entry" : Path.substr( 9, Path.rfind('.') - 9 );
+				const FDiscMap* Known = nullptr;
 				for( const FDiscMap& Map : DiscMaps )
-					// The recipe of a map of another edition would only make garbage.
-					if( LowerCase( Map.Name ) == Name && Path.compare( Path.size() - 4, 4, ".lin" ) == 0 && File.Size == Map.LinearSize )
-						Add( std::string("Maps/") + Map.Name + ".unr", Map.Size, { &File, &Map, nullptr } );
+					if( LowerCase( Map.Name ) == Name && Path.compare( Path.size() - 4, 4, ".lin" ) == 0 && File.Size <= MaxMapSize )
+						Known = &Map;
+				AddOriginal( File );
+				if( Known )
+					Add( std::string("Maps/") + Known->Name + ".unr", Known->Size, { &File, Known, nullptr } );
+				else
+					Extra.push_back( File.Path );
 				continue;
 			}
 			std::string Name = File.Path;
@@ -178,7 +191,14 @@ public:
 				for( const auto& Move : Moved )
 					if( Path.compare( 0, strlen(Move[0]), Move[0] ) == 0 )
 						Name = Move[1] + File.Path.substr( strlen(Move[0]) );
+			// The case of the directories matters on Linux.
+			const char* const Directory = FindContent( LowerCase( Name ) );
+			if( Directory )
+				Name.replace( 0, strlen(Directory), Directory );
 			Add( Name, File.Size, { &File, nullptr, nullptr } );
+			// Not the programs of the Xbox, and this engine has its own configuration.
+			if( Directory && Path != "system/default.ini" && Path != "system/defuser.ini" )
+				Extra.push_back( Name );
 			Game = Game || Path == "system/engine.u";
 		}
 		if( !Game )
@@ -204,7 +224,7 @@ public:
 		if( Item.Map ? !MakeMap( *Item.Map, In, Out ) : !MakePicture( Item.Picture, In, Out ) )
 		{
 			Error = "This is another edition of the disc, or it is damaged at " + Item.File->Path;
-			Unfit = true;
+			Unfit = Item.File->Path;
 			return false;
 		}
 		return Write( Out.data(), Out.size() );
@@ -218,6 +238,21 @@ private:
 		const char*		Picture;
 	};
 
+	// For the case that the file cannot be converted.
+	void AddOriginal( const FFile& File )
+	{
+		Add( File.Path, File.Size, { &File, nullptr, nullptr } );
+	}
+
+	// The directory of the content a path in lower case is in.
+	static const char* FindContent( const std::string& Path )
+	{
+		for( const char* Directory : { "Movies/", "Sounds/", "Startup/", "System/", "Textures/", "Animations/", "Maps/", "StaticMeshes/", "XboxTextures/", "XboxVertexShaders/" } )
+			if( Path.compare( 0, strlen(Directory), LowerCase( Directory ) ) == 0 )
+				return Directory;
+		return nullptr;
+	}
+
 	void Add( const std::string& Path, Uint64 Size, const FItem& Item )
 	{
 		if( Items.emplace( Path, Item ).second )
@@ -228,8 +263,6 @@ private:
 	// 7 bits per byte, the lower two bits are the kind of the part, the others its size.
 	static bool MakeMap( const FDiscMap& Map, const std::vector<Uint8>& In, std::vector<Uint8>& Out )
 	{
-		if( In.size() != Map.LinearSize || GetCRC( In ) != Map.LinearCRC )
-			return false;
 		const Uint8 *At = MapRecipes + Map.Recipe, *const Last = At + Map.RecipeSize;
 		const auto Number = [&]
 		{
@@ -268,7 +301,39 @@ private:
 				From += Size;
 			}
 		}
-		return Out.size() == Map.Size && GetCRC( Out ) == Map.CRC;
+		if( Out.size() != Map.Size )
+			return false;
+		// A map that differs is taken too if it can be read at all.
+		return (GetCRC( In ) == Map.LinearCRC && GetCRC( Out ) == Map.CRC) || IsPackage( Out );
+	}
+
+	// Whether the tables of a package are whole and lead to places inside of it.
+	static bool IsPackage( const std::vector<Uint8>& Data )
+	{
+		if( Data.size() < 36 || Get32( Data.data() ) != 0x9E2A83C1 )
+			return false;
+		const Uint32 Names = Get32( &Data[12] ), Exports = Get32( &Data[20] ), Imports = Get32( &Data[28] );
+		if( !Names || !Exports || Names > Data.size() || Imports > Data.size() || Exports > Data.size() / 26 )
+			return false;
+		// The length of a name, its letters with a zero, its flags.
+		Uint64 At = Get32( &Data[16] );
+		for( Uint32 Name = 0; Name < Names; Name++ )
+		{
+			const Uint32 Length = At + 4 <= Data.size() ? Get32( &Data[(size_t)At] ) : 0;
+			if( !Length || Length > 64 || At + Length + 8 > Data.size() || Data[(size_t)At + 3 + Length] )
+				return false;
+			At += Length + 8;
+		}
+		const Uint64 Table = Get32( &Data[24] );
+		if( Table + 26 * (Uint64)Exports > Data.size() )
+			return false;
+		for( Uint32 Export = 0; Export < Exports; Export++ )
+		{
+			const Uint8* Entry = &Data[(size_t)Table + 26 * Export];
+			if( Get32( Entry + 10 ) >= Names || (Uint64)Get32( Entry + 18 ) + Get32( Entry + 22 ) > Data.size() )
+				return false;
+		}
+		return true;
 	}
 
 	static bool MakePicture( const char* Name, const std::vector<Uint8>& In, std::vector<Uint8>& Out )

@@ -19,14 +19,15 @@ Usage: ./run-windows.sh [--build] [--build-only] [--editor] [--assets PATH] [--r
   --build         Rebuild the 32-bit Windows game before launching.
   --build-only    Build what is out of date and do not launch.
   --editor        Build and open UnrealEd instead of the game; it works on a copy
-                  of the content (2 to 3.5 GB) in the runtime directory.
+                  of the content (2 to 3.5 GB) in the runtime directory. Needs
+                  the resources of UnrealEd in ../UnrealEd-Resources.
   --assets PATH   Directory with the content of the game (default: assets/content
                   if unpack-disc.sh has made it, else ../Avaris-UC2004).
   --runtime PATH  Windows build/runtime directory (default: build/windows).
   --help          Show this help.
 
 Environment overrides: AVARIS_WINDOWS_BUILD_DIR, AVARIS_ASSETS_DIR,
-AVARIS_WINDOWS_JOBS, WINEPREFIX, SDL_VIDEODRIVER.
+AVARIS_WINDOWS_JOBS, AVARIS_EDITOR_RESOURCES, WINEPREFIX, SDL_VIDEODRIVER.
 EOF
 }
 
@@ -83,6 +84,7 @@ runner=(python3 "$root/tests/windows_d3d_runtime.py" "$runtime_dir"
 	--assets "$assets_dir"
 	--wine-prefix "$wine_prefix" --jobs "$jobs")
 ((!editor)) || runner+=(--editor)
+[[ -z "${AVARIS_EDITOR_RESOURCES:-}" ]] || runner+=(--editor-resources "$AVARIS_EDITOR_RESOURCES")
 outputs_missing() {
 	python3 - "$root" "$runtime_dir" "$editor" <<'PY'
 import sys
