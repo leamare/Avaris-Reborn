@@ -62,6 +62,8 @@
   "Avaris-UC2004/SDLDrv/Src/SDLDrv.cpp",
   "Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp",
   "Avaris-UC2004/SDLDrv/Src/makefile",
+  "Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp",
+  "Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h",
   "Avaris-UC2004/SDLLaunch/Src/makefile",
   "Avaris-UC2004/Setup/Src/Setup.vcproj",
   "Avaris-UC2004/ShaderData/CompilePixelShaders.bat",

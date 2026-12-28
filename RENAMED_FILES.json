@@ -4240,10 +4240,6 @@
     "to": "src/SDL12/include/close_code.h"
   },
   {
-    "from": "Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h",
-    "to": "src/SDLLaunch/Src/SDLLaunchPrivate.h"
-  },
-  {
     "from": "Avaris-UC2004/ScriptFileList.txt",
     "to": "src/ScriptFileList.txt"
   },
