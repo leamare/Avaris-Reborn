@@ -7,5 +7,3 @@
 
 #include "Engine.h"
 #include "UCElementsClasses.h"
-
-extern "C" { void RegisterNamesUCElements(void); }

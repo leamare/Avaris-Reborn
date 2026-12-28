@@ -126,6 +126,7 @@
   "Avaris-UC2004/UCCharacters/UCCharacters.vcproj",
   "Avaris-UC2004/UCEffects/UCEffects.vcproj",
   "Avaris-UC2004/UCElements/Inc/UCElements.h",
+  "Avaris-UC2004/UCElements/Inc/UCElementsClasses.h",
   "Avaris-UC2004/UCElements/Src/UCElements.cpp",
   "Avaris-UC2004/UCElements/UCElements.vcproj",
   "Avaris-UC2004/UCGameplay/UCGameplay.vcproj",
