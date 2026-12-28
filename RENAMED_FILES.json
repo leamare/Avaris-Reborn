@@ -3320,34 +3320,6 @@
     "to": "src/GUI/Classes/moTextOption.uc"
   },
   {
-    "from": "Avaris-UC2004/GUI/Inc/AvarisPlayerItem.h",
-    "to": "src/GUI/Inc/AvarisPlayerItem.h"
-  },
-  {
-    "from": "Avaris-UC2004/GUI/Inc/GUI.h",
-    "to": "src/GUI/Inc/GUI.h"
-  },
-  {
-    "from": "Avaris-UC2004/GUI/Inc/GUINative.h",
-    "to": "src/GUI/Inc/GUINative.h"
-  },
-  {
-    "from": "Avaris-UC2004/GUI/Src/GUI.cpp",
-    "to": "src/GUI/Src/GUI.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/GUI/Src/GUIPrivate.h",
-    "to": "src/GUI/Src/GUIPrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/GUI/Src/UnUIXInteraction.cpp",
-    "to": "src/GUI/Src/UnUIXInteraction.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/GUI/Src/UnXBoxLive.cpp",
-    "to": "src/GUI/Src/UnXBoxLive.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Gameplay/Classes/ACTION_ChangeLevel.uc",
     "to": "src/Gameplay/Classes/ACTION_ChangeLevel.uc"
   },

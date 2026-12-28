@@ -20,6 +20,9 @@ template<class T> struct Optional
 	T		Value;
 	UBOOL	Given;
 
+	Optional() : Value(), Given(0)	{}
+	Optional(const T& InValue, UBOOL InGiven = 1) : Value(InValue), Given(InGiven)	{}
+
 	T Or(const T& Default) const	{ return Given ? Value : Default; }
 };
 
@@ -141,6 +144,10 @@ template<class C, class Base, class R, class... P> void Invoke(C* Object, R (Bas
 {
 	auto Function = [&](auto&&... Arguments) -> R { return (Object->*Method)(std::forward<decltype(Arguments)>(Arguments)...); };
 	TReader<R, P...>::Run(Stack, Result, Function);
+}
+template<class C, class R, class... P> void Invoke(C*, R (*Static)(P...), FFrame& Stack, void* Result)
+{
+	TReader<R, P...>::Run(Stack, Result, Static);
 }
 
 // The parameters of an event lie one behind the other, aligned like the members of a class of the scripts.

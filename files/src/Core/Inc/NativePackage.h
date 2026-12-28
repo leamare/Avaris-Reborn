@@ -34,8 +34,13 @@ static void RegisterNativeNames()
 #undef NATIVE_EXPAND
 
 #ifndef NATIVE_NAMES_LATER
-static struct FNativeNames
+// The type is private to the module: the loader merges functions of the same name, and then only the names of the
+// module that was loaded first would be set.
+namespace
 {
-	FNativeNames()	{ RegisterNativeNames(); }
-} NativeNames;
+	struct FNativeNames
+	{
+		FNativeNames()	{ RegisterNativeNames(); }
+	} NativeNames;
+}
 #endif

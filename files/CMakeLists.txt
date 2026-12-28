@@ -310,14 +310,20 @@ target_link_libraries(UCElements PRIVATE avaris_build_flags PUBLIC Engine)
 set_target_properties(UCElements PROPERTIES PREFIX "")
 
 add_library(GUI SHARED
+  src/GUI/Src/Component.cpp
+  src/GUI/Src/ComponentObjects.cpp
+  src/GUI/Src/Controls.cpp
   src/GUI/Src/GUI.cpp
-  src/GUI/Src/UnGUI.cpp
-  src/GUI/Src/UnGUICore.cpp
-  src/GUI/Src/UnGUILists.cpp
-  src/GUI/Src/UnUIXInteraction.cpp
-  src/GUI/Src/UnXBoxLive.cpp)
+  src/GUI/Src/Lists.cpp
+  src/GUI/Src/MenuController.cpp
+  src/GUI/Src/MenuDesigner.cpp
+  src/GUI/Src/MenuInput.cpp
+  src/GUI/Src/MenuPointer.cpp
+  src/GUI/Src/Pages.cpp
+  src/GUI/Src/Styles.cpp
+  src/GUI/Src/UIXInteraction.cpp)
 target_include_directories(GUI PUBLIC src/GUI/Inc
-  PRIVATE src/GUI/Src src/UCGameplay/Inc src/XboxLive/Inc src/IpDrv/Inc)
+  PRIVATE src/GUI/Src src/IpDrv/Inc)
 target_compile_definitions(GUI PRIVATE GPackage=GPackageGUI ThisPackage=GUI)
 target_link_libraries(GUI PRIVATE avaris_build_flags PUBLIC IpDrv UCGameplay)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
