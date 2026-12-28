@@ -66,6 +66,8 @@
   "Avaris-UC2004/System/Avaris-CurrentBuildXboxSync.bat",
   "Avaris-UC2004/System/Avaris-SyncBullpen.bat",
   "Avaris-UC2004/System/CopyUserVertexInis.bat",
+  "Avaris-UC2004/System/DefUser.ini",
+  "Avaris-UC2004/System/Default.ini",
   "Avaris-UC2004/System/DiffUT.bat",
   "Avaris-UC2004/System/RunServer.bat",
   "Avaris-UC2004/System/Sync Test Area.bat",

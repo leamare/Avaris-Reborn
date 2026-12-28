@@ -52,6 +52,36 @@ def changes(repository, revision):
             yield status, path, path, old_mode, new_mode
 
 
+# Configuration files are easier to read and to edit as a whole.
+WHOLE_FILES = {"src/System/Default.ini", "src/System/DefUser.ini"}
+
+
+def is_rewritten(new_path, old_content, new_content):
+    """True for a source file that is exported as a new file, because a diff would quote the original.
+
+    These are files that have less than half of their lines from the original, files in which less than half
+    of the original is left, the class headers of modules with the new native binding, and open libraries.
+    An original with small changes always stays a diff.
+    """
+    if b"\0" in old_content or b"\0" in new_content:
+        return False
+    if new_path in WHOLE_FILES or new_path.startswith("src/ThirdParty/zlib/"):
+        return True
+    if new_path.endswith("Classes.h") and b'#include "NativeBinding.h"' in new_content:
+        return True
+
+    def lines(content):
+        stripped = (b"".join(line.split()) for line in content.splitlines())
+        return [line for line in stripped if len(line) > 12]
+
+    def is_minor_part(part, whole):
+        known = set(whole)
+        return bool(part) and sum(line in known for line in part) * 2 < len(part)
+
+    original, current = lines(old_content), lines(new_content)
+    return is_minor_part(current, original) or is_minor_part(original, current)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Export the Avaris-Modern patch set")
     parser.add_argument("--modern", required=True, type=Path)
@@ -149,10 +179,19 @@ def main():
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(b"".join(lines))
 
+    def write_complete_file(path):
+        source = modern / path
+        if source.is_symlink() or not source.is_file():
+            raise RuntimeError(f"new repository entries must be regular files: {path}")
+        destination = files_root / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
     renamed = []
     deleted = []
     patch_count = 0
     added_count = 0
+    rewritten_count = 0
     for status, old_value, new_value, old_mode, new_mode in all_changes:
         old_path = relative_path(old_value)
         new_path = relative_path(new_value)
@@ -160,18 +199,26 @@ def main():
             if old_value not in moved_originals.values():
                 deleted.append(old_value)
             continue
+        original = moved_originals.get(new_value) if status == "A" else old_value
+        if (
+            original
+            and original != new_value
+            and status != "R100"
+            and is_rewritten(
+                new_value, git(modern, "show", f"{baseline}:{original}"), (modern / new_path).read_bytes()
+            )
+        ):
+            deleted.append(original)
+            write_complete_file(new_path)
+            rewritten_count += 1
+            continue
         if status == "A" and new_value in moved_originals:
             renamed.append({"from": moved_originals[new_value], "to": new_value})
             write_content_diff(moved_originals[new_value], new_value)
             patch_count += 1
             continue
         if status == "A":
-            source = modern / new_path
-            if source.is_symlink() or not source.is_file():
-                raise RuntimeError(f"new repository entries must be regular files: {new_value}")
-            destination = files_root / new_path
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
+            write_complete_file(new_path)
             added_count += 1
             continue
         if status == "R100" and old_mode == new_mode:
@@ -195,6 +242,7 @@ def main():
     (root / "MODERN_TREE").write_text(tree + "\n", encoding="ascii")
     print(
         f"Exported {tree}: {patch_count} per-file diffs, {added_count} complete files, "
+        f"{rewritten_count} rewritten files, "
         f"{len(renamed)} pure renames, {len(deleted)} deleted paths"
     )
 
