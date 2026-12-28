@@ -430,6 +430,11 @@ if(BUILD_TESTING)
   target_link_libraries(GuidTests PRIVATE avaris_build_flags Core)
   add_test(NAME GuidTests COMMAND GuidTests)
 
+  add_executable(NativeBindingTests tests/NativeBindingTests.cpp)
+  target_include_directories(NativeBindingTests PRIVATE src/Core/Src)
+  target_link_libraries(NativeBindingTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME NativeBindingTests COMMAND NativeBindingTests)
+
   add_executable(FileManagerTests tests/FileManagerTests.cpp)
   target_include_directories(FileManagerTests PRIVATE src/Core/Src)
   target_link_libraries(FileManagerTests PRIVATE avaris_build_flags avaris_zlib Core)

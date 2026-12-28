@@ -420,7 +420,7 @@ def main():
     system.mkdir(exist_ok=True)
     includes = [path for kind in ("Inc", "Src") for path in sorted((root / "src").glob(f"*/{kind}")) if path.is_dir()]
     msvc_includes = [dx8_lib, msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
-    common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/MD", "/EHsc", "/GR-",
+    common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/EHsc", "/GR-",
               "/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=",
               "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200", "/DAVARIS_NO_NVDXT=1",
               f"/clang:-fmacro-prefix-map={root}/="]
