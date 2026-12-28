@@ -214,6 +214,21 @@ static UBOOL Run(FString Command, const TCHAR* Parameters)
 	unguard;
 }
 
+// Windows has taken the quotes off an argument with spaces, the commandlets need them.
+static FString QuoteArgument(const TCHAR* Argument)
+{
+#ifdef _WIN32
+	const FString Text = Argument;
+	if (Text.InStr(TEXT(" ")) != -1 && Text.InStr(TEXT("\"")) == -1)
+	{
+		const INT Sign = Text.InStr(TEXT("="));
+		const INT Value = Sign < Text.InStr(TEXT(" ")) ? Sign + 1 : 0;
+		return Text.Left(Value) + TEXT("\"") + Text.Mid(Value) + TEXT("\"");
+	}
+#endif
+	return Argument;
+}
+
 int main(int argc, char* argv[])
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
@@ -223,14 +238,15 @@ int main(int argc, char* argv[])
 	TCHAR Parameters[4096] = TEXT("");		// As long as the command line of Core.
 	for (int Index = 2; Index < argc; ++Index)
 	{
-		if (appStrlen(Parameters) + strlen(argv[Index]) + 2 > ARRAY_COUNT(Parameters))
+		const FString Argument = QuoteArgument(appFromAnsi(argv[Index]));
+		if (appStrlen(Parameters) + Argument.Len() + 2 > ARRAY_COUNT(Parameters))
 		{
 			fprintf(stderr, "The command line is too long.\n");
 			return 1;
 		}
 		if (Index > 2)
 			appStrcat(Parameters, TEXT(" "));
-		appStrcat(Parameters, appFromAnsi(argv[Index]));
+		appStrcat(Parameters, *Argument);
 	}
 
 	GIsStarted = 1;
