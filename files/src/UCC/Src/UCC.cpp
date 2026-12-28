@@ -1,4 +1,5 @@
 // The command line tool: starts the engine without a game and runs one commandlet, such as the script compiler.
+#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 
