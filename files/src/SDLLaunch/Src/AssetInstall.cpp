@@ -17,8 +17,22 @@ static const char* const AssetList[] =
 static const char* const Directories[] = { "System", "Animations", "Maps", "Movies", "Sounds", "StaticMeshes", "Startup", "Textures",
 	"XboxAnimations", "XboxMaps", "XboxStaticMeshes", "XboxTextures" };
 
-// Without these the game does not even start.
-static const char* const KeyFiles[] = { "System/Core.u", "System/Engine.u", "System/UCMenu.u", "Maps/Entry.unr", "Maps/Menu.unr" };
+// Without these the game does not reach its menu: each package was taken away and the start failed.
+static const char* const KeyFiles[] =
+{
+	"System/Core.u", "System/Engine.u", "System/UCMenu.u", "Maps/Entry.unr", "Maps/Menu.unr",
+	"Animations/K_Pickups.ukx", "Animations/K_Skaarj.ukx", "StaticMeshes/S_FX.usx", "StaticMeshes/S_Pickups.usx",
+	"StaticMeshes/S_Weapons.usx", "Textures/CIN_Tech_Hallway.utx", "Textures/CIN_Tech_stadium_all.utx",
+	"Textures/T_CharacterSkins.utx", "Textures/T_Cinematic.utx", "Textures/T_CinematicSkins.utx",
+	"Textures/T_Combo_UDamage_Temp.utx", "Textures/T_Crosshair.utx", "Textures/T_Detail.utx", "Textures/T_FX.utx",
+	"Textures/T_Fonts2.utx", "Textures/T_HUD.utx", "Textures/T_LI_Dammed.utx", "Textures/T_LI_Drill.utx",
+	"Textures/T_LI_Industry.utx", "Textures/T_LI_LostOutpost.utx", "Textures/T_LI_Meshskins.utx",
+	"Textures/T_LI_Skybox.utx", "Textures/T_Liandri.utx", "Textures/T_Lights.utx", "Textures/T_Liquid.utx",
+	"Textures/T_Marble.utx", "Textures/T_NK_MeshSkins.utx", "Textures/T_NK_Ruins.utx", "Textures/T_NK_Team.utx",
+	"Textures/T_NK_Tech.utx", "Textures/T_NK_TechSkins.utx", "Textures/T_NK_Temple.utx", "Textures/T_Pickups.utx",
+	"Textures/T_Portrait.utx", "Textures/T_Team.utx", "Textures/T_Terrain.utx", "Textures/T_UI.utx",
+	"Textures/T_UI_2.utx", "Textures/T_WeaponSkins.utx", "Textures/UCPixelShaderEffects.utx"
+};
 
 static const char* const Marker = "System/Installing.tmp";
 static const size_t BufferSize = 256 * 1024;
@@ -434,7 +448,7 @@ static bool IsOptional( const std::string& Path )
 	return Path.compare( 0, 20, "System/Localization/" ) == 0 && Path.compare( 20, 4, "int/" ) != 0;
 }
 
-// Without these the game does not run: all scripts, and the maps of KeyFiles.
+// Without these the game does not run: all scripts and KeyFiles.
 static bool IsNeeded( const std::string& Path )
 {
 	for( const char* File : KeyFiles )
@@ -471,6 +485,14 @@ bool FAssetInstall::IsInstalled() const
 {
 	for( const char* File : KeyFiles )
 		if( !GetInfo( Root + "/" + File, SDL_PATHTYPE_FILE ) )
+			return false;
+	return !IsInterrupted();
+}
+
+bool FAssetInstall::IsComplete() const
+{
+	for( const std::string& File : GetAssetList() )
+		if( !IsOptional(File) && !GetInfo( Root + "/" + File, SDL_PATHTYPE_FILE ) )
 			return false;
 	return !IsInterrupted();
 }

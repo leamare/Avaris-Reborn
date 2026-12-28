@@ -243,6 +243,14 @@ def windows_config(root):
     return config.replace("RenderDevice=VulkanDrv.VulkanRenderDevice", "RenderDevice=D3D11Drv.D3D11RenderDevice")
 
 
+def link_content(source, target, is_directory=False):
+    """Links target to source. A link may be left from other content, which can be gone by now."""
+    if target.is_symlink() and os.readlink(target) != str(source):
+        target.unlink()
+    if not target.exists():
+        target.symlink_to(source, target_is_directory=is_directory)
+
+
 def stage_runtime(root, output, original, prefix, editor=False):
     if output == original or original in output.parents or output in original.parents:
         print("FAIL: the Windows runtime must be separate from the supplied assets", file=sys.stderr)
@@ -263,29 +271,29 @@ def stage_runtime(root, output, original, prefix, editor=False):
         if editor:
             # The editor saves here, and Wine deletes the file behind a link instead of the link.
             copy_files(original / directory, target)
-        elif not target.exists():
-            target.symlink_to(original / directory, target_is_directory=True)
+        else:
+            link_content(original / directory, target, True)
     # Content that was installed from the disc.
-    if (original / "XboxTextures").is_dir() and not (output / "XboxTextures").exists():
-        (output / "XboxTextures").symlink_to(original / "XboxTextures", target_is_directory=True)
+    if (original / "XboxTextures").is_dir():
+        link_content(original / "XboxTextures", output / "XboxTextures", True)
     for directory in ("Fonts", "GUIRes", "Help", "KarmaData", "Movies", "ShaderData", "SoundData", "Startup"):
         target = output / directory
-        if (original / directory).is_dir() and not target.exists():
-            target.symlink_to(original / directory, target_is_directory=True)
+        if (original / directory).is_dir():
+            link_content(original / directory, target, True)
     for source in (original / "System").iterdir():
-        if source.is_file() and source.suffix.lower() in (".u", ".ini"):
+        # The packages of the menus are compiled, installed content has older ones.
+        if source.is_file() and source.suffix.lower() in (".u", ".ini") and not source.name.startswith("UCRevived"):
             target = system / source.name
             if editor and target.is_symlink():
                 target.unlink()
-            if not target.exists():
-                if editor or source.suffix.lower() == ".ini":
-                    shutil.copy2(source, target)
-                else:
-                    target.symlink_to(source)
+            if not editor and source.suffix.lower() == ".u":
+                link_content(source, target)
+            elif not target.exists():
+                shutil.copy2(source, target)
     for directory in ("Localization", "LIPSincData"):
         target = system / directory
-        if (original / "System" / directory).is_dir() and not target.exists():
-            target.symlink_to(original / "System" / directory, target_is_directory=True)
+        if (original / "System" / directory).is_dir():
+            link_content(original / "System" / directory, target, True)
     if not default_existed:
         config = windows_config(root).replace("FirstRun=0", "FirstRun=2226", 1).replace("StartupFullscreen=True", "StartupFullscreen=False")
         (system / "Default.ini").write_text(config, encoding="utf-8")

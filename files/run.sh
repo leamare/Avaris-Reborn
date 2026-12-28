@@ -97,6 +97,13 @@ ignored_directories = {".git", "EditorRes", "OriginalScript"}
 ignored_suffixes = {".a", ".bat", ".bmp", ".dll", ".exe", ".exp", ".ilk", ".lib", ".log", ".obj", ".pdb", ".pl", ".so", ".xbe"}
 ignored_files = {"Avaris", "LayoutDump", "LayoutTests", "ThreadingTests", "VulkanTests", "VulkanVertexTests", "WordWrapTests"}
 
+# Links to content that is gone.
+for directory in asset_directories:
+	for current, _, files in os.walk(destination / directory):
+		for path in (Path(current) / name for name in files):
+			if path.is_symlink() and not path.exists():
+				path.unlink()
+
 # Test maps have a list of their own, they are not a part of the game.
 test_assets = Path(sys.argv[3])
 for name in (test_assets / "TestAssets.txt").read_text().splitlines():
@@ -122,7 +129,7 @@ for directory in asset_directories:
 			if source_file.name in ("UCRevivedPatch.u", "UCRevivedGlyphs.u"):
 				continue
 			# The runtime directory may have been made with other content.
-			if target.is_symlink() and os.readlink(target) != str(source_file) and test_assets not in Path(os.readlink(target)).parents:
+			if target.is_symlink() and os.readlink(target) not in (str(source_file), str(test_assets / relative)):
 				target.unlink()
 			if target.exists():
 				continue

@@ -52,6 +52,8 @@ public:
 	explicit FAssetInstall( const std::string& InRoot ) : Root( InRoot ) {}
 
 	bool IsInstalled() const;
+	// Nothing of the list is missing, except for languages.
+	bool IsComplete() const;
 	// An installation that was started, but not finished.
 	bool IsInterrupted() const;
 	// Compares the source with the list of files. Nothing is written if this fails, which it does only if the source

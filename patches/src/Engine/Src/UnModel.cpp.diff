@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnModel.cpp b/src/Engine/Src/UnModel.cpp
-similarity index 91%
+similarity index 89%
 rename from Avaris-UC2004/Engine/Src/UnModel.cpp
 rename to src/Engine/Src/UnModel.cpp
-index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..75ef54c1e1d87836a27fb61711e838ec6d83dc81 100644
+index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..f969eee9967b5e9083eb932ba7cab3c74606536d 100644
 --- a/Avaris-UC2004/Engine/Src/UnModel.cpp
 +++ b/src/Engine/Src/UnModel.cpp
 @@ -33,6 +33,15 @@ ENGINE_API FArchive& operator<<( FArchive& Ar, FBspSurf& Surf )
@@ -85,24 +85,43 @@ index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..75ef54c1e1d87836a27fb61711e838ec
  
  		    if(Distance < PushOut)
  		    {
-@@ -1190,6 +1222,16 @@ void UModel::BuildRenderData()
+@@ -1055,6 +1087,14 @@ void UModel::ClearRenderData(URenderDevice* RenDev)
+ 			}
+ 		}
+ 
++		// BuildRenderData still needs the light in them.
++
++		if(HasOnlyFinishedLight())
++		{
++			bSectionsChanged = 1;
++			return;
++		}
++
+ 		// Clear the render data.
+ 
+ 		for(INT NodeIndex = 0;NodeIndex < Nodes.Num();NodeIndex++)
+@@ -1190,7 +1230,19 @@ void UModel::BuildRenderData()
  	return;
  #endif
  
+-	ClearRenderData(NULL);
 +	// Maps of the Xbox disc come with the vertices, and without the light maps
 +	// which are needed to make them.
-+	for(INT SectionIndex = 0;SectionIndex < Sections.Num();SectionIndex++)
++	for(INT SectionIndex = 0;SectionIndex < Sections.Num() && !bSectionsChanged;SectionIndex++)
 +		if(Sections(SectionIndex).Vertices.bInXPR)
 +			return;
 +
-+	// The same map after UnrealEd saved it, if nothing was rebuilt.
-+	if(Sections.Num() && LightMapTextures.Num() && !LightMaps.Num())
-+		return;
-+
- 	ClearRenderData(NULL);
++	// The same map changed or saved by UnrealEd. The place in the light maps is only known from the old vertices.
++	TArray<FBspSection>	OldSections;
++	if(HasOnlyFinishedLight())
++		ExchangeArray(Sections,OldSections);
++	else
++		ClearRenderData(NULL);
++	bSectionsChanged = 0;
  
  	// Construct the sections.
-@@ -1198,7 +1240,7 @@ void UModel::BuildRenderData()
+ 
+@@ -1198,10 +1250,14 @@ void UModel::BuildRenderData()
  	{
  		FBspNode&	Node = Nodes(NodeIndex);
  		FBspSurf&	Surf = Surfs(Node.iSurf);
@@ -110,4 +129,24 @@ index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..75ef54c1e1d87836a27fb61711e838ec
 +		FLightMap*	LightMap = Node.iLightMap != INDEX_NONE && Node.iLightMap < LightMaps.Num() ? &LightMaps(Node.iLightMap) : NULL;
  		UMaterial*	Material = Surf.Material ? Surf.Material : CastChecked<UMaterial>(UMaterial::StaticClass()->GetDefaultObject())->DefaultMaterial;
  		DWORD		PolyFlags = Surf.PolyFlags & (PF_Unlit | PF_Selected | PF_TwoSided);
- 		INT			iLightMapTexture = LightMap ? LightMap->iTexture : INDEX_NONE;
+-		INT			iLightMapTexture = LightMap ? LightMap->iTexture : INDEX_NONE;
++		FBspSection*	OldSection = OldSections.IsValidIndex(Node.iSection) ? &OldSections(Node.iSection) : NULL;
++		INT			iOldVertex = Node.iFirstVertex;
++		if(OldSection && (iOldVertex < 0 || iOldVertex + Node.NumVertices > OldSection->Vertices.Vertices.Num()))
++			OldSection = NULL;
++		INT			iLightMapTexture = LightMap ? LightMap->iTexture : OldSection ? OldSection->iLightMapTexture : INDEX_NONE;
+ 
+ 		if(Node.NumVertices > 0)
+ 		{
+@@ -1261,6 +1317,11 @@ void UModel::BuildRenderData()
+ 					Vertices[VertexIndex].U2 = ((FLOAT) LightMap->OffsetX + LightMapPosition.X) / LIGHTMAP_TEXTURE_WIDTH;
+ 					Vertices[VertexIndex].V2 = ((FLOAT) LightMap->OffsetY + LightMapPosition.Y) / LIGHTMAP_TEXTURE_HEIGHT;
+ 				}
++				else if(OldSection)
++				{
++					Vertices[VertexIndex].U2 = OldSection->Vertices.Vertices(iOldVertex + VertexIndex).U2;
++					Vertices[VertexIndex].V2 = OldSection->Vertices.Vertices(iOldVertex + VertexIndex).V2;
++				}
+ 				
+ 				Vertices[VertexIndex].Normal = Node.Plane;
+ 			}

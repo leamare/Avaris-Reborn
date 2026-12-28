@@ -19,7 +19,7 @@ Usage: ./run-windows.sh [--build] [--build-only] [--editor] [--assets PATH] [--r
   --build         Rebuild the 32-bit Windows game before launching.
   --build-only    Build what is out of date and do not launch.
   --editor        Build and open UnrealEd instead of the game; it works on a copy
-                  of the content (3.5 GB) in the runtime directory.
+                  of the content (2 to 3.5 GB) in the runtime directory.
   --assets PATH   Directory with the content of the game (default: assets/content
                   if unpack-disc.sh has made it, else ../Avaris-UC2004).
   --runtime PATH  Windows build/runtime directory (default: build/windows).

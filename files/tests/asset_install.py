@@ -32,9 +32,11 @@ def content(name):
 
 def run(root, source, *extra):
     line = subprocess.run([probe, root, source, *extra], capture_output=True, text=True, check=True, timeout=60).stdout
-    result = re.fullmatch(r"result=(\d) installed=(\d) interrupted=(\d) done=(\d+) total=(\d+) error=(.*)\n", line)
+    result = re.fullmatch(r"result=(\d) installed=(\d) complete=(\d) interrupted=(\d) done=(\d+) total=(\d+) error=(.*)\n", line)
     assert result, line
-    return [int(value) for value in result.groups()[:5]] + [result[6]]
+    good, installed, whole, *rest = [int(value) for value in result.groups()[:6]]
+    assert whole <= installed and whole == (good and not result[7]), line
+    return [good, installed, *rest, result[7]]
 
 
 def complete(root, expected=names, changed=()):
@@ -110,11 +112,16 @@ assert not list(work.glob("*.u"))
 # Not everything is there. Languages other than English may be missing.
 gone = ["Maps/DM-Fury.unr", "System/UCMenu.u"]
 refused(new("missing"), archive("missing.zip", [name for name in names if name not in gone]), "1 file is missing: System/UCMenu.u")
+refused(new("nofont"), archive("nofont.zip", [name for name in names if name != "Textures/T_Fonts2.utx"]), "1 file is missing: Textures/T_Fonts2.utx")
 # Without a map the rest is still worth having.
 root = new("part")
 result = run(root, archive("part.zip", [name for name in names if name not in gone[:1]]))
 assert result[:3] == [1, 1, 0] and result[5] == "1 file is missing: Maps/DM-Fury.unr", result
 complete(root, [name for name in names if name != gone[0]])
+# Another source adds it.
+result = run(root, archive("whole.zip"))
+assert result[:3] == [1, 1, 0] and not result[5], result
+complete(root)
 english = [name for name in names if "Localization/" not in name or "/int/" in name]
 assert len(english) < len(names) and run(new("english"), archive("english.zip", english))[:3] == [1, 1, 0]
 refused(new("empty"), new("nothing"), "no System/Engine.u in this folder")
@@ -297,7 +304,7 @@ root = new("unpacked")
 for name in ("System/Engine.u", "XboxMaps/Menu.lin"):
     (root / name).parent.mkdir()
     (root / name).write_text("x")
-refused(new("folder"), root, "files are missing: Maps/Entry.unr, Maps/Menu.unr")
+refused(new("folder"), root, "files are missing: Animations/K_Pickups.ukx, ")
 
 
 # A directory that contains itself, an entry that is its own child, one behind the end of its directory, a cut image.

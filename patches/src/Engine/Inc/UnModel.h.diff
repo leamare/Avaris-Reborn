@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnModel.h b/src/Engine/Inc/UnModel.h
-similarity index 92%
+similarity index 90%
 rename from Avaris-UC2004/Engine/Inc/UnModel.h
 rename to src/Engine/Inc/UnModel.h
-index 54366f5d5c7632e21fa871fb8b84db861e02f026..1fa7c19cf27543ddca84e4d8d4b8e5661ee6c988 100644
+index 54366f5d5c7632e21fa871fb8b84db861e02f026..840e7e80f74e4e16402ce28dfca80a5ced99dc8d 100644
 --- a/Avaris-UC2004/Engine/Inc/UnModel.h
 +++ b/src/Engine/Inc/UnModel.h
 @@ -121,6 +121,11 @@ public:
@@ -52,3 +52,29 @@ index 54366f5d5c7632e21fa871fb8b84db861e02f026..1fa7c19cf27543ddca84e4d8d4b8e566
  // scion sz - 
  // assume static lightmap is valid on xbox
  #if defined(_XBOX)
+@@ -526,6 +539,7 @@ class ENGINE_API UModel : public UPrimitive
+ 	FZoneProperties				Zones[FBspNode::MAX_ZONES];
+ 
+ 	UBOOL						bInvalidLightsRemoved;
++	UBOOL						bSectionsChanged;	// Sections have to be built again, but still hold the only light.
+ 
+ 	// Constructors.
+ 	UModel()
+@@ -536,6 +550,7 @@ class ENGINE_API UModel : public UPrimitive
+ 	, Verts( this )
+ 	, Nodes( this )
+ 	, bInvalidLightsRemoved(0)
++	, bSectionsChanged(0)
+ 	{
+ 		EmptyModel( 1, 0 );
+ 	}
+@@ -590,6 +605,9 @@ class ENGINE_API UModel : public UPrimitive
+ 	// scion sz - pass array parameter
+ 	void BoxLeaves(TArray<INT>& Result,FBox Box);
+ 
++	// Maps of the Xbox disc have the finished light maps, but not what they were made from.
++	UBOOL HasOnlyFinishedLight() const { return LightMapTextures.Num() && !LightMaps.Num(); }
++
+ 	// ClearRenderData - Clears the render data.
+ 	void ClearRenderData(URenderDevice* RenDev);
+ 

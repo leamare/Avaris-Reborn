@@ -401,7 +401,7 @@ static bool SetupInTerminal( const std::string& Root, const std::string& Source 
 	Work.Run();
 	if( Work.Good )
 	{
-		// The game works without them, only what they are for does not.
+		// The game starts without them, only what they are for does not.
 		if( !Work.Install.GetSkipped().empty() )
 			fprintf( stderr, "Not everything fits, %s\n", Work.Install.DescribeSkipped().c_str() );
 		printf( "Installed.\n" ), fflush( stdout );
@@ -471,7 +471,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 			return !Closed;
 		if( Work.Good )
 		{
-			const std::vector<FRow> Go = { { "PLAY", "", "THE GAME WORKS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" }, { "QUIT", "", "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" } };
+			const std::vector<FRow> Go = { { "PLAY", "", "THE GAME STARTS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" }, { "QUIT", "", "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" } };
 			Window.Selected = 0;
 			for( ;; )
 			{

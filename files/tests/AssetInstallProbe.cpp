@@ -32,7 +32,7 @@ int main( int argc, char** argv )
 	}
 	if( Good )
 		Error = Install.DescribeSkipped();
-	printf( "result=%d installed=%d interrupted=%d done=%llu total=%llu error=%s\n", Good, Install.IsInstalled(), Install.IsInterrupted(),
+	printf( "result=%d installed=%d complete=%d interrupted=%d done=%llu total=%llu error=%s\n", Good, Install.IsInstalled(), Install.IsComplete(), Install.IsInterrupted(),
 		(unsigned long long)Progress.Done, (unsigned long long)Progress.Total, Error.c_str() );
 	return 0;
 }

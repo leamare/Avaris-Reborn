@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp b/src/SDLLaunch/Src/SDLLa
 similarity index 89%
 rename from Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
 rename to src/SDLLaunch/Src/SDLLaunch.cpp
-index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce218d045848 100644
+index 8300eaca9062bfb569967937ddbe5131eb6197fe..57bfd5d0c58a9399fbcba8418973d7243643f285 100644
 --- a/Avaris-UC2004/SDLLaunch/Src/SDLLaunch.cpp
 +++ b/src/SDLLaunch/Src/SDLLaunch.cpp
 @@ -4,9 +4,13 @@
@@ -120,7 +120,7 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
  	Engine->Init();
  	debugf( TEXT("Startup time: %f seconds"), appSeconds()-LoadTime );
  
-@@ -594,12 +604,64 @@ static UEngine* InitEngine()
+@@ -594,12 +604,66 @@ static UEngine* InitEngine()
  
  
  
@@ -147,7 +147,9 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
 +	if( Root.size() && Root.back()=='/' )
 +		Root.pop_back();
 +	Root = Root.find('/')!=std::string::npos ? Root.substr( 0, Root.rfind('/') ) : "..";
-+	return FAssetInstall(Root).IsInstalled() || SetupAssets( Root, Source, Interactive );
++	const FAssetInstall Install( Root );
++	// Named again, a source can add what an earlier one did not have.
++	return (Source.empty() ? Install.IsInstalled() : Install.IsComplete()) || SetupAssets( Root, Source, Interactive );
 +}
 +
 +// After several crashes in a row the player can choose another renderer before the game starts.
@@ -185,7 +187,7 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
  	// Get the command line.
  	TCHAR CmdLine[1024] = TEXT("");
      if (argc >= 2)
-@@ -612,12 +674,16 @@ int main(int argc, char **argv)
+@@ -612,12 +676,16 @@ int main(int argc, char **argv)
      	}
      }
  
@@ -202,7 +204,7 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
  	appStrcpy( GPackage, appPackage() );
  
  	// Begin guarded code.
-@@ -627,7 +693,13 @@ int main(int argc, char **argv)
+@@ -627,7 +695,13 @@ int main(int argc, char **argv)
  #endif
  
  		// Init core.
@@ -217,7 +219,7 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
  		appInit( GPackage, CmdLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
  
  		// Launch the bug report monitor.
-@@ -644,7 +716,7 @@ int main(int argc, char **argv)
+@@ -644,7 +718,7 @@ int main(int argc, char **argv)
  
  		// Init mode.
  		GIsServer     = 1;
@@ -226,7 +228,7 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
  		GIsEditor     = 0;
  		GIsScriptable = 1;
  		GLazyLoad     = !GIsClient || ParseParam(appCmdLine(),TEXT("LAZY"));
-@@ -740,8 +812,12 @@ int main(int argc, char **argv)
+@@ -740,8 +814,12 @@ int main(int argc, char **argv)
  			GConfig->SetString( TEXT("WinDrv.WindowsClient"), TEXT("FullscreenViewportY"), *ScreenHeight );
  		}
  
@@ -240,7 +242,7 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
  		if( Engine )
  		{
  			// Hide splash screen.
-@@ -762,7 +838,9 @@ int main(int argc, char **argv)
+@@ -762,7 +840,9 @@ int main(int argc, char **argv)
  		}
  
  		// Clean shutdown.
@@ -251,7 +253,7 @@ index 8300eaca9062bfb569967937ddbe5131eb6197fe..6059d41eebd6007308333c0570a0ce21
  
          #if 0
  		RemovePropX( *GLogWindow, TEXT("IsBrowser") );
-@@ -785,6 +863,12 @@ int main(int argc, char **argv)
+@@ -785,6 +865,12 @@ int main(int argc, char **argv)
  	// Final shut down.
  	appExit();
  	GIsStarted = 0;

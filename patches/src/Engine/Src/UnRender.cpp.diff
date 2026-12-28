@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRender.cpp
 rename to src/Engine/Src/UnRender.cpp
-index c886fbe05499bb713735fc66dc37d78c55068c90..1c6451c296ce036fb8a47c4df8861e05829de79d 100644
+index c886fbe05499bb713735fc66dc37d78c55068c90..8fee59f34c89279fa04c91408e29a968f61a689d 100644
 --- a/Avaris-UC2004/Engine/Src/UnRender.cpp
 +++ b/src/Engine/Src/UnRender.cpp
+@@ -1243,7 +1243,7 @@ FLevelSceneNode::FLevelSceneNode(UViewport* InViewport,FRenderTarget* InRenderTa
+ 	StencilMask = 0;
+ 
+ 	// If necessary, build model render data.
+-	if(!Model->Sections.Num())
++	if(!Model->Sections.Num() || Model->bSectionsChanged)
+ 		Model->BuildRenderData();
+ 
+ 	if(!Level->BuiltRenderData)
 @@ -1989,8 +1989,8 @@ void FCameraSceneNode::Render(FRenderInterface* RI)
  
  	UpdateVertexPools(Viewport);
