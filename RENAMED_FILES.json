@@ -12536,18 +12536,6 @@
     "to": "src/UnrealGame/Classes/WeaponDamageType.uc"
   },
   {
-    "from": "Avaris-UC2004/UnrealGame/Inc/UnrealGame.h",
-    "to": "src/UnrealGame/Inc/UnrealGame.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealGame/Inc/UnrealGameClasses.h",
-    "to": "src/UnrealGame/Inc/UnrealGameClasses.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealGame/Src/UnrealGame.cpp",
-    "to": "src/UnrealGame/Src/UnrealGame.cpp"
-  },
-  {
     "from": "Avaris-UC2004/UnrealUtil/Inc/UnPatchCommandlets.h",
     "to": "src/UnrealUtil/Inc/UnPatchCommandlets.h"
   },
