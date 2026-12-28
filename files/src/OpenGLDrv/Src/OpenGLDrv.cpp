@@ -1,7 +1,6 @@
+// Original source: OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit 0f3cb76, Mozilla Public License 2.0).
 // OpenGL ES 3 render device.
-//
-// Started from OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit
-// 0f3cb76, Mozilla Public License 2.0). Modified for Avaris, see OpenGLContext.h.
+// Modified for Avaris, see OpenGLContext.h.
 
 #include "OpenGLDrv.h"
 #include "RenderTrace.h"

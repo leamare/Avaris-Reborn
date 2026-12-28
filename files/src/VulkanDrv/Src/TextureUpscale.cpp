@@ -1,5 +1,5 @@
-// The filter is EASU of FidelityFX Super Resolution 1, Copyright (c) 2021 Advanced Micro Devices, Inc.,
-// MIT license, see NOTICE.md.
+// Original source: AMD FidelityFX Super Resolution 1, Copyright (c) 2021 Advanced Micro Devices, Inc., MIT license, see NOTICE.md.
+// The filter is its edge adaptive upsampling (EASU).
 #include "TextureUpscale.h"
 
 #include <algorithm>

@@ -1,9 +1,8 @@
+// Original source: OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit 0f3cb76, Mozilla Public License 2.0).
 // OpenGL ES 3 context that draws the frames FOpenGLRenderInterface builds.
 //
-// Started from OpenGLDrv of the UT2004 source port, https://github.com/K-Adam/UT2004 (commit
-// 0f3cb76, Mozilla Public License 2.0): context setup, framebuffers, sampler objects, program
-// building, the GL state cache and the frame fence. Modified for Avaris: draws come as flattened draw
-// calls that cover the UC2 materials.
+// From the original: context setup, framebuffers, sampler objects, program building, the GL state cache
+// and the frame fence. Modified for Avaris: draws come as flattened draw calls that cover the UC2 materials.
 #pragma once
 
 #include <array>

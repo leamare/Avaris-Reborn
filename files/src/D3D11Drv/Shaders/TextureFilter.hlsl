@@ -1,8 +1,8 @@
+// Original source: AMD FidelityFX Super Resolution 1, Copyright (c) 2021 Advanced Micro Devices, Inc., MIT license, see NOTICE.md.
 // Reads a texture that is drawn larger than it is with a better filter than the bilinear one of the sampler.
 // The other renderers share a copy in GLSL, src/VulkanDrv/Shaders/TextureFilter.glsl. TextureFilter: 0 leaves the
 // sampler alone, 1 is a bicubic (Catmull-Rom) filter, 2 the edge adaptive one of AMD FidelityFX Super
 // Resolution 1 (EASU), here for a single texture with any mapping instead of a whole frame.
-// EASU: Copyright (c) 2021 Advanced Micro Devices, Inc., MIT license, see NOTICE.md.
 // Far below zero because Direct3D adds the bias of the sampler to it, which is positive for detail textures.
 static const float FirstLevel = -16.0;
 float4 FilterBicubic(Texture2D<float4> Source, SamplerState Sampler, float2 Position, float2 Size)

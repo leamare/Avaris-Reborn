@@ -1,5 +1,6 @@
+// Original source: AMD FidelityFX Super Resolution 1, Copyright (c) 2021 Advanced Micro Devices, Inc., MIT license, see NOTICE.md.
 // The picture at the size of the window. Stage 0 bilinear, 1 the upscaling (EASU) and 2 the sharpening pass (RCAS) of
-// AMD FidelityFX Super Resolution 1. Copyright (c) 2021 Advanced Micro Devices, Inc., MIT license, see NOTICE.md.
+// AMD FidelityFX Super Resolution 1.
 const float Sharpness = 0.87;       // exp2(-0.2), the default of FSR.
 vec3 Sharpen(ivec2 Pixel)
 {
