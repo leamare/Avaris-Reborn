@@ -286,7 +286,7 @@ int main(int argc, char** argv)
 	GMalloc = &Malloc;
 	UBOOL DedicatedServer = 0;
 	for (int Index = 1; Index < argc; ++Index)
-		DedicatedServer |= SDL_strcasecmp(argv[Index], "-server") == 0;
+		DedicatedServer |= ParseParam(appFromAnsi(argv[Index]), TEXT("SERVER"));
 	if (!PrepareAssets(argc, argv, !DedicatedServer))
 		return 1;
 

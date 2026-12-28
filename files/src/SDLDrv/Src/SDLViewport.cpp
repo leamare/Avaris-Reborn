@@ -447,14 +447,16 @@ void USDLViewport::SetResolution(const TCHAR* Size)
 		TCHAR* End = nullptr;
 		Number = appStrtoi(Size, &End, 10);
 		Size = End;
+		while (*Size == ' ')
+			++Size;
 		if (appToUpper(*Size) != 'X')
 			break;
 		++Size;
 	}
 	if (Numbers[0] <= 0 || Numbers[1] <= 0)
 		return;
-	const TCHAR Mode = appToUpper(*Size);
-	const UBOOL Fullscreen = Mode == 'F' || (Mode != 'W' && IsFullscreen());
+	const UBOOL Windowed = appStrchr(Size, 'w') || appStrchr(Size, 'W');
+	const UBOOL Fullscreen = !Windowed && (appStrchr(Size, 'f') || appStrchr(Size, 'F') || IsFullscreen());
 	const INT NewColorBytes = Numbers[2] > 16 ? 4 : Numbers[2] / 8;
 	if (!RenDev->SetRes(this, Numbers[0], Numbers[1], Fullscreen, NewColorBytes))
 		EndFullscreen();
