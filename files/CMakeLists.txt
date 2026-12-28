@@ -124,6 +124,7 @@ target_link_libraries(avaris_zlib PRIVATE avaris_build_flags)
 
 add_library(Core SHARED
   src/Core/Src/Core.cpp
+  src/Core/Src/Guid.cpp
   src/Core/Src/UExporter.cpp
   src/Core/Src/UFactory.cpp
   src/Core/Src/UnAnsi.cpp
@@ -133,7 +134,6 @@ add_library(Core SHARED
   src/Core/Src/UnCoreNative.cpp
   src/Core/Src/UnCoreNet.cpp
   src/Core/Src/UnCorSc.cpp
-  src/Core/Src/UnGUID.cpp
   src/Core/Src/UnLinker.cpp
   src/Core/Src/UnMath.cpp
   src/Core/Src/UnMem.cpp

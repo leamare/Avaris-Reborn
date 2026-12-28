@@ -2,41 +2,31 @@
 #include "FMallocAnsi.h"
 
 #include <cstdio>
-#include <cstring>
+#include <set>
+#include <string>
 
-extern CORE_API FCriticalSection* gethostbyname_mutex;
-
-// appCreateGuid must fill exactly the 16 bytes of the identifier, packages are saved with it.
+// Packages are saved with an identifier of 16 bytes and found by it, so no two may be the same.
 int main()
 {
-    FMallocAnsi Malloc;
+    static FMallocAnsi Malloc; // Outlives main, the strings of Core are freed after it.
     GMalloc = &Malloc;
-    gethostbyname_mutex = GSynchronizeFactory->CreateCriticalSection();
-    struct
-    {
-        FGuid Guid;
-        BYTE Guard[16];
-    } Value;
     static_assert(sizeof(FGuid) == 16);
-    std::memset(static_cast<void*>(&Value), 0xa5, sizeof(Value));
-    appGetGUID(&Value.Guid);
-    for (BYTE Byte : Value.Guard)
-        if (Byte != 0xa5)
-        {
-            std::fprintf(stderr, "GuidTests: the generator wrote past the identifier\n");
-            return 1;
-        }
-    FGuid Previous = Value.Guid;
+    std::set<std::string> Seen;
     for (INT i = 0; i < 1000; ++i)
     {
-        FGuid Next = appCreateGuid();
-        if (Next == Previous)
+        const FGuid Guid = appCreateGuid();
+        const BYTE* Bytes = reinterpret_cast<const BYTE*>(&Guid);
+        if (!Seen.emplace(reinterpret_cast<const char*>(Bytes), 16).second)
         {
             std::fprintf(stderr, "GuidTests: identifier %d repeats\n", i);
             return 1;
         }
-        Previous = Next;
+        if ((Bytes[7] & 0xf0) != 0x40 || (Bytes[8] & 0xc0) != 0x80)
+        {
+            std::fprintf(stderr, "GuidTests: identifier %d is not marked as a random one (version 4)\n", i);
+            return 1;
+        }
     }
-    std::puts("GuidTests: identifiers are 16 bytes and differ");
+    std::puts("GuidTests: identifiers are 16 bytes, random and differ");
     return 0;
 }

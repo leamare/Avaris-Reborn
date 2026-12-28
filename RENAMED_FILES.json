@@ -340,10 +340,6 @@
     "to": "src/Core/Inc/UnType.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnUnix.h",
-    "to": "src/Core/Inc/UnUnix.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnVcWn32SSE.h",
     "to": "src/Core/Inc/UnVcWn32SSE.h"
   },
