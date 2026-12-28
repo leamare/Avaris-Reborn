@@ -4240,18 +4240,6 @@
     "to": "src/SDL12/include/close_code.h"
   },
   {
-    "from": "Avaris-UC2004/SDLDrv/Inc/SDLDrvNative.h",
-    "to": "src/SDLDrv/Inc/SDLDrvNative.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDLDrv/Src/SDLDrv.cpp",
-    "to": "src/SDLDrv/Src/SDLDrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/SDLDrv/Src/SDLViewport.cpp",
-    "to": "src/SDLDrv/Src/SDLViewport.cpp"
-  },
-  {
     "from": "Avaris-UC2004/SDLLaunch/Src/SDLLaunchPrivate.h",
     "to": "src/SDLLaunch/Src/SDLLaunchPrivate.h"
   },

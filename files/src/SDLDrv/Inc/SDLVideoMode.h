@@ -17,6 +17,16 @@ inline INT SDLModePixels(const SDL_DisplayMode* Mode, INT Size)
 	return appRound(Size * (Mode->pixel_density > 0.f ? Mode->pixel_density : 1.f));
 }
 
+// Size of the primary display. Leaves the values alone if it is not known.
+inline void SDLGetDesktopPixels(INT& Width, INT& Height)
+{
+	if (const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay()))
+	{
+		Width = SDLModePixels(Mode, Mode->w);
+		Height = SDLModePixels(Mode, Mode->h);
+	}
+}
+
 inline bool SDLSetWindowPixels(SDL_Window* Window, INT Width, INT Height)
 {
 	const FLOAT Density = SDLPixelDensity(Window);
@@ -75,14 +85,7 @@ inline UBOOL SDLSetVideoMode(UViewport* Viewport, INT& NewX, INT& NewY, UBOOL Fu
 {
 	USDLViewport* SDLViewport = (USDLViewport*)Viewport;
 	if (Fullscreen && (NewX <= 0 || NewY <= 0))
-	{
-		const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
-		if (Mode)
-		{
-			NewX = SDLModePixels(Mode, Mode->w);
-			NewY = SDLModePixels(Mode, Mode->h);
-		}
-	}
+		SDLGetDesktopPixels(NewX, NewY);
 	if (NewX <= 0 || NewY <= 0)
 	{
 		NewX = 1280;

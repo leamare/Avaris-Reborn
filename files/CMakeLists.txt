@@ -101,6 +101,7 @@ set_target_properties(OpenGLDrv PROPERTIES PREFIX "")
 add_library(SDLDrv SHARED
   src/SDLDrv/Src/SDLClient.cpp
   src/SDLDrv/Src/SDLDrv.cpp
+  src/SDLDrv/Src/SDLInput.cpp
   src/SDLDrv/Src/SDLStartupScreens.cpp
   src/SDLDrv/Src/SDLViewport.cpp)
 target_include_directories(SDLDrv PUBLIC src/SDLDrv/Inc)
@@ -501,6 +502,12 @@ if(BUILD_TESTING)
   add_executable(AudioAttenuationTests tests/AudioAttenuationTests.cpp)
   target_link_libraries(AudioAttenuationTests PRIVATE avaris_build_flags avaris_alcuedistance avaris_xact OpenAL::OpenAL)
   add_test(NAME AudioAttenuationTests COMMAND AudioAttenuationTests)
+
+  add_executable(InputTests tests/InputTests.cpp)
+  target_include_directories(InputTests PRIVATE src/Engine/Src)
+  target_link_libraries(InputTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
+  add_test(NAME InputTests COMMAND InputTests)
+  set_tests_properties(InputTests PROPERTIES SKIP_RETURN_CODE 77)
 
   add_executable(ALAudioTests tests/ALAudioTests.cpp)
   target_include_directories(ALAudioTests PRIVATE src/Engine/Src src/ALAudio/Inc)
