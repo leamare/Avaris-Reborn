@@ -287,12 +287,15 @@ target_link_libraries(UnrealGame PRIVATE avaris_build_flags PUBLIC Engine)
 set_target_properties(UnrealGame PROPERTIES PREFIX "")
 
 add_library(UCGameplay SHARED
+  src/UCGameplay/Src/UCCamera.cpp
   src/UCGameplay/Src/UCCameraEffects.cpp
   src/UCGameplay/Src/UCGameplay.cpp
   src/UCGameplay/Src/UCHUD.cpp
-  src/UCGameplay/Src/UnContactEffectsModifier.cpp
-  src/UCGameplay/Src/UnLadderRung.cpp
-  src/UCGameplay/Src/USubActionDepthOfField.cpp)
+  src/UCGameplay/Src/UCLadder.cpp
+  src/UCGameplay/Src/UCManualJumpPad.cpp
+  src/UCGameplay/Src/UCPawn.cpp
+  src/UCGameplay/Src/UCReplication.cpp
+  src/UCGameplay/Src/UCWeapons.cpp)
 target_include_directories(UCGameplay PUBLIC src/UCGameplay/Inc
   PRIVATE src/UCGameplay/Src src/UnrealGame/Inc)
 target_compile_definitions(UCGameplay PRIVATE GPackage=GPackageUCGameplay ThisPackage=UCGameplay)

@@ -10680,34 +10680,6 @@
     "to": "src/UCGameplay/Classes/VariableDelayTrigger.uc"
   },
   {
-    "from": "Avaris-UC2004/UCGameplay/Inc/UCGameplay.h",
-    "to": "src/UCGameplay/Inc/UCGameplay.h"
-  },
-  {
-    "from": "Avaris-UC2004/UCGameplay/Inc/USubActionDepthOfField.h",
-    "to": "src/UCGameplay/Inc/USubActionDepthOfField.h"
-  },
-  {
-    "from": "Avaris-UC2004/UCGameplay/Inc/UnContactEffectsModifier.h",
-    "to": "src/UCGameplay/Inc/UnContactEffectsModifier.h"
-  },
-  {
-    "from": "Avaris-UC2004/UCGameplay/Src/UCGameplay.cpp",
-    "to": "src/UCGameplay/Src/UCGameplay.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UCGameplay/Src/USubActionDepthOfField.cpp",
-    "to": "src/UCGameplay/Src/USubActionDepthOfField.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UCGameplay/Src/UnContactEffectsModifier.cpp",
-    "to": "src/UCGameplay/Src/UnContactEffectsModifier.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UCGameplay/Src/UnLadderRung.cpp",
-    "to": "src/UCGameplay/Src/UnLadderRung.cpp"
-  },
-  {
     "from": "Avaris-UC2004/UCInventory/Classes/UCAmmo_CanisterGun_Bio.uc",
     "to": "src/UCInventory/Classes/UCAmmo_CanisterGun_Bio.uc"
   },
