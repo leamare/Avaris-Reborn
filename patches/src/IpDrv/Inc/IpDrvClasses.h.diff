@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/IpDrv/Inc/IpDrvClasses.h b/src/IpDrv/Inc/IpDrvClasses
 similarity index 91%
 rename from Avaris-UC2004/IpDrv/Inc/IpDrvClasses.h
 rename to src/IpDrv/Inc/IpDrvClasses.h
-index 310d1c3ab86a65a082f44e1b01f52d8172497506..17ddbc7756b388b81164b9c52e6b57dc5bd3a2a7 100644
+index 310d1c3ab86a65a082f44e1b01f52d8172497506..715e99d9175cb37030f48d59cae817dada6573f3 100644
 --- a/Avaris-UC2004/IpDrv/Inc/IpDrvClasses.h
 +++ b/src/IpDrv/Inc/IpDrvClasses.h
 @@ -91,16 +91,15 @@ public:
@@ -30,6 +30,15 @@ index 310d1c3ab86a65a082f44e1b01f52d8172497506..17ddbc7756b388b81164b9c52e6b57dc
  };
  
  enum ELinkState
+@@ -142,7 +141,7 @@ struct ATcpLink_eventAccepted_Parms
+ class IPDRV_API ATcpLink : public AInternetLink
+ {
+ public:
+-    BYTE LinkState;
++    BYTE LinkState GCC_PACK(4);
+     FIpAddr RemoteAddr GCC_PACK(4);
+     class UClass* AcceptClass;
+     TArrayNoInit<BYTE> SendFIFO;
 @@ -159,7 +158,7 @@ public:
      {
          ATcpLink_eventReceivedBinary_Parms Parms;

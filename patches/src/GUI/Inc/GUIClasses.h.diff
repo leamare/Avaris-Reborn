@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/GUI/Inc/GUIClasses.h b/src/GUI/Inc/GUIClasses.h
 similarity index 96%
 rename from Avaris-UC2004/GUI/Inc/GUIClasses.h
 rename to src/GUI/Inc/GUIClasses.h
-index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..76cf551109b87e9284fcf1d045f22bbdce3a6ad7 100644
+index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..ac90b85afbb6c6c1cbef9786123abfa1900f57af 100644
 --- a/Avaris-UC2004/GUI/Inc/GUIClasses.h
 +++ b/src/GUI/Inc/GUIClasses.h
 @@ -1391,8 +1391,8 @@ public:
@@ -33,6 +33,15 @@ index 5a8a9b44466a6113d12f20bc9ed2569fa035eb06..76cf551109b87e9284fcf1d045f22bbd
      BITFIELD bPendingFriendInvite:1;
      class UGUIPage* ParentPage GCC_PACK(4);
      FName OpenSound;
+@@ -2359,7 +2360,7 @@ public:
+     FLOAT ButtonOffsetY;
+     BITFIELD bStepByPanelCount:1 GCC_PACK(4);
+     BITFIELD bUpdateLayout:1;
+-    BITFIELD bScrollbarVisible:1 GCC_PACK(4);
++    BITFIELD bScrollbarVisible:1;
+     DECLARE_CLASS(UGUIScrollingPanel,UGUIPanel,0|CLASS_Config,GUI)
+ 	void Draw( UCanvas* Canvas );
+ };
 @@ -2800,7 +2801,7 @@ public:
      BITFIELD bUnlockRaiden:1;
      BITFIELD bIgnoreTeaser:1;

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h b/src/UCGameplay/I
 similarity index 96%
 rename from Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h
 rename to src/UCGameplay/Inc/UCGameplayClasses.h
-index 66cd65ae5036d3ae3ab8457b6d9a195a59e1987a..b5d101af49603537922a9fcb97a4d91d9c05865a 100644
+index 66cd65ae5036d3ae3ab8457b6d9a195a59e1987a..e10ec211894ca3dbc4a3e8c701a4fd6d4440da50 100644
 --- a/Avaris-UC2004/UCGameplay/Inc/UCGameplayClasses.h
 +++ b/src/UCGameplay/Inc/UCGameplayClasses.h
 @@ -88,6 +88,9 @@ enum EFireMode
@@ -26,3 +26,16 @@ index 66cd65ae5036d3ae3ab8457b6d9a195a59e1987a..b5d101af49603537922a9fcb97a4d91d
      BITFIELD bDrawCompass:1;
      BITFIELD bDebugNumbers:1;
      BITFIELD bDebugDeadHUD:1;
+@@ -2296,10 +2299,10 @@ public:
+     BITFIELD bQuickStart:1;
+     BITFIELD bBotsTeamUp:1;
+     BITFIELD bForceRespawn:1;
+-    BITFIELD bPlayerWonMatch:1 GCC_PACK(4);
++    BITFIELD bPlayerWonMatch:1;
+     BITFIELD bPlayerAdvanced:1;
+     BITFIELD bAllowRestartMatch:1;
+-    BITFIELD bDebug:1 GCC_PACK(4);
++    BITFIELD bDebug:1;
+     TArrayNoInit<FString> ValidEnergyWeapons GCC_PACK(4);
+     TArrayNoInit<FString> ValidExplosiveWeapons;
+     FStringNoInit RungName;

@@ -12228,18 +12228,6 @@
     "to": "src/UWeb/Inc/UWeb.h"
   },
   {
-    "from": "Avaris-UC2004/UWeb/Inc/UWebNative.h",
-    "to": "src/UWeb/Inc/UWebNative.h"
-  },
-  {
-    "from": "Avaris-UC2004/UWeb/Src/UWeb.cpp",
-    "to": "src/UWeb/Src/UWeb.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UWeb/Src/UWebNative.cpp",
-    "to": "src/UWeb/Src/UWebNative.cpp"
-  },
-  {
     "from": "Avaris-UC2004/UWeb/Src/WebServer.cpp",
     "to": "src/UWeb/Src/WebServer.cpp"
   },
