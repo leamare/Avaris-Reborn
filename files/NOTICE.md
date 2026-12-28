@@ -33,6 +33,8 @@ Any future imported implementation must retain its notices and be identified her
 Bundled or linked libraries retain their own licenses. The packages made by `package.sh` contain SDL3 (zlib License), FFmpeg (LGPL 2.1 or later, built without GPL parts, from the unmodified release that `tests/windows_d3d_runtime.py` names) and OpenAL Soft (LGPL 2 or later; for Windows the unmodified DLL of its authors), all as separate shared libraries that can be replaced.
 
 The font of the installation window, `src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/SDLLaunch/Res/SetupFont-OFL.txt`.
+`src/ThirdParty/zlib` has the unmodified files of zlib 1.4 that the engine needs. Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler, zlib License, the text is in `src/ThirdParty/zlib/LICENSE`.
+
 
 The logo of the game (`src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
 

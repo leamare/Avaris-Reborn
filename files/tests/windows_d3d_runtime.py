@@ -593,13 +593,13 @@ def main():
                 dependencies += ["d3d11.lib", "dxgi.lib"]
             link_dll(module, objects, dependencies, ["/nodefaultlib:libcpmt"])
         zlib_sources = cmake_sources(root, "avaris_zlib", "STATIC")
-        zlib_objects = compile_sources("zlib", zlib_sources, [root / "src/zlib"] + msvc_includes, c_sources=True)
+        zlib_objects = compile_sources("zlib", zlib_sources, [root / "src/ThirdParty/zlib"] + msvc_includes, c_sources=True)
         pictures = output / "objects/Setup"
         pictures.mkdir(parents=True, exist_ok=True)
         for name in ("SetupFont", "Logo"):
             subprocess.run(["xxd", "-i", "-n", f"{name}Png", str(root / f"src/SDLLaunch/Res/{name}.png"), str(pictures / f"{name}.h")], check=True)
         setup = compile_sources("Setup", cmake_sources(root, "avaris_setup", "STATIC"),
-                                [pictures, root / "src/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)
+                                [pictures, root / "src/ThirdParty/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)
         launch = compile_sources("SDLLaunch", [root / "src/SDLLaunch/Src/SDLLaunch.cpp"], includes + [sdl / "include"] + msvc_includes,
                                  extra_flags=cpp17)
         launch.append(output / "objects/SDLLaunch/Avaris.res")

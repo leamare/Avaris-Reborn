@@ -1,11 +1,43 @@
 diff --git a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h b/src/Core/Inc/FFileManagerGeneric.h
-similarity index 94%
+similarity index 90%
 rename from Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
 rename to src/Core/Inc/FFileManagerGeneric.h
-index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..97bc286fab695168e7b86885675ee81ea3a7a2ba 100644
+index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..d6196e0a9fa453abc35f50379461866f37df0370 100644
 --- a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
 +++ b/src/Core/Inc/FFileManagerGeneric.h
-@@ -231,7 +231,7 @@ public:
+@@ -11,7 +11,7 @@
+ =============================================================================*/
+ 
+ // for compression
+-#include "../../zlib/zlib.h"
++#include "../../ThirdParty/zlib/zlib.h"
+ //scion bcl -- for _stat
+ #include <sys/types.h>
+ #include <sys/stat.h>
+@@ -119,7 +119,8 @@ public:
+ 								Result = COPY_ReadFail;
+ 								break;
+ 							}
+-                            if( uncompress( UncBuffer, (uLongf *) &UncSize, ComBuffer, ComSize ) != Z_OK )
++							uLongf Written = UncSize;
++							if( uncompress( UncBuffer, &Written, ComBuffer, ComSize ) != Z_OK || Written != UncSize )
+ 							{
+ 								Result = COPY_DecompFail;
+ 								break;
+@@ -154,8 +155,10 @@ public:
+ 								Result = COPY_ReadFail;
+ 								break;
+ 							}
+-							DWORD ComSize = MAXCOMPSIZE;
+-							if( compress( ComBuffer, (uLongf *) &ComSize, UncBuffer, UncSize ) != Z_OK )
++							uLongf Written = MAXCOMPSIZE;
++							const UBOOL Failed = compress( ComBuffer, &Written, UncBuffer, UncSize ) != Z_OK;
++							DWORD ComSize = Written;
++							if( Failed )
+ 							{
+ 								Result = COPY_CompFail;
+ 								break;
+@@ -231,7 +234,7 @@ public:
  		guard(DeleteFiles);
  		FString Dir(FilePattern);
  		// Strip off the trailing file pattern, so it is a pure directory
@@ -14,7 +46,7 @@ index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..97bc286fab695168e7b86885675ee81e
  		if (Index != -1)
  		{
  			Dir = Dir.Left(Index + 1);
-@@ -277,12 +277,12 @@ public:
+@@ -277,12 +280,12 @@ public:
  	{
  		guard(FFileManagerGeneric::CompareFileTimes);
  

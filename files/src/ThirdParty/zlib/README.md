@@ -1,0 +1,1 @@
+zlib 1.4, unmodified files of <https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz> (SHA-256 `02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`). Left out: reading and writing of `.gz` files, `inflateBack`, build files, documentation, examples. License: `LICENSE`.

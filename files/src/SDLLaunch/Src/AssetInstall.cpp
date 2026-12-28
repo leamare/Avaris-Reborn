@@ -1,5 +1,5 @@
 #include "AssetInstall.h"
-#include "../../zlib/zlib.h"
+#include "../../ThirdParty/zlib/zlib.h"
 #include <algorithm>
 #include <map>
 #include <set>

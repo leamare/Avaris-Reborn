@@ -141,21 +141,17 @@ target_include_directories(avaris_vorbis PUBLIC src/Vorbis/vorbis/include src/Vo
 target_link_libraries(avaris_vorbis PUBLIC avaris_ogg PRIVATE avaris_build_flags m)
 
 add_library(avaris_zlib STATIC
-  src/zlib/adler32.c
-  src/zlib/compress.c
-  src/zlib/crc32.c
-  src/zlib/deflate.c
-  src/zlib/gzio.c
-  src/zlib/infblock.c
-  src/zlib/infcodes.c
-  src/zlib/inffast.c
-  src/zlib/inflate.c
-  src/zlib/inftrees.c
-  src/zlib/infutil.c
-  src/zlib/trees.c
-  src/zlib/uncompr.c
-  src/zlib/zutil.c)
-target_include_directories(avaris_zlib PUBLIC src/zlib)
+  src/ThirdParty/zlib/adler32.c
+  src/ThirdParty/zlib/compress.c
+  src/ThirdParty/zlib/crc32.c
+  src/ThirdParty/zlib/deflate.c
+  src/ThirdParty/zlib/inffast.c
+  src/ThirdParty/zlib/inflate.c
+  src/ThirdParty/zlib/inftrees.c
+  src/ThirdParty/zlib/trees.c
+  src/ThirdParty/zlib/uncompr.c
+  src/ThirdParty/zlib/zutil.c)
+target_include_directories(avaris_zlib PUBLIC src/ThirdParty/zlib)
 target_link_libraries(avaris_zlib PRIVATE avaris_build_flags)
 
 add_library(Core SHARED

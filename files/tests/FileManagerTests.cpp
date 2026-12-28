@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 
 namespace
@@ -53,7 +54,33 @@ int main()
     Write(Directory / "Player" / "AVARIS_PROFILE.PRO", "profile");
     const bool Deleted = Files.DeleteDirectory(*(Base + TEXT("Player/")), 1, 1) && !std::filesystem::exists(Directory / "Player")
         && std::filesystem::exists(Directory / "Package.u");
+    // Compressed files (.uz2) are blocks of a size, the size before compression and zlib data. Random bytes, zeros and an odd rest.
+    std::string Plain;
+    unsigned Seed = 1;
+    for (int i = 0; i < 40000; ++i)
+        Plain += static_cast<char>((Seed = Seed * 1103515245 + 12345) >> 16);
+    Plain += std::string(60000, '\0') + "the end";
+    std::ofstream(Directory / "Plain.bin", std::ios::binary) << Plain;
+    const DWORD Packed = Files.Copy(*(Base + TEXT("Packed")), *(Base + TEXT("Plain.bin")), 1, 1, 0, FILECOPY_Compress, NULL);
+    const DWORD Unpacked = Files.Copy(*(Base + TEXT("Unpacked.bin")), *(Base + TEXT("Packed")), 1, 1, 0, FILECOPY_Decompress, NULL);
+    std::stringstream Result;
+    Result << std::ifstream(Directory / "Unpacked.bin", std::ios::binary).rdbuf();
+    const bool Compressed = Packed == COPY_OK && Unpacked == COPY_OK && Result.str() == Plain
+        && std::filesystem::file_size(Directory / "Packed.uz2") < 45000;
+    // A block that claims fewer bytes than it holds must be refused, not written past the buffer.
+    {
+        std::fstream File(Directory / "Packed.uz2", std::ios::binary | std::ios::in | std::ios::out);
+        const DWORD Wrong = 16;
+        File.seekp(4);
+        File.write(reinterpret_cast<const char*>(&Wrong), 4);
+    }
+    const bool Refused = Files.Copy(*(Base + TEXT("Broken.bin")), *(Base + TEXT("Packed")), 1, 1, 0, FILECOPY_Decompress, NULL) == COPY_DecompFail;
     std::filesystem::remove_all(Directory);
+    if (!Compressed || !Refused)
+    {
+        std::fprintf(stderr, "FileManagerTests: %s\n", Compressed ? "unpacked a block larger than its size says" : "a compressed file does not unpack to the same bytes");
+        return 1;
+    }
     if (!Passed)
     {
         std::fprintf(stderr, "FileManagerTests: moving a file over a link changed the file behind it\n");
@@ -74,6 +101,6 @@ int main()
         std::fprintf(stderr, "FileManagerTests: could not delete a directory with a file in it\n");
         return 1;
     }
-    std::puts("FileManagerTests: a move replaces the link and keeps the file behind it, files and directories are told apart and found, a directory is deleted with its files");
+    std::puts("FileManagerTests: a move replaces the link and keeps the file behind it, files and directories are told apart and found, a directory is deleted with its files, compressed files unpack to the same bytes");
     return 0;
 }

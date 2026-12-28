@@ -3,7 +3,7 @@
 // Everything in the directories of the content is taken, also what is another file than on the disc this was made
 // with. What cannot be converted keeps its form and name.
 #include "AssetInstall.h"
-#include "../../zlib/zlib.h"
+#include "../../ThirdParty/zlib/zlib.h"
 #include <algorithm>
 #include <map>
 #include <set>
