@@ -10,6 +10,13 @@
 #include <pthread.h>
 #endif
 
+// The tests load this module before there are any names.
+#define NATIVE_PACKAGE		IpDrv
+#define NATIVE_CLASSES		"IpDrvClasses.h"
+#define NATIVE_NAME(name)	IPDRV_##name
+#define NATIVE_NAMES_LATER
+#include "NativePackage.h"
+
 UBOOL GIpDrvInitialized;
 
 UBOOL InitSockets(FString& Error)
@@ -18,14 +25,7 @@ UBOOL InitSockets(FString& Error)
 	if (GIpDrvInitialized)
 		return 1;
 
-#define NAMES_ONLY
-#define AUTOGENERATE_NAME(name) IPDRV_##name = FName(TEXT(#name), FNAME_Intrinsic);
-#define AUTOGENERATE_FUNCTION(cls, idx, name)
-#include "IpDrvClasses.h"
-#undef AUTOGENERATE_FUNCTION
-#undef AUTOGENERATE_NAME
-#undef NAMES_ONLY
-
+	RegisterNativeNames();
 #ifdef _WIN32
 	WSADATA Data;
 	if (const INT Code = WSAStartup(MAKEWORD(2, 2), &Data))

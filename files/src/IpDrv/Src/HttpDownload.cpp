@@ -61,10 +61,10 @@ UHTTPDownload::UHTTPDownload()
 void UHTTPDownload::StaticConstructor()
 {
 	guard(UHTTPDownload::StaticConstructor);
-	new(GetClass(), TEXT("ProxyServerHost"), RF_Public) UStrProperty(CPP_PROPERTY(ProxyServerHost), TEXT("Settings"), CPF_Config);
-	new(GetClass(), TEXT("ProxyServerPort"), RF_Public) UIntProperty(CPP_PROPERTY(ProxyServerPort), TEXT("Settings"), CPF_Config);
-	new(GetClass(), TEXT("RedirectToURL"), RF_Public) UStrProperty(CPP_PROPERTY(DownloadParams), TEXT("Settings"), CPF_Config);
-	new(GetClass(), TEXT("UseCompression"), RF_Public) UBoolProperty(CPP_PROPERTY(UseCompression), TEXT("Settings"), CPF_Config);
+	Script::Setting<UStrProperty>(this, TEXT("ProxyServerHost"), ProxyServerHost, TEXT("Settings"));
+	Script::Setting<UIntProperty>(this, TEXT("ProxyServerPort"), ProxyServerPort, TEXT("Settings"));
+	Script::Setting<UStrProperty>(this, TEXT("RedirectToURL"), DownloadParams, TEXT("Settings"));
+	Script::Setting<UBoolProperty>(this, TEXT("UseCompression"), UseCompression, TEXT("Settings"));
 	unguard;
 }
 

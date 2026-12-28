@@ -114,38 +114,29 @@ INT AInternetLink::BindLink(FFrame& Stack, INT Type, INT WantedPort, UBOOL UseNe
 	unguard;
 }
 
-void AInternetLink::execIsDataPending(FFrame& Stack, RESULT_DECL)
+UBOOL AInternetLink::IsDataPending()
 {
-	P_FINISH;
-	*(UBOOL*)Result = DataPending != 0;
+	return DataPending != 0;
 }
+SCRIPT_BODY(AInternetLink, IsDataPending)
 
-void AInternetLink::execParseURL(FFrame& Stack, RESULT_DECL)
+UBOOL AInternetLink::ParseURL(const FString& Text, FString& Host, INT& HostPort, FString& LevelName, FString& Portal)
 {
-	guard(AInternetLink::execParseURL);
-	P_GET_STR(Text);
-	P_GET_STR_REF(Host);
-	P_GET_INT_REF(HostPort);
-	P_GET_STR_REF(LevelName);
-	P_GET_STR_REF(Portal);
-	P_FINISH;
-
+	guard(AInternetLink::ParseURL);
 	const FURL URL(NULL, *Text, TRAVEL_Absolute);
-	*Host = URL.Host;
-	*HostPort = URL.Port;
-	*LevelName = URL.Map;
-	*Portal = URL.Portal;
-	*(UBOOL*)Result = 1;
-	unguardexec;
+	Host = URL.Host;
+	HostPort = URL.Port;
+	LevelName = URL.Map;
+	Portal = URL.Portal;
+	return 1;
+	unguard;
 }
+SCRIPT_BODY(AInternetLink, ParseURL)
 
 // Calls Resolved or ResolveFailed, at once if the text is an address already.
-void AInternetLink::execResolve(FFrame& Stack, RESULT_DECL)
+void AInternetLink::Resolve(const FString& Domain)
 {
-	guard(AInternetLink::execResolve);
-	P_GET_STR(Domain);
-	P_FINISH;
-
+	guard(AInternetLink::Resolve);
 	const FIpAddr Address = FIpAddr::Parse(*Domain, 0);
 	if (Address.Addr != INADDR_NONE)
 		eventResolved(Address);
@@ -153,62 +144,57 @@ void AInternetLink::execResolve(FFrame& Stack, RESULT_DECL)
 		eventResolveFailed();
 	else
 		SetResolveInfo(new FResolveInfo(*Domain));
-	unguardexec;
+	unguard;
 }
+SCRIPT_BODY(AInternetLink, Resolve)
 
-void AInternetLink::execIpAddrToString(FFrame& Stack, RESULT_DECL)
+FString AInternetLink::IpAddrToString(FIpAddr Address)
 {
-	guard(AInternetLink::execIpAddrToString);
-	P_GET_STRUCT(FIpAddr, Address);
-	P_FINISH;
-	*(FString*)Result = Address.GetString(1);
-	unguardexec;
+	guard(AInternetLink::IpAddrToString);
+	return Address.GetString(1);
+	unguard;
 }
+SCRIPT_BODY(AInternetLink, IpAddrToString)
 
-void AInternetLink::execStringToIpAddr(FFrame& Stack, RESULT_DECL)
+UBOOL AInternetLink::StringToIpAddr(const FString& Text, FIpAddr& Address)
 {
-	guard(AInternetLink::execStringToIpAddr);
-	P_GET_STR(Text);
-	P_GET_STRUCT_REF(FIpAddr, Address);
-	P_FINISH;
-
+	guard(AInternetLink::StringToIpAddr);
 	const FIpAddr Parsed = FIpAddr::Parse(*Text, 0);
 	const UBOOL Valid = Parsed.Addr != INADDR_NONE;
 	if (Valid)
-		*Address = Parsed;
-	*(UBOOL*)Result = Valid;
-	unguardexec;
+		Address = Parsed;
+	return Valid;
+	unguard;
 }
+SCRIPT_BODY(AInternetLink, StringToIpAddr)
 
-void AInternetLink::execGetLastError(FFrame& Stack, RESULT_DECL)
+INT AInternetLink::GetLastError()
 {
-	P_FINISH;
-	*(INT*)Result = GetSocketError();
+	return GetSocketError();
 }
+SCRIPT_BODY(AInternetLink, GetLastError)
 
-void AInternetLink::execGetLocalIP(FFrame& Stack, RESULT_DECL)
+void AInternetLink::GetLocalIP(FIpAddr& Address)
 {
-	guard(AInternetLink::execGetLocalIP);
-	P_GET_STRUCT_REF(FIpAddr, Address);
-	P_FINISH;
-	*Address = GetLocalAddress();
-	unguardexec;
+	guard(AInternetLink::GetLocalIP);
+	Address = GetLocalAddress();
+	unguard;
 }
+SCRIPT_BODY(AInternetLink, GetLocalIP)
 
-void AInternetLink::execGameSpyGameName(FFrame& Stack, RESULT_DECL)
+FString AInternetLink::GameSpyGameName()
 {
-	P_FINISH;
-	*(FString*)Result = GameSpyGameName();
+	return ::GameSpyGameName();
 }
+SCRIPT_BODY(AInternetLink, GameSpyGameName)
 
-void AInternetLink::execGameSpyValidate(FFrame& Stack, RESULT_DECL)
+FString AInternetLink::GameSpyValidate(const FString& Challenge)
 {
-	guard(AInternetLink::execGameSpyValidate);
-	P_GET_STR(Challenge);
-	P_FINISH;
-	*(FString*)Result = GameSpyValidate(*Challenge);
-	unguardexec;
+	guard(AInternetLink::GameSpyValidate);
+	return ::GameSpyValidate(*Challenge);
+	unguard;
 }
+SCRIPT_BODY(AInternetLink, GameSpyValidate)
 
 IMPLEMENT_CLASS(ATcpLink);
 
@@ -405,125 +391,111 @@ INT ATcpLink::ReadData(void* Data, INT Count)
 	unguard;
 }
 
-void ATcpLink::execBindPort(FFrame& Stack, RESULT_DECL)
+INT ATcpLink::BindPort(FFrame& Stack, Script::Optional<INT> WantedPort, Script::Optional<UBOOL> UseNextAvailable)
 {
-	guard(ATcpLink::execBindPort);
-	P_GET_INT_OPTX(WantedPort, 0);
-	P_GET_UBOOL_OPTX(UseNextAvailable, 0);
-	P_FINISH;
-	const INT Bound = BindLink(Stack, SOCK_STREAM, WantedPort, UseNextAvailable);
+	guard(ATcpLink::BindPort);
+	const INT Bound = BindLink(Stack, SOCK_STREAM, WantedPort.Or(0), UseNextAvailable.Or(0));
 	if (Bound)
 		LinkState = STATE_Ready;
-	*(INT*)Result = Bound;
-	unguardexec;
+	return Bound;
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, BindPort)
 
-void ATcpLink::execIsConnected(FFrame& Stack, RESULT_DECL)
+UBOOL ATcpLink::IsConnected()
 {
-	guard(ATcpLink::execIsConnected);
-	P_FINISH;
-	*(UBOOL*)Result = HasConnection() && IsSocketWritable(GetDataSocket());
-	unguardexec;
+	guard(ATcpLink::IsConnected);
+	return HasConnection() && IsSocketWritable(GetDataSocket());
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, IsConnected)
 
-void ATcpLink::execListen(FFrame& Stack, RESULT_DECL)
+UBOOL ATcpLink::Listen(FFrame& Stack)
 {
-	guard(ATcpLink::execListen);
-	P_FINISH;
-	*(UBOOL*)Result = 0;
+	guard(ATcpLink::Listen);
 	if (Socket == INDEX_NONE || (LinkState != STATE_Ready && LinkState != STATE_ListenClosing))
-		return;
+		return 0;
 	if (LinkState == STATE_Ready && listen(Socket, AcceptClass ? 10 : 1) != 0)
 	{
 		Stack.Logf(TEXT("Listen: %s"), *GetSocketErrorText(GetSocketError()));
-		return;
+		return 0;
 	}
 	LinkState = STATE_Listening;
 	SendFIFO.Empty();
-	*(UBOOL*)Result = 1;
-	unguardexec;
+	return 1;
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, Listen)
 
-void ATcpLink::execOpen(FFrame& Stack, RESULT_DECL)
+UBOOL ATcpLink::Open(FFrame& Stack, FIpAddr Address)
 {
-	guard(ATcpLink::execOpen);
-	P_GET_STRUCT(FIpAddr, Address);
-	P_FINISH;
-	*(UBOOL*)Result = 0;
+	guard(ATcpLink::Open);
 	if (Socket == INDEX_NONE)
-		return;
+		return 0;
 	if (!ConnectSocket(Socket, Address))
 	{
 		Stack.Logf(TEXT("Open: %s"), *GetSocketErrorText(GetSocketError()));
-		return;
+		return 0;
 	}
 	LinkState = STATE_Connecting;
 	SendFIFO.Empty();
-	*(UBOOL*)Result = 1;
-	unguardexec;
+	return 1;
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, Open)
 
 // Closed is called when it is done. A listener without a connection stops to accept any.
-void ATcpLink::execClose(FFrame& Stack, RESULT_DECL)
+UBOOL ATcpLink::Close()
 {
-	guard(ATcpLink::execClose);
-	P_FINISH;
-	*(UBOOL*)Result = 1;
 	if (Socket == INDEX_NONE)
-		return;
+		return 1;
 	if (LinkState == STATE_Listening)
 		LinkState = RemoteSocket != INDEX_NONE ? STATE_ListenClosePending : STATE_ListenClosing;
 	else if (LinkState < STATE_ListenClosePending)
 		LinkState = STATE_ConnectClosePending;
-	unguardexec;
+	return 1;
 }
+SCRIPT_BODY(ATcpLink, Close)
 
-void ATcpLink::execSendText(FFrame& Stack, RESULT_DECL)
+INT ATcpLink::SendText(const FString& Text)
 {
-	guard(ATcpLink::execSendText);
-	P_GET_STR(Text);
-	P_FINISH;
-	if (LinkMode == MODE_Line)
-		Text += TEXT("\r\n");
-	*(INT*)Result = QueueData(TCHAR_TO_ANSI(*Text), Text.Len());
-	unguardexec;
+	guard(ATcpLink::SendText);
+	const FString Sent = LinkMode == MODE_Line ? Text + TEXT("\r\n") : Text;
+	return QueueData(TCHAR_TO_ANSI(*Sent), Sent.Len());
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, SendText)
 
-void ATcpLink::execSendBinary(FFrame& Stack, RESULT_DECL)
+INT ATcpLink::SendBinary(INT Count, Script::TArrayOf<BYTE, 255>& B)
 {
-	guard(ATcpLink::execSendBinary);
-	P_GET_INT(Count);
-	P_GET_ARRAY_REF(BYTE, B);
-	P_FINISH;
-	*(INT*)Result = QueueData(B, LimitBinary(Count));
-	unguardexec;
+	guard(ATcpLink::SendBinary);
+	return QueueData(B.Values, LimitBinary(Count));
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, SendBinary)
 
-void ATcpLink::execReadText(FFrame& Stack, RESULT_DECL)
+INT ATcpLink::ReadText(FString& Text)
 {
-	guard(ATcpLink::execReadText);
-	P_GET_STR_REF(Text);
-	P_FINISH;
+	guard(ATcpLink::ReadText);
 	ANSICHAR Buffer[MAX_STRING_CONST_SIZE];
 	const INT Received = ReadData(Buffer, sizeof(Buffer) - 1);
 	if (Received)
 	{
 		Buffer[Received] = 0;
-		*Text = appFromAnsi(Buffer);
+		Text = appFromAnsi(Buffer);
 	}
-	*(INT*)Result = Received;
-	unguardexec;
+	return Received;
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, ReadText)
 
-void ATcpLink::execReadBinary(FFrame& Stack, RESULT_DECL)
+INT ATcpLink::ReadBinary(INT Count, Script::TArrayOf<BYTE, 255>& B)
 {
-	guard(ATcpLink::execReadBinary);
-	P_GET_INT(Count);
-	P_GET_ARRAY_REF(BYTE, B);
-	P_FINISH;
-	*(INT*)Result = ReadData(B, LimitBinary(Count));
-	unguardexec;
+	guard(ATcpLink::ReadBinary);
+	return ReadData(B.Values, LimitBinary(Count));
+	unguard;
 }
+SCRIPT_BODY(ATcpLink, ReadBinary)
 
 IMPLEMENT_CLASS(AUdpLink);
 
@@ -592,58 +564,46 @@ INT AUdpLink::ReadData(FIpAddr& Address, void* Data, INT Count)
 	unguard;
 }
 
-void AUdpLink::execBindPort(FFrame& Stack, RESULT_DECL)
+INT AUdpLink::BindPort(FFrame& Stack, Script::Optional<INT> WantedPort, Script::Optional<UBOOL> UseNextAvailable)
 {
-	guard(AUdpLink::execBindPort);
-	P_GET_INT_OPTX(WantedPort, 0);
-	P_GET_UBOOL_OPTX(UseNextAvailable, 0);
-	P_FINISH;
-	*(INT*)Result = BindLink(Stack, SOCK_DGRAM, WantedPort, UseNextAvailable);
-	unguardexec;
+	guard(AUdpLink::BindPort);
+	return BindLink(Stack, SOCK_DGRAM, WantedPort.Or(0), UseNextAvailable.Or(0));
+	unguard;
 }
+SCRIPT_BODY(AUdpLink, BindPort)
 
-void AUdpLink::execSendText(FFrame& Stack, RESULT_DECL)
+UBOOL AUdpLink::SendText(FFrame& Stack, FIpAddr Address, const FString& Text)
 {
-	guard(AUdpLink::execSendText);
-	P_GET_STRUCT(FIpAddr, Address);
-	P_GET_STR(Text);
-	P_FINISH;
-	*(UBOOL*)Result = SendData(Stack, Address, TCHAR_TO_ANSI(*Text), Text.Len());
-	unguardexec;
+	guard(AUdpLink::SendText);
+	return SendData(Stack, Address, TCHAR_TO_ANSI(*Text), Text.Len());
+	unguard;
 }
+SCRIPT_BODY(AUdpLink, SendText)
 
-void AUdpLink::execSendBinary(FFrame& Stack, RESULT_DECL)
+UBOOL AUdpLink::SendBinary(FFrame& Stack, FIpAddr Address, INT Count, Script::TArrayOf<BYTE, 255>& B)
 {
-	guard(AUdpLink::execSendBinary);
-	P_GET_STRUCT(FIpAddr, Address);
-	P_GET_INT(Count);
-	P_GET_ARRAY_REF(BYTE, B);
-	P_FINISH;
-	*(UBOOL*)Result = SendData(Stack, Address, B, LimitBinary(Count));
-	unguardexec;
+	guard(AUdpLink::SendBinary);
+	return SendData(Stack, Address, B.Values, LimitBinary(Count));
+	unguard;
 }
+SCRIPT_BODY(AUdpLink, SendBinary)
 
-void AUdpLink::execReadText(FFrame& Stack, RESULT_DECL)
+INT AUdpLink::ReadText(FIpAddr& Address, FString& Text)
 {
-	guard(AUdpLink::execReadText);
-	P_GET_STRUCT_REF(FIpAddr, Address);
-	P_GET_STR_REF(Text);
-	P_FINISH;
+	guard(AUdpLink::ReadText);
 	ANSICHAR Buffer[4096];
-	const INT Received = ReadData(*Address, Buffer, sizeof(Buffer) - 1);
+	const INT Received = ReadData(Address, Buffer, sizeof(Buffer) - 1);
 	Buffer[Received] = 0;
-	*Text = appFromAnsi(Buffer);
-	*(INT*)Result = Received;
-	unguardexec;
+	Text = appFromAnsi(Buffer);
+	return Received;
+	unguard;
 }
+SCRIPT_BODY(AUdpLink, ReadText)
 
-void AUdpLink::execReadBinary(FFrame& Stack, RESULT_DECL)
+INT AUdpLink::ReadBinary(FIpAddr& Address, INT Count, Script::TArrayOf<BYTE, 255>& B)
 {
-	guard(AUdpLink::execReadBinary);
-	P_GET_STRUCT_REF(FIpAddr, Address);
-	P_GET_INT(Count);
-	P_GET_ARRAY_REF(BYTE, B);
-	P_FINISH;
-	*(INT*)Result = ReadData(*Address, B, LimitBinary(Count));
-	unguardexec;
+	guard(AUdpLink::ReadBinary);
+	return ReadData(Address, B.Values, LimitBinary(Count));
+	unguard;
 }
+SCRIPT_BODY(AUdpLink, ReadBinary)

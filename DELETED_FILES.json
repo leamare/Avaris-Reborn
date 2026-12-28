@@ -57,6 +57,7 @@
   "Avaris-UC2004/IpDrv/Inc/GameSpyClassesPublic.h",
   "Avaris-UC2004/IpDrv/Inc/HTTPDownload.h",
   "Avaris-UC2004/IpDrv/Inc/InternetLink.h",
+  "Avaris-UC2004/IpDrv/Inc/IpDrvClasses.h",
   "Avaris-UC2004/IpDrv/Inc/UnIpDrv.h",
   "Avaris-UC2004/IpDrv/Inc/UnIpDrvCommandlets.h",
   "Avaris-UC2004/IpDrv/Inc/UnSocket.h",

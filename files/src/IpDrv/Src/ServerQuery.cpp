@@ -301,14 +301,7 @@ void AMasterServerLink::UseNextMasterServer()
 	SaveConfig();
 }
 
-void AMasterServerLink::execPoll(FFrame& Stack, RESULT_DECL)
-{
-	guard(AMasterServerLink::execPoll);
-	P_GET_INT(WaitTime);
-	P_FINISH;
-	*(UBOOL*)Result = Poll(WaitTime);
-	unguardexec;
-}
+SCRIPT_BODY(AMasterServerLink, Poll)
 
 // Returns NULL if the player has switched off the network list.
 static FServerQueryLink* OpenQueryLink(AServerQueryClient* Actor)
@@ -318,33 +311,26 @@ static FServerQueryLink* OpenQueryLink(AServerQueryClient* Actor)
 	return (FServerQueryLink*)GetLink(Actor->LinkPtr);
 }
 
-void AServerQueryClient::execPingServer(FFrame& Stack, RESULT_DECL)
+void AServerQueryClient::PingServer(INT ListID, BYTE PingCause, const FString& IP, INT Port, BYTE Command, FServerResponseLine State)
 {
-	guard(AServerQueryClient::execPingServer);
-	P_GET_INT(ListID);
-	P_GET_BYTE(PingCause);
-	P_GET_STR(IP);
-	P_GET_INT(Port);
-	P_GET_BYTE(Command);
-	P_GET_STRUCT(FServerResponseLine, State);
-	P_FINISH;
-
+	guard(AServerQueryClient::PingServer);
 	FIpAddr Address = FIpAddr::Parse(*IP, Port);
 	if (IP == TEXT("BROADCAST"))
 		Address.Addr = INADDR_BROADCAST;
 	if (FServerQueryLink* Link = OpenQueryLink(this))
 		Link->PingServer(ListID, PingCause, Address, Command, State);
-	unguardexec;
+	unguard;
 }
+SCRIPT_BODY(AServerQueryClient, PingServer)
 
-void AServerQueryClient::execCancelPings(FFrame& Stack, RESULT_DECL)
+void AServerQueryClient::CancelPings()
 {
-	guard(AServerQueryClient::execCancelPings);
-	P_FINISH;
+	guard(AServerQueryClient::CancelPings);
 	if (LinkPtr)
 		OpenQueryLink(this)->CancelPings();
-	unguardexec;
+	unguard;
 }
+SCRIPT_BODY(AServerQueryClient, CancelPings)
 
 // Asks the master server for the list of servers or for the news. Lives for one question.
 class FMasterServerClientLink : public FTcpLink
@@ -592,28 +578,27 @@ UBOOL AMasterServerClient::Poll(INT WaitTime)
 	unguard;
 }
 
-void AMasterServerClient::execStartQuery(FFrame& Stack, RESULT_DECL)
+void AMasterServerClient::StartQuery(BYTE Command)
 {
-	guard(AMasterServerClient::execStartQuery);
-	P_GET_BYTE(Command);
-	P_FINISH;
+	guard(AMasterServerClient::StartQuery);
 	ResultCount = 0;
 	FMasterServerClientLink* Link = new FMasterServerClientLink(this, Command);
 	SetLink(MSLinkPtr, Link);
 	Link->Start();
-	unguardexec;
+	unguard;
 }
+SCRIPT_BODY(AMasterServerClient, StartQuery)
 
-void AMasterServerClient::execStop(FFrame& Stack, RESULT_DECL)
+void AMasterServerClient::Stop()
 {
-	guard(AMasterServerClient::execStop);
-	P_FINISH;
+	guard(AMasterServerClient::Stop);
 	SetLink(MSLinkPtr, NULL);
-	unguardexec;
+	unguard;
 }
+SCRIPT_BODY(AMasterServerClient, Stop)
 
-void AMasterServerClient::execLaunchAutoUpdate(FFrame& Stack, RESULT_DECL)
+void AMasterServerClient::LaunchAutoUpdate()
 {
-	P_FINISH;
 	debugf(TEXT("This version of the game does not update itself"));
 }
+SCRIPT_BODY(AMasterServerClient, LaunchAutoUpdate)

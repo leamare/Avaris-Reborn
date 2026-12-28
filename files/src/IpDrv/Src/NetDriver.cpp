@@ -94,10 +94,10 @@ UTcpNetDriver::UTcpNetDriver()
 void UTcpNetDriver::StaticConstructor()
 {
 	guard(UTcpNetDriver::StaticConstructor);
-	new(GetClass(), TEXT("AllowPlayerPortUnreach"), RF_Public) UBoolProperty(CPP_PROPERTY(AllowPlayerPortUnreach), TEXT("Client"), CPF_Config);
-	new(GetClass(), TEXT("LogPortUnreach"), RF_Public) UBoolProperty(CPP_PROPERTY(LogPortUnreach), TEXT("Client"), CPF_Config);
-	new(GetClass(), TEXT("MaxConnPerIPPerMinute"), RF_Public) UIntProperty(CPP_PROPERTY(MaxConnPerIPPerMinute), TEXT("Client"), CPF_Config);
-	new(GetClass(), TEXT("LogMaxConnPerIPPerMin"), RF_Public) UBoolProperty(CPP_PROPERTY(LogMaxConnPerIPPerMin), TEXT("Client"), CPF_Config);
+	Script::Setting<UBoolProperty>(this, TEXT("AllowPlayerPortUnreach"), AllowPlayerPortUnreach, TEXT("Client"));
+	Script::Setting<UBoolProperty>(this, TEXT("LogPortUnreach"), LogPortUnreach, TEXT("Client"));
+	Script::Setting<UIntProperty>(this, TEXT("MaxConnPerIPPerMinute"), MaxConnPerIPPerMinute, TEXT("Client"));
+	Script::Setting<UBoolProperty>(this, TEXT("LogMaxConnPerIPPerMin"), LogMaxConnPerIPPerMin, TEXT("Client"));
 	unguard;
 }
 

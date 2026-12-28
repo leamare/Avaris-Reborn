@@ -269,7 +269,6 @@ add_library(IpDrv SHARED
   src/IpDrv/Src/CompressFiles.cpp
   src/IpDrv/Src/GameSpy.cpp
   src/IpDrv/Src/HttpDownload.cpp
-  src/IpDrv/Src/IpDrvPackage.cpp
   src/IpDrv/Src/NetDriver.cpp
   src/IpDrv/Src/NetLinks.cpp
   src/IpDrv/Src/ScriptLinks.cpp

@@ -490,25 +490,24 @@ static FMasterServerUplinkLink* OpenUplink(AMasterServerUplink* Actor)
 	unguard;
 }
 
-void AMasterServerUplink::execReconnect(FFrame& Stack, RESULT_DECL)
+void AMasterServerUplink::Reconnect()
 {
-	guard(AMasterServerUplink::execReconnect);
-	P_FINISH;
+	guard(AMasterServerUplink::Reconnect);
 	// The link answers the local network without a master server too.
 	FMasterServerUplinkLink* Link = OpenUplink(this);
 	if (Link && DoUplink)
 		Link->Reconnect();
-	unguardexec;
+	unguard;
 }
+SCRIPT_BODY(AMasterServerUplink, Reconnect)
 
-void AMasterServerUplink::execLogStatLine(FFrame& Stack, RESULT_DECL)
+UBOOL AMasterServerUplink::LogStatLine(const FString& Line)
 {
-	guard(AMasterServerUplink::execLogStatLine);
-	P_GET_STR(Line);
-	P_FINISH;
+	guard(AMasterServerUplink::LogStatLine);
 	FMasterServerUplinkLink* Link = OpenUplink(this);
 	if (Link)
 		Link->SendStatLine(Line);
-	*(UBOOL*)Result = Link != NULL;
-	unguardexec;
+	return Link != NULL;
+	unguard;
 }
+SCRIPT_BODY(AMasterServerUplink, LogStatLine)
