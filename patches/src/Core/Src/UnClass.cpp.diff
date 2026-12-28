@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Src/UnClass.cpp b/src/Core/Src/UnClass.cpp
-similarity index 90%
+similarity index 89%
 rename from Avaris-UC2004/Core/Src/UnClass.cpp
 rename to src/Core/Src/UnClass.cpp
-index 164dbccca429dfb99bc87cc88c30e7aa280f088c..fba7e2d9543cd7c6037bc561dd75c4eb6a4f452b 100644
+index 164dbccca429dfb99bc87cc88c30e7aa280f088c..420f35e81d5bbb547192f4386bb5e91a61e827f6 100644
 --- a/Avaris-UC2004/Core/Src/UnClass.cpp
 +++ b/src/Core/Src/UnClass.cpp
 @@ -4,6 +4,8 @@
@@ -149,16 +149,12 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..fba7e2d9543cd7c6037bc561dd75c4eb
 +            GPointerHashKeys[Slot] = ptr;
 +            GPointerHashValues[Slot] = Index;
 +        }
-     }
++    }
 +    else
 +        GSerializedNullIndex = Index;
 +    return Index;
 +}
- 
--    check(GTotalSerializedPointers < MAX_SERIALIZED_POINTERS);
--    GSerializedPointers[GTotalSerializedPointers] = ptr;
--    //printf("Added new serialized pointer: number (%d) at (%p).\n", GTotalSerializedPointers, ptr);
--    return(GTotalSerializedPointers++);
++
 +INT SerialPointerIndex(void *ptr)
 +{
 +    if (!ptr && GSerializedNullIndex >= 0 && GSerializedNullIndex < GTotalSerializedPointers &&
@@ -178,8 +174,12 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..fba7e2d9543cd7c6037bc561dd75c4eb
 +            if (Index >= 0 && Index < GTotalSerializedPointers && GSerializedPointers[Index] == ptr)
 +                return Index;
 +        }
-+    }
-+
+     }
+ 
+-    check(GTotalSerializedPointers < MAX_SERIALIZED_POINTERS);
+-    GSerializedPointers[GTotalSerializedPointers] = ptr;
+-    //printf("Added new serialized pointer: number (%d) at (%p).\n", GTotalSerializedPointers, ptr);
+-    return(GTotalSerializedPointers++);
 +    INT Index = ptr ? AllocatePointer(ptr) : SerialPointerIndexLinear(ptr);
 +    if (!ptr)
 +        GSerializedNullIndex = Index;
@@ -196,3 +196,21 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..fba7e2d9543cd7c6037bc561dd75c4eb
  }
  #endif
  
+@@ -2576,7 +2708,16 @@ void UFunction::Bind()
+ 		TCHAR Proc[256];
+ 		appSprintf( Proc, TEXT("int%sexec%s"), GetOwnerClass()->GetNameCPP(), GetName() );
+ 		UPackage* ClassPackage = GetOwnerClass()->GetOuterUPackage();
+-		Native* Ptr = (Native*)ClassPackage->GetDllExport( Proc, 1 );
++		Native* Ptr = (Native*)ClassPackage->GetDllExport( Proc, 0 );
++		if( !Ptr )
++		{
++			// Names keep the case of their first use, such as that of the key Delete for the function delete.
++			TCHAR LowerProc[256];
++			appSprintf( LowerProc, TEXT("int%sexec%s"), GetOwnerClass()->GetNameCPP(), *FString(GetName()).Locs() );
++			Ptr = (Native*)ClassPackage->GetDllExport( LowerProc, 0 );
++		}
++		if( !Ptr )
++			Ptr = (Native*)ClassPackage->GetDllExport( Proc, 1 );
+ 		if( Ptr )
+ 			Func = *Ptr;
+ 	}

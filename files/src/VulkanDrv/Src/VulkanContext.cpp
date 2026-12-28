@@ -1,8 +1,10 @@
 #include "VulkanContext.h"
+#include "VulkanFSR.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <limits>
 
@@ -32,6 +34,21 @@ bool FVulkanContext::Check(VkResult Result, const char* Stage)
 		return true;
 	Error = std::string(Stage) + " failed with VkResult " + std::to_string(Result);
 	return false;
+}
+
+VkPipelineRasterizationStateCreateInfo VulkanRasterState(int CullMode, int DepthBias)
+{
+	VkPipelineRasterizationStateCreateInfo Raster{};
+	Raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+	Raster.polygonMode = VK_POLYGON_MODE_FILL;
+	Raster.cullMode = CullMode == 0 ? VK_CULL_MODE_BACK_BIT : CullMode == 1 ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_NONE;
+	Raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+	Raster.depthBiasEnable = DepthBias != 0;
+	Raster.depthBiasConstantFactor = -1280.f * DepthBias;
+	Raster.depthBiasSlopeFactor = -5.f * DepthBias / 65536.f;
+	Raster.depthBiasClamp = 0.f;
+	Raster.lineWidth = 1.f;
+	return Raster;
 }
 
 static bool HasExtension(const std::vector<VkExtensionProperties>& Extensions, const char* Name)
@@ -137,6 +154,7 @@ bool FVulkanContext::SelectDevice()
 				PhysicalDevice = Candidate;
 				QueueFamily = Family;
 				DeviceName = Properties.deviceName;
+				MaxAnisotropy = Features.samplerAnisotropy ? Properties.limits.maxSamplerAnisotropy : 1.f;
 			}
 		}
 	}
@@ -178,6 +196,13 @@ bool FVulkanContext::SelectDevice()
 	CreateInfo.pNext = FeatureChain;
 	CreateInfo.enabledExtensionCount = static_cast<uint32_t>(Extensions.size());
 	CreateInfo.ppEnabledExtensionNames = Extensions.data();
+	VkPhysicalDeviceFeatures Enabled{};
+	Enabled.textureCompressionBC = VK_TRUE;
+	Enabled.samplerAnisotropy = MaxAnisotropy > 1.f;
+	VkPhysicalDeviceFeatures Supported{};
+	vkGetPhysicalDeviceFeatures(PhysicalDevice, &Supported);
+	TemporalUpscaling = FVulkanUpscaler::GetFeatures(Supported, Enabled);
+	CreateInfo.pEnabledFeatures = &Enabled;
 	if (!Check(vkCreateDevice(PhysicalDevice, &CreateInfo, nullptr, &Device), "vkCreateDevice"))
 		return false;
 	vkGetDeviceQueue(Device, QueueFamily, 0, &Queue);
@@ -513,14 +538,28 @@ bool FVulkanContext::CreateGraphicsResources()
 	PushRange.size = 128;
 	VkPipelineLayoutCreateInfo PipelineInfo{};
 	PipelineInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-	PipelineInfo.setLayoutCount = 1;
-	PipelineInfo.pSetLayouts = &DescriptorLayout;
+	LayoutInfo.bindingCount = 1;
+	if (!Check(vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &OcclusionLayout), "vkCreateDescriptorSetLayout occlusion"))
+		return false;
+	const VkDescriptorSetLayout SetLayouts[] = {DescriptorLayout, OcclusionLayout};
+	PipelineInfo.setLayoutCount = 2;
+	PipelineInfo.pSetLayouts = SetLayouts;
 	PipelineInfo.pushConstantRangeCount = 1;
 	PipelineInfo.pPushConstantRanges = &PushRange;
 	if (!Check(vkCreatePipelineLayout(Device, &PipelineInfo, nullptr, &PipelineLayout), "vkCreatePipelineLayout"))
 		return false;
 	const uint8_t White[] = {255, 255, 255, 255};
 	WhiteTexture = CreateTexture(1, 1, White, sizeof(White), 0);
+	const uint8_t Black[] = {0, 0, 0, 255};
+	BlackTexture = CreateTexture(1, 1, Black, sizeof(Black), 0);
+	return WhiteTexture != nullptr && GetLightmapSampler() != VK_NULL_HANDLE;
+}
+
+VkSampler FVulkanContext::GetLightmapSampler()
+{
+	auto Existing = LightmapSamplers.find(DefaultLightmapBias);
+	if (Existing != LightmapSamplers.end())
+		return Existing->second;
 	VkSamplerCreateInfo LightmapSamplerInfo{};
 	LightmapSamplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
 	LightmapSamplerInfo.magFilter = VK_FILTER_LINEAR;
@@ -531,14 +570,56 @@ bool FVulkanContext::CreateGraphicsResources()
 	LightmapSamplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	LightmapSamplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	LightmapSamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	return WhiteTexture != nullptr && Check(vkCreateSampler(Device, &LightmapSamplerInfo, nullptr, &LightmapSampler), "vkCreateSampler lightmap");
+	VkSampler Sampler = VK_NULL_HANDLE;
+	if (!Check(vkCreateSampler(Device, &LightmapSamplerInfo, nullptr, &Sampler), "vkCreateSampler lightmap"))
+		return VK_NULL_HANDLE;
+	LightmapSamplers[DefaultLightmapBias] = Sampler;
+	return Sampler;
 }
 
 bool FVulkanContext::CreateSceneResources()
 {
-	if (!AntiAliasing)
-		AntiAliasing.reset(new FVulkanAntiAliasing);
-	return AntiAliasing->Initialize(Device, PhysicalDevice, DescriptorPool, Format, DepthFormat, Extent, DepthViews, Framebuffers, AntiAliasingMode);
+	if (OcclusionDescriptors[1] != VK_NULL_HANDLE)
+		vkFreeDescriptorSets(Device, DescriptorPool, 1, &OcclusionDescriptors[1]);
+	OcclusionDescriptors[1] = VK_NULL_HANDLE;
+	DestroyFrameBuffer(PreviousVertexBuffer);
+	for (int Attempt = 0; Attempt < 2; ++Attempt)
+	{
+		FVulkanSceneSettings Settings = SceneSettings;
+		if (Settings.Upscaling == 2 && !TemporalUpscaling)
+			Settings.Upscaling = 1;
+		if (Scene.Initialize(Device, PhysicalDevice, DescriptorPool, Format, DepthFormat, Extent, Framebuffers, Settings))
+			return true;
+		if (Settings.Upscaling != 2)
+			break;
+		TemporalUpscaling = false;
+	}
+	Error = Scene.GetError();
+	return false;
+}
+
+VkDescriptorSet FVulkanContext::GetOcclusionDescriptor(bool Rendered)
+{
+	VkDescriptorSet& Set = OcclusionDescriptors[Rendered];
+	if (Set != VK_NULL_HANDLE)
+		return Set;
+	VkDescriptorSetAllocateInfo AllocateInfo{};
+	AllocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+	AllocateInfo.descriptorPool = DescriptorPool;
+	AllocateInfo.descriptorSetCount = 1;
+	AllocateInfo.pSetLayouts = &OcclusionLayout;
+	if (!Check(vkAllocateDescriptorSets(Device, &AllocateInfo, &Set), "vkAllocateDescriptorSets occlusion"))
+		return VK_NULL_HANDLE;
+	const VkDescriptorImageInfo ImageInfo{Rendered ? Scene.GetOcclusionSampler() : WhiteTexture->Sampler,
+		Rendered ? Scene.GetOcclusionView() : WhiteTexture->View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+	VkWriteDescriptorSet Write{};
+	Write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+	Write.dstSet = Set;
+	Write.descriptorCount = 1;
+	Write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	Write.pImageInfo = &ImageInfo;
+	vkUpdateDescriptorSets(Device, 1, &Write, 0, nullptr);
+	return Set;
 }
 
 bool FVulkanContext::CreatePipelines()
@@ -546,17 +627,27 @@ bool FVulkanContext::CreatePipelines()
 	return GetPipeline(0, 0, 1) != VK_NULL_HANDLE;
 }
 
-VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest, int DepthWrite, bool Scene, const FVulkanDrawCall* Stencil, int CullMode, int DepthBias)
+VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest, int DepthWrite, EPass Pass, const FVulkanDrawCall* Stencil, int CullMode, int DepthBias, int TextureFilter, int OcclusionStep, int Reactive)
 {
+	const bool DepthOnly = Pass == PASS_Depth;
+	// Without an alpha test the depth pass needs no color.
+	const bool NeedsFragments = !DepthOnly || (Stencil && Stencil->AlphaTest);
+	if (DepthOnly)
+	{
+		BlendMode = ColorWriteEnable = OcclusionStep = 0;
+		if (!NeedsFragments)
+			TextureFilter = 0;
+	}
 	const int StencilTest = Stencil && VulkanDepthHasStencil(DepthFormat) ? Stencil->StencilTest != 0 : 0;
 	const VkCompareOp StencilCompare = Stencil ? Stencil->StencilCompare : VK_COMPARE_OP_ALWAYS;
 	const VkStencilOp StencilFail = Stencil ? Stencil->StencilFail : VK_STENCIL_OP_KEEP;
 	const VkStencilOp StencilDepthFail = Stencil ? Stencil->StencilDepthFail : VK_STENCIL_OP_KEEP;
 	const VkStencilOp StencilPass = Stencil ? Stencil->StencilPass : VK_STENCIL_OP_KEEP;
 	uint64_t Key = (uint64_t(BlendMode) << 2) | uint64_t(ColorWriteEnable) | ((Topology != 0) << 5) |
-		((DepthTest != 0) << 6) | ((DepthWrite != 0) << 7) | (uint64_t(Scene ? 1 : 0) << 8) | (uint64_t(AntiAliasingMode != 0 && !Scene ? 1 : 0) << 9) |
+		((DepthTest != 0) << 6) | ((DepthWrite != 0) << 7) | (uint64_t(Pass) << 40) | (uint64_t(Reactive) << 43) |
 		(uint64_t(StencilTest) << 10) | (uint64_t(StencilCompare) << 11) | (uint64_t(StencilFail) << 14) |
-		(uint64_t(StencilDepthFail) << 17) | (uint64_t(StencilPass) << 20) | (uint64_t(CullMode) << 25);
+		(uint64_t(StencilDepthFail) << 17) | (uint64_t(StencilPass) << 20) | (uint64_t(CullMode) << 25) | (uint64_t(TextureFilter) << 32) |
+		(uint64_t(OcclusionStep) << 34) | (uint64_t(NeedsFragments) << 36);
 	const auto CacheKey = std::make_pair(Key, DepthBias);
 	auto Existing = Pipelines.find(CacheKey);
 	if (Existing != Pipelines.end())
@@ -582,6 +673,10 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
 	Stages[1].module = FragmentShader;
 	Stages[1].pName = "main";
+	const int Values[] = {TextureFilter, OcclusionStep, Reactive};
+	const VkSpecializationMapEntry Entries[] = {{0, 0, sizeof(int)}, {1, sizeof(int), sizeof(int)}, {2, 2 * sizeof(int), sizeof(int)}};
+	const VkSpecializationInfo Constants{3, Entries, sizeof(Values), Values};
+	Stages[1].pSpecializationInfo = &Constants;
 	VkVertexInputBindingDescription Binding{};
 	Binding.stride = sizeof(FVulkanVertex);
 	Binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
@@ -640,16 +735,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Viewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
 	Viewport.viewportCount = 1;
 	Viewport.scissorCount = 1;
-	VkPipelineRasterizationStateCreateInfo Raster{};
-	Raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-	Raster.polygonMode = VK_POLYGON_MODE_FILL;
-	Raster.cullMode = CullMode == 0 ? VK_CULL_MODE_BACK_BIT : CullMode == 1 ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_NONE;
-	Raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-	Raster.depthBiasEnable = DepthBias != 0;
-	Raster.depthBiasConstantFactor = -1280.f * DepthBias;
-	Raster.depthBiasSlopeFactor = -5.f * DepthBias / 65536.f;
-	Raster.depthBiasClamp = 0.f;
-	Raster.lineWidth = 1.f;
+	const VkPipelineRasterizationStateCreateInfo Raster = VulkanRasterState(CullMode, DepthBias);
 	VkPipelineMultisampleStateCreateInfo Multisample{};
 	Multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
 	Multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
@@ -700,16 +786,26 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 		Blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
 		break;
 	}
+	if (Reactive)
+	{
+		Blend = VkPipelineColorBlendAttachmentState{};
+		Blend.blendEnable = VK_TRUE;
+		Blend.srcColorBlendFactor = Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		Blend.srcAlphaBlendFactor = Blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+		Blend.colorBlendOp = Blend.alphaBlendOp = VK_BLEND_OP_MAX;
+		Blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
+	}
 	VkPipelineColorBlendStateCreateInfo BlendState{};
 	BlendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-	BlendState.attachmentCount = 1;
+	BlendState.attachmentCount = DepthOnly ? 0 : 1;
 	BlendState.pAttachments = &Blend;
 	VkPipelineDepthStencilStateCreateInfo DepthState{};
 	DepthState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
 	DepthState.depthTestEnable = DepthTest != 0 || DepthWrite != 0;
 	DepthState.depthWriteEnable = DepthWrite != 0;
-	DepthState.depthCompareOp = DepthTest ? VK_COMPARE_OP_LESS_OR_EQUAL : VK_COMPARE_OP_ALWAYS;
-	DepthState.stencilTestEnable = StencilTest;
+	// What lies on a surface moves with it and needs no mask.
+	DepthState.depthCompareOp = !DepthTest ? VK_COMPARE_OP_ALWAYS : Reactive ? VK_COMPARE_OP_LESS : VK_COMPARE_OP_LESS_OR_EQUAL;
+	DepthState.stencilTestEnable = StencilTest && !Reactive;
 	VkStencilOpState StencilOperation{};
 	StencilOperation.failOp = StencilFail;
 	StencilOperation.passOp = StencilPass;
@@ -725,7 +821,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Dynamic.pDynamicStates = DynamicStates;
 	VkGraphicsPipelineCreateInfo Info{};
 	Info.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-	Info.stageCount = 2;
+	Info.stageCount = NeedsFragments ? 2 : 1;
 	Info.pStages = Stages;
 	Info.pVertexInputState = &VertexInput;
 	Info.pInputAssemblyState = &Assembly;
@@ -736,7 +832,8 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	Info.pColorBlendState = &BlendState;
 	Info.pDynamicState = &Dynamic;
 	Info.layout = PipelineLayout;
-	Info.renderPass = Scene ? AntiAliasing->GetSceneRenderPass() : (AntiAliasingMode != 0 ? AntiAliasing->GetOverlayRenderPass() : RenderPass);
+	Info.renderPass = Pass == PASS_Scene ? Scene.GetSceneRenderPass() : Pass == PASS_Overlay ? Scene.GetOverlayRenderPass() :
+		DepthOnly ? Scene.GetDepthRenderPass() : Pass == PASS_Reactive ? Scene.GetReactiveRenderPass() : RenderPass;
 	VkPipeline Pipeline = VK_NULL_HANDLE;
 	Check(vkCreateGraphicsPipelines(Device, VK_NULL_HANDLE, 1, &Info, nullptr, &Pipeline), "vkCreateGraphicsPipelines");
 	vkDestroyShaderModule(Device, VertexShader, nullptr);
@@ -748,7 +845,8 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 
 const FVulkanTexture* FVulkanContext::CreateCompressedTexture(int Width, int Height, VkFormat Format, const void* Pixels, size_t Size, int Revision, const FVulkanSamplerState& SamplerState)
 {
-	if (Format != VK_FORMAT_BC1_RGB_UNORM_BLOCK && Format != VK_FORMAT_BC1_RGBA_UNORM_BLOCK && Format != VK_FORMAT_BC2_UNORM_BLOCK && Format != VK_FORMAT_BC3_UNORM_BLOCK)
+	if (Format != VK_FORMAT_BC1_RGB_UNORM_BLOCK && Format != VK_FORMAT_BC1_RGBA_UNORM_BLOCK && Format != VK_FORMAT_BC2_UNORM_BLOCK && Format != VK_FORMAT_BC3_UNORM_BLOCK &&
+		Format != VK_FORMAT_BC7_UNORM_BLOCK)
 	{
 		Error = "Unsupported compressed texture format";
 		return nullptr;
@@ -790,7 +888,7 @@ const FVulkanTexture* FVulkanContext::CreateTexture(int Width, int Height, const
 const FVulkanTexture* FVulkanContext::CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
 	const FVulkanSamplerState& SamplerState)
 {
-	if (Width <= 0 || size_t(Width) > std::numeric_limits<size_t>::max() / size_t(Width) / 4)
+	if (Width <= 0 || size_t(Width) > (std::numeric_limits<size_t>::max)() / size_t(Width) / 4)
 	{
 		Error = "Invalid cubemap face dimensions";
 		return nullptr;
@@ -809,13 +907,13 @@ const FVulkanTexture* FVulkanContext::CreateCubeTexture(int Width, const std::ar
 	size_t MipWidth = size_t(Width);
 	for (size_t Level = 0; Level < FaceCount; ++Level)
 	{
-		if (MipWidth > std::numeric_limits<size_t>::max() / MipWidth / 4)
+		if (MipWidth > (std::numeric_limits<size_t>::max)() / MipWidth / 4)
 		{
 			Error = "Cubemap mip dimensions overflow";
 			return nullptr;
 		}
 		MipSizes[Level] = MipWidth * MipWidth * 4;
-		if (FaceBytes > std::numeric_limits<size_t>::max() - MipSizes[Level])
+		if (FaceBytes > (std::numeric_limits<size_t>::max)() - MipSizes[Level])
 		{
 			Error = "Cubemap mip data size overflow";
 			return nullptr;
@@ -837,7 +935,7 @@ const FVulkanTexture* FVulkanContext::CreateCubeTexture(int Width, const std::ar
 				return nullptr;
 			}
 	}
-	if (FaceBytes > std::numeric_limits<size_t>::max() / FaceMips.size())
+	if (FaceBytes > (std::numeric_limits<size_t>::max)() / FaceMips.size())
 	{
 		Error = "Cubemap total data size overflow";
 		return nullptr;
@@ -1039,6 +1137,8 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 	SamplerInfo.addressModeU = Texture.SamplerState.AddressU;
 	SamplerInfo.addressModeV = Texture.SamplerState.AddressV;
 	SamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+	SamplerInfo.maxAnisotropy = std::min(float(Anisotropy), MaxAnisotropy);
+	SamplerInfo.anisotropyEnable = SamplerInfo.maxAnisotropy > 1.f && Texture.SamplerState.Filter == VK_FILTER_LINEAR && Texture.MipCount > 1;
 	if (!Check(vkCreateSampler(Device, &SamplerInfo, nullptr, &Texture.Sampler), "vkCreateSampler"))
 		return false;
 	if (Texture.CubeCompatible)
@@ -1119,8 +1219,9 @@ bool FVulkanContext::CreateTextureResources(FVulkanTexture& Texture)
 VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, const FVulkanTexture* Texture2, const FVulkanTexture* MaskTexture, const FVulkanTexture* LightmapTexture, const FVulkanTexture* SpecularTexture, const FVulkanTexture* SelfIlluminationTexture, const FVulkanTexture* SpecularMaskTexture, const FVulkanTexture* OpacityTexture, bool UseLightmapSampler,
 	const FVulkanTexture* ReflectionCubeTexture, const FVulkanTexture* CombinerTexture)
 {
+	const VkSampler LightmapSampler = LightmapTexture && UseLightmapSampler ? GetLightmapSampler() : VK_NULL_HANDLE;
 	auto Key = std::make_pair(std::array<const FVulkanTexture*, 10>{Texture, Texture2, MaskTexture, LightmapTexture, SpecularTexture,
-		SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture, ReflectionCubeTexture, CombinerTexture}, UseLightmapSampler);
+		SelfIlluminationTexture, SpecularMaskTexture, OpacityTexture, ReflectionCubeTexture, CombinerTexture}, LightmapSampler);
 	auto Existing = MaterialDescriptors.find(Key);
 	if (Existing != MaterialDescriptors.end())
 		return Existing->second;
@@ -1140,7 +1241,7 @@ VkDescriptorSet FVulkanContext::GetDescriptor(const FVulkanTexture* Texture, con
 	VkWriteDescriptorSet Writes[10]{};
 	for (int Index = 0; Index < 8; ++Index)
 	{
-		ImageInfo[Index].sampler = Index == 3 && LightmapTexture && UseLightmapSampler ? LightmapSampler : Textures[Index]->Sampler;
+		ImageInfo[Index].sampler = Index == 3 && LightmapSampler != VK_NULL_HANDLE ? LightmapSampler : Textures[Index]->Sampler;
 		ImageInfo[Index].imageView = Textures[Index]->View;
 		ImageInfo[Index].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		Writes[Index].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -1289,7 +1390,7 @@ static VkDeviceSize VulkanMipSize(const FVulkanTexture& Texture, uint32_t Level)
 	const uint32_t Width = std::max(1, Texture.Width >> Level);
 	const uint32_t Height = std::max(1, Texture.Height >> Level);
 	if (Texture.Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ||
-		Texture.Format == VK_FORMAT_BC2_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC3_UNORM_BLOCK)
+		Texture.Format == VK_FORMAT_BC2_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC3_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC7_UNORM_BLOCK)
 	{
 		const uint32_t BlockBytes = Texture.Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK || Texture.Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ? 8 : 16;
 		return VkDeviceSize((Width + 3) / 4) * ((Height + 3) / 4) * BlockBytes;
@@ -1414,6 +1515,7 @@ void FVulkanContext::DestroyGraphicsResources()
 {
 	DestroyDeferredTextures(true);
 	DestroyFrameBuffer(FrameVertexBuffer);
+	DestroyFrameBuffer(PreviousVertexBuffer);
 	DestroyFrameBuffer(FrameIndexBuffer);
 	for (FTargetGeometry& Geometry : TargetGeometryBuffers)
 	{
@@ -1421,8 +1523,8 @@ void FVulkanContext::DestroyGraphicsResources()
 		DestroyFrameBuffer(Geometry.Indices);
 	}
 	TargetGeometryBuffers.clear();
-	if (AntiAliasing)
-		AntiAliasing->Shutdown();
+	Scene.Shutdown();
+	OcclusionDescriptors[0] = OcclusionDescriptors[1] = VK_NULL_HANDLE;
 	DestroyPipelines();
 	for (auto& Texture : Textures)
 		DestroyTextureResources(*Texture);
@@ -1431,10 +1533,10 @@ void FVulkanContext::DestroyGraphicsResources()
 	SceneSnapshot = nullptr;
 	PendingTextures.clear();
 	MaterialDescriptors.clear();
-	WhiteTexture = nullptr;
-	if (LightmapSampler != VK_NULL_HANDLE)
-		vkDestroySampler(Device, LightmapSampler, nullptr);
-	LightmapSampler = VK_NULL_HANDLE;
+	WhiteTexture = BlackTexture = nullptr;
+	for (const auto& Entry : LightmapSamplers)
+		vkDestroySampler(Device, Entry.second, nullptr);
+	LightmapSamplers.clear();
 	if (OcclusionPool != VK_NULL_HANDLE)
 		vkDestroyQueryPool(Device, OcclusionPool, nullptr);
 	OcclusionPool = VK_NULL_HANDLE;
@@ -1448,6 +1550,9 @@ void FVulkanContext::DestroyGraphicsResources()
 	if (DescriptorLayout != VK_NULL_HANDLE)
 		vkDestroyDescriptorSetLayout(Device, DescriptorLayout, nullptr);
 	DescriptorLayout = VK_NULL_HANDLE;
+	if (OcclusionLayout != VK_NULL_HANDLE)
+		vkDestroyDescriptorSetLayout(Device, OcclusionLayout, nullptr);
+	OcclusionLayout = VK_NULL_HANDLE;
 }
 
 void FVulkanContext::DestroySwapchain()
@@ -1556,7 +1661,10 @@ bool FVulkanContext::Resize(int Width, int Height)
 	}
 	if (Window && (Extent.width != uint32_t(Width) || Extent.height != uint32_t(Height)))
 	{
-		if (!SDL_SetWindowSize(Window, Width, Height) || !SDL_SyncWindow(Window))
+		// SDL counts in desktop units, which are larger than pixels on a scaled Wayland desktop.
+		const float PixelDensity = SDL_GetWindowPixelDensity(Window);
+		const float Density = PixelDensity > 0.f ? PixelDensity : 1.f;
+		if (!SDL_SetWindowSize(Window, static_cast<int>(std::lround(Width / Density)), static_cast<int>(std::lround(Height / Density))) || !SDL_SyncWindow(Window))
 		{
 			Error = SDL_GetError();
 			return false;
@@ -1568,7 +1676,7 @@ bool FVulkanContext::Resize(int Width, int Height)
 		ReleaseTexture(Texture);
 	SceneSnapshots.clear();
 	SceneSnapshot = nullptr;
-	DestroyDeferredTextures(true);
+	DestroyDeferredTextures();
 	DestroySwapchain();
 	return CreateSwapchain() && CreateRenderPass() && CreateFramebuffers() && CreateSceneResources() && CreatePipelines();
 }
@@ -1580,16 +1688,34 @@ bool FVulkanContext::SetAntiAliasingMode(int Mode)
 		Error = "Unsupported anti-aliasing mode";
 		return false;
 	}
-	if (Mode == AntiAliasingMode)
+	FVulkanSceneSettings Settings = SceneSettings;
+	Settings.AntiAliasing = Mode;
+	return SetSceneSettings(Settings);
+}
+
+bool FVulkanContext::SetSceneSettings(const FVulkanSceneSettings& Settings)
+{
+	if (Settings == SceneSettings)
 		return true;
-	const int Previous = AntiAliasingMode;
-	AntiAliasingMode = Mode;
+	const FVulkanSceneSettings Previous = SceneSettings;
+	SceneSettings = Settings;
 	if (Device != VK_NULL_HANDLE && !Resize(static_cast<int>(Extent.width), static_cast<int>(Extent.height)))
 	{
-		AntiAliasingMode = Previous;
+		SceneSettings = Previous;
 		return false;
 	}
 	return true;
+}
+
+void FVulkanContext::GetJitter(float Jitter[2]) const
+{
+	Jitter[0] = Jitter[1] = 0.f;
+	if (!Scene.IsTemporal())
+		return;
+	const VkExtent2D RenderExtent = Scene.GetRenderExtent();
+	FVulkanUpscaler::GetJitter(uint32_t(FrameCount), RenderExtent, Extent, Jitter);
+	Jitter[0] *= float(Extent.width) / RenderExtent.width;
+	Jitter[1] *= float(Extent.height) / RenderExtent.height;
 }
 
 const FVulkanTexture* FVulkanContext::GetSceneSnapshot(int Width, int Height)
@@ -1621,10 +1747,10 @@ const FVulkanTexture* FVulkanContext::GetSceneSnapshot(int Width, int Height)
 
 bool FVulkanContext::ResumeRenderPass()
 {
-	if (ActivePass == 1)
-		AntiAliasing->ResumeScene(CommandBuffer, ActiveImageIndex);
-	else if (ActivePass == 2)
-		AntiAliasing->ResumeOverlay(CommandBuffer, ActiveImageIndex);
+	if (ActivePass == PASS_Scene)
+		Scene.ResumeScene(CommandBuffer);
+	else if (ActivePass == PASS_Overlay)
+		Scene.ResumeOverlay(CommandBuffer, ActiveImageIndex);
 	else
 	{
 		VkRenderPassBeginInfo Info{};
@@ -1639,18 +1765,13 @@ bool FVulkanContext::ResumeRenderPass()
 
 bool FVulkanContext::CaptureScene()
 {
-	const bool Scene = ActivePass == 1 && AntiAliasingMode != 0;
-	if (!Scene && ActivePass != 0 && ActivePass != 2)
-	{
-		Error = "Invalid render pass for scene distortion";
-		return false;
-	}
+	const bool FromScene = ActivePass == PASS_Scene;
 	SceneSnapshot = GetSceneSnapshot(ActiveExtent.width, ActiveExtent.height);
 	if (!SceneSnapshot)
 		return false;
 	vkCmdEndRenderPass(CommandBuffer);
-	VkImage Source = ActiveTarget ? ActiveTarget->Image : Scene ? AntiAliasing->GetSceneImage() : Images[ActiveImageIndex];
-	const VkImageLayout SourceLayout = Scene ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	VkImage Source = ActiveTarget ? ActiveTarget->Image : FromScene ? Scene.GetSceneImage() : Images[ActiveImageIndex];
+	const VkImageLayout SourceLayout = FromScene ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	VkImageMemoryBarrier Barrier{};
 	Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
 	Barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
@@ -1698,32 +1819,58 @@ bool FVulkanContext::CaptureScene()
 	return ResumeRenderPass();
 }
 
-bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, bool Scene, VkBuffer VertexBuffer, VkBuffer IndexBuffer)
+bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, EPass Pass, VkBuffer VertexBuffer, VkBuffer IndexBuffer)
 {
-	ActivePass = Scene ? 1 : AntiAliasingMode != 0 && !ActiveTarget ? 2 : 0;
-	ActiveExtent = Scene ? AntiAliasing->GetSceneExtent() : ActiveTarget ? VkExtent2D{uint32_t(ActiveTarget->Width), uint32_t(ActiveTarget->Height)} : Extent;
+	ActivePass = Pass;
+	ActiveExtent = Pass == PASS_Scene ? Scene.GetSceneExtent() : Pass == PASS_Depth || Pass == PASS_Reactive ? Scene.GetRenderExtent() :
+		ActiveTarget ? VkExtent2D{uint32_t(ActiveTarget->Width), uint32_t(ActiveTarget->Height)} : Extent;
+	const bool Scaled = Pass == PASS_Scene || Pass == PASS_Depth || Pass == PASS_Reactive;
+	const float ScaleX = Scaled ? float(ActiveExtent.width) / Extent.width : 1.f;
+	const float ScaleY = Scaled ? float(ActiveExtent.height) / Extent.height : 1.f;
+	const bool Occlude = OcclusionRendered && !ActiveTarget && (Pass == PASS_Scene || Pass == PASS_Direct);
 	if (!Frame || Frame->Vertices.empty())
 		return true;
 	VkDeviceSize Offset = 0;
 	vkCmdBindVertexBuffers(CommandBuffer, 0, 1, &VertexBuffer, &Offset);
 	if (IndexBuffer != VK_NULL_HANDLE)
 		vkCmdBindIndexBuffer(CommandBuffer, IndexBuffer, 0, VK_INDEX_TYPE_UINT32);
+	const VkDescriptorSet OcclusionDescriptor = GetOcclusionDescriptor(Occlude);
+	if (OcclusionDescriptor == VK_NULL_HANDLE)
+		return false;
+	vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 1, 1, &OcclusionDescriptor, 0, nullptr);
 	int ActiveQuery = -1;
 	for (const FVulkanDrawCall& Call : Calls)
 	{
-		if (Call.ShaderType == 13 && !CaptureScene())
-			return false;
-		if (Call.OcclusionQueryStart >= 0)
+		int Reactive = 0;
+		if (Pass == PASS_Depth)
 		{
-			ActiveQuery = Call.OcclusionQueryStart;
-			OcclusionQuerySerial[ActiveQuery] = GraphicsSubmitCount + 1;
-			vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
+			// Everything that changes depth, and the stencil marks other draw calls of the scene are cut with.
+			const bool Marks = Call.StencilTest && (Call.StencilPass != VK_STENCIL_OP_KEEP || Call.StencilDepthFail != VK_STENCIL_OP_KEEP || Call.StencilFail != VK_STENCIL_OP_KEEP);
+			if (!Call.DepthWrite && !Marks)
+				continue;
 		}
-		else if (Call.OcclusionQuery >= 0 && ActiveQuery < 0)
+		else if (Pass == PASS_Reactive)
 		{
-			ActiveQuery = Call.OcclusionQuery;
-			OcclusionQuerySerial[ActiveQuery] = GraphicsSubmitCount + 1;
-			vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
+			Reactive = GetReactive(Call);
+			if (!Reactive)
+				continue;
+		}
+		else
+		{
+			if (ReadsScene(Call.ShaderType) && !CaptureScene())
+				return false;
+			if (Call.OcclusionQueryStart >= 0)
+			{
+				ActiveQuery = Call.OcclusionQueryStart;
+				OcclusionQuerySerial[ActiveQuery] = GraphicsSubmitCount + 1;
+				vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
+			}
+			else if (Call.OcclusionQuery >= 0 && ActiveQuery < 0)
+			{
+				ActiveQuery = Call.OcclusionQuery;
+				OcclusionQuerySerial[ActiveQuery] = GraphicsSubmitCount + 1;
+				vkCmdBeginQuery(CommandBuffer, OcclusionPool, ActiveQuery, 0);
+			}
 		}
 		if (Call.ClearDepth || Call.ClearStencil)
 		{
@@ -1732,13 +1879,12 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 				(Call.ClearStencil && VulkanDepthHasStencil(DepthFormat) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
 			Attachment.clearValue.depthStencil.depth = Call.ClearDepthValue;
 			Attachment.clearValue.depthStencil.stencil = Call.ClearStencilValue;
-			const float Scale = Scene ? AntiAliasing->GetSceneScale() : 1.f;
-			const VkExtent2D TargetExtent = Scene ? AntiAliasing->GetSceneExtent() : ActiveExtent;
+			const VkExtent2D TargetExtent = ActiveExtent;
 			VkClearRect Rect{};
-			Rect.rect.offset.x = int(Call.Viewport[0] * Scale);
-			Rect.rect.offset.y = int(Call.Viewport[1] * Scale);
-			Rect.rect.extent.width = Call.Viewport[2] > 0.f ? uint32_t(Call.Viewport[2] * Scale) : TargetExtent.width;
-			Rect.rect.extent.height = Call.Viewport[3] > 0.f ? uint32_t(Call.Viewport[3] * Scale) : TargetExtent.height;
+			Rect.rect.offset.x = int(Call.Viewport[0] * ScaleX);
+			Rect.rect.offset.y = int(Call.Viewport[1] * ScaleY);
+			Rect.rect.extent.width = Call.Viewport[2] > 0.f ? uint32_t(Call.Viewport[2] * ScaleX) : TargetExtent.width;
+			Rect.rect.extent.height = Call.Viewport[3] > 0.f ? uint32_t(Call.Viewport[3] * ScaleY) : TargetExtent.height;
 			Rect.baseArrayLayer = 0;
 			Rect.layerCount = 1;
 			vkCmdClearAttachments(CommandBuffer, 1, &Attachment, 1, &Rect);
@@ -1749,22 +1895,23 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			}
 			continue;
 		}
-		VkPipeline Pipeline = GetPipeline(Call.BlendMode, Call.Topology, Call.ColorWriteEnable, Call.DepthTest, Call.DepthWrite, Scene, &Call, Call.CullMode, Call.DepthBias);
+		VkPipeline Pipeline = GetPipeline(Call.BlendMode, Call.Topology, Call.ColorWriteEnable, Call.DepthTest, Call.DepthWrite, Pass, &Call, Call.CullMode, Call.DepthBias,
+			!Call.Texture || Call.Texture->SamplerState.Filter == VK_FILTER_NEAREST ? 0 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter,
+			Occlude && Call.Occluded ? Scene.GetOcclusionStep() : 0, Reactive);
 		if (Pipeline == VK_NULL_HANDLE)
 			return false;
 		vkCmdBindPipeline(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
 		vkCmdSetStencilReference(CommandBuffer, VK_STENCIL_FACE_FRONT_AND_BACK, Call.StencilReference);
 		vkCmdSetStencilCompareMask(CommandBuffer, VK_STENCIL_FACE_FRONT_AND_BACK, Call.StencilCompareMask);
 		vkCmdSetStencilWriteMask(CommandBuffer, VK_STENCIL_FACE_FRONT_AND_BACK, Call.StencilWriteMask);
-		const float Scale = Scene ? AntiAliasing->GetSceneScale() : 1.f;
-		const VkExtent2D TargetExtent = Scene ? AntiAliasing->GetSceneExtent() : ActiveExtent;
+		const VkExtent2D TargetExtent = ActiveExtent;
 		VkViewport Viewport{};
 		if (Call.Viewport[2] > 0.f && Call.Viewport[3] > 0.f)
 		{
-			Viewport.x = Call.Viewport[0] * Scale;
-			Viewport.y = Call.Viewport[1] * Scale;
-			Viewport.width = Call.Viewport[2] * Scale;
-			Viewport.height = Call.Viewport[3] * Scale;
+			Viewport.x = Call.Viewport[0] * ScaleX;
+			Viewport.y = Call.Viewport[1] * ScaleY;
+			Viewport.width = Call.Viewport[2] * ScaleX;
+			Viewport.height = Call.Viewport[3] * ScaleY;
 		}
 		else
 		{
@@ -1777,7 +1924,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		VkRect2D Scissor{};
 		Scissor.extent = TargetExtent;
 		vkCmdSetScissor(CommandBuffer, 0, 1, &Scissor);
-		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, Call.ShaderType == 13 ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101,
+		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, ReadsScene(Call.ShaderType) ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101,
 			Call.ReflectionCubeTexture, Call.CombinerTexture);
 		vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &Descriptor, 0, nullptr);
 		float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3], Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f,
@@ -1786,13 +1933,13 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
 			float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
 			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), 0.f,
-			Call.DistortionAmount * Scale, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
-		const bool ApplyFog = Call.FogEnabled && Call.ShaderType != 13;
+			Call.DistortionAmount * ScaleX, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
+		const bool ApplyFog = Call.FogEnabled && !ReadsScene(Call.ShaderType);
 		memcpy(&Constants[9], &Call.FogColor, sizeof(Constants[9]));
 		if (Call.MaterialFlags & VMF_Combiner)
 			std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Constants[16]);
 		Constants[27] = ApplyFog ? Call.FogStart : 0.f;
-		Constants[28] = ApplyFog ? Call.FogEnd : Call.DistortionAmount * Scale;
+		Constants[28] = ApplyFog ? Call.FogEnd : Call.DistortionAmount * ScaleX;
 		vkCmdPushConstants(CommandBuffer, PipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Constants), Constants);
 		if (Call.IndexCount)
 			vkCmdDrawIndexed(CommandBuffer, Call.IndexCount, 1, Call.FirstIndex, Call.FirstVertex, 0);
@@ -1805,6 +1952,77 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		}
 	}
 	return true;
+}
+
+static std::vector<FVulkanDrawCall> GetWorld(const FVulkanFrame& Frame)
+{
+	std::vector<FVulkanDrawCall> World;
+	for (const FVulkanDrawCall& Call : Frame.DrawCalls)
+		if (Call.Layer == 0)
+			World.push_back(Call);
+	return World;
+}
+
+// The depth pass and what comes from it. A frame without a world, of menus for example, has nothing to occlude.
+bool FVulkanContext::RenderDepth(VkBuffer VertexBuffer, VkBuffer IndexBuffer)
+{
+	// Sky and first person weapon may have cameras of their own. The one most of the picture is drawn with counts.
+	OcclusionRendered = false;
+	MainViews.clear();
+	for (const FVulkanView& View : Frame->Views)
+	{
+		if (!View.Indices)
+			continue;
+		auto Same = std::find_if(MainViews.begin(), MainViews.end(), [&View](const FVulkanView& Other)
+			{ return std::equal(View.Viewport, View.Viewport + 4, Other.Viewport); });
+		if (Same == MainViews.end())
+			MainViews.push_back(View);
+		else if (Same->Indices < View.Indices)
+			*Same = View;
+	}
+	if (MainViews.empty() && !Scene.IsTemporal())
+		return true;
+	Scene.BeginDepth(CommandBuffer);
+	const bool Result = RecordDrawCalls(GetWorld(*Frame), PASS_Depth, VertexBuffer, IndexBuffer);
+	vkCmdEndRenderPass(CommandBuffer);
+	if (Result && Scene.HasOcclusion() && !MainViews.empty())
+	{
+		Scene.RenderOcclusion(CommandBuffer, MainViews);
+		OcclusionRendered = true;
+	}
+	return Result;
+}
+
+// How to tell the transparency of a draw call: 1 from its alpha, 2 from its brightness, 3 from how far it is from the
+// gray that changes nothing, 4 from both alpha and brightness. 0 for what the depth pass has.
+int FVulkanContext::GetReactive(const FVulkanDrawCall& Call) const
+{
+	if (Call.DepthWrite || Call.DepthBias || Call.ClearDepth || Call.ClearStencil || ReadsScene(Call.ShaderType) || Call.View < 0 ||
+		(Call.ColorWriteEnable != 1 && Call.ColorWriteEnable != 2))
+		return 0;
+	const FVulkanView& View = Frame->Views[Call.View];
+	if (std::none_of(MainViews.begin(), MainViews.end(), [&View](const FVulkanView& Main)
+		{ return !memcmp(View.Projection, Main.Projection, sizeof(View.Projection)) && !memcmp(View.WorldToCamera, Main.WorldToCamera, sizeof(View.WorldToCamera)); }))
+		return 0;
+	switch (Call.BlendMode)
+	{
+	case 1: return 3;
+	case 2:
+	case 3: return 1;
+	case 4:
+	case 5:
+	case 6: return 2;
+	case 8: return 4;
+	}
+	return 0;
+}
+
+bool FVulkanContext::RenderReactive(VkBuffer VertexBuffer, VkBuffer IndexBuffer)
+{
+	Scene.BeginReactive(CommandBuffer);
+	const bool Result = RecordDrawCalls(GetWorld(*Frame), PASS_Reactive, VertexBuffer, IndexBuffer);
+	vkCmdEndRenderPass(CommandBuffer);
+	return Result;
 }
 
 const FVulkanTexture* FVulkanContext::CreateRenderTarget(int Width, int Height)
@@ -1849,7 +2067,7 @@ bool FVulkanContext::RecordTargetPass(const FTargetPass& Pass, FTargetGeometry& 
 	RenderPassInfo.pClearValues = ClearValues;
 	vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 	ActiveTarget = Pass.Target;
-	if (!RecordDrawCalls(Pass.Frame.DrawCalls, false, VertexBuffer, IndexBuffer))
+	if (!RecordDrawCalls(Pass.Frame.DrawCalls, PASS_Direct, VertexBuffer, IndexBuffer))
 		return false;
 	vkCmdEndRenderPass(CommandBuffer);
 	ActiveTarget = nullptr;
@@ -1926,7 +2144,7 @@ bool FVulkanContext::RenderToTexture(const FVulkanTexture* Target, const FVulkan
 	RenderPassInfo.pClearValues = ClearValues;
 	vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 	ActiveTarget = Target;
-	if (!RecordDrawCalls(InFrame.DrawCalls, false, VertexBuffer, IndexBuffer))
+	if (!RecordDrawCalls(InFrame.DrawCalls, PASS_Direct, VertexBuffer, IndexBuffer))
 		return false;
 	vkCmdEndRenderPass(CommandBuffer);
 	ActiveTarget = nullptr;
@@ -2037,7 +2255,7 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer"))
 		return false;
 	ResetPendingQueries();
-	if (AntiAliasingMode != 0 && ImageLayouts[ImageIndex] != VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
+	if (Scene.IsOffscreen() && ImageLayouts[ImageIndex] != VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
 	{
 		VkImageMemoryBarrier Barrier{};
 		Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -2065,6 +2283,12 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	ActiveExtent = Extent;
 	VkBuffer VertexBuffer = VK_NULL_HANDLE;
 	VkBuffer IndexBuffer = VK_NULL_HANDLE;
+	// The scene passes of an upscaling from several frames go on without a frame.
+	static const FVulkanFrame Nothing;
+	if (!Frame && Scene.IsTemporal())
+		Frame = &Nothing;
+	if (Scene.IsTemporal())
+		std::swap(FrameVertexBuffer, PreviousVertexBuffer);
 	if (Frame && !Frame->Vertices.empty())
 	{
 		if (!UploadFrameBuffer(FrameVertexBuffer, Frame->Vertices.size() * sizeof(FVulkanVertex),
@@ -2086,22 +2310,34 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	memcpy(ClearValues[0].color.float32, ClearColor, sizeof(ClearColor));
 	ClearValues[1].depthStencil.depth = 1.f;
 	ClearValues[1].depthStencil.stencil = 0;
-	if (AntiAliasingMode != 0)
+	OcclusionRendered = false;
+	if (Frame && Scene.HasDepth() && !RenderDepth(VertexBuffer, IndexBuffer))
+		return false;
+	if (Scene.IsTemporal())
 	{
-		if (!AntiAliasing)
+		if (!Scene.RenderMotion(CommandBuffer, *Frame, MainViews, VertexBuffer, PreviousVertexBuffer.Buffer, IndexBuffer))
 		{
-			Error = "Anti-aliasing is not initialized";
+			Error = Scene.GetError();
 			return false;
 		}
-		std::vector<FVulkanDrawCall> Scene, Overlay;
+		if (!RenderReactive(VertexBuffer, IndexBuffer))
+			return false;
+	}
+	if (Scene.IsOffscreen())
+	{
+		std::vector<FVulkanDrawCall> World, Overlay;
 		if (Frame)
 			for (const FVulkanDrawCall& Call : Frame->DrawCalls)
-				(Call.Layer == 0 ? Scene : Overlay).push_back(Call);
-		AntiAliasing->BeginScene(CommandBuffer, ImageIndex, ClearColor);
-		if (!RecordDrawCalls(Scene, true, VertexBuffer, IndexBuffer))
+				(Call.Layer == 0 ? World : Overlay).push_back(Call);
+		Scene.BeginScene(CommandBuffer, ClearColor);
+		if (!RecordDrawCalls(World, PASS_Scene, VertexBuffer, IndexBuffer))
 			return false;
-		AntiAliasing->Resolve(CommandBuffer, ImageIndex);
-		if (!RecordDrawCalls(Overlay, false, VertexBuffer, IndexBuffer))
+		if (!Scene.Resolve(CommandBuffer, ImageIndex))
+		{
+			Error = Scene.GetError();
+			return false;
+		}
+		if (!RecordDrawCalls(Overlay, PASS_Overlay, VertexBuffer, IndexBuffer))
 			return false;
 	}
 	else
@@ -2114,7 +2350,7 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 		RenderPassInfo.clearValueCount = 2;
 		RenderPassInfo.pClearValues = ClearValues;
 		vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
-		if (Frame && !RecordDrawCalls(Frame->DrawCalls, false, VertexBuffer, IndexBuffer))
+		if (Frame && !RecordDrawCalls(Frame->DrawCalls, PASS_Direct, VertexBuffer, IndexBuffer))
 			return false;
 	}
 	vkCmdEndRenderPass(CommandBuffer);

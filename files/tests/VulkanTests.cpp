@@ -353,8 +353,8 @@ int main()
 		return 1;
 	}
 #ifndef AVARIS_TEST_GLES
-	if (Context.GetPipeline(0, 0, 1, 1, 1, false, nullptr, 2, 0) ==
-		Context.GetPipeline(0, 0, 1, 1, 1, false, nullptr, 2, 256))
+	if (Context.GetPipeline(0, 0, 1, 1, 1, FVulkanContext::PASS_Direct, nullptr, 2, 0) ==
+		Context.GetPipeline(0, 0, 1, 1, 1, FVulkanContext::PASS_Direct, nullptr, 2, 256))
 	{
 		fprintf(stderr, "Depth-bias pipeline key aliases unbiased and 256-biased draws\n");
 		return 1;
@@ -2566,8 +2566,8 @@ int main()
 	}
 	if (!Context.SetAntiAliasingMode(1))
 		return 1;
-	VkPipeline ShadowPipeline = Context.GetPipeline(8, 0, 1, 1, 1, false);
-	VkPipeline SceneOverwritePipeline = Context.GetPipeline(0, 0, 1, 1, 1, true);
+	VkPipeline ShadowPipeline = Context.GetPipeline(8, 0, 1, 1, 1, FVulkanContext::PASS_Direct);
+	VkPipeline SceneOverwritePipeline = Context.GetPipeline(0, 0, 1, 1, 1, FVulkanContext::PASS_Scene);
 	if (ShadowPipeline == SceneOverwritePipeline)
 	{
 		fprintf(stderr, "Shadow/scene pipeline key collision: shadow=%p scene=%p\n", ShadowPipeline, SceneOverwritePipeline);
@@ -2582,8 +2582,8 @@ int main()
 	FVulkanDrawCall CullStencil;
 	CullStencil.StencilTest = 1;
 	CullStencil.StencilCompare = VK_COMPARE_OP_GREATER_OR_EQUAL;
-	VkPipeline StencilPipeline = Context.GetPipeline(0, 0, 1, 1, 1, false, &CullStencil, 0);
-	VkPipeline NoCullStencilPipeline = Context.GetPipeline(0, 0, 1, 1, 1, false, &CullStencil, 2);
+	VkPipeline StencilPipeline = Context.GetPipeline(0, 0, 1, 1, 1, FVulkanContext::PASS_Direct, &CullStencil, 0);
+	VkPipeline NoCullStencilPipeline = Context.GetPipeline(0, 0, 1, 1, 1, FVulkanContext::PASS_Direct, &CullStencil, 2);
 	if (StencilPipeline == NoCullStencilPipeline)
 	{
 		fprintf(stderr, "Cull/stencil pipeline key collision: noCull=%p cullNone=%p\n", StencilPipeline, NoCullStencilPipeline);

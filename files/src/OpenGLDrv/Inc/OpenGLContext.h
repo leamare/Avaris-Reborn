@@ -26,11 +26,31 @@ struct FOpenGLFramebuffer
 	int Height = 0;
 };
 
+struct FOpenGLSceneSettings
+{
+	int AntiAliasing = 1;		// 0 off, 1 FXAA, 2 SSAA 2x
+	float Scale = 1.f;			// Width and height of the scene in relation to the window.
+	int Upscaling = 0;			// 0 bilinear, 1 FSR 1
+	bool Occlusion = false;
+
+	bool operator==(const FOpenGLSceneSettings& Other) const
+	{
+		return AntiAliasing == Other.AntiAliasing && Scale == Other.Scale && Upscaling == Other.Upscaling && Occlusion == Other.Occlusion;
+	}
+};
+
 bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixels);
+
+// Distortion and color remapping materials sample what is drawn so far.
+inline bool ReadsScene(int ShaderType)
+{
+	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96;
+}
 
 class FOpenGLContext
 {
 public:
+	const FOpenGLTexture* GetBlackTexture() const { return BlackTexture; }
 	FOpenGLContext() = default;
 	~FOpenGLContext() { Shutdown(); }
 	FOpenGLContext(const FOpenGLContext&) = delete;
@@ -43,7 +63,11 @@ public:
 	bool IsValid() const { return Context != nullptr; }
 	bool Resize(int Width, int Height);
 	bool SetAntiAliasingMode(int Mode);
-	int GetAntiAliasingMode() const { return AntiAliasingMode; }
+	int GetAntiAliasingMode() const { return SceneSettings.AntiAliasing; }
+	bool SetSceneSettings(const FOpenGLSceneSettings& Settings);
+	// 0 as the sampler does it, 1 bicubic, 2 edge-adaptive. Overlay is everything drawn over the scene: HUD and menus.
+	void SetTextureFilter(int World, int Overlay) { WorldFilter = World; OverlayFilter = Overlay; }
+	void SetAnisotropy(int Samples) { Anisotropy = Samples; }
 	bool Render(const FOpenGLFrame& Frame);
 	bool ReadPixels(std::vector<uint8_t>& Output);
 	bool ReadTargetPixels(const FOpenGLTexture* Target, std::vector<uint8_t>& Output);
@@ -58,6 +82,7 @@ public:
 	const FOpenGLTexture* CreateCompressedTexture(int Width, int Height, GLenum Format, const void* Pixels, size_t Size, int Revision, const FOpenGLSamplerState& SamplerState = FOpenGLSamplerState());
 	const FOpenGLTexture* CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
 		const FOpenGLSamplerState& SamplerState = FOpenGLSamplerState());
+	bool HasBC7Textures() const { return BC7Textures; }
 	const FOpenGLTexture* CreateRenderTarget(int Width, int Height);
 	bool AddTextureMips(const FOpenGLTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips);
 	bool UpdateTexture(const FOpenGLTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision);
@@ -69,7 +94,7 @@ public:
 
 private:
 	enum { NUM_TEXTURES = 10, NUM_QUERIES = 4096 };
-	enum EPass { PASS_All, PASS_Scene, PASS_Overlay };
+	enum EPass { PASS_All, PASS_Scene, PASS_Overlay, PASS_Depth };
 	enum EQueryState : uint8_t { QUERY_Idle, QUERY_Recorded, QUERY_Issued };
 
 	struct FQuery
@@ -93,6 +118,18 @@ private:
 		int DepthBias;
 		int StencilTest;
 		int BaseVertex;
+		int TextureFilter;
+		int OcclusionStep;
+	};
+
+	// A full screen pass and its uniforms.
+	struct FPost
+	{
+		GLuint Program = 0;
+		GLint InvOutputResolution = -1;
+		GLint InvSceneResolution = -1;
+		GLint Stage = -1;
+		GLint View = -1;
 	};
 
 	bool InitContext();
@@ -100,7 +137,9 @@ private:
 	GLuint CompileShader(GLenum Type, const std::string& Text);
 	GLuint CompileProgram(const std::string& VertexSource, const std::string& FragmentSource);
 	GLuint GetSampler(const FOpenGLSamplerState& State, bool Cube);
-	void CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, int Height, GLuint SharedDepth = 0);
+	bool CompilePost(FPost& Post, const std::string& FragmentSource);
+	// Format 0 is depth alone. Without a depth of its own or a shared one it has only color.
+	bool CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, int Height, GLenum Format, bool Depth, GLuint SharedDepth = 0);
 	void DestroyFramebuffer(FOpenGLFramebuffer& Buffer);
 	bool CreateFramebuffers(int Width, int Height);
 	void UploadTexture(FOpenGLTexture& Texture);
@@ -112,10 +151,15 @@ private:
 	void SetAttributes(int BaseVertex);
 	void BeginPass(GLuint Framebuffer, const float* ClearColor);
 	bool CaptureScene(int Width, int Height);
-	bool DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, int Scale);
+	bool DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, float ScaleX = 1.f, float ScaleY = 1.f);
 	void SetDrawState(const FOpenGLDrawCall& Call);
 	void BindTextures(const FOpenGLDrawCall& Call);
+	void SetMaterial(const FOpenGLDrawCall& Call, bool Lit, int Width, int Height, float ScaleX);
+	void BeginPost(const FOpenGLFramebuffer& Target, bool WriteDepth);
+	void DrawPost(const FPost& Post, const FOpenGLFramebuffer& Target, const FOpenGLFramebuffer& Color, GLuint Depth, int Stage = 0);
+	void EndPost();
 	void Resolve();
+	void RenderOcclusion(const FOpenGLFrame& Frame);
 	void Present();
 	// Sleeps until the display is due for another frame. Drivers would queue frames instead, which
 	// makes the cursor and camera trail the mouse.
@@ -128,21 +172,34 @@ private:
 	std::vector<std::unique_ptr<FOpenGLTexture>> Textures;
 	std::vector<FOpenGLTexture*> PendingTextures;
 	uint64_t FrameCount = 0;
-	int AntiAliasingMode = 1;
+	FOpenGLSceneSettings SceneSettings;
+	int WorldFilter = 0;
+	int OverlayFilter = 0;
+	int Anisotropy = 0;
+	float MaxAnisotropy = 1.f;
+	bool BC7Textures = false;
+	bool FloatTargets = false;
 	float LightmapLodBias = 0.f;
 
 	PFNGLDRAWELEMENTSBASEVERTEXOESPROC DrawElementsBaseVertex = nullptr;
 	GLuint PrimitiveProgram = 0;
-	GLuint FXAAProgram = 0;
-	GLuint SSAAProgram = 0;
+	GLuint DepthProgram = 0;
+	FPost FXAA;
+	FPost SSAA;
+	FPost Upscale;
+	FPost Occlusion;
+	FPost OcclusionBlur;
 	GLint MaterialConstants = -1;
 	GLint FogColorBits = -1;
 	GLint LodBiasLocation = -1;
+	GLint TextureFilterLocation = -1;
+	GLint OcclusionStepLocation = -1;
 	GLuint VertexArray = 0;
 	GLuint EmptyVertexArray = 0;
 	GLuint VertexBuffer = 0;
 	GLuint IndexBuffer = 0;
 	const FOpenGLTexture* WhiteTexture = nullptr;
+	const FOpenGLTexture* BlackTexture = nullptr;
 	GLuint WhiteCube = 0;
 	std::map<uint32_t, GLuint> Samplers;
 	std::vector<FQuery> Queries;
@@ -150,9 +207,17 @@ private:
 	bool PacePresents = false;
 	uint64_t NextFrameTime = 0;
 
-	// Main is what the window shows. With anti-aliasing the 3D scene goes to Scene first.
+	// Main is what the window shows. With anti-aliasing or a resolution of its own the 3D scene goes to Scene first,
+	// then through Resolved (smaller than the window) and Upscaled (not sharpened yet) as far as they are needed.
 	FOpenGLFramebuffer Main;
 	FOpenGLFramebuffer Scene;
+	FOpenGLFramebuffer Resolved;
+	FOpenGLFramebuffer Upscaled;
+	// The scene without color ahead of it, and the ambient occlusion from that.
+	FOpenGLFramebuffer SceneDepth;
+	FOpenGLFramebuffer OcclusionDistance;
+	FOpenGLFramebuffer Occluded;
+	bool OcclusionRendered = false;
 	GLuint Snapshot = 0;
 	int SnapshotWidth = 0;
 	int SnapshotHeight = 0;

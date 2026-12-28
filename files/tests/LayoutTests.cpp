@@ -76,6 +76,20 @@ static UBOOL CheckCanvasScaling(INT Width, INT Height, FLOAT Scale, FLOAT Offset
 	X = Y = 3.f;
 	Util.ScaleLogicalDelta(X, Y);
 	Result &= fabs(X - 3.f / Scale) < 0.001f && fabs(Y - 3.f / Scale) < 0.001f;
+	const FLOAT Side = Offset / Scale;
+	FLOAT Bar[4] = { 0.f, 426.f, 640.f, 53.f }, Glow[4] = { 340.f, 360.f, 300.f, 120.f }, Icon[4] = { 40.f, 400.f, 64.f, 32.f };
+	Util.ExtendToWindow(Bar[0], Bar[1], Bar[2], Bar[3]);
+	UBOOL Extended = Bar[0] == 0.f && Bar[2] == 640.f && Bar[3] == 53.f;	// a menu, not the HUD
+	Util.bHudCanvas = 1;
+	Util.ExtendToWindow(Bar[0], Bar[1], Bar[2], Bar[3]);
+	Util.ExtendToWindow(Glow[0], Glow[1], Glow[2], Glow[3]);
+	Util.ExtendToWindow(Icon[0], Icon[1], Icon[2], Icon[3]);
+	Extended &= fabs(Bar[0] + Side) < 0.01f && fabs(Bar[2] - (640.f + 2.f * Side)) < 0.01f && Bar[1] == 426.f && fabs(Bar[3] - 54.f) < 0.01f;
+	Extended &= Glow[0] == 340.f && fabs(Glow[2] - (300.f + Side) * 1.04f) < 0.01f && fabs(Glow[3] - 120.f) < 0.01f;
+	Extended &= Icon[0] == 40.f && Icon[1] == 400.f && Icon[2] == 64.f && Icon[3] == 32.f;
+	if (!Extended)
+		fprintf(stderr, "FAIL: tiles of the HUD at the edges of the canvas at %dx%d\n", Width, Height);
+	Result &= Extended;
 	Util.EndScaledCanvas(&Canvas);
 	X = Offset;
 	Y = 0.f;

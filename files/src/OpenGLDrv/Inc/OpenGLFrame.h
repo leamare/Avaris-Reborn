@@ -8,8 +8,7 @@
 #include <string>
 #include <vector>
 
-#include <GLES3/gl3.h>
-#include <GLES2/gl2ext.h>
+#include "OpenGLFunctions.h"
 
 struct FOpenGLSamplerState
 {
@@ -33,10 +32,11 @@ struct FOpenGLTexture
 	GLuint Framebuffer = 0;
 	GLuint DepthStencil = 0;
 	FOpenGLSamplerState SamplerState;
-	GLenum Format = GL_BGRA_EXT;	// Or one of the S3TC formats.
+	GLenum Format = GL_BGRA_EXT;	// Or one of the S3TC formats or BC7.
 	int Width = 0;
 	int Height = 0;
 	int Revision = 0;
+	unsigned UpscaleId = 0;	// Of the job that was started for it or made it, 0 if there was none.
 	std::string DebugName;
 	std::vector<uint8_t> Pixels;
 	std::vector<uint8_t> AdditionalMips;
@@ -157,6 +157,8 @@ struct FOpenGLDrawCall
 	uint32_t FogColor = 0;
 	float Viewport[4] = {0.f, 0.f, 0.f, 0.f};
 	int Layer = 0;
+	int View = -1;		// Of FOpenGLFrame::Views.
+	bool Occluded = false;	// Ambient occlusion darkens it.
 	int ClearDepth = 0;
 	float ClearDepthValue = 1.f;
 	int ClearStencil = 0;
@@ -173,10 +175,21 @@ struct FOpenGLDrawCall
 	uint32_t StencilWriteMask = 0xff;
 };
 
+// The camera of a part of the frame, for passes that need positions back from depth. Matrices as the engine has them,
+// for row vectors.
+struct FOpenGLView
+{
+	float Projection[4][4];
+	float WorldToCamera[4][4];
+	float Viewport[4];
+	uint32_t Indices = 0;		// Drawn with it into depth.
+};
+
 struct FOpenGLFrame
 {
 	std::vector<FOpenGLVertex> Vertices;
 	std::vector<uint32_t> Indices;
 	std::vector<FOpenGLDrawCall> DrawCalls;
+	std::vector<FOpenGLView> Views;
 	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 1.f};
 };

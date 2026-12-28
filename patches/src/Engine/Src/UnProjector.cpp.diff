@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnProjector.cpp b/src/Engine/Src/UnProjector.cpp
-similarity index 95%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnProjector.cpp
 rename to src/Engine/Src/UnProjector.cpp
-index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..43897f06de2da962a71f0998a93781f46f05126f 100644
+index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795c1fbbc96 100644
 --- a/Avaris-UC2004/Engine/Src/UnProjector.cpp
 +++ b/src/Engine/Src/UnProjector.cpp
 @@ -508,7 +508,7 @@ void AProjector::execAbandonProjector( FFrame& Stack, RESULT_DECL )
@@ -46,16 +46,24 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..43897f06de2da962a71f0998a93781f4
  	}
  
  	unguard;
-@@ -1194,7 +1197,7 @@ void AProjector::Attach()
+@@ -1194,7 +1197,15 @@ void AProjector::Attach()
  	{
  		RenderInfo = NEW FProjectorRenderInfo(this);
  	}
 -	RenderInfo->AddReference();	
 +	GetRenderInfo()->AddReference();
++
++	// The ones of the Xbox disc are empty, see UStaticProjectorClippedPrim::Serialize.
++	if( StaticPrims.Num() && (!StaticPrims(0) || !StaticPrims(0)->VertexStream.Vertices.Num()) )
++	{
++		StaticPrims.Empty();
++		bHidden  = GetClass()->GetDefaultActor()->bHidden;
++		DrawType = GetClass()->GetDefaultActor()->DrawType;
++	}
  
  	//jg -- If this is set it came from serialization so don't reclip
  	if (StaticPrims.Num() > 0)
-@@ -1204,7 +1207,7 @@ void AProjector::Attach()
+@@ -1204,7 +1215,7 @@ void AProjector::Attach()
  
  	if(bDynamicAttach)
  	{
@@ -64,7 +72,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..43897f06de2da962a71f0998a93781f4
  	}
  	else
  	{
-@@ -1342,11 +1345,11 @@ void AProjector::Detach( UBOOL Force )
+@@ -1342,11 +1353,11 @@ void AProjector::Detach( UBOOL Force )
  	guard(AProjector::Detach);
  	if( RenderInfo )
  	{
@@ -80,7 +88,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..43897f06de2da962a71f0998a93781f4
  		RenderInfo = NULL;
  	}
  	// scion sz - remove the batched static geometry
-@@ -1359,8 +1362,8 @@ void AProjector::Abandon()
+@@ -1359,8 +1370,8 @@ void AProjector::Abandon()
  	guard(AProjector::Abandon);
  	if( RenderInfo )
  	{
@@ -91,3 +99,33 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..43897f06de2da962a71f0998a93781f4
  		RenderInfo = NULL;
  	}
  	unguard;
+@@ -1455,6 +1466,29 @@ void UStaticProjectorClippedPrim::Serialize( FArchive& Ar )
+ 
+ 	Super::Serialize(Ar);
+ 
++	if( IsXboxPackage(Ar) )
++	{
++		// The Xbox has the clipped geometry of the projectors on the disc, in a
++		// form for its own shaders. AProjector::Attach clips it again instead.
++		UBOOL bIsInXPR = 0;
++		Ar << bIsInXPR;
++		if( !bIsInXPR )
++		{
++			INT Num = 0;
++			Ar << AR_INDEX(Num);
++			for( INT i=0; i<Num; i++ )
++			{
++				FVector Position;
++				DWORD Normal = 0;
++				Ar << Position << Normal;
++			}
++		}
++		Ar << VertexStream.Revision << UVStream << IndexBuffer << BaseMaterial;
++		UVStream.UVs.Empty();
++		IndexBuffer.Indices.Empty();
++		return;
++	}
++
+ 	Ar << VertexStream << UVStream << IndexBuffer << BaseMaterial;
+ 
+ #ifdef _XBOX

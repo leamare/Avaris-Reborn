@@ -18,6 +18,8 @@ public:
 	{
 		return (Requested || Fail("Readback must be requested before rendering a frame")) && FOpenGLContext::ReadPixels(Output);
 	}
+	// Textures that are released stay for two frames anyway.
+	void PreserveFrame(const FOpenGLFrame&) {}
 	bool Present() { return Render(FOpenGLFrame()); }
 	void BeginTargetBatch() {}
 	bool ReadSceneSnapshot(std::vector<uint8_t>& Output)
@@ -48,6 +50,8 @@ private:
 #define FVulkanVertex FOpenGLVertex
 #define FVulkanDrawCall FOpenGLDrawCall
 #define FVulkanFrame FOpenGLFrame
+#define FVulkanView FOpenGLView
+#define FVulkanSceneSettings FOpenGLSceneSettings
 #define VulkanSaveBMP OpenGLSaveBMP
 #define VulkanCombinerStep OpenGLCombinerStep
 #define CubeCompatible Cube

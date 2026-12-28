@@ -1,11 +1,80 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnModel.cpp b/src/Engine/Src/UnModel.cpp
-similarity index 96%
+similarity index 91%
 rename from Avaris-UC2004/Engine/Src/UnModel.cpp
 rename to src/Engine/Src/UnModel.cpp
-index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..c9066519df5f8eafed0a032f399a7c72e711bfe5 100644
+index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..75ef54c1e1d87836a27fb61711e838ec6d83dc81 100644
 --- a/Avaris-UC2004/Engine/Src/UnModel.cpp
 +++ b/src/Engine/Src/UnModel.cpp
-@@ -604,8 +604,8 @@ void BoxLeavesRecurse(UModel* Model,INT iNode,FVector Origin,FVector Extent,TArr
+@@ -33,6 +33,15 @@ ENGINE_API FArchive& operator<<( FArchive& Ar, FBspSurf& Surf )
+ 		Ar << AR_INDEX(Surf.pBase) << AR_INDEX(Surf.vNormal);
+ 		Ar << AR_INDEX(Surf.vTextureU) << AR_INDEX(Surf.vTextureV);
+ 		Ar << AR_INDEX(Surf.iBrushPoly);
++		if( Ar.IsLoading() )
++		{
++			// Words on the Xbox, see below.
++			Surf.pBase      = (SWORD)Surf.pBase;
++			Surf.vNormal    = (SWORD)Surf.vNormal;
++			Surf.vTextureU  = (SWORD)Surf.vTextureU;
++			Surf.vTextureV  = (SWORD)Surf.vTextureV;
++			Surf.iBrushPoly = (SWORD)Surf.iBrushPoly;
++		}
+ 	}
+ 	else
+ 	{
+@@ -113,15 +122,32 @@ ENGINE_API FArchive& operator<<( FArchive& Ar, FBspNode& N )
+ 	Ar << N.Plane << N.ZoneMask << N.NodeFlags << AR_INDEX(N.iVertPool);
+ 	if (Ar.LicenseeVer() == XBOX_PACKAGE_FORMAT)
+ 	{
+-		Ar << AR_INDEX(N.iSurf);
+-		Ar << AR_INDEX(N.iChild[0]) << AR_INDEX(N.iChild[1])
+-			<< AR_INDEX(N.iChild[2]);
+-		Ar << AR_INDEX(N.iCollisionBound) << AR_INDEX(N.iRenderBound);
++		// The members were words on the Xbox. Some were written as indices of
++		// 32 bits, in which only the lower word counts.
++		INT iSurf=0, iChild[3]={0,0,0}, iRenderBound=0;
++		SWORD iLeaf[2]={0,0}, iLightMap=0;
++		_WORD iSection=0, iFirstVertex=0;
++		Ar << AR_INDEX(iSurf);
++		Ar << AR_INDEX(iChild[0]) << AR_INDEX(iChild[1]) << AR_INDEX(iChild[2]);
++		Ar << AR_INDEX(N.iCollisionBound) << AR_INDEX(iRenderBound);
+ 		Ar << N.ExclusiveSphereBound;
+ 		Ar << N.iZone[0] << N.iZone[1];
+ 		Ar << N.NumVertices;
+-		Ar << N.iLeaf[0] << N.iLeaf[1];
+-		Ar << N.iSection << N.iFirstVertex << N.iLightMap;
++		Ar << iLeaf[0] << iLeaf[1];
++		Ar << iSection << iFirstVertex << iLightMap;
++		if( Ar.IsLoading() )
++		{
++			N.iSurf        = (_WORD)iSurf;
++			N.iChild[0]    = (SWORD)iChild[0];
++			N.iChild[1]    = (SWORD)iChild[1];
++			N.iChild[2]    = (SWORD)iChild[2];
++			N.iRenderBound = (SWORD)iRenderBound;
++			N.iLeaf[0]     = iLeaf[0];
++			N.iLeaf[1]     = iLeaf[1];
++			N.iSection     = iSection;
++			N.iFirstVertex = iFirstVertex;
++			N.iLightMap    = iLightMap;
++		}
+ 	}
+ 	else
+ 	{
+@@ -245,7 +271,13 @@ void UModel::Serialize( FArchive& Ar )
+ 		Ar << VertexStreams;
+ 	}
+ 	else
++	{
+ 		Ar << Sections;
++		if( IsXboxPackage(Ar) )
++			for( INT i=0; i<Sections.Num(); i++ )
++				if( Sections(i).Vertices.bInXPR )
++					LoadXboxItems( this, *FString::Printf(UMODEL_BSP_VS_PF,GetName(),i), Sections(i).Vertices.Vertices );
++	}
+ 
+ 	if(Ar.Ver() >= 105 && Ar.Ver() < 107)
+ 	{
+@@ -604,8 +636,8 @@ void BoxLeavesRecurse(UModel* Model,INT iNode,FVector Origin,FVector Extent,TArr
  		    iNode = iNodes[Index--];
  
  		    FBspNode& Node			= Model->Nodes(iNode);
@@ -16,3 +85,29 @@ index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..c9066519df5f8eafed0a032f399a7c72
  
  		    if(Distance < PushOut)
  		    {
+@@ -1190,6 +1222,16 @@ void UModel::BuildRenderData()
+ 	return;
+ #endif
+ 
++	// Maps of the Xbox disc come with the vertices, and without the light maps
++	// which are needed to make them.
++	for(INT SectionIndex = 0;SectionIndex < Sections.Num();SectionIndex++)
++		if(Sections(SectionIndex).Vertices.bInXPR)
++			return;
++
++	// The same map after UnrealEd saved it, if nothing was rebuilt.
++	if(Sections.Num() && LightMapTextures.Num() && !LightMaps.Num())
++		return;
++
+ 	ClearRenderData(NULL);
+ 
+ 	// Construct the sections.
+@@ -1198,7 +1240,7 @@ void UModel::BuildRenderData()
+ 	{
+ 		FBspNode&	Node = Nodes(NodeIndex);
+ 		FBspSurf&	Surf = Surfs(Node.iSurf);
+-		FLightMap*	LightMap = Node.iLightMap != INDEX_NONE ? &LightMaps(Node.iLightMap) : NULL;
++		FLightMap*	LightMap = Node.iLightMap != INDEX_NONE && Node.iLightMap < LightMaps.Num() ? &LightMaps(Node.iLightMap) : NULL;
+ 		UMaterial*	Material = Surf.Material ? Surf.Material : CastChecked<UMaterial>(UMaterial::StaticClass()->GetDefaultObject())->DefaultMaterial;
+ 		DWORD		PolyFlags = Surf.PolyFlags & (PF_Unlit | PF_Selected | PF_TwoSided);
+ 		INT			iLightMapTexture = LightMap ? LightMap->iTexture : INDEX_NONE;

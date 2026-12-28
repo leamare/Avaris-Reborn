@@ -3,6 +3,7 @@
 #pragma once
 
 #include "UnNullRenderDevice.h"
+#include "TextureUpscale.h"
 #include "OpenGLFrame.h"
 #include <list>
 #include <map>
@@ -63,6 +64,7 @@ public:
 	void FlushResource(_WORD CacheId);
 	void FlushResource(_WORD CacheId, ECacheHint Hint);
 	void FlushResources();
+	void TextureSettingsChanged();
 	void DiscardFrame();
 
 private:
@@ -117,6 +119,7 @@ private:
 		FLOAT DistortionAmount = 0.f;
 		INT DetailEnabled = 0;
 		INT DetailMultiPass = 0;
+		const FOpenGLTexture* SurfaceDetail = nullptr;
 		const FOpenGLTexture* DetailPassTexture = nullptr;
 		FMatrix DetailPassTransform = FMatrix::Identity;
 		INT DetailPassWorldPosition = 0;
@@ -304,6 +307,14 @@ private:
 	std::map<_WORD, FBaseTexture*> TextureIds;
 	std::map<_WORD, FVertexStream*> StreamResources;
 	std::map<_WORD, FIndexBuffer*> IndexResources;
+	FTextureUpscaler Upscaler;
+	unsigned LastUpscaleId = 0;
+	// Set up for these settings of the device.
+	INT UsedAnisotropy = 1;
+	FLOAT UsedMipBias = -0.5f;
+	INT UsedUpscale = 0;
+	INT UsedSurfaceDetail = 0;
+	const FOpenGLTexture* SurfaceDetailTexture = nullptr;
 	_WORD NextStreamCacheId = 0;
 	_WORD NextIndexCacheId = 0;
 	bool RegisterStreamResources = true;
@@ -317,6 +328,9 @@ private:
 	bool HasDefaultFrame = false;
 
 	void ReleaseBoundTexture(const FOpenGLTexture* Texture);
+	void StartUpscale(FBaseTexture* Texture, const FOpenGLTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips);
+	void UseUpscaledTextures();
+	const FOpenGLTexture* GetSurfaceDetailTexture();
 	void PreserveVertexBindings();
 	void PreserveIndexBinding();
 	void BeginFrame();
@@ -335,6 +349,7 @@ private:
 	bool RestoreDecodedStreams();
 	void CacheDecodedStreams();
 	void ReadStreams(const FMatrix& Transform, INT& FirstVertex);
+	void AddToView(FOpenGLDrawCall& Call);
 	void ApplyTint(FColor Color);
 	INT ApplyCombinerTexture(UMaterial* Input, FLOAT Time, const FTerrainLayerOverride* TerrainLayer, bool Mask);
 };

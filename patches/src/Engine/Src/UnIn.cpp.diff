@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-similarity index 67%
+similarity index 66%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa174c5a4820 100644
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf100d5681f 100644
 --- a/Avaris-UC2004/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
 @@ -4,10 +4,21 @@
@@ -36,7 +36,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  		}
  	}
  	StaticClass()->Link( ArDummy, 0 );
-@@ -200,6 +211,37 @@ void UInput::Init( UViewport* InViewport )
+@@ -200,6 +211,45 @@ void UInput::Init( UViewport* InViewport )
  	// Set objects.
  	Viewport = InViewport;
  
@@ -45,6 +45,14 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
 +		Bindings[IK_MouseWheelUp] = TEXT("CycleWeaponBack");
 +	if( Bindings[IK_MouseWheelDown] == TEXT("PrevSkill") )
 +		Bindings[IK_MouseWheelDown] = TEXT("NextWeapon");
++
++	// The same for the middle button, which takes the lock from L where both are still as they were.
++	static const TCHAR* const Lock = TEXT("Lock 1 | onrelease Lock 0");
++	if( Bindings[IK_MiddleMouse] == TEXT("Zoom") && Bindings[IK_L] == Lock )
++	{
++		Bindings[IK_MiddleMouse] = Lock;
++		Bindings[IK_L] = TEXT("");
++	}
 +
 +	// The coup de grace asks for directions, which UCPlayerInput reads from the stick or these buttons.
 +	static const struct { const TCHAR* Alias; const TCHAR* Axis; const TCHAR* Button; } Moves[] =
@@ -74,7 +82,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  	// Reset.
  	ResetInput();
  
-@@ -311,12 +353,28 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -311,12 +361,28 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  					else
  						Speed = -(-Speed-DeadZone)/(1.f-DeadZone);
  
@@ -104,7 +112,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  				}
  				else if( GetInputAction() == IST_Hold )
  				{
-@@ -352,6 +410,11 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -352,6 +418,11 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  		Ar.Log( GetLocalizedKeyName(EInputKey(Key)) );
  		return 1;
  	}
@@ -116,7 +124,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  	else if( ParseCommand( &Str, TEXT("KEYBINDING") ) )
  	{
  		EInputKey iKey;
-@@ -360,6 +423,22 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -360,6 +431,22 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  
  		return 1;
  	}
@@ -139,7 +147,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  	else if( !InAlias && ParseToken( Str, Temp, ARRAY_COUNT(Temp), 0 ) )
  	{
  		FName Name(Temp,FNAME_Find);
-@@ -414,6 +493,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
+@@ -414,6 +501,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
  //
  // Process input. Returns 1 if handled, 0 if not.
  //
@@ -158,7 +166,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FLOAT Delta )
  {
  	guard(UInput::Process);
-@@ -424,7 +515,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
+@@ -424,7 +523,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
  	{
  		// Process each line of the binding string.
  		SetInputAction( State, Delta );
@@ -168,7 +176,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  		SetInputAction( IST_None );
  		return 1;
  	}
-@@ -491,12 +584,62 @@ void UInput::ReadInput( FLOAT DeltaSeconds, FOutputDevice& Ar )
+@@ -491,12 +592,62 @@ void UInput::ReadInput( FLOAT DeltaSeconds, FOutputDevice& Ar )
  			if( Cast<UFloatProperty>(Cache->Properties[i]) )
  				*(FLOAT*)((BYTE*)Viewport->Actor + Cache->Properties[i]->Offset) *= Scale;
  
@@ -231,12 +239,12 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
  /*-----------------------------------------------------------------------------
  	Input resetting.
  -----------------------------------------------------------------------------*/
-@@ -560,46 +703,31 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
+@@ -560,46 +711,31 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
  {
  	guard(UInput::GetLocalizedKeyName);
  	if( Key>=0 && Key<IK_MAX )
 -#if WIN32
- 	{
+-	{
 -		TCHAR* KeyName = appStaticString1024();
 -
 -		if(	Key == IK_LeftMouse
@@ -264,13 +272,13 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..33c5449cd18600cf7b2c27c38ac1fa17
 -			appStrncpy( KeyName, GetKeyName( Key ), 1024);
 -
 -		return appStrupr(KeyName);
+-	}
+-#else
+ 	{
+-		return GetKeyName( Key );
 +		const TCHAR* KeyName = Viewport->GetLocalizedKeyName( Key );
 +		return *KeyName && appStrcmp( KeyName, TEXT("UNKNOWN") ) ? KeyName : GetKeyName( Key );
  	}
--#else
--	{
--		return GetKeyName( Key );
--	}
 -#endif
  	return TEXT("");
  	unguard;

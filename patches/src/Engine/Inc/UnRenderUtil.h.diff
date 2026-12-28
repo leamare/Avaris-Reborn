@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnRenderUtil.h b/src/Engine/Inc/UnRenderUtil.h
-similarity index 92%
+similarity index 90%
 rename from Avaris-UC2004/Engine/Inc/UnRenderUtil.h
 rename to src/Engine/Inc/UnRenderUtil.h
-index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..a5861f93ad43d9af96fdec15d04b199aa2dfe19a 100644
+index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..ca1a1b8ec0f2a5e847c42eb93695e61f7d818d45 100644
 --- a/Avaris-UC2004/Engine/Inc/UnRenderUtil.h
 +++ b/src/Engine/Inc/UnRenderUtil.h
 @@ -247,6 +247,8 @@ public:
@@ -14,7 +14,7 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..a5861f93ad43d9af96fdec15d04b199a
  //
  //	FCanvasUtil
  //	Utilities for rendering stuff in "canvas" space.
-@@ -277,6 +279,21 @@ public:
+@@ -277,6 +279,24 @@ public:
  
  	UBOOL						bZTest;				// scion sz - to enable z-buffer test
  
@@ -24,6 +24,7 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..a5861f93ad43d9af96fdec15d04b199a
 +	FLOAT						VirtualScale, VirtualOffsetX, VirtualOffsetY;
 +	UBOOL						bScaledCanvas;
 +	UBOOL						bMouseInitialized;
++	UBOOL						bHudCanvas;			// between the two passes of the interactions: the HUD draws
 +
 +	void BeginScaledCanvas(UCanvas* Canvas, INT Width, INT Height);
 +	void EndScaledCanvas(UCanvas* Canvas);
@@ -32,6 +33,8 @@ index 1592905edb33db4ed7b95d3a876daac46e6ff7b5..a5861f93ad43d9af96fdec15d04b199a
 +	void GetLogicalViewBounds(FLOAT& MinX, FLOAT& MinY, FLOAT& MaxX, FLOAT& MaxY) const;
 +	void MapToPhysical(FLOAT& X, FLOAT& Y) const;
 +	void ScaleLogicalDelta(FLOAT& X, FLOAT& Y) const;
++	// A tile of the HUD that ends at an edge of the logical canvas goes on to the edge of the window.
++	void ExtendToWindow(FLOAT& X, FLOAT& Y, FLOAT& XL, FLOAT& YL) const;
 +
      // Constructor/destructor.
  	FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI);

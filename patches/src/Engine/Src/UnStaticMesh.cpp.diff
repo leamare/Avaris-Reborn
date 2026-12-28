@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp b/src/Engine/Src/UnStaticMesh.cpp
-similarity index 96%
+similarity index 81%
 rename from Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 rename to src/Engine/Src/UnStaticMesh.cpp
-index c82e03632ad576c783f5eea231847b34eface699..788ada64a3b7c5c08ccbb017bb0971542796fd1d 100644
+index c82e03632ad576c783f5eea231847b34eface699..50c8c9235adc272b42a4c5bd9de514beb8458ad0 100644
 --- a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 +++ b/src/Engine/Src/UnStaticMesh.cpp
 @@ -307,7 +307,7 @@ public:
@@ -14,3 +14,151 @@ index c82e03632ad576c783f5eea231847b34eface699..788ada64a3b7c5c08ccbb017bb097154
  {
  	if(Ar.Ver() < 111)
  	{
+@@ -366,6 +366,83 @@ FArchive& operator<<(FArchive& Ar,FStaticMeshTriangle& T)
+ 	return Ar;
+ }
+ 
++//
++//	The disc has only what the Xbox needs to draw a mesh. Make what the editor
++//	needs besides that: the lines for the wireframe views and the triangles a
++//	mesh is built from.
++//
++
++static INT Compare(const DWORD& A,const DWORD& B)
++{
++	return A < B ? -1 : A > B;
++}
++
++static void MakeEditorData(UStaticMesh* Mesh)
++{
++	guard(MakeEditorData);
++
++	const TArray<_WORD>&	Indices = Mesh->IndexBuffer.Indices;
++	TArray<DWORD>			Edges;
++
++	Mesh->WireframeIndexBuffer.Indices.Empty();
++	Mesh->RawTriangles.Empty();
++	for(INT SectionIndex = 0;SectionIndex < Mesh->Sections.Num();SectionIndex++)
++	{
++		const FStaticMeshSection&	Section = Mesh->Sections(SectionIndex);
++
++		for(INT Primitive = 0;Primitive < Section.NumPrimitives;Primitive++)
++		{
++			INT	First = Section.FirstIndex + (Section.IsStrip ? Primitive : Primitive * 3),
++				Odd = Section.IsStrip && (Primitive & 1);
++			if(First + 2 >= Indices.Num())
++				break;
++
++			_WORD	V[3] = { Indices(First + Odd), Indices(First + 1 - Odd), Indices(First + 2) };
++			if(V[0] == V[1] || V[1] == V[2] || V[0] == V[2])
++				continue;
++
++			FStaticMeshTriangle*	Triangle = new(Mesh->RawTriangles) FStaticMeshTriangle;
++			FVector					Corners[3];
++			INT						Corner;
++
++			appMemzero(Triangle,sizeof(*Triangle));
++			Triangle->MaterialIndex = SectionIndex;
++			Triangle->NumUVs = Min(Mesh->UVStreams.Num(),8);
++			for(Corner = 0;Corner < 3;Corner++)
++			{
++				Triangle->Vertices[Corner] = Corners[Corner] = Mesh->VertexStream.Vertices(V[Corner]).Position;
++				Triangle->Colors[Corner] = FColor(255,255,255,255);
++				if(V[Corner] < Mesh->ColorStream.Colors.Num())
++					Triangle->Colors[Corner] = Mesh->ColorStream.Colors(V[Corner]);
++				if(V[Corner] < Mesh->AlphaStream.Colors.Num())
++					Triangle->Colors[Corner].A = Mesh->AlphaStream.Colors(V[Corner]).A;
++				for(INT UVIndex = 0;UVIndex < Triangle->NumUVs;UVIndex++)
++					if(V[Corner] < Mesh->UVStreams(UVIndex).UVs.Num())
++						Triangle->UVs[Corner][UVIndex] = Mesh->UVStreams(UVIndex).UVs(V[Corner]);
++
++				_WORD	A = V[Corner], B = V[(Corner + 1) % 3];
++				Edges.AddItem(((DWORD)Min(A,B) << 16) | Max(A,B));
++			}
++
++			// The groups for smoothing are not known, only whether a triangle is flat.
++			FVector	Normal = ((Corners[2] - Corners[0]) ^ (Corners[1] - Corners[0])).SafeNormal();
++			for(Corner = 0;Corner < 3;Corner++)
++				if((Mesh->VertexStream.Vertices(V[Corner]).Normal.SafeNormal() | Normal) < 0.99f)
++					Triangle->SmoothingMask = 1;
++		}
++	}
++	if(Edges.Num())
++		Sort(&Edges(0),Edges.Num());
++	for(INT EdgeIndex = 0;EdgeIndex < Edges.Num();EdgeIndex++)
++		if(!EdgeIndex || Edges(EdgeIndex) != Edges(EdgeIndex - 1))
++		{
++			Mesh->WireframeIndexBuffer.Indices.AddItem(Edges(EdgeIndex) >> 16);
++			Mesh->WireframeIndexBuffer.Indices.AddItem(Edges(EdgeIndex) & 0xffff);
++		}
++
++	unguard;
++}
++
+ //
+ //	UStaticMesh::Serialize
+ //
+@@ -450,6 +527,54 @@ void UStaticMesh::Serialize(FArchive& Ar)
+ 	// Content authentication.
+ 	Ar << AuthenticationKey;
+ 
++	// Fetch what the package of the disc doesn't have.
++	if( IsXboxPackage(Ar) )
++	{
++		INT i;
++		if( VertexStream.bInXPR )
++			LoadXboxItems( this, *FString::Printf(VERTEXSTREAM_PF,GetName()), VertexStream.Vertices );
++		if( ColorStream.bInXPR )
++			LoadXboxItems( this, *FString::Printf(COLORSTREAM_PF,GetName()), ColorStream.Colors );
++		if( AlphaStream.bInXPR )
++			LoadXboxItems( this, *FString::Printf(ALPHASTREAM_PF,GetName()), AlphaStream.Colors );
++		for( i=0; i<UVStreams.Num(); i++ )
++			if( UVStreams(i).bInXPR )
++				LoadXboxItems( this, *FString::Printf(UVSTREAM_PF,GetName(),i), UVStreams(i).UVs );
++
++		// The indices are in a command list for each section.
++		if( !IndexBuffer.Indices.Num() )
++			for( i=0; i<Sections.Num(); i++ )
++			{
++				FStaticMeshSection& Section = Sections(i);
++				INT Count = Section.IsStrip ? Section.NumPrimitives+2 : Section.NumPrimitives*3;
++				if( !Section.NumPrimitives )
++					continue;
++				INT Missing = Section.FirstIndex + Count - IndexBuffer.Indices.Num();
++				if( Missing>0 )
++					IndexBuffer.Indices.AddZeroed( Missing );
++				LoadXboxIndices( this, *FString::Printf(STATICMESH_PB_PF,GetName(),i), &IndexBuffer.Indices(Section.FirstIndex), Count );
++			}
++
++		// Meshes of the shared packages which no map of the disc shows are not
++		// on it. Other maps can still use them, then there is nothing to see
++		// and nothing to collide with.
++		INT Used = 0;
++		for( i=0; i<IndexBuffer.Indices.Num(); i++ )
++			Used = Max<INT>( Used, IndexBuffer.Indices(i)+1 );
++		for( i=0; i<kDOPTree.Triangles.Num(); i++ )
++			Used = Max<INT>( Used, Max(kDOPTree.Triangles(i).v1,Max(kDOPTree.Triangles(i).v2,kDOPTree.Triangles(i).v3))+1 );
++		if( VertexStream.Vertices.Num()<Used )
++		{
++			for( i=0; i<Sections.Num(); i++ )
++				Sections(i).NumTriangles = Sections(i).NumPrimitives = 0;
++			IndexBuffer.Indices.Empty();
++			kDOPTree.Nodes.Empty();
++			kDOPTree.Triangles.Empty();
++		}
++		if( GIsEditor )
++			MakeEditorData( this );
++	}
++
+ 	//jg -- Wipe the compression scale & offset on the compressor class
+ 	// so that we can find errors faster
+ 	FPackedPosition::ClearCompressionVectors();
+@@ -1000,6 +1125,8 @@ void UStaticMeshInstance::Serialize(FArchive& Ar)
+ 	{
+ 		Ar << Lights;
+ 	}
++	if( IsXboxPackage(Ar) && ColorStream.bInXPR )
++		LoadXboxItems( this, *FString::Printf(COLORSTREAM_PF,GetName()), ColorStream.Colors );
+ 	unguard;
+ }
+ 

@@ -1,6 +1,10 @@
 build/
 dist/
-assets/
+assets/*
+!assets/TestAssets.txt
+!assets/TestMaps/
+!assets/Animations/
+!assets/Maps/
 imported/
 .reference/
 *.log

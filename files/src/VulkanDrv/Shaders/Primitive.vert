@@ -26,6 +26,7 @@ layout(location = 9) out vec4 ProjectorAtten;
 layout(location = 10) out float FogDepthOut;
 layout(location = 11) out vec3 ReflectionDirectionOut;
 layout(location = 12) out vec2 TextureUV9;
+invariant gl_Position;
 void main()
 {
     gl_Position = vec4(Position.x, -Position.y, Position.z, Position.w);

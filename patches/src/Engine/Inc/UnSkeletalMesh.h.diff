@@ -1,0 +1,45 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h b/src/Engine/Inc/UnSkeletalMesh.h
+similarity index 95%
+rename from Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h
+rename to src/Engine/Inc/UnSkeletalMesh.h
+index e2436b18bf22d83d039abca09ed1a064dabc7e00..18310f389706436e25837be135cc26f25e31ff2f 100644
+--- a/Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h
++++ b/src/Engine/Inc/UnSkeletalMesh.h
+@@ -119,6 +119,12 @@ public:
+ 			}
+ 			// Only allocate and serialize if it is NOT in a XPR
+ 			if (A.bIsInXPR == 0)
++#else
++			A.bIsInXPR = 0;
++			if( IsXboxPackage(Ar) )
++				Ar << A.bIsInXPR;
++			// Otherwise the object fetches the data, see UMeshAnimation::Serialize.
++			if( !A.bIsInXPR )
+ #endif
+ 			{
+ 				check( !A.pData );
+@@ -233,7 +239,11 @@ public:
+ 					// on PC we want arrays to be able to get modified, resized, etc
+ 					// so the data from the animation block can not be used in-place
+ 					Data = appMalloc( Length );
+-					appMemcpy( Data, (void*)((BYTE*)DataBlock->pData + GetOffset()), Length );
++					// The disc may not have the data of an animation.
++					if( DataBlock->pData && GetOffset()<=DataBlock->dwSize && Length<=DataBlock->dwSize-GetOffset() )
++						appMemcpy( Data, (void*)((BYTE*)DataBlock->pData + GetOffset()), Length );
++					else
++						appMemzero( Data, Length );
+ #endif
+ 				}
+ 			}
+@@ -621,6 +631,11 @@ public:
+ 		Ar << V.Revision;
+ 		Ar << V.bPartial;
+ 		Ar << V.bStreamCallback;
++		if( IsXboxPackage(Ar) )
++		{
++			V.bInXPR = SerializeXboxItems( Ar, V.Vertices );
++			return Ar;
++		}
+ 		Ar << V.Vertices;
+ 		return Ar;
+ 	}

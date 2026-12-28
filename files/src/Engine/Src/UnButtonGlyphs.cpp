@@ -213,12 +213,23 @@ const FButtonGlyph* FButtonGlyph::Find( UFont* Font, TCHAR Character )
 	unguard;
 }
 
+FLOAT FButtonGlyph::Overhang( UFont* Font, TCHAR Character )
+{
+	guard(FButtonGlyph::Overhang);
+
+	const FButtonGlyph* Glyph = Find( Font, Character );
+	return Glyph ? Glyph->Width - Font->Characters( (TCHARU)Font->RemapChar( Character ) ).USize : 0.f;
+
+	unguard;
+}
+
 static void DrawRect( UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL, FPlane Color )
 {
+	// Engine.WhiteSquareTexture has no render hints, so the canvas draws it opaque whatever its alpha is.
 	static UTexture* White = NULL;
 	if( !White )
 	{
-		White = CastChecked<UTexture>( UObject::StaticLoadObject( UTexture::StaticClass(), NULL, TEXT("Engine.WhiteSquareTexture"), NULL, LOAD_NoWarn, NULL ) );
+		White = CastChecked<UTexture>( UObject::StaticLoadObject( UTexture::StaticClass(), NULL, TEXT("T_UI_2.UI_Main_WhiteBlock"), NULL, LOAD_NoWarn, NULL ) );
 		White->AddToRoot();
 	}
 	Canvas->DrawTile( White, X, Y, XL, YL, 0.f, 0.f, White->USize, White->VSize, 0.f, Color );
@@ -264,10 +275,15 @@ void FButtonGlyph::Draw( UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT ScaleX, FLOAT 
 		}
 		else
 		{
-			const FPlane Border( Color.X * 0.65f, Color.Y * 0.7f, Color.Z * 0.7f, Color.W );
+			// Nothing overlaps, or the border would shine through the face while the key fades.
+			const FPlane Border( Color.X * 0.48f, Color.Y * 0.54f, Color.Z * 0.54f, Color.W );
 			const FPlane Face( 0.05f, 0.09f, 0.09f, Color.W );
-			DrawRect( Canvas, KeyX, KeyY, KeyXL, KeyYL, Border );
-			DrawRect( Canvas, KeyX + ScaleX, KeyY + ScaleY, KeyXL - 2.f * ScaleX, KeyYL - 2.f * ScaleY, Face );
+			const FLOAT FaceXL = KeyXL - 2.f * ScaleX, FaceYL = KeyYL - 2.f * ScaleY;
+			DrawRect( Canvas, KeyX, KeyY, KeyXL, ScaleY, Border );
+			DrawRect( Canvas, KeyX, KeyY + KeyYL - ScaleY, KeyXL, ScaleY, Border );
+			DrawRect( Canvas, KeyX, KeyY + ScaleY, ScaleX, FaceYL, Border );
+			DrawRect( Canvas, KeyX + KeyXL - ScaleX, KeyY + ScaleY, ScaleX, FaceYL, Border );
+			DrawRect( Canvas, KeyX + ScaleX, KeyY + ScaleY, FaceXL, FaceYL, Face );
 		}
 
 		UFont* Font = GetLabelFont();

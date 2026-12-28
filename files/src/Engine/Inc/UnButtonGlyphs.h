@@ -17,6 +17,9 @@ struct ENGINE_API FButtonGlyph
 	// What to draw for a character, or NULL if it is not of the button font or does not name a button.
 	static const FButtonGlyph* Find( UFont* Font, TCHAR Character );
 
+	// How much wider than the button what is drawn for it is.
+	static FLOAT Overhang( UFont* Font, TCHAR Character );
+
 	void Draw( UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT ScaleX, FLOAT ScaleY, FPlane Color ) const;
 
 	// The scoreboard has materials for its buttons. Returns whether it drew a glyph instead of the material.

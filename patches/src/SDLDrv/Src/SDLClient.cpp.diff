@@ -1,11 +1,11 @@
 diff --git a/Avaris-UC2004/SDLDrv/Src/SDLClient.cpp b/src/SDLDrv/Src/SDLClient.cpp
-similarity index 63%
+similarity index 59%
 rename from Avaris-UC2004/SDLDrv/Src/SDLClient.cpp
 rename to src/SDLDrv/Src/SDLClient.cpp
-index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b759623ac 100644
+index c70c67db852802e03f31e29a2d4b0e572c247ad6..9bfe0ab1c8fb89ec455e999d64ad2eaa151338bc 100644
 --- a/Avaris-UC2004/SDLDrv/Src/SDLClient.cpp
 +++ b/src/SDLDrv/Src/SDLClient.cpp
-@@ -7,6 +7,8 @@
+@@ -7,9 +7,12 @@
  Revision history:
  	* Created by Ryan C. Gordon, based on WinDrv.
        This is an updated rewrite of the original SDLDrv.
@@ -14,7 +14,22 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
  =============================================================================*/
  
  #include "SDLDrv.h"
-@@ -82,13 +84,7 @@ void USDLClient::Init( UEngine* InEngine )
++#include "SDLStartupScreens.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Class implementation.
+@@ -51,6 +54,10 @@ void USDLClient::StaticConstructor()
+ 	new(GetClass(),TEXT("ScaleJBX"),          RF_Public)UFloatProperty(CPP_PROPERTY(ScaleJBX),         TEXT("Joystick"), CPF_Config );
+ 	new(GetClass(),TEXT("ScaleJBY"),          RF_Public)UFloatProperty(CPP_PROPERTY(ScaleJBY),         TEXT("Joystick"), CPF_Config );
+ 	new(GetClass(),TEXT("IgnoreHat"),         RF_Public)UBoolProperty(CPP_PROPERTY(IgnoreHat),         TEXT("Joystick"), CPF_Config );
++	new(GetClass(),TEXT("ShowStartupScreens"),RF_Public)UBoolProperty(CPP_PROPERTY(ShowStartupScreens),TEXT("Display"),  CPF_Config );
++
++	// Configurations written before the setting existed do not mention it.
++	((USDLClient*)GetClass()->GetDefaultObject())->ShowStartupScreens = 1;
+ 
+ 	unguard;
+ }
+@@ -82,13 +89,9 @@ void USDLClient::Init( UEngine* InEngine )
  	// Init base.
  	UClient::Init( InEngine );
  
@@ -25,11 +40,13 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
 -	putenv("MESA_FX_NO_SIGNALS=1");
 -
 -    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK) == -1)
++	// The identifier links the windows to avaris.desktop.
++	SDL_SetAppMetadata(AVARIS_WINDOW_TITLE, NULL, "avaris");
 +    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD))
      {
          const TCHAR *err = appFromAnsi(SDL_GetError());
  		appErrorf(TEXT("Couldn't initialize SDL: %s\n"), err);
-@@ -107,11 +103,10 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -107,11 +110,10 @@ void USDLClient::Init( UEngine* InEngine )
  		WindowedViewportY  = FullscreenViewportY  /*= MenuViewportY*/   = 480;
  	}
  
@@ -43,7 +60,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
      JoystickButtons = 0;
      JoystickAxes = 0;
      debugf( NAME_Init, TEXT("Detected %d joysticks"), joystickCount);
-@@ -123,14 +118,14 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -123,14 +125,14 @@ void USDLClient::Init( UEngine* InEngine )
              JoystickNumber = 0;
      	}
  
@@ -60,7 +77,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
  		if ( Joystick == NULL )
  		{
  		    debugf( NAME_Init, TEXT("Couldn't open joystick [%s]"), joyName );
-@@ -138,13 +133,13 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -138,13 +140,13 @@ void USDLClient::Init( UEngine* InEngine )
    		}
     	    else
     		{
@@ -77,7 +94,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
     		    debugf( NAME_Init, TEXT("Joystick has %i balls"), JoystickBalls );
  
              if ((JoystickHatNumber < 0) || (JoystickHatNumber >= JoystickHats))
-@@ -159,14 +154,14 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -159,14 +161,14 @@ void USDLClient::Init( UEngine* InEngine )
              if ((JoystickButtons > 12) && (JoystickHats > 0) && (!IgnoreHat))
                  JoystickButtons = 12;  /* joy13 is first hat "button" */
  
@@ -94,27 +111,37 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
     			debugf( NAME_Init, TEXT("Joystick has %i axes"   ), JoystickAxes );
  
              // x + y + z + r + u + v + 2 "sliders" == 8 axes.
-@@ -177,6 +172,9 @@ void USDLClient::Init( UEngine* InEngine )
+@@ -177,6 +179,16 @@ void USDLClient::Init( UEngine* InEngine )
              }
     	    }
  	}
 +	if (JoystickIds)
 +		SDL_free(JoystickIds);
 +
++	if( ShowStartupScreens && FSDLStartupScreens::Wanted() )
++	{
++		const UBOOL Fullscreen = StartupFullscreen && !ParseParam(appCmdLine(),TEXT("windowed"));
++		StartupScreens = new FSDLStartupScreens( this );
++		StartupScreens->Begin( WindowedViewportX, WindowedViewportY, Fullscreen );
++	}
++
  	// Success.
  	debugf( NAME_Init, TEXT("SDLClient initialized.") );
  
-@@ -191,13 +189,96 @@ void USDLClient::Destroy()
+@@ -191,13 +203,99 @@ void USDLClient::Destroy()
  {
  	guard(USDLClient::Destroy);
  
 -	if ( Joystick != NULL )
 -		SDL_JoystickClose( Joystick );
++	delete StartupScreens;
++	StartupScreens = NULL;
+ 
+-    SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK);
 +	for( INT i = Viewports.Num() - 1; i >= 0; i-- )
 +		if( USDLViewport* Viewport = (USDLViewport*)Viewports(i) )
 +			Viewport->CloseWindow();
- 
--    SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK);
++
 +	if ( Joystick != NULL )
 +		SDL_CloseJoystick( Joystick );
 +	for ( INT i = 0; i < ARRAY_COUNT(Gamepads); i++ )
@@ -205,7 +232,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
  	unguard;
  }
  
-@@ -208,7 +289,6 @@ void USDLClient::Destroy()
+@@ -208,7 +306,6 @@ void USDLClient::Destroy()
  void USDLClient::ShutdownAfterError()
  {
  	debugf( NAME_Exit, TEXT("Executing USDLClient::ShutdownAfterError") );
@@ -213,7 +240,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
  
  	if (Engine && Engine->Audio)
  	{
-@@ -222,6 +302,8 @@ void USDLClient::ShutdownAfterError()
+@@ -222,6 +319,8 @@ void USDLClient::ShutdownAfterError()
  	}
  
  	Super::ShutdownAfterError();
@@ -222,7 +249,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
  }
  
  void USDLClient::NotifyDestroy( void* Src )
-@@ -249,7 +331,7 @@ UBOOL USDLClient::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -249,7 +348,7 @@ UBOOL USDLClient::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  // all realtime viewports, and all non-realtime viewports which have been
  // updated, to be blitted.
  //
@@ -231,7 +258,7 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
  {
  	guard(USDLClient::Tick);
  
-@@ -264,6 +346,34 @@ void USDLClient::Tick()
+@@ -264,6 +363,34 @@ void USDLClient::Tick()
  	unguard;
  }
  
@@ -252,8 +279,8 @@ index c70c67db852802e03f31e29a2d4b0e572c247ad6..b98da70f2f0bfd9b34fc6fb9c58cf91b
 +		const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
 +		if (Mode)
 +		{
-+			SizeX = Mode->w;
-+			SizeY = Mode->h;
++			SizeX = SDLModePixels(Mode, Mode->w);
++			SizeY = SDLModePixels(Mode, Mode->h);
 +		}
 +		else
 +		{

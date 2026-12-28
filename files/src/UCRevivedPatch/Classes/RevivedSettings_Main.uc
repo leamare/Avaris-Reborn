@@ -1,20 +1,22 @@
 //==============================================================================
-// The settings menu with the pages a computer needs.
+// The settings menu with the pages a computer needs. What the original menu had
+// beside the sound is one step further, in CONTROLS and GAME.
 //==============================================================================
 class RevivedSettings_Main extends UC2Settings_Main;
 
-var() GUILabelButton btn_Profile, btn_Online, btn_Display, btn_HUD, btn_Mouse;
+var() GUILabelButton btn_Profile, btn_Display, btn_Controls, btn_Play, btn_Online;
 
 function InitOptions()
 {
-	Super.InitOptions();
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Audio), btn_Profile );
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Audio), btn_Online );
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Audio), btn_Display );
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Audio), btn_HUD );
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Controller), btn_Mouse );
+	// The profile page can rename it, so the original's own entry for that is left out.
+	pnl_Options.AddItem( btn_Profile );
+	pnl_Options.AddItem( btn_Display );
+	pnl_Options.AddItem( btn_Audio );
+	pnl_Options.AddItem( btn_Controls );
+	pnl_Options.AddItem( btn_Play );
+	pnl_Options.AddItem( btn_Online );
 
-	class'RevivedSettings_PageBase'.static.FitRows( pnl_Options );
+	Super(UC2Settings_PageBase).InitOptions();
 }
 
 function CloseComplete( GUIComponent Sender, EAnimationType Type )
@@ -23,23 +25,23 @@ function CloseComplete( GUIComponent Sender, EAnimationType Type )
 
 	if ( Selected == btn_Profile )
 		OpenMenu("UCRevivedPatch.RevivedSettings_Profile");
-	else if ( Selected == btn_Online )
-		OpenMenu("UCRevivedPatch.RevivedSettings_Online");
 	else if ( Selected == btn_Display )
 		OpenMenu("UCRevivedPatch.RevivedSettings_Display");
-	else if ( Selected == btn_HUD )
-		OpenMenu("UCRevivedPatch.RevivedSettings_HUD");
-	else if ( Selected == btn_Mouse )
-		OpenMenu("UCRevivedPatch.RevivedSettings_Mouse");
+	else if ( Selected == btn_Controls )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Controls");
+	else if ( Selected == btn_Play )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Game");
+	else if ( Selected == btn_Online )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Online");
 }
 
 event Free()
 {
 	btn_Profile = None;
-	btn_Online = None;
 	btn_Display = None;
-	btn_HUD = None;
-	btn_Mouse = None;
+	btn_Controls = None;
+	btn_Play = None;
+	btn_Online = None;
 	Super.Free();
 }
 
@@ -57,18 +59,6 @@ defaultproperties
 	End Object
 	btn_Profile=ProfileButton
 
-	Begin Object Class=GUILabelButton Name=OnlineButton
-		WinWidth=0.429688
-		WinHeight=0.034375
-		WinLeft=0.076563
-		WinTop=0.454167
-		Caption="ONLINE"
-		Hint="CONFIGURE CONNECTION AND MASTER SERVERS"
-		TabOrder=4
-		OnClick=ButtonClick
-	End Object
-	btn_Online=OnlineButton
-
 	Begin Object Class=GUILabelButton Name=DisplayButton
 		WinWidth=0.429688
 		WinHeight=0.034375
@@ -81,27 +71,39 @@ defaultproperties
 	End Object
 	btn_Display=DisplayButton
 
-	Begin Object Class=GUILabelButton Name=HUDButton
+	Begin Object Class=GUILabelButton Name=ControlsButton
 		WinWidth=0.429688
 		WinHeight=0.034375
 		WinLeft=0.076563
 		WinTop=0.454167
-		Caption="HUD"
-		Hint="CONFIGURE THE CHAT AND OTHER MESSAGES"
+		Caption="CONTROLS"
+		Hint="CONFIGURE KEYBOARD, MOUSE AND CONTROLLER"
 		TabOrder=4
 		OnClick=ButtonClick
 	End Object
-	btn_HUD=HUDButton
+	btn_Controls=ControlsButton
 
-	Begin Object Class=GUILabelButton Name=MouseButton
+	Begin Object Class=GUILabelButton Name=PlayButton
 		WinWidth=0.429688
 		WinHeight=0.034375
 		WinLeft=0.076563
 		WinTop=0.454167
-		Caption="KEYBOARD AND MOUSE"
-		Hint="CONFIGURE KEYS AND MOUSE SENSITIVITY"
+		Caption="GAME"
+		Hint="CONFIGURE GAMEPLAY, HUD AND ADVANCED OPTIONS"
 		TabOrder=4
 		OnClick=ButtonClick
 	End Object
-	btn_Mouse=MouseButton
+	btn_Play=PlayButton
+
+	Begin Object Class=GUILabelButton Name=OnlineButton
+		WinWidth=0.429688
+		WinHeight=0.034375
+		WinLeft=0.076563
+		WinTop=0.454167
+		Caption="ONLINE"
+		Hint="CONFIGURE CONNECTION AND MASTER SERVERS"
+		TabOrder=4
+		OnClick=ButtonClick
+	End Object
+	btn_Online=OnlineButton
 }

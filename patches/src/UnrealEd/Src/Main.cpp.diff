@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Src/Main.cpp
 rename to src/UnrealEd/Src/Main.cpp
-index c1d4bd2140712536c377cca3f84f631a2392c435..0c9075224ca7990a72a83accb813ac7472274a84 100644
+index c1d4bd2140712536c377cca3f84f631a2392c435..38172494298c25505703d46d1873b1bc4e8c58a8 100644
 --- a/Avaris-UC2004/UnrealEd/Src/Main.cpp
 +++ b/src/UnrealEd/Src/Main.cpp
 @@ -125,7 +125,7 @@ const DWORD GShowFlags =
@@ -14,3 +14,21 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..0c9075224ca7990a72a83accb813ac74
  
  // The last viewport to get the focus.  The main editor
  // app uses this to draw a white outline around the current viewport.
+@@ -3127,6 +3127,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+ 
+ 			case WM_EDC_MAPCHANGE:
+ 			{
++				// The refreshes below send messages to this window as well, which overwrite LastlParam.
++				const UBOOL bMajorChange = LastlParam == 1;
+ 				GPrefabLevel = NULL;
+ 				GBrowserPrefab->RefreshLevel();
+ 				GBrowserPrefab->RefreshViewport();
+@@ -3140,7 +3142,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+ 				// Rebuild the collision hash if necessary
+ 				// A "1" will be in the lParam if this map change is something major ("new", "open", etc).  Minor things like 
+ 				// brush subtraction will set it to "0".
+-				if( LastlParam == 1 )
++				if( bMajorChange )
+ 				{
+ 					GUnrealEd->Level->SetActorCollision(0, 1);
+ 					GUnrealEd->Level->SetActorCollision(1);

@@ -1,0 +1,54 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnModel.h b/src/Engine/Inc/UnModel.h
+similarity index 92%
+rename from Avaris-UC2004/Engine/Inc/UnModel.h
+rename to src/Engine/Inc/UnModel.h
+index 54366f5d5c7632e21fa871fb8b84db861e02f026..1fa7c19cf27543ddca84e4d8d4b8e5661ee6c988 100644
+--- a/Avaris-UC2004/Engine/Inc/UnModel.h
++++ b/src/Engine/Inc/UnModel.h
+@@ -121,6 +121,11 @@ public:
+ 
+ 	ENGINE_API friend FArchive& operator<<(FArchive& Ar,FBspVertexStream& S)
+ 	{
++		if( IsXboxPackage(Ar) )
++		{
++			S.bInXPR = SerializeXboxItems( Ar, S.Vertices );
++			return Ar << S.Revision;
++		}
+ 		return Ar	<< S.Vertices
+ 					<< S.Revision;
+ 	}
+@@ -300,12 +305,14 @@ public:
+ 						Height;
+ 
+ 	INT					Revision;
++	BYTE				bSingleMip;	// From the Xbox disc, which only has the first one.
+ 
+ 	// Constructors.
+ 
+ 	FStaticLightMapTexture()
+ 	{
+ 		Revision = 0;
++		bSingleMip = 0;
+ 	}
+ 
+ 	// FTexture interface.
+@@ -353,6 +360,8 @@ public:
+ 			Ar << T.Data[1];
+ 		}    
+ #else
++		if( Ar.IsLoading() )
++			T.bSingleMip = IsXboxPackage( Ar );
+ 		Ar			<< T.Data[0]
+ 					<< T.Data[1];
+ #endif
+@@ -432,6 +441,10 @@ public:
+ 		if(Ar.Ver() >= 116)
+ 			Ar << T.StaticTexture;
+ 
++		// The static light map is the only one on the Xbox disc, UnrealEd has to save it as a valid one.
++		if( IsXboxPackage(Ar) )
++			T.Revision = T.StaticTexture.Revision;
++
+ // scion sz - 
+ // assume static lightmap is valid on xbox
+ #if defined(_XBOX)

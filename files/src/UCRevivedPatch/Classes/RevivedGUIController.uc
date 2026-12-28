@@ -11,6 +11,14 @@ struct PageReplacement
 
 var array<PageReplacement> Replacements;
 
+// What the original pages say about Xbox Live, in their help and hints.
+struct TextReplacement
+{
+	var localized string Original, Replacement;
+};
+
+var array<TextReplacement> HelpTexts;
+
 final function string GetReplacement( string MenuName )
 {
 	local int i;
@@ -22,11 +30,42 @@ final function string GetReplacement( string MenuName )
 	return MenuName;
 }
 
+final function ReplaceStoryPanel( string Original, string Replacement )
+{
+	local int i;
+
+	for ( i = 0; i < class'UC2SP_Main'.default.PanelClasses.Length; i++ )
+		if ( class'UC2SP_Main'.default.PanelClasses[i] ~= Original )
+			class'UC2SP_Main'.default.PanelClasses[i] = Replacement;
+}
+
+final function string GetHelpText( string Text )
+{
+	local int i;
+
+	for ( i = 0; i < HelpTexts.Length; i++ )
+		Text = ReplaceSubstr(Text, HelpTexts[i].Original, HelpTexts[i].Replacement);
+
+	return Text;
+}
+
 event bool OpenMenu( string NewMenuName, optional string Param1, optional string Param2 )
 {
 	// Every page tells that nobody is signed in to Xbox Live, which has no use here.
 	if ( class'Localizer'.default.sOffline != "" )
 		ConsoleCommand("set Localizer sOffline");
+
+	if ( NewMenuName ~= "UCMenu.UC2SP_Main" )
+	{
+		ReplaceStoryPanel("UCMenu.UC2SP_EntryPanel", "UCRevivedPatch.RevivedStoryPanel");
+		ReplaceStoryPanel("UCMenu.UC2SP_ProfilePanel", "UCRevivedPatch.RevivedNoProfilePanel");
+		ReplaceStoryPanel("UCMenu.UC2SP_DifficultyPanel", "UCRevivedPatch.RevivedDifficultyPanel");
+		ReplaceStoryPanel("UCMenu.UC2SP_ChapterPanel", "UCRevivedPatch.RevivedChapterPanel");
+		ReplaceStoryPanel("UCMenu.UC2SP_ChallengesPanel", "UCRevivedPatch.RevivedChallengesPanel");
+	}
+
+	if ( NewMenuName ~= "UCMenu.UC2OverlayHelp" )
+		Param2 = GetHelpText(Param2);
 
 	if ( !Super.OpenMenu(GetReplacement(NewMenuName), Param1, Param2) )
 		return false;
@@ -44,19 +83,83 @@ event bool ReplaceMenu( string NewMenuName, optional string Param1, optional str
 	return true;
 }
 
+event bool CloseMenu( optional bool bCanceled, optional bool bForce )
+{
+	if ( !Super.CloseMenu(bCanceled, bForce) )
+		return false;
+
+	if ( ActivePage != None )
+		HideReopenedHighlight(ActivePage);
+	return true;
+}
+
+// A list that fades in again hides its items first, but the original one forgets the highlight,
+// which would show on the empty panel. It fades in with its item, as when the list first opens.
+final function HideReopenedHighlight( GUIMultiComponent Owner )
+{
+	local ItemSelectionPanel Panel;
+	local int i;
+
+	Panel = ItemSelectionPanel(Owner);
+	if ( Panel != None )
+	{
+		if ( Panel.Items.Length > 0 && Panel.Items[0].Item.bOverrideStyle && Panel.Items[0].Item.ComponentColor.A == 0 )
+			Panel.hover_menu.ResetOpenAnimation();
+		return;
+	}
+
+	for ( i = 0; i < Owner.Controls.Length; i++ )
+		if ( GUIMultiComponent(Owner.Controls[i]) != None )
+			HideReopenedHighlight(GUIMultiComponent(Owner.Controls[i]));
+}
+
 final function PageOpened( GUIPage Page )
 {
 	if ( UC2Keyboard(Page) != None )
+	{
 		Page.OnKeyType = TypeCharacter;
+		// The cursor is only drawn with the focus, which stays on the keys.
+		UC2Keyboard(Page).pnl_Keys.ed_Text.bHasFocus = true;
+	}
+
+	// The record on Xbox Live, which nobody can set any more.
+	else if ( UC2RungDone(Page) != None )
+		UC2RungDone(Page).pnl_RungDone.SetUIXState(false);
 
 	// These ask for the page they have opened by its original name, and do not find it.
 	else if ( UC2Settings_Main(Page) != None )
 	{
 		if ( UC2Profile(Page.ParentPage) != None )
-			Page.ParentPage.OnReopen = UC2Profile(Page.ParentPage).FinishedEditingProfile;
+			Page.ParentPage.OnReopen = ProfileEdited;
 		else if ( UC2OverlayProfile(Page.ParentPage) != None )
-			Page.OnClose = UC2OverlayProfile(Page.ParentPage).EditProfileClosed;
+			Page.OnClose = OverlayProfileEdited;
 	}
+}
+
+// The original list only shows the new values of a profile after its name has changed.
+final function ProfileEdited( GUIPage Closing, bool bCancelled )
+{
+	local UC2Profile Page;
+
+	Page = UC2Profile(ActivePage);
+	if ( Page == None )
+		return;
+
+	Page.FinishedEditingProfile(Closing, bCancelled);
+	Page.ProfileListChange(Page.pnl_Profiles);
+}
+
+// The same for the list of the arena, which shows a portrait for every profile.
+final function OverlayProfileEdited( GUIPage Page, bool bCancelled )
+{
+	local UC2OverlayProfile List;
+
+	List = UC2OverlayProfile(Page.ParentPage);
+	if ( List == None )
+		return;
+
+	List.SetState(List.const.STATE_RefreshProfiles);
+	List.EditProfileClosed(Page, bCancelled);
 }
 
 // Writes what is typed on the real keyboard into the on-screen one, which decides what a text can have.
@@ -126,4 +229,22 @@ defaultproperties
 	Replacements(1)=(Original="UCMenu.UC2Settings_MidGame",Replacement="UCRevivedPatch.RevivedSettings_MidGame")
 	Replacements(2)=(Original="UCMenu.UC2Settings_Controller",Replacement="UCRevivedPatch.RevivedSettings_Controller")
 	Replacements(3)=(Original="UCMenu.UC2NetworkMain",Replacement="UCRevivedPatch.RevivedNetworkMain")
+	Replacements(4)=(Original="UCMenu.InGame_MainMenu",Replacement="UCRevivedPatch.RevivedPauseMenu")
+
+	// The original one is always drawn opaque, so the selection of a text would hide it.
+	DefaultPens(0)=Texture'T_UI_2.UI_Main_WhiteBlock'
+
+	// Signs of a pending invitation from Xbox Live, shown at all times without it.
+	GameInviteIcon=None
+	FriendInviteIcon=None
+
+	HelpTexts(0)=(Original="  Note that in an Xbox Live game, this will result in loss of all statistics gathered from the current match.",Replacement="")
+	HelpTexts(1)=(Original="In System Link matches only, you can select",Replacement="You can select")
+	HelpTexts(2)=(Original="||In Xbox Live matches only, you can set the number of PRIVATE SLOTS that are reserved for your Friends.",Replacement="")
+	HelpTexts(3)=(Original="||To see more records information via Xbox Live, press c.",Replacement="")
+	HelpTexts(4)=(Original="System Link or Xbox Live modes",Replacement="network games")
+	HelpTexts(5)=(Original="a System Link session",Replacement="the session")
+	HelpTexts(6)=(Original="a system link game",Replacement="a network game")
+	HelpTexts(7)=(Original="with your friends on your Xbox",Replacement="with your friends")
+	HelpTexts(8)=(Original="over system link or join your friends on Xbox Live",Replacement="over the internet or a local network")
 }

@@ -76,6 +76,7 @@ void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
 	if (!Pending)
 	{
 		BeginFrame();
+		UseUpscaledTextures();
 		RenderTrace::BeginFrame("Vulkan", InViewport ? InViewport->FrameCount : 0);
 	}
 	ResetViewport();
@@ -88,6 +89,10 @@ void FVulkanRenderInterface::BeginFrame()
 	Frame.Vertices.clear();
 	Frame.Indices.clear();
 	Frame.DrawCalls.clear();
+	Frame.Views.clear();
+	Frame.Jitter[0] = Frame.Jitter[1] = 0.f;
+	if (Device && !CurrentTarget)
+		Device->GetContext()->GetJitter(Frame.Jitter);
 	ActiveOcclusionFirst = -1;
 	memcpy(Frame.ClearColor, FVulkanFrame().ClearColor, sizeof(Frame.ClearColor));
 	PreserveVertexBindings();
@@ -671,19 +676,66 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Material.ZTest = 1;
 					Material.ZWrite = 0;
 				}
+				if (UPSBlendedDistortionMaterial* Blended = Cast<UPSBlendedDistortionMaterial>(Current); Blended && Blended->DistortionMaterial && Blended->Diffuse)
+				{
+					// The color is blended by DiffuseBlendMode, the type of the shader only tells whether alpha scales it.
+					static const INT BlendShaders[DIST_MAX] = {PS_AdditiveDistortion, PS_ModulatedDistortion, PS_SubtractiveDistortion};
+					const bool ScaledByAlpha = Material.ShaderType != PS_ModulatedDistortion;
+					Material.ShaderType = !Blended->ConstantColor.A ? PS_Distortion :
+						BlendShaders[Blended->DiffuseBlendMode < DIST_MAX ? Blended->DiffuseBlendMode : DIST_Add];
+					Material.ShaderColor = Blended->ConstantColor;
+					Material.ShaderColor.A = ScaledByAlpha ? 255 : 0;
+					ApplyMaterialTexture(Blended->Diffuse, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+					const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
+					Material.DistortionAmount = Min<FLOAT>(Blended->DistortionAmount, DistortionLimit);
+					Material.TwoSided |= Blended->bTwoSided;
+					SetBlend(FB_Overwrite);
+					Material.AlphaTest = true;
+					Material.AlphaRef = 0.f;
+					Material.ZTest = 1;
+					Material.ZWrite = 0;
+				}
+				if (UPSColorRemapMaterial* Remap = Cast<UPSColorRemapMaterial>(Current); Remap && Remap->RemapTexture && !Remap->bGrayScaleOnly)
+				{
+					// The texture coordinates span the view, which is a part of the target on a split screen.
+					Material.ShaderType = Remap->Mask ? PS_ColorRemapMasked : PS_ColorRemap;
+					Material.ShaderColor = FColor(255, 255, 255, (BYTE)appRound(Clamp(Remap->BlendAmount, 0.f, 1.f) * 255.f));
+					ApplyMaterialTexture(Remap->RemapTexture, Time, Material.Texture, Material.TextureTransform);
+					ApplyMaterialTexture(Remap->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform);
+					Material.TextureTransform = FMatrix::Identity;
+					if (State.ViewportWidth > 0 && State.ViewportHeight > 0)
+					{
+						const FLOAT TargetWidth = Max(GetRenderTarget()->GetWidth(), 1), TargetHeight = Max(GetRenderTarget()->GetHeight(), 1);
+						Material.TextureTransform.M[0][0] = State.ViewportWidth / TargetWidth;
+						Material.TextureTransform.M[1][1] = State.ViewportHeight / TargetHeight;
+						Material.TextureTransform.M[2][0] = State.ViewportX / TargetWidth;
+						Material.TextureTransform.M[2][1] = State.ViewportY / TargetHeight;
+					}
+					SetBlend(FB_Overwrite);
+					Material.AlphaTest = false;
+					Material.ZTest = Remap->bUseZ;
+					Material.ZWrite = Remap->bUseZ;
+					return;
+				}
 				if (UPSDiffuseOpacitySpecularMask* Glass = Cast<UPSDiffuseOpacitySpecularMask>(Current))
 				{
 					ApplyMaterialTexture(Glass->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
 					ApplyMaterialTexture(Glass->SpecMask, Time, Material.MaskTexture, Material.MaskTextureTransform);
-					SetBlend(FB_AlphaBlend);
-					Material.AlphaTest = false;
+					if (!ExplicitBlend)
+					{
+						SetBlend(FB_AlphaBlend);
+						Material.AlphaTest = false;
+					}
 				}
 				if (UPSDiffuseOpacity* Glass = Cast<UPSDiffuseOpacity>(Current))
 				{
 					ApplyMaterialTexture(Glass->Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform);
-					SetBlend(FB_AlphaBlend);
-					Material.AlphaTest = true;
-					Material.AlphaRef = 0.f;
+					if (!ExplicitBlend)
+					{
+						SetBlend(FB_AlphaBlend);
+						Material.AlphaTest = true;
+						Material.AlphaRef = 0.f;
+					}
 				}
 				if (UPSTeamShader* Team = Cast<UPSTeamShader>(Current))
 				{
@@ -692,18 +744,22 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					ApplyMaterialTexture(Team->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
 					ApplyMaterialTexture(Team->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
 					ApplyMaterialTexture(Team->TeamMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
-					SetBlend(Team->bIsTranslucent ? FB_AlphaBlend : FB_Overwrite);
+					if (!ExplicitBlend)
+						SetBlend(Team->bIsTranslucent ? FB_AlphaBlend : FB_Overwrite);
 				}
 				if (UPSSkinShader* Skin = Cast<UPSSkinShader>(Current))
 				{
 					FColor EffectiveSkinColor = Skin->Color;
-					if (Material.MaterialColor != FColor(255, 255, 255, 255))
+					const bool ColorModified = Material.MaterialColor != FColor(255, 255, 255, 255);
+					if (ColorModified)
 					{
 						EffectiveSkinColor = Material.MaterialColor;
 						Material.MaterialColor = FColor(255, 255, 255, 255);
 					}
 					if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current); Team && EffectiveSkinColor.A != 255)
 						Skin->PixelShaderType = PS_TeamSkinShaderSpecLightAlpha;
+					else if (Cast<UPSEmissiveSkinShader>(Current) && ColorModified && EffectiveSkinColor.A != 255)
+						Skin->PixelShaderType = PS_EmissiveSkinShaderSpecLightAlpha;
 					else if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
 						Skin->PixelShaderType = PS_TeamSkinShaderOpacity + (Skin->bUseLightingForSpecular ? 1 : 0);
 					else if (Cast<UPSSkinShaderOpacity>(Current))
@@ -734,8 +790,16 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 						}
 					}
 					if (!Cast<UPSSkinShaderOpacity>(Current))
-						SetBlend(EffectiveSkinColor.A == 255 ? FB_Overwrite : FB_AlphaBlend);
-					if (ExplicitBlend)
+						SetBlend(EffectiveSkinColor.A == 255 || (Cast<UPSEmissiveSkinShader>(Current) && !ColorModified) ? FB_Overwrite : FB_AlphaBlend);
+					// These two take no blending from outside: "Don't change my render states on me damnit!" in D3DPSMaterialState.cpp.
+					const bool OwnBlend = Cast<UPSEmissiveSkinShader>(Current) ||
+						(Cast<UPSTeamSkinShader>(Current) && !Cast<UPSSkinShaderOpacity>(Current));
+					if (OwnBlend)
+					{
+						Material.AlphaTest = false;
+						Material.ZTest = Material.ZWrite = 1;
+					}
+					else if (ExplicitBlend)
 					{
 						Material.BlendMode = ExplicitBlendMode;
 						Material.OverrideFogColor = ExplicitFogOverride;
@@ -753,7 +817,8 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					ApplyMaterialTexture(Emissive->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
 					if (Emissive->Specular)
 						ApplyMaterialTexture(Emissive->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					switch (Emissive->EmissiveBlendMode)
+					// A FinalBlend around it has the last word, like in ApplyFinalBlend of Direct3D 8.
+					if (!ExplicitBlend) switch (Emissive->EmissiveBlendMode)
 					{
 					case EBM_Additive: SetBlend(FB_Brighten); break;
 					case EBM_Subtractive: SetBlend(FB_Darken); break;
@@ -775,7 +840,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Material.MaskTexture = ResolvedMask;
 					Material.MaskTextureTransform = ResolvedMaskTransform;
 				}
-				if (Material.ShaderType != PS_Distortion && Material.ShaderType != PS_EmissiveSpecular && ReportedMaterials.insert(Current).second)
+				if (!ReadsScene(Material.ShaderType) && Material.ShaderType != PS_EmissiveSpecular && ReportedMaterials.insert(Current).second)
 					GLog->Logf(TEXT("Vulkan pixel shader approximation: %s"), Current->GetFullName());
 				Current = PixelShader->TextureStage0;
 				continue;
@@ -818,7 +883,7 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Opacity))
 					Material.OpacityScale = Constant->GetColor(Time).A / 255.f;
 			}
-			if (!TerrainLayer && !Opacity && !Shader->SelfIllumination && Material.ShaderType < 0 &&
+			if (!TerrainLayer && !Shader->SelfIllumination && Material.ShaderType < 0 &&
 				State.LightingModulate2X && (State.UseStaticLighting || State.UseDynamicLighting))
 			{
 				UMaterial* DiffuseBase = Diffuse;
@@ -1004,7 +1069,10 @@ void FVulkanRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			else if (UTexture* BaseBitmap = Cast<UTexture>(BaseDiffuse); BaseBitmap && (BaseBitmap->bMasked || BaseBitmap->bAlphaTexture))
 				BaseOpacity = BaseBitmap;
 			Material.SingleProjectorHasBase = Projector->BaseMaterialBlending != PB_None && BaseDiffuse;
-			if (Projector->BaseMaterialBlending == PB_None && !BaseOpacity && Projector->FrameBufferBlending == PB_Modulate)
+			// The transparent parts of the surface stay as they are.
+			if (BaseOpacity && (Projector->bStaticProjector || Projector->bProjectOnAlpha))
+				ApplyMaterialTexture(BaseOpacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform);
+			if (Projector->BaseMaterialBlending == PB_None && Projector->FrameBufferBlending == PB_Modulate)
 			{
 				UMaterial* ProjectedBitmap = Projector->Projected;
 				for (INT Depth = 0; Depth < 12; ++Depth)
@@ -1297,6 +1365,17 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 			Material.DetailEnabled = Material.Texture2 != nullptr;
 		}
 	}
+	if (Device && Device->SurfaceDetail && !Material.Invalid && Material.Texture && !Material.Texture2 && !Material.DetailEnabled &&
+		!Material.DetailMultiPass && Material.CombineOperation == -1 && Material.ShaderType == -1 && !Material.TerrainLayerCount &&
+		Material.BlendMode == FB_Overwrite && !Material.AlphaTest && Material.TextureEnvMap == -1 &&
+		!(Material.MaterialFlags & (VMF_Unlit | VMF_ParticleSubdivisionBlend)))
+	{
+		Material.SurfaceDetail = GetSurfaceDetailTexture();
+		FMatrix Scale = FMatrix::Identity;
+		Scale.M[0][0] = Scale.M[1][1] = 8.f;
+		Material.Texture2Transform = Material.TextureTransform * Scale;
+		Material.Texture2WorldPosition = Material.TextureWorldPosition;
+	}
 	if (!Material.Invalid && (Material.MaterialFlags & VMF_SelfIlluminationMask) && !(Material.MaterialFlags & VMF_Unlit) &&
 		(Material.MaterialFlags & VMF_SpecularMaskTexture) && !(Material.MaterialFlags & VMF_SpecularLighting) &&
 		Material.CombineOperation == -1 && Material.Texture && !Material.Texture2 && !Material.DetailEnabled && !Material.DetailMultiPass &&
@@ -1366,6 +1445,131 @@ void FVulkanRenderInterface::ReleaseBoundTexture(const FVulkanTexture* Texture)
 	}
 	if (Device)
 		Device->GetContext()->ReleaseTexture(Texture);
+}
+
+// The upscaled texture takes the place of this one when it is ready.
+void FVulkanRenderInterface::StartUpscale(FBaseTexture* Texture, const FVulkanTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips)
+{
+	const INT MaxSize = 1024;
+	const_cast<FVulkanTexture*>(Original)->UpscaleId = ++LastUpscaleId;
+	const UTexture* Source = Texture->GetTextureInterface()->GetUTexture();
+	if (!Source || Source->bRealtime || Texture->GetFirstMip() > 0 || Texture->GetFormat() == TEXF_V8U8 ||
+		Original->SamplerState.Filter != VK_FILTER_LINEAR || Width > MaxSize || Height > MaxSize || Min(Width, Height) < 8)
+		return;
+	FTextureUpscaleJob Job;
+	Job.Width = Width;
+	Job.Height = Height;
+	Job.Encoding = Original->Format == VK_FORMAT_BC1_RGB_UNORM_BLOCK ? ETextureEncoding::BC1 : Original->Format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ? ETextureEncoding::BC1Alpha :
+		Original->Format == VK_FORMAT_BC2_UNORM_BLOCK ? ETextureEncoding::BC2 : Original->Format == VK_FORMAT_BC3_UNORM_BLOCK ? ETextureEncoding::BC3 : ETextureEncoding::RGBA8;
+	Job.Result = Job.Encoding == ETextureEncoding::RGBA8 ? ETextureEncoding::RGBA8 : ETextureEncoding::BC7;
+	Job.WrapU = Original->SamplerState.AddressU == VK_SAMPLER_ADDRESS_MODE_REPEAT;
+	Job.WrapV = Original->SamplerState.AddressV == VK_SAMPLER_ADDRESS_MODE_REPEAT;
+	Job.Mips = std::move(Mips);
+	Job.Source = Texture;
+	Job.Id = Original->UpscaleId;
+	Job.Revision = Original->Revision;
+	Upscaler.Add(std::move(Job));
+}
+
+void FVulkanRenderInterface::UseUpscaledTextures()
+{
+	// Uploads take time as well, so they are spread over frames.
+	size_t Budget = 8 << 20;
+	FTextureUpscaleJob Job;
+	while (Budget && Upscaler.Take(Job))
+	{
+		auto Entry = TextureCache.find((FBaseTexture*)Job.Source);
+		if (Entry == TextureCache.end())
+			continue;
+		for (auto& Variant : Entry->second)
+		{
+			if (!Variant.second || Variant.second->UpscaleId != Job.Id || Variant.second->Revision != Job.Revision)
+				continue;
+			FVulkanContext* Context = Device->GetContext();
+			const FVulkanTexture* Result = Job.Result == ETextureEncoding::RGBA8
+				? Context->CreateTexture(Job.Width, Job.Height, Job.Mips[0].data(), Job.Mips[0].size(), Job.Revision, Variant.first)
+				: Context->CreateCompressedTexture(Job.Width, Job.Height, VK_FORMAT_BC7_UNORM_BLOCK, Job.Mips[0].data(), Job.Mips[0].size(), Job.Revision, Variant.first);
+			if (!Result)
+				break;
+			if (!Context->AddTextureMips(Result, Job.Mips))
+			{
+				Context->ReleaseTexture(Result);
+				break;
+			}
+			const_cast<FVulkanTexture*>(Result)->DebugName = Variant.second->DebugName;
+			const_cast<FVulkanTexture*>(Result)->UpscaleId = Job.Id;
+			ReleaseBoundTexture(Variant.second);
+			Variant.second = Result;
+			Budget -= Min(Budget, Job.Mips[0].size());
+			break;
+		}
+	}
+}
+
+// Uploaded textures have the old sampler and size.
+void FVulkanRenderInterface::TextureSettingsChanged()
+{
+	const INT Anisotropy = Clamp<INT>(Device->LevelOfAnisotropy, 1, 16);
+	if (UsedAnisotropy == Anisotropy && UsedMipBias == Device->DefaultTexMipBias && UsedSceneMipBias == Device->GetSceneMipBias() && UsedUpscale == Device->UpscaleTextures &&
+		UsedSurfaceDetail == Device->SurfaceDetail)
+		return;
+	UsedAnisotropy = Anisotropy;
+	UsedMipBias = Device->DefaultTexMipBias;
+	UsedSceneMipBias = Device->GetSceneMipBias();
+	UsedUpscale = Device->UpscaleTextures;
+	UsedSurfaceDetail = Device->SurfaceDetail;
+	Device->Flush(nullptr);
+}
+
+// Fine grain around the gray that leaves a surface as it is, stronger with the setting.
+const FVulkanTexture* FVulkanRenderInterface::GetSurfaceDetailTexture()
+{
+	if (SurfaceDetailTexture)
+		return SurfaceDetailTexture;
+	const INT Size = 256;
+	const FLOAT Strength = Device->SurfaceDetail == 1 ? 24.f : 44.f;
+	DWORD Seed = 1;
+	std::vector<FLOAT> Grain(Size * Size, 0.f);
+	const auto Blend = [](FLOAT A, FLOAT B, FLOAT Alpha) { return A + (B - A) * Alpha; };
+	// Noise of several sizes, coarser to finer.
+	for (INT Cell = 16; Cell >= 1; Cell /= 2)
+	{
+		const INT Cells = Size / Cell;
+		std::vector<FLOAT> Noise(Cells * Cells);
+		for (FLOAT& Value : Noise)
+		{
+			Seed = Seed * 1664525 + 1013904223;
+			Value = (Seed >> 16) / 32767.5f - 1.f;
+		}
+		for (INT Y = 0; Y < Size; ++Y)
+			for (INT X = 0; X < Size; ++X)
+			{
+				const INT CellX = X / Cell, CellY = Y / Cell, NextX = (CellX + 1) % Cells, NextY = (CellY + 1) % Cells;
+				const FLOAT AlphaX = FLOAT(X % Cell) / Cell, AlphaY = FLOAT(Y % Cell) / Cell;
+				Grain[Y * Size + X] += 0.35f * Blend(Blend(Noise[CellY * Cells + CellX], Noise[CellY * Cells + NextX], AlphaX),
+					Blend(Noise[NextY * Cells + CellX], Noise[NextY * Cells + NextX], AlphaX), AlphaY);
+			}
+	}
+	std::vector<std::vector<BYTE>> Mips;
+	for (INT Width = Size; Width >= 1; Width /= 2)
+	{
+		// Grain smaller than a pixel would flicker, so it fades out with the distance.
+		const FLOAT Fade = Strength * Width / Size;
+		std::vector<BYTE> Level(Width * Width * 4, 255);
+		for (INT Index = 0; Index < Width * Width; ++Index)
+			Level[Index * 4] = Level[Index * 4 + 1] = Level[Index * 4 + 2] = BYTE(Clamp<FLOAT>(127.5f + Grain[Index] * Fade, 0.f, 255.f));
+		Mips.push_back(std::move(Level));
+		std::vector<FLOAT> Half(Max(1, Width / 2) * Max(1, Width / 2));
+		for (INT Y = 0; Y < Width / 2; ++Y)
+			for (INT X = 0; X < Width / 2; ++X)
+				Half[Y * (Width / 2) + X] = (Grain[Y * 2 * Width + X * 2] + Grain[Y * 2 * Width + X * 2 + 1] +
+					Grain[(Y * 2 + 1) * Width + X * 2] + Grain[(Y * 2 + 1) * Width + X * 2 + 1]) / 2.f;
+		Grain = std::move(Half);
+	}
+	const FVulkanTexture* Result = Device->GetContext()->CreateTexture(Size, Size, Mips[0].data(), Mips[0].size(), 0);
+	if (Result && Device->GetContext()->AddTextureMips(Result, Mips))
+		SurfaceDetailTexture = Result;
+	return SurfaceDetailTexture;
 }
 
 void FVulkanRenderInterface::FlushResource(_WORD CacheId)
@@ -1491,6 +1695,9 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 	SamplerState.AddressU = Texture->GetUClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	SamplerState.AddressV = Texture->GetVClamp() == TC_Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	SamplerState.LodBias = Movie ? 0.f : LodBias > -1000.f ? LodBias : Device ? Device->DefaultTexMipBias : 0.f;
+	// HUD and menus have the resolution of the window.
+	if (!Movie && Device && State.Projection.M[2][3] != 0.f)
+		SamplerState.LodBias += Device->GetSceneMipBias();
 	const UBitmapMaterial* Bitmap = Movie;
 	if (!Bitmap)
 		Bitmap = Cast<UBitmapMaterial>(Texture->GetTextureInterface()->GetUTexture());
@@ -1504,13 +1711,16 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 		else if (Bitmap->FilterMode == TF_TRILINEAR)
 			SamplerState.MipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
 	}
+	// 1 is for menus and the HUD only, which are drawn without perspective.
+	const bool Upscale = Device && !Movie && (Device->UpscaleTextures > 1 || (Device->UpscaleTextures == 1 && State.Projection.M[2][3] == 0.f));
 	auto Existing = TextureCache.find(Texture);
 	if (Existing != TextureCache.end())
 		for (auto& Variant : Existing->second)
 		{
 			if (!Variant.second || !(Variant.first == SamplerState))
 				continue;
-			if (Variant.second->Revision == Texture->GetRevision())
+			// One that the world used first is loaded again to upscale it.
+			if (Variant.second->Revision == Texture->GetRevision() && (!Upscale || Variant.second->UpscaleId))
 				return Variant.second;
 			if (Movie)
 			{
@@ -1536,9 +1746,9 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 	const FVulkanTexture* Result = nullptr;
 	if (SourceFormat == TEXF_DXT1 || SourceFormat == TEXF_DXT3 || SourceFormat == TEXF_DXT5)
 	{
-		const UTexture* SourceTexture = Texture->GetTextureInterface()->GetUTexture();
+		// The transparent pixels of DXT1 are so for every texture, as in Direct3D 8.
 		const VkFormat Format = SourceFormat == TEXF_DXT1
-			? (SourceTexture && (SourceTexture->bMasked || SourceTexture->bAlphaTexture) ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK : VK_FORMAT_BC1_RGB_UNORM_BLOCK)
+			? VK_FORMAT_BC1_RGBA_UNORM_BLOCK
 			: SourceFormat == TEXF_DXT3 ? VK_FORMAT_BC2_UNORM_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK;
 		const INT BlockBytes = SourceFormat == TEXF_DXT1 ? 8 : 16;
 		for (INT Level = 0; Level < MipCount; ++Level)
@@ -1613,6 +1823,8 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 		const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
 			? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
 		TextureCache[Texture].push_back(std::make_pair(SamplerState, Result));
+		if (Upscale)
+			StartUpscale(Texture, Result, Width, Height, std::move(Mips));
 	}
 	return Result;
 }
@@ -2270,7 +2482,8 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			EnvironmentUV(Material.SelfIllumEnvMap, Material.SelfIlluminationTextureTransform, Output.UV6);
 		if (Material.SpecularMaskEnvMap >= 0)
 			EnvironmentUV(Material.SpecularMaskEnvMap, Material.SpecularMaskTextureTransform, Output.UV7);
-		TransformWorldTexture(Material.OpacityTextureTransform, IdentityOpacity, Material.OpacityWorldPosition != 0, WorldPosition, U, V, Output.UV8);
+		TransformWorldTexture(Material.OpacityTextureTransform, IdentityOpacity, Material.OpacityWorldPosition != 0, WorldPosition,
+			Material.SingleProjectorStatic ? LightmapU : U, Material.SingleProjectorStatic ? LightmapV : V, Output.UV8);
 		if (Material.TerrainLayerCount)
 		{
 			FLOAT* TerrainUVs[8] = {Output.UV, Output.UV2, Output.UV3, Output.UV4, Output.UV5, Output.UV6, Output.UV7, Output.UV8};
@@ -2295,12 +2508,52 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 	}
 }
 
+// For the passes that need the camera of the scene.
+void FVulkanRenderInterface::AddToView(FVulkanDrawCall& Call)
+{
+	if (CurrentTarget || Call.Layer != 0 || Call.Topology != 0 || State.Projection.M[2][3] == 0.f)
+		return;
+	const auto IsCurrent = [this](const FVulkanView& View)
+	{
+		return View.Viewport[0] == State.ViewportX && View.Viewport[1] == State.ViewportY &&
+			View.Viewport[2] == State.ViewportWidth && View.Viewport[3] == State.ViewportHeight &&
+			!memcmp(View.Projection, State.Projection.M, sizeof(View.Projection)) && !memcmp(View.WorldToCamera, State.Camera.M, sizeof(View.WorldToCamera));
+	};
+	INT Index = Frame.Views.size() - 1;
+	while (Index >= 0 && !IsCurrent(Frame.Views[Index]))
+		--Index;
+	if (Index < 0)
+	{
+		FVulkanView View;
+		memcpy(View.Projection, State.Projection.M, sizeof(View.Projection));
+		memcpy(View.WorldToCamera, State.Camera.M, sizeof(View.WorldToCamera));
+		View.Viewport[0] = State.ViewportX;
+		View.Viewport[1] = State.ViewportY;
+		View.Viewport[2] = State.ViewportWidth;
+		View.Viewport[3] = State.ViewportHeight;
+		Index = Frame.Views.size();
+		Frame.Views.push_back(View);
+	}
+	Call.View = Index;
+	const bool Solid = Call.DepthWrite && Call.ColorWriteEnable && (Call.BlendMode == FB_Overwrite || Call.BlendMode == FB_AlphaBlend);
+	if (Solid)
+		Frame.Views[Index].Indices += Call.IndexCount;
+	const bool Lit = (State.UseDynamicLighting || State.UseStaticLighting || State.LightmapTexture) && !(Material.MaterialFlags & VMF_Unlit);
+	Call.Occluded = Lit && (Solid || Call.ShaderType == 101);
+}
+
 void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT FirstIndex, INT NumPrimitives, INT MinIndex, INT MaxIndex)
 {
 	if (NumPrimitives <= 0 || Material.Invalid)
 		return;
 	INT FirstVertex = 0;
 	FMatrix Transform = State.Local * State.Camera * State.Projection;
+	if (!CurrentTarget && State.Projection.M[2][3] != 0.f && State.ViewportWidth > 0 && State.ViewportHeight > 0)
+		for (INT Row = 0; Row < 4; ++Row)
+		{
+			Transform.M[Row][0] += Transform.M[Row][3] * 2.f * Frame.Jitter[0] / State.ViewportWidth;
+			Transform.M[Row][1] -= Transform.M[Row][3] * 2.f * Frame.Jitter[1] / State.ViewportHeight;
+		}
 	ReadStreams(Transform, FirstVertex);
 	FVulkanDrawCall Call;
 	Call.Texture = Material.Texture;
@@ -2313,6 +2566,16 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.OpacityTexture = Material.OpacityTexture;
 	Call.ReflectionCubeTexture = Material.ReflectionCubeTexture;
 	Call.CombinerTexture = Material.CombinerTexture;
+	// Pixel shaders of the game read black from a texture a material leaves out, white would add light.
+	if (Material.ShaderType >= PS_SkinShader && Material.ShaderType < PS_MAX && Device)
+	{
+		if (!Call.SpecularTexture)
+			Call.SpecularTexture = Device->GetContext()->GetBlackTexture();
+		if (!Call.SelfIlluminationTexture)
+			Call.SelfIlluminationTexture = Device->GetContext()->GetBlackTexture();
+		if (!Call.OpacityTexture && (Material.ShaderType == PS_SkinShaderOpacity || Material.ShaderType == PS_SkinShaderSpecLightOpacity))
+			Call.OpacityTexture = Device->GetContext()->GetBlackTexture();
+	}
 	for (INT Step = 0; Step < MAX_COMBINER_STEPS; ++Step)
 		Call.CombinerSteps[Step] = Material.CombinerSteps[Step];
 	if (Material.TerrainLayerCount)
@@ -2326,6 +2589,11 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.OpacityScale = Material.OpacityScale;
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.DetailEnabled = Material.DetailEnabled;
+	if (Material.SurfaceDetail && (State.UseStaticLighting || State.UseDynamicLighting || State.LightmapTexture) && State.Projection.M[2][3] != 0.f)
+	{
+		Call.Texture2 = Material.SurfaceDetail;
+		Call.DetailEnabled = 1;
+	}
 	Call.MaterialFlags = Material.MaterialFlags;
 	if (Material.PlainBitmap && !State.UseDynamicLighting && !State.UseStaticLighting)
 		Call.MaterialFlags |= VMF_IgnoreVertexColor;
@@ -2371,7 +2639,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.Tint[1] = (State.GlobalColor.G * Material.MaterialColor.G / 255) / 255.f;
 	Call.Tint[2] = (State.GlobalColor.B * Material.MaterialColor.B / 255) / 255.f;
 	Call.Tint[3] = (State.GlobalColor.A * Material.MaterialColor.A / 255) / 255.f;
-	Call.FogEnabled = State.DistanceFogEnabled && Material.ShaderType != PS_Distortion;
+	Call.FogEnabled = State.DistanceFogEnabled && !ReadsScene(Material.ShaderType);
 	Call.FogStart = State.DistanceFogStart;
 	Call.FogEnd = State.DistanceFogEnd;
 	const FColor FogColor = Material.OverrideFogColor ? Material.OverriddenFogColor : State.DistanceFogColor;
@@ -2451,7 +2719,20 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		return;
 	}
 	Call.IndexCount = Frame.Indices.size() - Call.FirstIndex;
+	AddToView(Call);
 	Call.VertexCount = Frame.Vertices.size() - FirstVertex;
+	Call.StreamStart = FirstVertex;
+	if (Call.View >= 0 && StreamCacheValid)
+	{
+		// The streams tell a mesh, the range of the indices one of its parts.
+		const auto Mix = [](uint64_t Hash, uint64_t Value) { return (Hash ^ Value) * 0x9e3779b97f4a7c15ULL ^ (Hash >> 29); };
+		Call.MotionKey = Mix(Mix(Mix(1, FirstIndex), NumPrimitives), CurrentVertexShaderEnum);
+		for (FVertexStream* Stream : CachedStreamSources)
+			Call.MotionKey = Mix(Call.MotionKey, (uint64_t)(size_t)Stream);
+		for (INT Revision : CachedStreamRevisions)
+			Call.MotionRevision = Mix(Call.MotionRevision, Revision);
+		memcpy(Call.Local, State.Local.M, sizeof(Call.Local));
+	}
 	Call.FirstVertex = Call.IndexCount ? 0 : FirstVertex;
 	Frame.DrawCalls.push_back(Call);
 	if (RenderTrace::Active())
@@ -2510,7 +2791,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		if (Call.IndexCount)
 		{
 			Trace.IndicesHash = RenderTrace::Hash(Frame.Indices.data() + Call.FirstIndex, Call.IndexCount * sizeof(uint32_t));
-			Trace.IndexMin = std::numeric_limits<INT>::max();
+			Trace.IndexMin = (std::numeric_limits<INT>::max)();
 			Trace.IndexMax = -1;
 			for (uint32_t Index = 0; Index < Call.IndexCount; ++Index)
 			{
@@ -2639,6 +2920,10 @@ void FVulkanRenderInterface::FlushResources()
 	}
 	TextureIds.clear();
 	TextureCache.clear();
+	Upscaler.Clear();
+	if (SurfaceDetailTexture && Device)
+		Device->GetContext()->ReleaseTexture(SurfaceDetailTexture);
+	SurfaceDetailTexture = nullptr;
 	for (const auto& Entry : StreamResources)
 		Entry.second->SetCacheId(INVALID_CACHEID, nullptr);
 	for (const auto& Entry : IndexResources)

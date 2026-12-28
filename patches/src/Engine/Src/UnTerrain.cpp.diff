@@ -1,0 +1,129 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnTerrain.cpp b/src/Engine/Src/UnTerrain.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnTerrain.cpp
+rename to src/Engine/Src/UnTerrain.cpp
+index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..c22cdc23605a9e75110a638a204888fea761b0c9 100644
+--- a/Avaris-UC2004/Engine/Src/UnTerrain.cpp
++++ b/src/Engine/Src/UnTerrain.cpp
+@@ -75,7 +75,16 @@ void UTerrainSector::Serialize(FArchive& Ar)
+ 	}
+ 	else
+ #endif
+-	if( Ar.IsLoading() )
++	if( IsXboxPackage(Ar) )
++	{
++		// The render passes are made again, as for the packages of the PC.
++		TArray<FTerrainSectorRenderPass> Passes;
++		INT Block=0;
++		_WORD Offset=0;
++		Ar << Passes << Block << Offset;
++		BlockIndex = -1;
++	}
++	else if( Ar.IsLoading() )
+ 	{
+         BlockIndex = -1;
+ 	}
+@@ -1344,6 +1353,24 @@ void ATerrainInfo::Serialize(FArchive& Ar)
+ 	}
+ 	else
+ #endif
++	if( IsXboxPackage(Ar) )
++	{
++		// The package has the data for rendering in the form for the Xbox. It
++		// is made again after loading, see RestoreFromXbox.
++		TArray<FDecorationLayerData>		Decorations;
++		TArray<FTerrainRenderCombination>	Combinations;
++		TArray<BYTE>						Materials;
++		UTexture*							Collapsed = NULL;
++		Ar	<< Decorations
++			<< Primitive
++			<< Combinations
++			<< Collapsed
++			<< Materials
++			<< QuadVisibilityBitmap
++			<< EdgeTurnBitmap
++			<< SectorBlocks;
++	}
++	else
+ 	// Stuff not saved to disk
+ 	if( !Ar.IsSaving() && !Ar.IsLoading() )
+ 	{
+@@ -1535,6 +1562,53 @@ void ATerrainInfo::SetHeightmap( INT x, INT y, _WORD w )
+ 	}
+ }
+ 
++// The Xbox has no height map and no vertex colors. Both are taken from the
++// vertices of the sector blocks.
++void ATerrainInfo::RestoreFromXbox()
++{
++	guard(ATerrainInfo::RestoreFromXbox);
++
++	INT i, Num = HeightmapX * HeightmapY;
++	UBOOL bXbox = 0;
++	for( i=0; i<SectorBlocks.Num(); i++ )
++		bXbox = bXbox || (SectorBlocks(i) && SectorBlocks(i)->XboxVertices.Num());
++	if( !bXbox || !TerrainMap || TerrainMap->Format!=TEXF_G16 || TerrainMap->USize!=HeightmapX || TerrainMap->VSize!=HeightmapY )
++		return;
++
++	TerrainMap->Mips.Empty();
++	FMipmap* Mip = new(TerrainMap->Mips) FMipmap( TerrainMap->UBits, TerrainMap->VBits, Num*sizeof(_WORD) );
++	Mip->Clear();
++	VertexColors.Empty();
++	VertexColors.Add( Num );
++	for( i=0; i<Num; i++ )
++		VertexColors(i) = FColor(255,255,255,255);
++
++	for( i=0; i<SectorBlocks.Num(); i++ )
++	{
++		UTerrainSectorBlock* Block = SectorBlocks(i);
++		if( !Block )
++			continue;
++		for( INT v=0; v<Block->XboxVertices.Num(); v++ )
++		{
++			const FXboxTerrainVertex& Vertex = Block->XboxVertices(v);
++			INT X = Block->OffsetX + Vertex.OffsetXY[0];
++			INT Y = Block->OffsetY + Vertex.OffsetXY[1];
++			if( X<HeightmapX && Y<HeightmapY )
++			{
++				SetHeightmap( X, Y, (_WORD)(Vertex.Height+(MAXWORD+1)/2) );
++				VertexColors(GetGlobalVertex(X,Y)) = Vertex.Color;
++			}
++		}
++		Block->XboxVertices.Empty();
++	}
++
++	// The layers get their weight maps with the render passes.
++	for( i=0; i<ARRAY_COUNT(Layers); i++ )
++		Layers[i].LayerWeightMap = NULL;
++
++	unguard;
++}
++
+ void ATerrainInfo::PostLoad()
+ {
+ 	guard(ATerrainInfo::PostLoad);
+@@ -1543,6 +1617,7 @@ void ATerrainInfo::PostLoad()
+ #if (defined(_XBOX) && !defined(XBOX_ASSET_FORMAT)) || (!defined(_XBOX) && defined(XBOX_ASSET_FORMAT)) || (!defined(_XBOX) && !defined(XBOX_ASSET_FORMAT))
+ 	// remember that we've just loaded so we rebuild terrain data before we try to render.
+ 	JustLoaded = 1;
++	RestoreFromXbox();
+ 	// scion sz -
+ 	SetupSectorBlocks();
+ #endif
+@@ -4408,6 +4483,16 @@ void UTerrainSectorBlock::Serialize(FArchive& Ar)
+ 			<< VertexStream;
+ 	}
+ #endif
++	if( IsXboxPackage(Ar) )
++	{
++		INT Revision = 0;
++		Ar	<< OffsetX << OffsetY
++			<< SizeX << SizeY
++			<< WorldMat
++			<< Sectors
++			<< TerrainInfo
++			<< XboxVertices << Revision;
++	}
+ 	if( !(Ar.IsLoading() || Ar.IsSaving()) )
+ 	{
+ 		Ar	<< OffsetX << OffsetY

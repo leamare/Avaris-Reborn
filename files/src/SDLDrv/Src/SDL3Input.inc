@@ -121,7 +121,6 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 			GIsRequestingExit = 1;
 			break;
-		case SDL_EVENT_WINDOW_RESIZED:
 		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
 			if (RenDev)
 				RenDev->SetRes(this, Event.window.data1, Event.window.data2, IsFullscreen());
@@ -194,8 +193,8 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 			}
 			else
 			{
-				WindowsMouseX = Event.motion.x;
-				WindowsMouseY = Event.motion.y;
+				WindowsMouseX = Event.motion.x * SDLPixelDensity(Window);
+				WindowsMouseY = Event.motion.y * SDLPixelDensity(Window);
 				if (MouseCaptureState == 1)
 				{
 					MenuDX += Event.motion.xrel;

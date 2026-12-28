@@ -18,9 +18,24 @@ class OPENGLDRV_API UOpenGLRenderDevice : public UNullRenderDevice
 	DECLARE_CLASS(UOpenGLRenderDevice,UNullRenderDevice,CLASS_Config,OpenGLDrv)
 
 	INT OpenGLContext = 0;
-	BYTE AntiAliasing = 1;
-	FLOAT DefaultTexMipBias = -0.5f;
-	FLOAT DetailTexMipBias = 0.8f;
+	// The configured properties have their defaults in StaticConstructor. An initializer here would run after the
+	// configuration is read and replace it.
+	BYTE AntiAliasing;
+	BYTE AmbientOcclusion;
+	// Percent of the width and height of the window, 50 to 100.
+	BYTE RenderScale;
+	// To the size of the window: 0 bilinear, 1 FSR 1.
+	BYTE Upscaling;
+	// 0 original, 1 bicubic, 2 edge-adaptive. InterfaceFilter is for HUD and menus.
+	BYTE TextureFilter;
+	BYTE InterfaceFilter;
+	BYTE UpscaleTextures;
+	BYTE SurfaceDetail;
+	INT LevelOfAnisotropy;
+	void ApplyTextureSettings();
+	UBOOL ApplySceneSettings();
+	FLOAT DefaultTexMipBias;
+	FLOAT DetailTexMipBias;
 	FOpenGLRenderInterface RenderInterface;
 	FOpenGLContext* GetContext();
 	friend class FOpenGLRenderInterface;
@@ -35,7 +50,7 @@ public:
 	UBOOL SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL Fullscreen, INT ColorBytes=0, UBOOL bSaveSize=true);
 	void Exit(UViewport* Viewport);
 	FRenderInterface* Lock(UViewport* Viewport, BYTE* HitData, INT* HitSize);
-	void Flush(UViewport* Viewport) { RenderInterface.FlushResources(); }
+	void Flush(UViewport* Viewport);
 	void FlushResource(_WORD CacheId, ECacheHint CacheHint) { RenderInterface.FlushResource(CacheId, CacheHint); }
 	UBOOL ResourceCached(_WORD CacheId, ECacheHint CacheHint) { return RenderInterface.ResourceCached(CacheId, CacheHint); }
 	void Present(UViewport* Viewport);

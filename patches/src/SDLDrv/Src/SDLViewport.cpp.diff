@@ -1,8 +1,8 @@
 diff --git a/src/SDLDrv/Src/SDLViewport.cpp b/src/SDLDrv/Src/SDLViewport.cpp
-index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c8822eff9 100644
+index d517624dcac5f599634dc3ff79f25b74aebb008c..e0a48bcb8dcb7697b883aa92e14a2eb91dd07ce0 100644
 --- a/src/SDLDrv/Src/SDLViewport.cpp
 +++ b/src/SDLDrv/Src/SDLViewport.cpp
-@@ -1,1403 +1,949 @@
+@@ -1,1403 +1,1042 @@
 -/*=============================================================================
 -	SDLViewport.cpp: USDLViewport code.
 -	Copyright 2002 Epic Games, Inc. All Rights Reserved.
@@ -1420,7 +1420,41 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +=============================================================================*/
 +
 +#include "SDLDrv.h"
++#include "SDLStartupScreens.h"
++#include "RendererList.h"
 +
++
++struct FRendererChoice
++{
++	const TCHAR*	Module;
++	const TCHAR*	Class;
++	const char*		Library;	// Of the system, without which the module does not load.
++};
++
++static const FRendererChoice Renderers[] =
++{
++#define RENDERER( Module, Class, Library, Title ) { TEXT(Module), TEXT(Class), Library },
++	FOR_EACH_RENDERER( RENDERER )
++#undef RENDERER
++};
++
++static UBOOL IsRendererInstalled( const FRendererChoice& Renderer )
++{
++	guard(IsRendererInstalled);
++	if( GFileManager->FileSize( *(FString(appBaseDir()) + Renderer.Module + DLLEXT) ) <= 0 )
++		return 0;
++	SDL_SharedObject* Library = SDL_LoadObject( Renderer.Library );
++	if( Library )
++		SDL_UnloadObject( Library );
++	return Library != NULL;
++	unguard;
++}
++
++// The configuration may already name another renderer for the next start.
++static FString ActiveRenderer( UEngine* Engine )
++{
++	return Engine->GRenDev->GetClass()->GetPathName();
++}
 +
 +// Duplicated here for convenience.
 +enum EEditorMode
@@ -1591,9 +1625,10 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +		for( INT Index=0; Index<Count; Index++ )
 +		{
 +			const SDL_DisplayMode* Mode = Modes[Index];
-+			if( Mode->pixel_density != 1.f || Mode->w < 640 || Mode->h < 480 )
++			const INT Width = SDLModePixels( Mode, Mode->w ), Height = SDLModePixels( Mode, Mode->h );
++			if( Width < 640 || Height < 480 )
 +				continue;
-+			const FString Name = FString::Printf( TEXT("%ix%i"), Mode->w, Mode->h );
++			const FString Name = FString::Printf( TEXT("%ix%i"), Width, Height );
 +			if( (FString(TEXT(" ")) + List + TEXT(" ")).InStr(FString(TEXT(" ")) + Name + TEXT(" ")) == -1 )
 +				List = List.Len() ? List + TEXT(" ") + Name : Name;
 +		}
@@ -1605,6 +1640,38 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +	{
 +		const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode( SDL_GetDisplayForWindow(Window) );
 +		Ar.Logf( TEXT("%i"), Mode ? appRound(Mode->refresh_rate) : 0 );
++		return 1;
++	}
++	else if( ParseCommand(&Cmd,TEXT("GETRENDERERS")) )
++	{
++		// Those that can be chosen here, separated by spaces.
++		FString List;
++		for( INT Index=0; Index<ARRAY_COUNT(Renderers); Index++ )
++			if( IsRendererInstalled(Renderers[Index]) )
++				List += (List.Len() ? FString(TEXT(" ")) : FString()) + Renderers[Index].Class;
++		Ar.Log( *List );
++		return 1;
++	}
++	else if( ParseCommand(&Cmd,TEXT("GETRENDERER")) )
++	{
++		// The running one, or with NEXT that of the next start.
++		FString Renderer = ActiveRenderer( GetOuterUSDLClient()->Engine );
++		if( ParseCommand(&Cmd,TEXT("NEXT")) )
++			GConfig->GetString( TEXT("Engine.Engine"), TEXT("RenderDevice"), Renderer );
++		Ar.Log( *Renderer );
++		return 1;
++	}
++	else if( ParseCommand(&Cmd,TEXT("SETRENDERER")) )
++	{
++		// Takes effect at the next start.
++		FString Class;
++		ParseToken( Cmd, Class, 0 );
++		for( INT Index=0; Index<ARRAY_COUNT(Renderers); Index++ )
++			if( Class==Renderers[Index].Class && IsRendererInstalled(Renderers[Index]) )
++			{
++				GConfig->SetString( TEXT("Engine.Engine"), TEXT("RenderDevice"), *Class );
++				GConfig->Flush( 0 );
++			}
 +		return 1;
 +	}
 +	else if( ParseCommand(&Cmd,TEXT("SAVEDISPLAY")) )
@@ -1704,7 +1771,7 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +
 +		Y = appAtoi(CmdTemp);
 +
-+        SDL_WarpMouseInWindow(Window, (float)X, (float)Y);
++        SDLWarpMousePixels(Window, X, Y);
 +        return 1;
 +	}
 +
@@ -1757,19 +1824,45 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +		debugf( NAME_Log, TEXT("Opened temporary viewport") );
 +	}
 +
++	if( C->StartupScreens )
++		C->StartupScreens->Finish();
++
 +	// Create rendering device.
 +	if( !RenDev && !appStrcmp( GetName(), TEXT("VisibiltyViewport") ) )
 +		TryRenderDevice( TEXT("Editor.VisibilityRenderDevice"), NewX, NewY, 0 );
 +	if( !RenDev && (BlitFlags & BLIT_Temporary) )
 +		TryRenderDevice( TEXT("NullDrv.NullRenderDevice"), NewX, NewY, 0 );
 +	if( !RenDev && !GIsEditor && ParseParam(appCmdLine(),TEXT("windowed")) )
-+		TryRenderDevice( TEXT("ini:Engine.Engine.RenderDevice"), NewX, NewY, 0 );
++		TryRenderDevice( *ActiveRenderer(C->Engine), NewX, NewY, 0 );
 +	if( !RenDev )
-+		TryRenderDevice( TEXT("ini:Engine.Engine.RenderDevice"), NewX, NewY, GIsEditor ? 0 : C->StartupFullscreen );
++		TryRenderDevice( *ActiveRenderer(C->Engine), NewX, NewY, GIsEditor ? 0 : C->StartupFullscreen );
 +
++	if( !RenDev && !GIsEditor )
++	{
++		// The menu that chose this renderer is out of reach without it, so the next start takes another.
++		// The one after it in the list, so that each gets its turn when several fail.
++		const FString Failed = ActiveRenderer( C->Engine );
++		INT First = 0;
++		for( INT Index=0; Index<ARRAY_COUNT(Renderers); Index++ )
++			if( Failed==Renderers[Index].Class )
++				First = Index + 1;
++		for( INT Offset=0; Offset<ARRAY_COUNT(Renderers); Offset++ )
++		{
++			const FRendererChoice& Renderer = Renderers[(First + Offset) % ARRAY_COUNT(Renderers)];
++			if( Failed!=Renderer.Class && IsRendererInstalled(Renderer) )
++			{
++				GConfig->SetString( TEXT("Engine.Engine"), TEXT("RenderDevice"), Renderer.Class );
++				GConfig->Flush( 0 );
++				appErrorf( TEXT("%s does not work on this system. Start the game again to use %s."), *Failed, Renderer.Class );
++			}
++		}
++	}
 +	check(RenDev);
 +	RenDev->UpdateGamma( this );
 +	UpdateWindowFrame();
++
++	delete C->StartupScreens;
++	C->StartupScreens = NULL;
 +
 +	unguard;
 +}
@@ -1908,7 +2001,7 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +	// Set viewport window's name to show resolution.
 +	if( !GIsEditor || (Actor->ShowFlags&SHOW_PlayerCtrl) )
 +	{
-+		appSprintf( WindowName, LocalizeGeneral("Product",appPackage()) );
++		appStrcpy( WindowName, TEXT(AVARIS_WINDOW_TITLE) );
 +	}
 +	else switch( Actor->RendMap )
 +	{
@@ -1962,10 +2055,10 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +{
 +	guard(USDLViewport::EnsurePlatformWindow);
 +	if( !Window )
-+		Window = SDL_CreateWindow( "Avaris", Max(NewX,1), Max(NewY,1), SDL_WINDOW_RESIZABLE );
++		Window = SDLCreateGameWindow( Max(NewX,1), Max(NewY,1), 0 );
 +	if( !Window )
 +		return 0;
-+	if( !(SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN) && !SDL_SetWindowSize(Window,Max(NewX,1),Max(NewY,1)) )
++	if( !(SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN) && !SDLSetWindowPixels(Window,NewX,NewY) )
 +	{
 +		debugf(NAME_Warning,TEXT("SDL window resize failed: %s"),appFromAnsi(SDL_GetError()));
 +		return 0;
@@ -1997,7 +2090,7 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +void USDLViewport::UpdateMousePosition()
 +{
 +	if (Window)
-+		SDL_GetMouseState(&WindowsMouseX, &WindowsMouseY);
++		SDLGetMousePixels(Window, WindowsMouseX, WindowsMouseY);
 +}
 +
 +UBOOL USDLViewport::IsMouseRelative()
@@ -2063,10 +2156,10 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +		if( SavedCursorX == -1 && !IsMenuActive() )
 +		{
 +			float CursorX, CursorY;
-+			SDL_GetMouseState(&CursorX, &CursorY);
++			SDLGetMousePixels(Window, CursorX, CursorY);
 +			SavedCursorX = appTrunc(CursorX);
 +			SavedCursorY = appTrunc(CursorY);
-+			SDL_WarpMouseInWindow(Window, SizeX * 0.5f, SizeY * 0.5f);
++			SDLWarpMousePixels(Window, SizeX * 0.5f, SizeY * 0.5f);
 +			WindowsMouseX = SizeX * 0.5f;
 +			WindowsMouseY = SizeY * 0.5f;
 +		}
@@ -2145,8 +2238,8 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +		const SDL_DisplayMode* Mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
 +		if( Mode )
 +		{
-+			NewX = Mode->w;
-+			NewY = Mode->h;
++			NewX = SDLModePixels(Mode, Mode->w);
++			NewY = SDLModePixels(Mode, Mode->h);
 +		}
 +	}
 +
@@ -2233,7 +2326,7 @@ index d517624dcac5f599634dc3ff79f25b74aebb008c..85fc2879a73f093c4271c5faeb78bf6c
 +	else if( !(Actor->ShowFlags & SHOW_ChildWindow) )
 +	{
 +		debugf(TEXT("AttemptFullscreen"));
-+		TryRenderDevice( TEXT("ini:Engine.Engine.RenderDevice"), INDEX_NONE, INDEX_NONE, 1 );
++		TryRenderDevice( *ActiveRenderer(GetOuterUSDLClient()->Engine), INDEX_NONE, INDEX_NONE, 1 );
 +	}
 +	unguard;
 +}

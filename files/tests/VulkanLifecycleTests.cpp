@@ -135,6 +135,62 @@ int RunTests()
 		appMemcpy(&BumpTexture->Mips(0).DataArray(0), BumpBytes, sizeof(BumpBytes));
 		FStaticTexture StaticBump(BumpTexture);
 		const FVulkanTexture* DistortionTexture = Gpu->Initialize(Window) ? BumpDevice->RenderInterface.GetTexture(&StaticBump) : nullptr;
+		{
+			// Only textures of the interface get upscaled with this setting, also when the world used them first.
+			FVulkanRenderInterface& Interface = BumpDevice->RenderInterface;
+			UTexture* Panel = ConstructObject<UTexture>(UTexture::StaticClass());
+			Panel->Format = TEXF_RGBA8;
+			Panel->FilterMode = TF_BILINEAR;
+			Panel->USize = Panel->VSize = 16;
+			Panel->UBits = Panel->VBits = 4;
+			new(Panel->Mips)FMipmap(4, 4, 16 * 16 * 4);
+			Panel->Mips(0).DataArray.Load();
+			FStaticTexture StaticPanel(Panel);
+			const FLOAT Perspective = Interface.State.Projection.M[2][3];
+			const auto GetUpscaledWidth = [&]()
+			{
+				const FVulkanTexture* Used = Interface.GetTexture(&StaticPanel);
+				for (INT Wait = 0; Wait < 200 && Used && Used->Width == 16; ++Wait)
+				{
+					SDL_Delay(1);
+					Interface.UseUpscaledTextures();
+					Used = Interface.GetTexture(&StaticPanel);
+				}
+				return Used ? Used->Width : 0;
+			};
+			BumpDevice->UpscaleTextures = 1;
+			Interface.State.Projection.M[2][3] = 1.f;
+			const INT World = GetUpscaledWidth();
+			Interface.State.Projection.M[2][3] = 0.f;
+			const INT Overlay = GetUpscaledWidth();
+			const FVulkanTexture* Kept = Interface.GetTexture(&StaticPanel);
+			Interface.State.Projection.M[2][3] = 1.f;
+			if (World != 16 || Overlay != 32 || Interface.GetTexture(&StaticPanel) != Kept)
+			{
+				std::fprintf(stderr, "FAIL: interface-only upscaling gave widths %d in the world and %d in the interface, expected 16 and 32\n", World, Overlay);
+				++Failures;
+			}
+			// The result for a texture that is gone by now must not end up on one that got its address.
+			FTextureUpscaleJob Stale;
+			Stale.Width = Stale.Height = 16;
+			Stale.Mips.resize(1);
+			Stale.Mips[0].resize(16 * 16 * 4);
+			Stale.Source = &StaticPanel;
+			Stale.Id = Kept->UpscaleId + 1;
+			Interface.Upscaler.Add(std::move(Stale));
+			for (INT Wait = 0; Wait < 50; ++Wait)
+			{
+				SDL_Delay(1);
+				Interface.UseUpscaledTextures();
+			}
+			if (Interface.GetTexture(&StaticPanel) != Kept)
+			{
+				std::fprintf(stderr, "FAIL: an outdated upscaled texture was used\n");
+				++Failures;
+			}
+			Interface.State.Projection.M[2][3] = Perspective;
+			BumpDevice->UpscaleTextures = 0;
+		}
 		const uint8_t ScenePixels[] = {64, 0, 0, 255, 32, 128, 255, 255};
 		FVulkanSamplerState PointClamped;
 		PointClamped.Filter = VK_FILTER_NEAREST;
@@ -490,7 +546,8 @@ int RunTests()
 			Gpu->ReleaseTexture(QueuedTargetA);
 			Gpu->ReleaseTexture(QueuedTargetB);
 			const bool CleanupPresent = QueuedSubmitted && Gpu->Present();
-			if (!CleanupPresent || Gpu->GetTextureCount() != 1 || Gpu->GetDeferredTextureCount() != 0)
+			// The white and the black fallback stay.
+			if (!CleanupPresent || Gpu->GetTextureCount() != 2 || Gpu->GetDeferredTextureCount() != 0)
 			{
 				std::fprintf(stderr, "FAIL: multiple queued target passes retained GPU textures: queued=%d,%d submitted=%d live=%llu deferred=%llu (%s)\n",
 					QueuedA, QueuedB, QueuedSubmitted, (unsigned long long)Gpu->GetTextureCount(),
@@ -537,6 +594,22 @@ int RunTests()
 					GenericPixels.size() > Center + 2 ? GenericPixels[Center + 2] : 0, GenericPixels.size() > Center + 3 ? GenericPixels[Center + 3] : 0, Gpu->GetError());
 				++Failures;
 			}
+			UPSSkinShader* PlainSkin = ConstructObject<UPSSkinShader>(UPSSkinShader::StaticClass());
+			PlainSkin->TextureStage0 = PlainSkin->Diffuse = PlainSkin->Specular = TargetReader;
+			PlainSkin->PixelShaderType = PlainSkin->BaseShaderType = PS_SkinShader;
+			PlainSkin->Color = FColor(255, 255, 255, 255);
+			RI.SetMaterial(PlainSkin, nullptr, nullptr, nullptr);
+			RI.SetDynamicStream(VS_FixedFunction, &Stream);
+			RI.SetIndexBuffer(nullptr, 0);
+			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
+			const FVulkanDrawCall& PlainSkinCall = RI.GetFrame().DrawCalls.back();
+			if (PlainSkinCall.ShaderType != PS_SkinShader || !Gpu->GetBlackTexture() || PlainSkinCall.SelfIlluminationTexture != Gpu->GetBlackTexture())
+			{
+				std::fprintf(stderr, "FAIL: a skin without rim light is drawn with a white one: shader=%d rim=%p\n",
+					PlainSkinCall.ShaderType, PlainSkinCall.SelfIlluminationTexture);
+				++Failures;
+			}
+			PlainSkin->TextureStage0 = PlainSkin->Diffuse = PlainSkin->Specular = nullptr;
 			RI.DiscardFrame();
 			RI.FlushResources();
 
@@ -714,6 +787,23 @@ int RunTests()
 		std::fprintf(stderr, "FAIL: projector alpha composition was not retained\n");
 		++Failures;
 	}
+	// A shadow on grass: the grass keeps its alpha.
+	Projector->BaseMaterial = AlphaTexture;
+	Projector->BaseMaterialBlending = PB_None;
+	Projector->FrameBufferBlending = PB_Modulate;
+	for (INT OnAlpha = 0; OnAlpha < 2; ++OnAlpha)
+	{
+		Projector->bProjectOnAlpha = OnAlpha;
+		RenderDevice->RenderInterface.SetMaterial(Projector, nullptr, nullptr, nullptr);
+		RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanDrawCall& ShadowCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+		if (!(ShadowCall.MaterialFlags & VMF_DynamicProjectorModulate) || (ShadowCall.OpacityTexture != nullptr) != (OnAlpha != 0))
+		{
+			std::fprintf(stderr, "FAIL: projector ignored the alpha of the surface: flags=%d opacity=%p\n", ShadowCall.MaterialFlags, ShadowCall.OpacityTexture);
+			++Failures;
+		}
+	}
+	Projector->BaseMaterial = Material;
 	AProjector* ProjectorOwner = ConstructObject<AProjector>(AProjector::StaticClass());
 	FProjectorRenderInfo FirstEntry(ProjectorOwner), SecondEntry(ProjectorOwner), ThirdEntry(ProjectorOwner);
 	FirstEntry.Material = ProjectedMaterial;
@@ -859,7 +949,59 @@ int RunTests()
 			DistortionCall.DepthTest, DistortionCall.DepthWrite, DistortionCall.BlendMode, DistortionCall.DistortionAmount);
 		++Failures;
 	}
+	UPSBlendedDistortionMaterial* Blended = Cast<UPSBlendedDistortionMaterial>(UObject::StaticConstructObject(UPSAdditiveDistortion::StaticClass()));
+	Blended->DistortionMaterial = Material;
+	Blended->Diffuse = AlphaTexture;
+	Blended->DistortionAmount = 10.f;
+	Blended->ConstantColor = FColor(10, 20, 30, 255);
+	static const INT BlendedTypes[DIST_MAX] = {PS_AdditiveDistortion, PS_ModulatedDistortion, PS_SubtractiveDistortion};
+	for (INT Mode = 0; Mode < DIST_MAX; ++Mode)
+	{
+		Blended->DiffuseBlendMode = Mode;
+		RenderDevice->RenderInterface.SetMaterial(Blended, nullptr, nullptr, nullptr);
+		RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+		const FVulkanDrawCall& BlendedCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+		if (BlendedCall.ShaderType != BlendedTypes[Mode] || !BlendedCall.Texture || !BlendedCall.MaskTexture || BlendedCall.DepthWrite ||
+			BlendedCall.DistortionAmount != 10.f || !ReadsScene(BlendedCall.ShaderType))
+		{
+			std::fprintf(stderr, "FAIL: distortion with a color does not refract the scene: mode=%d shader=%d color=%p amount=%f\n",
+				Mode, BlendedCall.ShaderType, BlendedCall.MaskTexture, BlendedCall.DistortionAmount);
+			++Failures;
+		}
+	}
+	UPSEmissiveShader* Glow = ConstructObject<UPSEmissiveShader>(UPSEmissiveShader::StaticClass());
+	Glow->Diffuse = Material;
+	Glow->EmissiveMask = AlphaTexture;
+	Glow->EmissiveBlendMode = EBM_Normal;
+	UFinalBlend* GlowBlend = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+	GlowBlend->Material = Glow;
+	GlowBlend->FrameBufferBlending = FB_AlphaBlend;
+	GlowBlend->ZWrite = 0;
+	RenderDevice->RenderInterface.SetMaterial(GlowBlend, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& GlowCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (GlowCall.ShaderType != PS_EmissiveShaderDiffuseOnly || GlowCall.BlendMode != FB_AlphaBlend || GlowCall.DepthWrite)
+	{
+		std::fprintf(stderr, "FAIL: emissive material dropped the blending around it: shader=%d blend=%d depth write=%d\n",
+			GlowCall.ShaderType, GlowCall.BlendMode, GlowCall.DepthWrite);
+		++Failures;
+	}
+	UPSColorRemapMaterial* Remap = ConstructObject<UPSColorRemapMaterial>(UPSColorRemapMaterial::StaticClass());
+	Remap->RemapTexture = Material;
+	Remap->BlendAmount = 1.f;
+	Remap->PixelShaderType = PS_ColorRemap;
+	RenderDevice->RenderInterface.State.ViewportWidth = 0;	// This device has no window to measure.
+	RenderDevice->RenderInterface.SetMaterial(Remap, nullptr, nullptr, nullptr);
+	RenderDevice->RenderInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+	const FVulkanDrawCall& RemapCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
+	if (RemapCall.ShaderType != PS_ColorRemap || !RemapCall.Texture || !ReadsScene(RemapCall.ShaderType))
+	{
+		std::fprintf(stderr, "FAIL: color remap lost the scene or its ramp: shader=%d ramp=%p\n", RemapCall.ShaderType, RemapCall.Texture);
+		++Failures;
+	}
 	RenderDevice->Exit(nullptr);
+	Blended->Diffuse = nullptr;
+	Glow->EmissiveMask = Glow->TextureStage3 = nullptr;
 	Distortion->Mask = nullptr;
 	SimpleGlass->Opacity = nullptr;
 	MaskedGlass->SpecMask = nullptr;

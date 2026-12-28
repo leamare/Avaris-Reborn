@@ -1,25 +1,29 @@
 //==============================================================================
-// Window, frame rate and anti-aliasing.
+// Window, frame rate, renderer and the videos at start.
 //==============================================================================
 class RevivedSettings_Display extends RevivedSettings_PageBase;
 
-var() moTextOption		txt_Resolution, txt_FrameRate, txt_AntiAliasing;
-var() moCheckbox		chk_Fullscreen;
-var() GUILabelButton	btn_Detail;
+var() moTextOption		txt_Resolution, txt_FrameRate;
+var() RevivedDropdown	txt_Renderer;
+var() moCheckbox		chk_Fullscreen, chk_StartupVideos;
+var() GUILabelButton	btn_Graphics;
 
 var localized string	DisplayRateText;
+var array<string>		RendererClasses;
+var localized array<string>	RendererTitles;		// Of the class at the same place.
 
 function InitOptions()
 {
-	local array<string> Sizes;
+	local array<string> Sizes, Renderers;
 	local int i;
 
 	pnl_Options.AddItem( txt_Resolution );
 	pnl_Options.AddItem( chk_Fullscreen );
 	pnl_Options.AddItem( txt_FrameRate );
-	if ( GetEngineSetting(RENDERER, "AntiAliasing") != "" )
-		pnl_Options.AddItem( txt_AntiAliasing );
-	pnl_Options.AddItem( btn_Detail );
+	Split(PlayerOwner().ConsoleCommand("getrenderers"), Renderers, " ");
+	pnl_Options.AddItem( txt_Renderer );
+	pnl_Options.AddItem( chk_StartupVideos );
+	pnl_Options.AddItem( btn_Graphics );
 
 	Split(PlayerOwner().ConsoleCommand("getresolutions"), Sizes, " ");
 	for ( i = 0; i < Sizes.Length; i++ )
@@ -29,7 +33,21 @@ function InitOptions()
 
 	AddFrameRates(int(PlayerOwner().ConsoleCommand("getrefreshrate")));
 
+	for ( i = 0; i < Renderers.Length; i++ )
+		txt_Renderer.AddItem(GetRendererTitle(Renderers[i]), Renderers[i]);
+
 	Super.InitOptions();
+}
+
+final function string GetRendererTitle( string RendererClass )
+{
+	local int i;
+
+	for ( i = 0; i < RendererClasses.Length; i++ )
+		if ( RendererClasses[i] ~= RendererClass )
+			return RendererTitles[i];
+
+	return RendererClass;
 }
 
 // A window can have a size that the display does not offer. The list goes from large to small.
@@ -73,12 +91,15 @@ function ShowSettings()
 	if ( bRestoreDefaults )
 	{
 		ShowValue(txt_FrameRate, 0);
-		ShowValue(txt_AntiAliasing, 1);
+		// Another renderer may not work here, the running one does.
+		ShowValue(txt_Renderer, PC.ConsoleCommand("getrenderer"));
+		chk_StartupVideos.SetValue(true, true);
 		return;
 	}
 
 	ShowValue(txt_FrameRate, GetEngineSetting(CLIENT, "FrameRateLimit"));
-	ShowValue(txt_AntiAliasing, GetEngineSetting(RENDERER, "AntiAliasing"));
+	ShowValue(txt_Renderer, PC.ConsoleCommand("getrenderer next"));
+	ShowEngineCheck(chk_StartupVideos, CLIENT, "ShowStartupScreens");
 }
 
 function SaveSettings( optional bool bNoWrite )
@@ -88,8 +109,9 @@ function SaveSettings( optional bool bNoWrite )
 
 	PC = PlayerOwner();
 	SetEngineSetting(CLIENT, "FrameRateLimit", txt_FrameRate.GetItem(true));
-	if ( txt_AntiAliasing.MenuOwner != None )
-		SetEngineSetting(RENDERER, "AntiAliasing", txt_AntiAliasing.GetItem(true));
+	if ( txt_Renderer.GetItem(true) != PC.ConsoleCommand("getrenderer next") )
+		PC.ConsoleCommand("setrenderer" @ txt_Renderer.GetItem(true));
+	SetEngineSetting(CLIENT, "ShowStartupScreens", chk_StartupVideos.IsChecked());
 
 	Size = txt_Resolution.GetItem(true);
 	if ( Size != PC.ConsoleCommand("getcurrentres")
@@ -110,17 +132,18 @@ function CloseComplete( GUIComponent Sender, EAnimationType Type )
 {
 	Super.CloseComplete(Sender, Type);
 
-	if ( Selected == btn_Detail )
-		OpenMenu("UCRevivedPatch.RevivedSettings_Detail");
+	if ( Selected == btn_Graphics )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Graphics");
 }
 
 event Free()
 {
 	txt_Resolution = None;
+	txt_Renderer = None;
+	chk_StartupVideos = None;
 	txt_FrameRate = None;
-	txt_AntiAliasing = None;
 	chk_Fullscreen = None;
-	btn_Detail = None;
+	btn_Graphics = None;
 
 	Super.Free();
 }
@@ -129,6 +152,14 @@ defaultproperties
 {
 	SubTitle="DISPLAY"
 	DisplayRateText="DISPLAY"
+	RendererClasses(0)="VulkanDrv.VulkanRenderDevice"
+	RendererClasses(1)="OpenGLDrv.OpenGLRenderDevice"
+	RendererClasses(2)="D3D11Drv.D3D11RenderDevice"
+	RendererClasses(3)="D3DDrv.D3DRenderDevice"
+	RendererTitles(0)="VULKAN"
+	RendererTitles(1)="OPENGL"
+	RendererTitles(2)="DIRECT3D 11"
+	RendererTitles(3)="DIRECT3D 8"
 
 	Begin Object Class=ItemSelectionPanel Name=MainOptionPanel
 		WinWidth=0.640625
@@ -186,32 +217,44 @@ defaultproperties
 	End Object
 	txt_FrameRate=FrameRateOption
 
-	Begin Object Class=moTextOption Name=AntiAliasingOption
+	Begin Object Class=RevivedDropdown Name=RendererOption
 		WinLeft=49
 		WinTop=141
 		WinWidth=370
 		WinHeight=22
 		TabOrder=3
-		Caption="ANTI-ALIASING"
+		Caption="RENDERER"
 		LabelStyleName="Sui24pt_C8C8C8FF"
-		Hint="SMOOTH EDGES. SSAA IS THE SHARPEST AND SLOWEST"
-		Items(0)=(Item="OFF",ExtraStrData="0")
-		Items(1)=(Item="FXAA",ExtraStrData="1")
-		Items(2)=(Item="SSAA",ExtraStrData="2")
-		Index=1
+		Hint="CHANGES WHEN YOU START THE GAME AGAIN"
 		OnChange=ValueChange
 		bPropagateState=false
 		CaptionWidth=0.5
 	End Object
-	txt_AntiAliasing=AntiAliasingOption
+	txt_Renderer=RendererOption
 
-	Begin Object Class=GUILabelButton Name=DetailButton
+	Begin Object Class=moCheckbox Name=StartupVideosCheckbox
 		WinLeft=49
 		WinTop=141
-		Caption="DETAIL"
-		Hint="CONFIGURE TEXTURES, LIGHTS AND EFFECTS"
-		OnClick=ButtonClick
+		WinWidth=370
+		WinHeight=0.045833
 		TabOrder=4
+		Caption="STARTUP VIDEOS"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="LOGOS AND NOTICES WHEN THE GAME STARTS"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
 	End Object
-	btn_Detail=DetailButton
+	chk_StartupVideos=StartupVideosCheckbox
+
+	Begin Object Class=GUILabelButton Name=GraphicsButton
+		WinLeft=49
+		WinTop=141
+		Caption="GRAPHICS"
+		Hint="CONFIGURE SHARPNESS, TEXTURES AND DETAIL"
+		OnClick=ButtonClick
+		TabOrder=5
+	End Object
+	btn_Graphics=GraphicsButton
 }

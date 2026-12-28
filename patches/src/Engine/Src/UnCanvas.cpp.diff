@@ -1,20 +1,74 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-similarity index 93%
+similarity index 88%
 rename from Avaris-UC2004/Engine/Src/UnCanvas.cpp
 rename to src/Engine/Src/UnCanvas.cpp
-index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d934391e1 100644
+index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbbabdf9342f 100644
 --- a/Avaris-UC2004/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
-@@ -54,7 +54,7 @@ void UCanvas::DrawTile
+@@ -23,6 +23,35 @@ static UFont* FallbackFont=NULL;
+ 	UCanvas scaled sprites.
+ -----------------------------------------------------------------------------*/
+ 
++//
++// Splits one axis of a tile where filtering would reach over the edge of a texture that repeats, and
++// bring in a line of the opposite edge. Half a texel there shows the outermost texel alone instead.
++// Positions and texture coordinates of the parts go to P and T, returns the number of parts.
++//
++static INT SplitTileAtEdges( FLOAT Start, FLOAT Length, FLOAT TexStart, FLOAT TexLength, INT TexSize, UBOOL Repeats, FLOAT P[4], FLOAT T[4][2] )
++{
++	const FLOAT TexEnd = TexStart + TexLength;
++	const FLOAT Half = 0.5f * Length / TexLength;
++	const UBOOL Whole = !Repeats || TexLength < 1.f || TexStart < 0.f || TexEnd > TexSize;
++	INT Num = 0;
++	P[0] = Start;
++	if( !Whole && TexStart == 0.f )
++	{
++		T[Num][0] = T[Num][1] = 0.5f;
++		P[++Num] = Start + Half;
++	}
++	const UBOOL AtEnd = !Whole && TexEnd == TexSize;
++	T[Num][0] = Num ? 0.5f : TexStart;
++	T[Num][1] = AtEnd ? TexEnd - 0.5f : TexEnd;
++	P[++Num] = AtEnd ? Start + Length - Half : Start + Length;
++	if( AtEnd )
++	{
++		T[Num][0] = T[Num][1] = TexEnd - 0.5f;
++		P[++Num] = Start + Length;
++	}
++	return Num;
++}
++
+ //
+ // Draw arbitrary aligned rectangle.
+ //
+@@ -54,13 +83,19 @@ void UCanvas::DrawTile
  
  		// scion sz - note that Z doesn't actually get used (it was always 0 anyway)
  		// set the canvas CurZ value instead
 -		pCanvasUtil->DrawTile(X,Y,
-+		GetCanvasUtil()->DrawTile(X,Y,
- 			X + XL,Y + YL,
- 			U,V,
- 			U + UL,V + VL,
-@@ -172,6 +172,15 @@ static FLOAT DrawString
+-			X + XL,Y + YL,
+-			U,V,
+-			U + UL,V + VL,
+-			CurZ/FAR_CLIPPING_PLANE,
+-			Material,DrawColor,Style,bFlipUVsHoriz,bFlipUVsVert,
+-			pTransformMat );
++		UBitmapMaterial* Bitmap = GIsEditor ? NULL : Cast<UBitmapMaterial>( Material );
++		FLOAT PX[4], PY[4], TU[4][2], TV[4][2];
++		const INT NumX = SplitTileAtEdges( X, XL, U, UL, Material->MaterialUSize(), Bitmap && Bitmap->UClampMode==TC_Wrap, PX, TU );
++		const INT NumY = SplitTileAtEdges( Y, YL, V, VL, Material->MaterialVSize(), Bitmap && Bitmap->VClampMode==TC_Wrap, PY, TV );
++		for( INT IY=0; IY<NumY; IY++ )
++			for( INT IX=0; IX<NumX; IX++ )
++				GetCanvasUtil()->DrawTile(PX[IX],PY[IY],
++					PX[IX+1],PY[IY+1],
++					TU[IX][0],TV[IY][0],
++					TU[IX][1],TV[IY][1],
++					CurZ/FAR_CLIPPING_PLANE,
++					Material,DrawColor,Style,bFlipUVsHoriz,bFlipUVsVert,
++					pTransformMat );
+ 	}
+ }
+ 
+@@ -172,6 +207,15 @@ static FLOAT DrawString
  		UBOOL bUnderlineNext = 0;
  		INT Ch = (TCHARU)Font->RemapChar(Text[i]);
  
@@ -30,7 +84,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  		// Handle ampersand underlining.
  		if( bHandleApersand )
  		{
-@@ -380,7 +389,7 @@ void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, F
+@@ -380,7 +424,7 @@ void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, F
  	const WCHAR *pNextLine	= NULL;
  
  	INT wLength = 2 * (appStrlen(Text)+1);
@@ -39,7 +93,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
  	do
  	{
-@@ -666,18 +675,33 @@ void UCanvas::Init( UViewport* InViewport )
+@@ -666,18 +710,33 @@ void UCanvas::Init( UViewport* InViewport )
  
  		XBoxButtonFont = Cast<UFont>(StaticLoadObject(UFont::StaticClass(),NULL,*XBoxButtonFontName,NULL,LOAD_NoWarn,NULL));
  		checkSlow(XBoxButtonFont);
@@ -74,7 +128,14 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
  	// Copy size parameters from viewport.
  	ClipX = Viewport->SizeX;
-@@ -692,10 +716,10 @@ void UCanvas::Update()
+@@ -686,16 +745,16 @@ void UCanvas::Update()
+ 	SizeY = appTrunc( ClipY );
+ 
+ 	// offset top left corner to center of viewport (0,0)
+-	FVector OffsetVec( -ClipX * 0.5f - 0.5f, -ClipY * 0.5f - 0.5f, 0.0f );
++	FVector OffsetVec( -ClipX * 0.5f - GPixelCenterShift, -ClipY * 0.5f - GPixelCenterShift, 0.0f );
+ 	// scale back to canonical [-1,1]
+ 	FVector ScaleVec( 2.0f / ClipX, -2.0f / ClipY, 1.0f );
  	// translate to center then scale
      FTranslationMatrix	OffsetMat( OffsetVec );
  	FScaleMatrix		ScaleMat( ScaleVec );
@@ -88,7 +149,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
  	unguard;
  }
-@@ -802,7 +826,7 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
+@@ -802,11 +861,14 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
  	}
  //	unclock(GScriptCycles);
  //	clock(GStats.DWORDStats(GEngineStats.STATS_Game_CanvasCycles));
@@ -97,7 +158,15 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  	{
  		if (Transform.IsZero())
  		{
-@@ -886,7 +910,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
+-			DrawTile(Mat, OrgX + CurX, OrgY + CurY, XL, YL, U, V, UL, VL, CurZ, Color.Plane(), bFlipUVsHoriz, bFlipUVsVert);
++			FLOAT X = OrgX + CurX, Y = OrgY + CurY, W = XL, H = YL;
++			if (GetCanvasUtil())
++				GetCanvasUtil()->ExtendToWindow(X, Y, W, H);
++			DrawTile(Mat, X, Y, W, H, U, V, UL, VL, CurZ, Color.Plane(), bFlipUVsHoriz, bFlipUVsVert);
+ 		}
+ 		else
+ 		{
+@@ -886,7 +948,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
  		return;
  
  	// draw any pending canvas primitives
@@ -106,7 +175,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
  	// save viewport state
  	FVector		SavedLocation = Viewport->Actor->Location;
-@@ -950,7 +974,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
+@@ -950,7 +1012,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
      guard(UCanvas::DrawActor)
  
      if ( pCanvasUtil )
@@ -115,22 +184,38 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
      if (!Actor || Actor->bDeleteMe)
  	{
-@@ -1766,11 +1790,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
+@@ -1179,7 +1241,13 @@ void UCanvas::execDrawTileStretched( FFrame& Stack, RESULT_DECL )
+ 	P_GET_FLOAT(AHeight);
+ 	P_FINISH;
+ 
+-	DrawTileStretched(Mat,CurX, CurY, AWidth, AHeight);
++	const FLOAT X = CurX, Y = CurY;
++	FLOAT Left = X, Top = Y;
++	if (GetCanvasUtil())
++		GetCanvasUtil()->ExtendToWindow(Left, Top, AWidth, AHeight);
++	DrawTileStretched(Mat, Left, Top, AWidth, AHeight);
++	CurX = X;
++	CurY = Y;
+ 
+ 	unguard;
+ 
+@@ -1766,11 +1834,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
  	// just rebuild the util matrices
  	if (pCanvasUtil != NULL)
  	{
 -		pCanvasUtil->Flush();
 -		pCanvasUtil->CanvasToScreen = (FRotationMatrix(newRotation) *
+-									   FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) *
 +		GetCanvasUtil()->Flush();
 +		GetCanvasUtil()->CanvasToScreen = (FRotationMatrix(newRotation) *
- 									   FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) *
++									   FTranslationMatrix(FVector(-SizeX / 2.0f - GPixelCenterShift,-SizeY / 2.0f - GPixelCenterShift,0.0f)) *
  									   FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
 -		pCanvasUtil->ScreenToCanvas = pCanvasUtil->CanvasToScreen.Inverse();
 +		GetCanvasUtil()->ScreenToCanvas = GetCanvasUtil()->CanvasToScreen.Inverse();
  	}
  	else
  	{
-@@ -1785,7 +1809,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
+@@ -1785,7 +1853,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
  	P_FINISH;
  	if (pCanvasUtil != NULL)
  	{
@@ -139,7 +224,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  	}
  }
  IMPLEMENT_FUNCTION(UCanvas,-1,execForceFlush);
-@@ -1795,7 +1819,7 @@ void UCanvas::Flush()
+@@ -1795,7 +1863,7 @@ void UCanvas::Flush()
  {
  	if (pCanvasUtil != NULL)
  	{
@@ -148,7 +233,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  	}
  }
  
-@@ -1840,7 +1864,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1840,7 +1908,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		return;
  
  	// draw any pending canvas primitives
@@ -157,7 +242,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
  	// z buffer clear of entire viewport to the closest z value possible (z=0)
  	const FLOAT CLOSEST_Z = 0.f;
-@@ -1856,7 +1880,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1856,7 +1924,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  
  	// draw tile to clear z values
  	// z writes are enabled for STY_AlphaZ and color writes are disabled
@@ -166,7 +251,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  		X1, Y1,
  		X2, Y2,
  		0,0,1,1,
-@@ -1865,14 +1889,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1865,14 +1933,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		ConstantColor->Color,
  		STY_AlphaZ
  	);
@@ -183,7 +268,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
  	unguard;
  }
-@@ -1910,10 +1934,10 @@ void UCanvas::ClearCanvasMask()
+@@ -1910,10 +1978,10 @@ void UCanvas::ClearCanvasMask()
  		return;
  
  	// draw any pending canvas primitives in masked region
@@ -196,3 +281,32 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..5a1b347a846110afbb59fbeaafd7563d
  
  	// clear depth values again
  	Viewport->RI->Clear(0,FColor(0,0,0),1,1.f,0);
+@@ -1976,6 +2044,28 @@ void UCanvas::execDrawTextDualFont(FFrame& Stack, RESULT_DECL)
+ 		FLOAT EdgeX = CurX + XL; // right edge of each line
+ 		UFont* PrimaryFont = Font; // remember primary font for switching between it and secondary font
+ 
++		// Single lines are centred with the width they have on a gamepad. Keys are wider, so start further left.
++		if (XL <= 0.f)
++		{
++			FLOAT ExtraXL = 0.f;
++			UBOOL bButtons = 0;
++			for (const TCHAR* C = TextArray; *C; C++)
++			{
++				if (*C == '%' && (C == TextArray || C[-1] == ' '))
++					bButtons = 1;
++				else if (*C == ' ')
++					bButtons = 0;
++				else if (bButtons)
++				{
++					FLOAT CharW, CharH;
++					SecondaryFont->GetCharSize(*C, CharW, CharH);
++					const FLOAT ScalingFactor = CharH * ScaleY > YL * 1.5f ? YL * 1.5f / (CharH * ScaleY) : 1.f;
++					ExtraXL += FButtonGlyph::Overhang(SecondaryFont, *C) * ScaleX * ScalingFactor;
++				}
++			}
++			CurX -= Clamp<FLOAT>(ExtraXL / 2.f, 0.f, Max<FLOAT>(CurX, 0.f));
++		}
++
+ 		while (*TextArray != 0)
+ 		{
+ 			// process newline characters

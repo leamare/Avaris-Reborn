@@ -35,6 +35,7 @@ var globalconfig int	ChatSize;		// 0 to NUM_SIZES - 1.
 var globalconfig int	ChatMessages;	// How many the HUD shows, up to 8.
 
 var globalconfig string	LastProfile;	// Of the first player, to use it again after a restart.
+var globalconfig array<string>	StartedTournaments;	// Without a win so far, but the difficulty is chosen.
 
 // The list of servers. Matches started here are only told to the master servers if the player wants that.
 var globalconfig bool			bAdvertiseServers;
@@ -44,6 +45,8 @@ var globalconfig bool			bHideFull, bHideEmpty, bOnlyPure;
 var globalconfig string			GameFilter;		// Such as CTF. Empty for all.
 var globalconfig int			ServerOrder;	// The column to sort by, see RevivedBrowser.
 var globalconfig int			ServerList;		// The list that was open last.
+
+var transient bool		bAskedForProfile;	// The main menu has offered to create the first one.
 
 var string				FontNames[NUM_SIZES];
 var float				FontScales[NUM_SIZES];
@@ -130,6 +133,23 @@ final function RememberProfile( PlayerProfile Profile )
 		return;
 
 	LastProfile = Profile.GetDisplayName();
+	ConsoleCommand("savedisplay");
+}
+
+final function bool IsTournamentStarted( string Tournament )
+{
+	local int i;
+
+	for ( i = 0; i < StartedTournaments.Length; i++ )
+		if ( StartedTournaments[i] ~= Tournament )
+			return true;
+
+	return false;
+}
+
+final function RememberTournament( string Tournament )
+{
+	StartedTournaments[StartedTournaments.Length] = Tournament;
 	ConsoleCommand("savedisplay");
 }
 
@@ -270,9 +290,12 @@ function PostRender( Canvas C )
 
 	PC = C.Viewport.Actor;
 	FollowSpectating(PC);
+	if ( UCPlayerController(PC) != None && PC.PlayerInput != None && PC.PlayerInput.Class == class'UCPlayerInput' )
+		class'RevivedPlayerInput'.static.Install(UCPlayerController(PC));
 	if ( PC == None || PC.myHUD == None )
 		return;
 
+	class'RevivedAnnouncement'.static.Install(UCHUD(PC.myHUD));
 	ReadColors(PC.myHUD);
 	bTeamGame = PC.GameReplicationInfo != None && PC.GameReplicationInfo.bTeamGame;
 

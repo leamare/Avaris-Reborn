@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnTex.cpp b/src/Engine/Src/UnTex.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnTex.cpp
 rename to src/Engine/Src/UnTex.cpp
-index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cfca442814 100644
+index 5e699d162d2467b84d433b69e915148d88d0c7d4..9d87ec551ee6760919df9b0f94c64f24a436d659 100644
 --- a/Avaris-UC2004/Engine/Src/UnTex.cpp
 +++ b/src/Engine/Src/UnTex.cpp
 @@ -14,7 +14,7 @@
@@ -23,7 +23,18 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  	//!!vogel: material duplication code hack.
  	if( !(GUglyHackFlags & 8) )
  	{
-@@ -370,7 +370,8 @@ void UTexture::PostLoad()
+@@ -287,6 +287,10 @@ void UTexture::Serialize( FArchive& Ar )
+ 		SerializeMips( this, Ar, Mips );
+ 	}
+ 
++	// The packages of the disc have no mips.
++	if( IsXboxPackage(Ar) && !Mips.Num() )
++		LoadXboxTexture( this );
++
+ 	// Refill algorithmic textures.
+ 	if( (Ar.IsSaving() || Ar.IsLoading()) && bParametric )
+ 	{
+@@ -370,7 +374,8 @@ void UTexture::PostLoad()
  void UTexture::Destroy()
  {
  	guard(UTexture::Destroy);
@@ -33,7 +44,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  	RenderInterface = NULL;
  	Super::Destroy();
  	unguard;
-@@ -854,7 +855,7 @@ void UTexture::GenerateBumpmap( INT FormatToUse )
+@@ -854,7 +859,7 @@ void UTexture::GenerateBumpmap( INT FormatToUse )
  		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
  		break;
  	default:
@@ -42,7 +53,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  		return;
  	}
  
-@@ -985,7 +986,7 @@ void UTexture::GenerateDistortionMap( INT FormatToUse )
+@@ -985,7 +990,7 @@ void UTexture::GenerateDistortionMap( INT FormatToUse )
  		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
  		break;
  	default:
@@ -51,7 +62,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  		return;
  	}
  
-@@ -1254,7 +1255,7 @@ UPalette* UPalette::ReplaceWithExisting()
+@@ -1254,7 +1259,7 @@ UPalette* UPalette::ReplaceWithExisting()
  -----------------------------------------------------------------------------*/
  
  // Hacks required by nvDXT library...
@@ -60,7 +71,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  static UTexture* CurrentTexture = NULL;
  
  static HRESULT CompressionCallback(void * Data, INT MipIndex, DWORD Size)
-@@ -1279,7 +1280,7 @@ void ReadDTXnFile (DWORD count, void *buffer)
+@@ -1279,7 +1284,7 @@ void ReadDTXnFile (DWORD count, void *buffer)
  UBOOL UTexture::Compress( ETextureFormat InFormat, UBOOL Mipmaps, FDXTCompressionOptions* Options )
  {
  	guard(UTexture::Compress);
@@ -69,7 +80,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  	// Only compresses to DXTx
  	INT TextureFormat;
  	switch( InFormat )
-@@ -1317,7 +1318,8 @@ UBOOL UTexture::Compress( ETextureFormat InFormat, UBOOL Mipmaps, FDXTCompressio
+@@ -1317,7 +1322,8 @@ UBOOL UTexture::Compress( ETextureFormat InFormat, UBOOL Mipmaps, FDXTCompressio
  	}
  	else
  	{
@@ -79,7 +90,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  	}
  	
  	Mips.Empty();
-@@ -2398,6 +2400,18 @@ void FStaticTexture::GetTextureData(INT MipIndex,void* Dest,INT DestStride,EText
+@@ -2398,6 +2404,18 @@ void FStaticTexture::GetTextureData(INT MipIndex,void* Dest,INT DestStride,EText
  			}
  		}
  	}
@@ -98,7 +109,7 @@ index 5e699d162d2467b84d433b69e915148d88d0c7d4..794d1a1de8234eabe7ac3a9f9aba78cf
  	else if(SourceFormat == TEXF_P8 && DestFormat == TEXF_RGBA8)
  	{
  		// Expand palettized texture to 32-bit RGBA.
-@@ -2551,19 +2565,20 @@ UCubemap::UCubemap()
+@@ -2551,19 +2569,20 @@ UCubemap::UCubemap()
  : UTexture()
  {
  	guard(UCubemap::UCubemap);

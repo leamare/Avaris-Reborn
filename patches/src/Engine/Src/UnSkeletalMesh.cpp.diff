@@ -1,0 +1,81 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp b/src/Engine/Src/UnSkeletalMesh.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp
+rename to src/Engine/Src/UnSkeletalMesh.cpp
+index 1aaa8f4c40155be5a9485d330517f59dfc2cb556..a37b44ba80f61c063f25b2c160d17bf81fe6a900 100644
+--- a/Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp
++++ b/src/Engine/Src/UnSkeletalMesh.cpp
+@@ -90,6 +90,18 @@ void UMeshAnimation::Serialize( FArchive& Ar )
+ 		}		
+ 		// serializ the packed block
+         Ar << RawMotionDataBlock;
++#if !defined(XBOX_ASSET_FORMAT)
++		if( Ar.IsLoading() && RawMotionDataBlock.bIsInXPR )
++		{
++			TArray<BYTE> Data;
++			LoadXboxItems( this, *FString::Printf(ANIM_SET_PF,GetName()), Data );
++			RawMotionDataBlock.bIsInXPR = 0;
++			RawMotionDataBlock.dwSize = Data.Num();
++			RawMotionDataBlock.pData = appMalloc( Max(Data.Num(),1) );
++			if( Data.Num() )
++				appMemcpy( RawMotionDataBlock.pData, &Data(0), Data.Num() );
++		}
++#endif
+ #if defined(XBOX_ASSET_FORMAT) && defined(_XBOX)
+ 		// Don't do this in GC or we'll crash
+ 		if (Ar.IsLoading() || Ar.IsSaving())
+@@ -286,6 +298,7 @@ IMPLEMENT_CLASS(USkeletalMeshInstance);
+ 
+ // Forward decl. for local functions.
+ void ComputeSkinVerts( USkeletalMesh* Mesh, USkeletalMeshInstance* MInst, void* Destination,INT Size, INT& LODRequest );
++void RestoreSkinningStream( FStaticLODModel* Model, USkeletalMesh* Mesh );
+ 
+ void USkeletalMesh::Serialize( FArchive& Ar )
+ {
+@@ -350,6 +363,33 @@ void USkeletalMesh::Serialize( FArchive& Ar )
+ 		}
+ 
+ 		Ar << LODModels;
++		if( IsXboxPackage(Ar) )
++		{
++			for( INT LOD=0; LOD<LODModels.Num(); LOD++ )
++			{
++				FStaticLODModel& Model = LODModels(LOD);
++				if( Model.GPUVertexStream.bInXPR )
++				{
++					FPackedPosition::SetCompressionVectors( &Model.CompressionScale, &Model.CompressionInvScale, &Model.CompressionOffset );
++					LoadXboxItems( this, *FString::Printf(SKELMESH_VS_PF,GetName(),LOD), Model.GPUVertexStream.Vertices );
++					FPackedPosition::ClearCompressionVectors();
++				}
++				// Meshes inside of a map have their indices in a command list
++				// for each section.
++				if( !Model.GPUIndexBuffer.Indices.Num() )
++					for( INT i=0; i<Model.GPUMultiBoneSections.Num(); i++ )
++					{
++						FSkelMeshSection& Section = Model.GPUMultiBoneSections(i);
++						INT Count = bIsTristripped ? Section.TotalFaces+2 : Section.TotalFaces*3;
++						if( !Section.TotalFaces )
++							continue;
++						INT Missing = Section.FirstIndex + Count - Model.GPUIndexBuffer.Indices.Num();
++						if( Missing>0 )
++							Model.GPUIndexBuffer.Indices.AddZeroed( Missing );
++						LoadXboxIndices( this, *FString::Printf(SKELMESH_PB_PF,GetName(),LOD,i), &Model.GPUIndexBuffer.Indices(Section.FirstIndex), Count );
++					}
++			}
++		}
+ 		Ar << DefaultRefMesh;	
+ 		Ar << RawVerts;
+ 		Ar << RawWedges;
+@@ -421,6 +461,12 @@ void USkeletalMesh::PostLoad()
+ 		ReconstructRawMesh();
+ 	}
+ 
++	// The Xbox always skins on the graphics chip. The packages of its disc have
++	// no data for skinning on the processor.
++	for( INT LOD=0; LOD<LODModels.Num(); LOD++ )
++		if( !LODModels(LOD).SkinningStream.Num() && LODModels(LOD).GPUMultiBoneSections.Num() )
++			RestoreSkinningStream( &LODModels(LOD), this );
++
+ 	//
+ 	// Now if necessary, create the LOD levels from existing (old-style)
+ 	// continuous-LOD data. This is a special case of automatic LOD

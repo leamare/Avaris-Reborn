@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Inc/FFileManagerLinux.h b/src/Core/Inc/FFileManagerLinux.h
-similarity index 88%
+similarity index 84%
 rename from Avaris-UC2004/Core/Inc/FFileManagerLinux.h
 rename to src/Core/Inc/FFileManagerLinux.h
-index f8f8df90461234f64174488fa25501c32fa9216f..dac0cb5073e6a94d04e78c5d628f09c045f83f54 100644
+index f8f8df90461234f64174488fa25501c32fa9216f..56864e8e3d19f81bb4823e17199e567736b8ca4f 100644
 --- a/Avaris-UC2004/Core/Inc/FFileManagerLinux.h
 +++ b/src/Core/Inc/FFileManagerLinux.h
 @@ -342,6 +342,16 @@ public:
@@ -22,7 +22,39 @@ index f8f8df90461234f64174488fa25501c32fa9216f..dac0cb5073e6a94d04e78c5d628f09c0
      UBOOL IsReadOnly( const TCHAR* Filename )
      {
  		guard(FFileManagerLinux::IsReadOnly);
-@@ -421,9 +431,9 @@ public:
+@@ -370,6 +380,31 @@ public:
+ 		return 0;	
+ 		unguard;
+ 	}
++	// The size of a directory opened as a file, which the base class goes by, depends on the file system.
++	UBOOL Exists( const TCHAR* FakeFilename )
++	{
++		guard(FFileManagerLinux::Exists);
++
++        if ( (FakeFilename == NULL) ||
++             (appStrlen(FakeFilename) + appStrlen(BaseDir) >= PATH_MAX) )
++            return 0;
++
++        char ansipath[PATH_MAX];
++        TCHAR tmp[PATH_MAX];
++
++		if ( BaseDir[0] )
++        {
++    		appStrcpy( tmp, BaseDir );
++            appStrcat( tmp, FakeFilename );
++            unixToANSI( ansipath, tmp );
++			if ( access(appUnixPath(ansipath), F_OK) == 0 )
++				return 1;
++        }
++
++        unixToANSI( ansipath, FakeFilename );
++		return access(appUnixPath(ansipath), F_OK) == 0;
++		unguard;
++	}
+ 	UBOOL MakeDirectory( const TCHAR* FakePath, UBOOL Tree=0 )
+ 	{
+ 		guard(FFileManagerLinux::MakeDirectory);
+@@ -421,9 +456,9 @@ public:
      		TCHAR* tmp = appStaticString1024();
      		appStrcpy( tmp, BaseDir );
  		    TCHAR* Filename = appStrcat( tmp, FakeFilename );
@@ -34,7 +66,7 @@ index f8f8df90461234f64174488fa25501c32fa9216f..dac0cb5073e6a94d04e78c5d628f09c0
  
  		return Result;
  		unguard;
-@@ -506,7 +516,7 @@ public:
+@@ -506,7 +541,7 @@ public:
  
  
  protected:
@@ -43,7 +75,7 @@ index f8f8df90461234f64174488fa25501c32fa9216f..dac0cb5073e6a94d04e78c5d628f09c0
  	{
  		guard(FFileManagerLinux::SearchDirectory);
  		DIR *Dirp;
-@@ -551,7 +561,7 @@ protected:
+@@ -551,7 +586,7 @@ protected:
  	
  		Direntp = readdir( Dirp );
  
@@ -52,7 +84,7 @@ index f8f8df90461234f64174488fa25501c32fa9216f..dac0cb5073e6a94d04e78c5d628f09c0
  		while( Direntp != NULL )
  		{
  			Match = false;
-@@ -570,13 +580,13 @@ protected:
+@@ -570,13 +605,13 @@ protected:
  			else if( File[0] == '*' )
  			{
  				// "*.ext" filename.
@@ -68,7 +100,7 @@ index f8f8df90461234f64174488fa25501c32fa9216f..dac0cb5073e6a94d04e78c5d628f09c0
  					Match = true;
  			}
  			else if( strstr( File, "*" ) != NULL )
-@@ -589,21 +599,30 @@ protected:
+@@ -589,21 +624,30 @@ protected:
  				char prefix[256];
  				strncpy( prefix, File, starpos );
  				star++;

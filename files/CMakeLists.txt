@@ -9,6 +9,9 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
 
+# The modules find each other and the libraries beside them wherever the game is.
+set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
+set(CMAKE_BUILD_RPATH "\$ORIGIN")
 add_library(avaris_build_flags INTERFACE)
 target_compile_features(avaris_build_flags INTERFACE cxx_std_17)
 target_compile_definitions(avaris_build_flags INTERFACE
@@ -17,6 +20,8 @@ target_compile_definitions(avaris_build_flags INTERFACE
 target_compile_options(avaris_build_flags INTERFACE
   -fshort-wchar -fsigned-char -fno-strict-aliasing -fno-delete-null-pointer-checks
   -fpermissive -w
+  # The names of source files in messages, without the place on the computer that built them.
+  -fmacro-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=
   $<$<CXX_COMPILER_ID:Clang>:-fdelayed-template-parsing>)
 if(AVARIS_32BIT)
   target_compile_definitions(avaris_build_flags INTERFACE __LINUX_X86__=1)
@@ -32,37 +37,9 @@ find_package(Vulkan REQUIRED)
 find_package(OpenAL REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libswscale libavutil)
-find_program(GLSLANG_VALIDATOR glslangValidator REQUIRED)
-find_program(XXD xxd REQUIRED)
+set(AVARIS_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 set(AVARIS_SHADER_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
-file(MAKE_DIRECTORY ${AVARIS_SHADER_DIR})
-add_custom_command(
-  OUTPUT ${AVARIS_SHADER_DIR}/PrimitiveVert.h
-  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/Primitive.vert.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.vert
-  COMMAND ${XXD} -i -n PrimitiveVertSpv ${AVARIS_SHADER_DIR}/Primitive.vert.spv ${AVARIS_SHADER_DIR}/PrimitiveVert.h
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.vert)
-add_custom_command(
-  OUTPUT ${AVARIS_SHADER_DIR}/PrimitiveFrag.h
-  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/Primitive.frag.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.frag
-  COMMAND ${XXD} -i -n PrimitiveFragSpv ${AVARIS_SHADER_DIR}/Primitive.frag.spv ${AVARIS_SHADER_DIR}/PrimitiveFrag.h
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Primitive.frag)
-add_custom_command(
-  OUTPUT ${AVARIS_SHADER_DIR}/PostVert.h
-  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/Post.vert.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Post.vert
-  COMMAND ${XXD} -i -n PostVertSpv ${AVARIS_SHADER_DIR}/Post.vert.spv ${AVARIS_SHADER_DIR}/PostVert.h
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/Post.vert)
-add_custom_command(
-  OUTPUT ${AVARIS_SHADER_DIR}/FXAAFrag.h
-  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/FXAA.frag.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/FXAA.frag
-  COMMAND ${XXD} -i -n FXAAFragSpv ${AVARIS_SHADER_DIR}/FXAA.frag.spv ${AVARIS_SHADER_DIR}/FXAAFrag.h
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/FXAA.frag)
-add_custom_command(
-  OUTPUT ${AVARIS_SHADER_DIR}/SSAAFrag.h
-  COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/SSAA.frag.spv ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/SSAA.frag
-  COMMAND ${XXD} -i -n SSAAFragSpv ${AVARIS_SHADER_DIR}/SSAA.frag.spv ${AVARIS_SHADER_DIR}/SSAAFrag.h
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/VulkanDrv/Shaders/SSAA.frag)
-add_custom_target(avaris_shaders DEPENDS ${AVARIS_SHADER_DIR}/PrimitiveVert.h ${AVARIS_SHADER_DIR}/PrimitiveFrag.h
-  ${AVARIS_SHADER_DIR}/PostVert.h ${AVARIS_SHADER_DIR}/FXAAFrag.h ${AVARIS_SHADER_DIR}/SSAAFrag.h)
+include(cmake/Shaders.cmake)
 
 add_library(avaris_ffmpeg STATIC src/Movie/Src/FFmpegLoader.cpp)
 target_include_directories(avaris_ffmpeg PUBLIC src/Movie/Inc ${FFMPEG_INCLUDE_DIRS})
@@ -72,10 +49,22 @@ add_library(avaris_xact STATIC src/Core/Src/XactAudio.cpp src/Core/Src/XactFFmpe
 target_include_directories(avaris_xact PUBLIC src/Core/Inc)
 target_link_libraries(avaris_xact PRIVATE avaris_build_flags PUBLIC avaris_ffmpeg)
 
-add_library(avaris_vulkan STATIC src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanAntiAliasing.cpp)
+# 2x textures, for both renderers.
+add_library(avaris_upscale STATIC src/VulkanDrv/Src/TextureUpscale.cpp)
+target_include_directories(avaris_upscale PUBLIC src/VulkanDrv/Inc)
+target_link_libraries(avaris_upscale PRIVATE avaris_build_flags)
+
+add_library(avaris_fsr STATIC src/FidelityFX/src/components/fsr3upscaler/ffx_fsr3upscaler.cpp
+  src/FidelityFX/src/shared/ffx_assert.cpp src/FidelityFX/src/shared/ffx_message.cpp src/FidelityFX/src/shared/ffx_object_management.cpp)
+target_include_directories(avaris_fsr PUBLIC src/FidelityFX/include PRIVATE src/FidelityFX/src/shared src/FidelityFX/src/components/fsr3upscaler)
+target_compile_options(avaris_fsr PRIVATE -include ${AVARIS_FSR_DIR}/Portability.h)
+target_link_libraries(avaris_fsr PRIVATE avaris_build_flags)
+
+add_library(avaris_vulkan STATIC src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanFSR.cpp src/VulkanDrv/Src/VulkanMotion.cpp
+  src/VulkanDrv/Src/VulkanScene.cpp)
 add_dependencies(avaris_vulkan avaris_shaders)
 target_include_directories(avaris_vulkan PUBLIC src/VulkanDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
-target_link_libraries(avaris_vulkan PUBLIC SDL3::SDL3 Vulkan::Vulkan PRIVATE avaris_build_flags)
+target_link_libraries(avaris_vulkan PUBLIC SDL3::SDL3 Vulkan::Vulkan PRIVATE avaris_build_flags avaris_fsr)
 
 add_library(avaris_movie STATIC src/Movie/Src/FFmpegMoviePlayer.cpp)
 target_include_directories(avaris_movie PUBLIC src/Movie/Inc src/Core/Inc ${FFMPEG_INCLUDE_DIRS})
@@ -94,37 +83,29 @@ set_target_properties(ALAudio PROPERTIES PREFIX "")
 add_library(VulkanDrv SHARED src/VulkanDrv/Src/VulkanDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp src/Movie/Src/MoviePlayback.cpp)
 target_include_directories(VulkanDrv PUBLIC src/VulkanDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(VulkanDrv PRIVATE GPackage=GPackageVulkanDrv ThisPackage=VulkanDrv)
-target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_movie SDL3::SDL3 Vulkan::Vulkan)
+target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_upscale avaris_movie SDL3::SDL3 Vulkan::Vulkan)
 set_target_properties(VulkanDrv PROPERTIES PREFIX "")
 
 find_library(GLESV2_LIBRARY GLESv2 REQUIRED)
-set(AVARIS_ES_HEADERS)
-foreach(Shader Primitive.vert Primitive.frag Post.vert FXAA.frag SSAA.frag)
-  string(REPLACE "." "" Symbol ES${Shader})
-  set(Input ${CMAKE_CURRENT_SOURCE_DIR}/src/OpenGLDrv/Shaders/${Shader})
-  add_custom_command(OUTPUT ${AVARIS_SHADER_DIR}/${Symbol}.h
-    COMMAND ${GLSLANG_VALIDATOR} ${Input}
-    COMMAND ${XXD} -i -n ${Symbol} ${Input} ${AVARIS_SHADER_DIR}/${Symbol}.h
-    DEPENDS ${Input})
-  list(APPEND AVARIS_ES_HEADERS ${AVARIS_SHADER_DIR}/${Symbol}.h)
-endforeach()
-add_library(avaris_opengl STATIC src/OpenGLDrv/Src/OpenGLContext.cpp ${AVARIS_ES_HEADERS})
+add_library(avaris_opengl STATIC src/OpenGLDrv/Src/OpenGLContext.cpp)
+add_dependencies(avaris_opengl avaris_es_shaders)
 target_include_directories(avaris_opengl PUBLIC src/OpenGLDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
 target_link_libraries(avaris_opengl PUBLIC SDL3::SDL3 ${GLESV2_LIBRARY} PRIVATE avaris_build_flags)
 
 add_library(OpenGLDrv SHARED src/OpenGLDrv/Src/OpenGLDrv.cpp src/OpenGLDrv/Src/OpenGLRenderInterface.cpp src/Movie/Src/MoviePlayback.cpp)
 target_include_directories(OpenGLDrv PUBLIC src/OpenGLDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(OpenGLDrv PRIVATE GPackage=GPackageOpenGLDrv ThisPackage=OpenGLDrv)
-target_link_libraries(OpenGLDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_opengl avaris_movie SDL3::SDL3)
+target_link_libraries(OpenGLDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_opengl avaris_upscale avaris_movie SDL3::SDL3)
 set_target_properties(OpenGLDrv PROPERTIES PREFIX "")
 
 add_library(SDLDrv SHARED
   src/SDLDrv/Src/SDLClient.cpp
   src/SDLDrv/Src/SDLDrv.cpp
+  src/SDLDrv/Src/SDLStartupScreens.cpp
   src/SDLDrv/Src/SDLViewport.cpp)
 target_include_directories(SDLDrv PUBLIC src/SDLDrv/Inc)
 target_compile_definitions(SDLDrv PRIVATE GPackage=GPackageSDLDrv ThisPackage=SDLDrv)
-target_link_libraries(SDLDrv PRIVATE avaris_build_flags PUBLIC Engine SDL3::SDL3)
+target_link_libraries(SDLDrv PRIVATE avaris_build_flags avaris_movie avaris_xact PUBLIC Engine SDL3::SDL3)
 set_target_properties(SDLDrv PROPERTIES PREFIX "")
 
 add_library(avaris_ogg STATIC
@@ -297,6 +278,7 @@ add_library(Engine SHARED
   src/Engine/Src/UnTerrain.cpp
   src/Engine/Src/UnTerrainTools.cpp
   src/Engine/Src/UnTex.cpp
+  src/Engine/Src/UnXboxData.cpp
   src/Engine/Src/UnTrace.cpp
   src/Engine/Src/UnUCRibbonEmitter.cpp
   src/Engine/Src/UnUCTrailEmitter.cpp
@@ -375,10 +357,28 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 set_target_properties(GUI PROPERTIES PREFIX "")
 
+# Installs the original content and opens before the game.
+foreach(picture SetupFont Logo)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/${picture}.h
+    COMMAND ${XXD} -i -n ${picture}Png ${CMAKE_CURRENT_SOURCE_DIR}/src/SDLLaunch/Res/${picture}.png ${CMAKE_CURRENT_BINARY_DIR}/generated/${picture}.h
+    DEPENDS src/SDLLaunch/Res/${picture}.png)
+endforeach()
+add_library(avaris_setup STATIC src/SDLLaunch/Src/AssetInstall.cpp src/SDLLaunch/Src/DiscSource.cpp src/SDLLaunch/Src/SetupWindow.cpp
+  ${CMAKE_CURRENT_BINARY_DIR}/generated/SetupFont.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
+target_include_directories(avaris_setup PUBLIC src/SDLLaunch/Src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_link_libraries(avaris_setup PRIVATE avaris_build_flags PUBLIC avaris_zlib SDL3::SDL3)
+
 add_executable(Avaris src/SDLLaunch/Src/SDLLaunch.cpp)
 target_include_directories(Avaris PRIVATE src/SDLLaunch/Src)
-target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_zlib Engine)
+target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_setup avaris_zlib Engine)
 set_target_properties(Avaris PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
+
+# For the root of an installed game.
+add_executable(AvarisStarter src/SDLLaunch/Src/Starter.cpp)
+
+# For unpack-disc.sh.
+add_executable(AvarisUnpack src/SDLLaunch/Src/Unpack.cpp)
+target_link_libraries(AvarisUnpack PRIVATE avaris_build_flags avaris_setup)
 
 add_library(UWeb SHARED src/UWeb/Src/UWeb.cpp src/UWeb/Src/UWebNative.cpp src/UWeb/Src/WebServer.cpp)
 target_include_directories(UWeb PUBLIC src/UWeb/Inc PRIVATE src/Engine/Src)
@@ -470,6 +470,9 @@ if(BUILD_TESTING)
   target_link_libraries(FileManagerTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME FileManagerTests COMMAND FileManagerTests)
 
+  add_executable(AssetInstallProbe tests/AssetInstallProbe.cpp)
+  target_link_libraries(AssetInstallProbe PRIVATE avaris_build_flags avaris_setup)
+
   add_executable(ModTests tests/ModTests.cpp)
   target_include_directories(ModTests PRIVATE src/Core/Src)
   target_link_libraries(ModTests PRIVATE avaris_build_flags avaris_zlib Core)
@@ -480,7 +483,11 @@ if(BUILD_TESTING)
   target_link_libraries(GameSpyTests PRIVATE avaris_build_flags IpDrv)
   add_test(NAME GameSpyTests COMMAND GameSpyTests)
 
-  set(AVARIS_TEST_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../Avaris-UC2004" CACHE PATH "Original assets for the script package test")
+  set(content ${CMAKE_CURRENT_SOURCE_DIR}/assets/content)
+  if(NOT EXISTS ${content}/System/Engine.u)
+    set(content ${CMAKE_CURRENT_SOURCE_DIR}/../Avaris-UC2004)
+  endif()
+  set(AVARIS_TEST_ASSETS ${content} CACHE PATH "Original assets for the script package test")
   if(EXISTS "${AVARIS_TEST_ASSETS}/System/Engine.u")
     add_test(NAME ScriptPackageTests COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build-scripts.sh ${AVARIS_TEST_ASSETS})
     set_tests_properties(ScriptPackageTests PROPERTIES ENVIRONMENT "AVARIS_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}")
@@ -511,6 +518,7 @@ if(BUILD_TESTING)
   add_test(NAME RenderTraceTests COMMAND RenderTraceTests ${CMAKE_CURRENT_BINARY_DIR}/RenderTraceTest.jsonl)
 
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME AssetInstallTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/asset_install.py $<TARGET_FILE:AssetInstallProbe> ${CMAKE_CURRENT_BINARY_DIR}/AssetInstallTests)
   add_test(NAME RenderTraceCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_render_traces.py --self-test)
   add_test(NAME FramebufferCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_framebuffers.py --self-test)
   add_test(NAME D3DCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_d3d_reference.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-reference-smoke)
@@ -544,7 +552,7 @@ if(BUILD_TESTING)
     if(XVFB_RUN)
       # Separate display numbers, tests running in parallel would otherwise race for the same one.
       set(Display 201)
-      foreach(Test VulkanTests VulkanLifecycleTests AntiAliasingTests OpenGLTests OpenGLAntiAliasingTests)
+      foreach(Test VulkanTests VulkanLifecycleTests AntiAliasingTests OpenGLTests OpenGLAntiAliasingTests TextureFilterTests OpenGLTextureFilterTests)
         add_test(NAME ${Test} COMMAND ${XVFB_RUN} -a -n ${Display} -s "-screen 0 1280x720x24 -nolisten tcp" env SDL_VIDEODRIVER=x11 $<TARGET_FILE:${Test}>)
         math(EXPR Display "${Display} + 20")
       endforeach()
@@ -558,11 +566,15 @@ if(BUILD_TESTING)
 
   add_executable(AntiAliasingTests tests/AntiAliasingTests.cpp)
   target_link_libraries(AntiAliasingTests PRIVATE avaris_build_flags avaris_vulkan)
+  add_executable(TextureFilterTests tests/TextureFilterTests.cpp)
+  target_link_libraries(TextureFilterTests PRIVATE avaris_build_flags avaris_vulkan avaris_upscale)
 
   # The same frames and expected pixels on the OpenGL ES renderer.
   add_executable(OpenGLTests tests/VulkanTests.cpp)
   add_executable(OpenGLAntiAliasingTests tests/AntiAliasingTests.cpp)
-  foreach(Test OpenGLTests OpenGLAntiAliasingTests)
+  add_executable(OpenGLTextureFilterTests tests/TextureFilterTests.cpp)
+  target_link_libraries(OpenGLTextureFilterTests PRIVATE avaris_upscale)
+  foreach(Test OpenGLTests OpenGLAntiAliasingTests OpenGLTextureFilterTests)
     target_compile_definitions(${Test} PRIVATE AVARIS_TEST_GLES=1)
     target_link_libraries(${Test} PRIVATE avaris_build_flags avaris_opengl)
   endforeach()

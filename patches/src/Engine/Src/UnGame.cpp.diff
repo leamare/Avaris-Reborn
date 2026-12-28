@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-similarity index 96%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnGame.cpp
 rename to src/Engine/Src/UnGame.cpp
-index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..6efb09a187bf2174e6e3a547b2455b433a9cbc4a 100644
+index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..67623bcba8af131be4023b503271e2fbf433ad1e 100644
 --- a/Avaris-UC2004/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -72,8 +72,8 @@ void UGameEngine::PaintProgress()
@@ -16,7 +16,91 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..6efb09a187bf2174e6e3a547b2455b43
  	
  	if( Viewport->PendingFrame )
  		Viewport->Present();
-@@ -2432,12 +2432,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -148,6 +148,57 @@ void UGameEngine::BuildServerMasterMap( UNetDriver* NetDriver, ULevel* InLevel )
+ 	Game init and exit.
+ -----------------------------------------------------------------------------*/
+ 
++// Seven Overdose maps are good Deathmatch maps too. Later lists of Epic offer them, those on the disc do not.
++static void AddDeathmatchMaps()
++{
++	guard(AddDeathmatchMaps);
++	static const struct { const TCHAR* Name; INT Players, MaxPlayers; } New[] =
++	{
++		{ TEXT("OD-Cancer"),	4, 8 },
++		{ TEXT("OD-Echo"),		4, 6 },
++		{ TEXT("OD-Falls"),		4, 6 },
++		{ TEXT("OD-Obelisk"),	4, 6 },
++		{ TEXT("OD-Overflow"),	6, 8 },
++		{ TEXT("OD-Prism"),		4, 8 },
++		{ TEXT("OD-Zenith"),	4, 8 },
++	};
++	static const TCHAR *const MapFile = TEXT("Maplists.ini"), *const TypeFile = TEXT("Gametypes.ini"), *const Type = TEXT("UCGameplay.UCDeathMatch");
++	// A mod with lists of its own knows what it wants.
++	if( GFileManager->FileSize( *appModFile(MapFile) )>=0 || GFileManager->FileSize( *appModFile(TypeFile) )>=0 )
++		return;
++
++	TArray<FString> Maps, Data;
++	if( !GConfig->GetArray( TEXT("DM_Full"), TEXT("Maps"), Maps, MapFile ) || !GConfig->GetArray( Type, TEXT("LevelData"), Data, TypeFile ) )
++		return;
++	const INT OldMaps = Maps.Num(), OldData = Data.Num();
++	for( INT i=0; i<ARRAY_COUNT(New); i++ )
++	{
++		if( GFileManager->FileSize( *FString::Printf( TEXT("..") PATH_SEPARATOR TEXT("Maps") PATH_SEPARATOR TEXT("%s.unr"), New[i].Name ) )<0 )
++			continue;
++		// The list is sorted by what follows the prefix.
++		INT Known = 0, Place = Maps.Num(), j;
++		for( j=Maps.Num()-1; j>=0; j-- )
++		{
++			Known |= appStricmp( *Maps(j), New[i].Name )==0;
++			if( appStricmp( *Maps(j).Mid(3), New[i].Name+3 )>0 )
++				Place = j;
++		}
++		if( !Known )
++		{
++			Maps.InsertZeroed( Place );
++			Maps(Place) = New[i].Name;
++		}
++		for( j=0; j<Data.Num() && !appStrfind( *Data(j), *FString::Printf( TEXT("\"%s\""), New[i].Name ) ); j++ );
++		if( j==Data.Num() )
++			new(Data) FString( FString::Printf( TEXT("(Name=\"%s\",RecommendedPlayers=%i,MaxPlayers=%i)"), New[i].Name, New[i].Players, New[i].MaxPlayers ) );
++	}
++	if( Maps.Num()>OldMaps )
++		GConfig->SetArray( TEXT("DM_Full"), TEXT("Maps"), Maps, MapFile );
++	if( Data.Num()>OldData )
++		GConfig->SetArray( Type, TEXT("LevelData"), Data, TypeFile );
++	unguard;
++}
++
+ //
+ // Construct the game engine.
+ //
+@@ -161,6 +212,8 @@ void UGameEngine::Init()
+ 	guard(UGameEngine::Init);
+ 	check(sizeof(*this)==GetClass()->GetPropertiesSize());
+ 
++	AddDeathmatchMaps();
++
+ 	// Call base.
+ 	UEngine::Init();
+ 
+@@ -1379,6 +1432,16 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
+ 		if ( PrimaryViewport && PrimaryViewport->TravelType != TRAVEL_Absolute )
+ 			PrimaryViewport->InitializeURL(URL);
+ 
++		// A disc may lack single maps, say so instead of an error that ends the game.
++		TCHAR MapFile[1024];
++		if( PrimaryViewport && PrimaryViewport->Actor && GLevel && PrimaryViewport->Actor->XLevel==GLevel && !appFindPackageFile( *URL.Map, NULL, MapFile ) )
++		{
++			Error = FString::Printf( LocalizeError(TEXT("FailedLoadPackage"),TEXT("Core")), *URL.Map );
++			debugf( NAME_Warning, TEXT("%s"), *Error );
++			PrimaryViewport->Actor->eventClientOpenMenu( TEXT("UCRevivedPatch.RevivedMissingMap"), 0, URL.Map, TEXT("") );
++			return 0;
++		}
++
+ 		UBOOL MapRet = LoadMap(URL, NULL, TravelInfo, Error )!=NULL;
+ 		return MapRet;
+ 		unguard;
+@@ -2432,12 +2495,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	Info->DetailMode = DM_SuperHigh;
  	if(Client && Client->Viewports.Num() && Client->Viewports(0)->RenDev)
  	{
@@ -30,7 +114,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..6efb09a187bf2174e6e3a547b2455b43
  	}
  
  #ifndef FINAL_RELEASE
-@@ -3226,8 +3221,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -3226,8 +3284,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  			MenuSceneNode.Render( Viewport->RI );
  		}
  		
@@ -41,7 +125,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..6efb09a187bf2174e6e3a547b2455b43
  		
  		Viewport->Precaching = 1;
  
-@@ -3366,14 +3361,16 @@ FLOAT UGameEngine::GetMaxTickRate()
+@@ -3366,14 +3424,16 @@ FLOAT UGameEngine::GetMaxTickRate()
  		// We're a dedicated server, use the LAN or Net tick rate.
  		return Clamp( LanPlay ? GLevel->NetDriver->LanServerMaxTickRate : GLevel->NetDriver->NetServerMaxTickRate, 10, 120 );
  	}

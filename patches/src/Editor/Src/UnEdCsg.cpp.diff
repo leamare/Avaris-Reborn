@@ -1,0 +1,213 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnEdCsg.cpp b/src/Editor/Src/UnEdCsg.cpp
+similarity index 84%
+rename from Avaris-UC2004/Editor/Src/UnEdCsg.cpp
+rename to src/Editor/Src/UnEdCsg.cpp
+index dc939ce006da5cac78bf75e65454c5c7c8a782e5..b6c71bb5a549f5f4a81286a919481ddadc77e6d1 100644
+--- a/Avaris-UC2004/Editor/Src/UnEdCsg.cpp
++++ b/src/Editor/Src/UnEdCsg.cpp
+@@ -254,6 +254,70 @@ static void EnlistLeaves( UModel* Model, TArray<INT>& iFronts, TArray<INT>& iBac
+ 	unguard;
+ }
+ 
++//
++// Whether a brush was made by csgRestoreBrushes. The name is saved with the map.
++//
++static UBOOL IsRestoredBrush( ABrush* Actor )
++{
++	return Actor->Tag==FName(TEXT("DiscGeometry"));
++}
++
++//
++// Build the Bsp of an empty level from the brushes that csgRestoreBrushes made. Their polygons
++// are the finished surfaces of the level, already cut by each other, and cutting them once more
++// as brushes would lose some of them.
++//
++static void BuildRestoredBrushes( UEditorEngine* Editor, ULevel* Level, UBOOL bVisibleOnly )
++{
++	guard(BuildRestoredBrushes);
++
++	UModel* Model = Level->Model;
++	for( FStaticBrushIterator It(Level); It; ++It )
++	{
++		ABrush* Actor = *It;
++		if( Actor==Level->Brush() || !Actor->Brush || !IsRestoredBrush(Actor) || (bVisibleOnly && Actor->IsHiddenEd()) )
++			continue;
++
++		FModelCoords Coords;
++		FLOAT Orientation = Actor->BuildCoords( &Coords, NULL );
++
++		TArray<FPoly>& Polys = Actor->Brush->Polys->Element;
++		TArray<INT>    Links;
++		for( INT i=0; i<Polys.Num(); i++ )
++			Links.AddItem( INDEX_NONE );
++		for( INT i=0; i<Polys.Num(); i++ )
++		{
++			FPoly Poly = Polys(i);
++			INT&  Link = Links( Polys.IsValidIndex(Poly.iLink) ? Poly.iLink : i );
++			Poly.Transform( Coords, Actor->PrePivot, Actor->Location, Orientation );
++			if( Actor->CsgOper==CSG_Subtract )
++				Poly.Reverse();
++			if( Link==INDEX_NONE )
++			{
++				Link = Model->Surfs.AddZeroed();
++				FBspSurf& Surf    = Model->Surfs(Link);
++				Surf.pBase        = Editor->bspAddPoint ( Model, &Poly.Base, 1 );
++				Surf.vNormal      = Editor->bspAddVector( Model, &Poly.Normal, 1 );
++				Surf.vTextureU    = Editor->bspAddVector( Model, &Poly.TextureU, 0 );
++				Surf.vTextureV    = Editor->bspAddVector( Model, &Poly.TextureV, 0 );
++				Surf.Material     = Poly.Material;
++				Surf.PolyFlags    = Poly.PolyFlags & ~PF_NoAddToBSP;
++				Surf.LightMapScale= Poly.LightMapScale;
++				Surf.Actor        = Actor;
++				Surf.iBrushPoly   = i;
++				Surf.Plane        = FPlane( Poly.Vertex[0], Poly.Normal );
++			}
++			Poly.iLink      = Link;
++			Poly.Actor      = Actor;
++			Poly.iBrushPoly = Model->Surfs(Link).iBrushPoly;
++			new( Model->Polys->Element )FPoly( Poly );
++		}
++	}
++	if( Model->Polys->Element.Num() )
++		Editor->bspBuild( Model, BSP_Good, 12, 70, 0, 0 );
++	unguard;
++}
++
+ //
+ // Rebuild the level's Bsp from the level's CSG brushes.
+ //
+@@ -278,11 +342,13 @@ void UEditorEngine::csgRebuild( ULevel* Level )
+ 			if( *TempIt != Level->Brush() )
+ 				BrushTotal++;
+ 
++	BuildRestoredBrushes( this, Level, bVisibleOnly );
++
+ 	// Compose all structural brushes and portals.
+ 	for( FStaticBrushIterator It(Level); It; ++It )
+ 	{
+ 		if( !bVisibleOnly || ( bVisibleOnly && !It->IsHiddenEd() ) )
+-			if( *It!=Level->Brush() )
++			if( *It!=Level->Brush() && !IsRestoredBrush(*It) )
+ 			{
+ 				if
+ 				(  !(It->PolyFlags&PF_Semisolid)
+@@ -314,6 +380,7 @@ void UEditorEngine::csgRebuild( ULevel* Level )
+ 		if( !bVisibleOnly || ( bVisibleOnly && !It->IsHiddenEd() ) )
+ 			if
+ 			(	*It!=Level->Brush()
++			&&	!IsRestoredBrush(*It)
+ 			&&	(It->PolyFlags&PF_Semisolid)
+ 			&& !(It->PolyFlags&PF_Portal)
+ 			&&	It->CsgOper==CSG_Add )
+@@ -382,6 +449,111 @@ void UEditorEngine::csgRebuild( ULevel* Level )
+ 	unguard;
+ }
+ 
++//
++// The maps of the disc have the geometry of the level but not the brushes it was made of.
++// Make brushes of its polygons, so that surfaces can be edited and the geometry can be built
++// again: one with the walls, which is cut out of the solid world, and one for each kind of
++// polygon that doesn't make a solid. The brushes of zone portals are on the disc, because
++// the game needs them, and stay as they are.
++//
++void UEditorEngine::csgRestoreBrushes( ULevel* Level )
++{
++	guard(UEditorEngine::csgRestoreBrushes);
++
++	// Every other level has the red builder brush in this place.
++	if( Level->Actors.Num()>=2 && Level->Actors(1) )
++		return;
++	while( Level->Actors.Num()<2 )
++		Level->Actors.AddItem( NULL );
++	ABrush* Builder = Level->SpawnBrush();
++	Level->Actors( Level->Actors.FindItemIndex(Builder) ) = NULL;
++	Level->Actors(1) = Builder;
++	Builder->Brush = new( Level->GetOuter(), NAME_None )UModel( Builder, 1 );
++	Builder->SetFlags       ( RF_NotForClient | RF_NotForServer | RF_Transactional );
++	Builder->Brush->SetFlags( RF_NotForClient | RF_NotForServer | RF_Transactional );
++
++	UModel* Model = Level->Model;
++	if( !Model->Polys )
++		Model->Polys = new( Model->GetOuter(), NAME_None, RF_Transactional )UPolys;
++	if( !Model->Nodes.Num() )
++		return;
++	bspBuildFPolys( Model, 1, 0 );
++	bspMergeCoplanars( Model, 0, 0 );
++
++	// The surfaces that still have their brush.
++	TArray<UBOOL> HasBrush;
++	for( INT i=0; i<Model->Surfs.Num(); i++ )
++	{
++		ABrush* Brush = Model->Surfs(i).Actor;
++		HasBrush.AddItem( Brush && Brush->Brush && Brush->Brush->Polys && Brush->Brush->Polys->Element.IsValidIndex(Model->Surfs(i).iBrushPoly) );
++	}
++
++	const DWORD KindFlags = PF_Portal | PF_Semisolid | PF_NotSolid;
++	static const struct
++	{
++		DWORD		Mask, Flags;
++		ECsgOper	Oper;
++	}
++	Kinds[] =
++	{
++		{ KindFlags,					0,				CSG_Subtract	},
++		{ PF_Portal,					PF_Portal,		CSG_Add			},
++		{ PF_Portal | PF_Semisolid,		PF_Semisolid,	CSG_Add			},
++		{ KindFlags,					PF_NotSolid,	CSG_Add			},
++	};
++	for( INT Kind=0; Kind<ARRAY_COUNT(Kinds); Kind++ )
++	{
++		// The first polygon of each surface.
++		TArray<INT> Links;
++		for( INT i=0; i<Model->Surfs.Num(); i++ )
++			Links.AddItem( INDEX_NONE );
++
++		ABrush* Actor = NULL;
++		for( INT i=0; i<Model->Polys->Element.Num(); i++ )
++		{
++			FPoly Poly = Model->Polys->Element(i);
++			if( Poly.NumVertices<3 || (Poly.PolyFlags & Kinds[Kind].Mask)!=Kinds[Kind].Flags || HasBrush(Poly.iLink) )
++				continue;
++			if( !Actor )
++			{
++				Actor = Level->SpawnBrush();
++				Actor->Brush = new( Level->GetOuter(), NAME_None )UModel( Actor, 1 );
++				Actor->SetFlags       ( RF_NotForClient | RF_NotForServer | RF_Transactional );
++				Actor->Brush->SetFlags( RF_NotForClient | RF_NotForServer | RF_Transactional );
++				Actor->Brush->Polys->SetFlags( RF_NotForClient | RF_NotForServer | RF_Transactional );
++				Actor->CsgOper   = Kinds[Kind].Oper;
++				Actor->PolyFlags = Kinds[Kind].Flags;
++				Actor->Tag       = FName(TEXT("DiscGeometry"));
++			}
++			TArray<FPoly>& Polys = Actor->Brush->Polys->Element;
++			FBspSurf&      Surf  = Model->Surfs( Poly.iLink );
++			INT&           Link  = Links( Poly.iLink );
++			if( Link==INDEX_NONE )
++			{
++				Link            = Polys.Num();
++				Surf.Actor      = Actor;
++				Surf.iBrushPoly = Link;
++			}
++			Poly.iLink      = Link;
++			Poly.iBrushPoly = INDEX_NONE;
++			Poly.Actor      = NULL;
++			Poly.PolyFlags &= ~PF_EdProcessed;
++			if( Kinds[Kind].Oper==CSG_Subtract )
++				Poly.Reverse();
++			new( Polys )FPoly( Poly );
++		}
++		if( Actor )
++		{
++			Actor->Brush->Linked = 1;
++			Actor->Brush->BuildBound();
++			debugf( TEXT("Made %s of %i polygons"), Actor->GetName(), Actor->Brush->Polys->Element.Num() );
++		}
++	}
++	Model->Polys->Element.Empty();
++
++	unguard;
++}
++
+ /*---------------------------------------------------------------------------------------
+ 	Flag setting and searching
+ ---------------------------------------------------------------------------------------*/

@@ -3,19 +3,25 @@ set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 runtime_dir="${AVARIS_WINDOWS_BUILD_DIR:-$root/build/windows}"
-assets_dir="${AVARIS_ASSETS_DIR:-$root/../Avaris-UC2004}"
+# What unpack-disc.sh has made, else the original data next to the repository.
+content="$root/assets/content"
+[[ -f "$content/System/Core.u" ]] || content="$root/../Avaris-UC2004"
+assets_dir="${AVARIS_ASSETS_DIR:-$content}"
 jobs="${AVARIS_WINDOWS_JOBS:-2}"
 build=0
+build_only=0
 editor=0
 
 usage() {
 	cat <<'EOF'
-Usage: ./run-windows.sh [--build] [--editor] [--assets PATH] [--runtime PATH] [-- GAME_ARGS...]
+Usage: ./run-windows.sh [--build] [--build-only] [--editor] [--assets PATH] [--runtime PATH] [-- GAME_ARGS...]
 
-  --build         Rebuild the 32-bit Windows original-D3D8 game before launching.
+  --build         Rebuild the 32-bit Windows game before launching.
+  --build-only    Build what is out of date and do not launch.
   --editor        Build and open UnrealEd instead of the game; it works on a copy
                   of the content (3.5 GB) in the runtime directory.
-  --assets PATH   Asset root containing System and DirectX8/Lib.
+  --assets PATH   Directory with the content of the game (default: assets/content
+                  if unpack-disc.sh has made it, else ../Avaris-UC2004).
   --runtime PATH  Windows build/runtime directory (default: build/windows).
   --help          Show this help.
 
@@ -28,6 +34,10 @@ while (($#)); do
 	case "$1" in
 		--build)
 			build=1
+			shift
+			;;
+		--build-only)
+			build_only=1
 			shift
 			;;
 		--editor)
@@ -67,14 +77,10 @@ if [[ ! -f "$assets_dir/System/Core.u" ]]; then
 	printf 'No assets found at %s/System/Core.u\n' "$assets_dir" >&2
 	exit 1
 fi
-if [[ ! -f "$assets_dir/DirectX8/Lib/d3d8.lib" ]]; then
-	printf 'No DirectX 8 SDK import library found at %s/DirectX8/Lib/d3d8.lib\n' "$assets_dir" >&2
-	exit 1
-fi
 
 wine_prefix="$(realpath -m -- "${WINEPREFIX:-$runtime_dir/wine-prefix}")"
 runner=(python3 "$root/tests/windows_d3d_runtime.py" "$runtime_dir"
-	--assets "$assets_dir" --dx8-lib "$assets_dir/DirectX8/Lib"
+	--assets "$assets_dir"
 	--wine-prefix "$wine_prefix" --jobs "$jobs")
 ((!editor)) || runner+=(--editor)
 outputs_missing() {
@@ -86,7 +92,7 @@ root = Path(sys.argv[1])
 runtime = Path(sys.argv[2])
 editor = sys.argv[3] == "1"
 sys.path.insert(0, str(root / "tests"))
-from windows_d3d_runtime import cmake_sources, FFMPEG_DLLS, MOVIE_SOURCES
+from windows_d3d_runtime import cmake_sources, AUDIO_SOURCES, FFMPEG_DLLS, MOVIE_SOURCES, SDL_MOVIE_SOURCES
 from compile_windows_core import SOURCES as CORE_SOURCES
 
 modules = [
@@ -100,12 +106,22 @@ modules = [
     ("UCElements", cmake_sources(root, "UCElements")),
     ("GUI", cmake_sources(root, "GUI")),
     ("SDLDrv", cmake_sources(root, "SDLDrv")),
+    ("ALAudio", [root / source for source in AUDIO_SOURCES]),
+    ("SDLMovie", [root / source for source in SDL_MOVIE_SOURCES]),
+    ("VulkanDrv", [*sorted((root / "src/VulkanDrv/Src").glob("*.cpp")), *(root / source for source in MOVIE_SOURCES)]),
+    ("FidelityFX", cmake_sources(root, "avaris_fsr", "STATIC")),
+    ("OpenGLDrv", [*sorted((root / "src/OpenGLDrv/Src").glob("*.cpp")), root / "src/VulkanDrv/Src/TextureUpscale.cpp",
+                   *(root / source for source in MOVIE_SOURCES)]),
+    ("D3D11Drv", [*sorted((root / "src/D3D11Drv/Src").glob("*.cpp")), root / "src/VulkanDrv/Src/TextureUpscale.cpp",
+                  *(root / source for source in MOVIE_SOURCES)]),
     ("zlib", cmake_sources(root, "avaris_zlib", "STATIC")),
+    ("Setup", cmake_sources(root, "avaris_setup", "STATIC")),
     ("SDLLaunch", [root / "src/SDLLaunch/Src/SDLLaunch.cpp"]),
+    ("Starter", [root / "src/SDLLaunch/Src/Starter.cpp"]),
     ("D3DFixedFunctionTests", [root / "tests/D3DFixedFunctionTests.cpp"]),
 ]
 names = ["Avaris.exe", "Core.dll", "Engine.dll", "D3DDrv.dll", "IpDrv.dll", "UnrealGame.dll",
-         "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "SDL3.dll", "D3DFixedFunctionTests.exe", *FFMPEG_DLLS]
+         "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "VulkanDrv.dll", "OpenGLDrv.dll", "D3D11Drv.dll", "ALAudio.dll", "OpenAL32.dll", "SDL3.dll", "D3DFixedFunctionTests.exe", *FFMPEG_DLLS]
 if editor:
     modules += [(name, sorted((root / "src" / name / "Src").glob("*.cpp"))) for name in ("Window", "WinDrv", "UnrealEd")]
     modules += [("UWeb", cmake_sources(root, "UWeb")), ("Editor", cmake_sources(root, "Editor")),
@@ -120,11 +136,11 @@ for module, sources in modules:
             missing.append(path)
         else:
             objects.append(path)
-headers = [path for pattern in ("src/*/Inc/*.h", "src/*/Src/*.h", "src/*/Src/*.inc") for path in root.glob(pattern)]
+headers = [path for pattern in ("src/*/Inc/*.h", "src/*/Src/*.h", "src/*/Src/*.inc", "src/*/Shaders/*", "cmake/*.cmake") for path in root.glob(pattern)]
 newest_header = max((path.stat().st_mtime for path in headers), default=0)
 if objects and min(path.stat().st_mtime for path in objects) < newest_header:
     missing.append(runtime / "objects")
-for name in names:
+for name in ["../Avaris.exe", *names]:
     path = runtime / "System" / name
     if not path.is_file():
         missing.append(path)
@@ -137,6 +153,7 @@ PY
 if ((build)) || ! outputs_missing; then
 	"${runner[@]}"
 fi
+((!build_only)) || exit 0
 "${runner[@]}" --stage-only
 "$root/build-scripts.sh" "$assets_dir" "$runtime_dir/System"
 
@@ -160,4 +177,4 @@ if (($#)) && [[ "$1" != -* ]]; then
 	leading+=("$1")
 	shift
 fi
-exec wine ./Avaris.exe "${leading[@]}" -INI=Default.ini -USERINI=User.ini -nosplash -nohomedir "$@"
+exec wine ./Avaris.exe "${leading[@]}" -INI=Default.ini -USERINI=User.ini -nohomedir "$@"

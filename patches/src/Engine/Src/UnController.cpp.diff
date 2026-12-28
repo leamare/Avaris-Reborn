@@ -1,0 +1,22 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnController.cpp b/src/Engine/Src/UnController.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnController.cpp
+rename to src/Engine/Src/UnController.cpp
+index 3513d928619019563531d3111ec1ae99a030b224..d79ef5154f44c2c80fa703448b10bfe94b1c2a77 100644
+--- a/Avaris-UC2004/Engine/Src/UnController.cpp
++++ b/src/Engine/Src/UnController.cpp
+@@ -3289,7 +3289,13 @@ void APlayerController::execWorldToScreen( FFrame& Stack, RESULT_DECL )
+ 		FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
+ 	CanvasUtil.ScreenToCanvas = CanvasUtil.CanvasToScreen.Inverse();
+ 
+-	*(FVector*)Result = CanvasUtil.ScreenToCanvas.TransformFVector(SceneNode.Project(InLocation));
++	FVector	ScreenLocation = CanvasUtil.ScreenToCanvas.TransformFVector(SceneNode.Project(InLocation));
++
++	// The HUD that asks is drawn on a canvas of 640x480 wherever the screen is larger.
++	if (View->Canvas && View->Canvas->GetCanvasUtil() && View->Canvas->GetCanvasUtil()->bScaledCanvas)
++		View->Canvas->GetCanvasUtil()->MapToLogical(ScreenLocation.X, ScreenLocation.Y);
++
++	*(FVector*)Result = ScreenLocation;
+ 
+ 
+ 	unguard;

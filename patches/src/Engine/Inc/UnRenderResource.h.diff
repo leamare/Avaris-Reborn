@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnRenderResource.h b/src/Engine/Inc/UnRenderResource.h
-similarity index 95%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/UnRenderResource.h
 rename to src/Engine/Inc/UnRenderResource.h
-index 7994f69257551fd494672e4e2347f111db966087..b785aa3820890de168b3e33e9b0361793b43e38d 100644
+index 7994f69257551fd494672e4e2347f111db966087..4abff3fc03e96c02d2d228ae0c33ce422d149443 100644
 --- a/Avaris-UC2004/Engine/Inc/UnRenderResource.h
 +++ b/src/Engine/Inc/UnRenderResource.h
 @@ -29,7 +29,7 @@ class FPackedUVCoord
@@ -14,3 +14,15 @@ index 7994f69257551fd494672e4e2347f111db966087..b785aa3820890de168b3e33e9b036179
  	{
  		// This will clamp the value between -32767 and 32767, which is
  		// interpreted by D3DVSDT_NORMSHORT1 as -1.0 to 1.0
+@@ -278,6 +278,11 @@ enum { MAX_VERTEX_COMPONENTS = 8 };
+ class ENGINE_API FVertexStream : public FRenderResource
+ {
+ public:
++	// Whether the vertices of a package of the Xbox disc are in a resource
++	// file, see UnXboxData.h. Only used while loading.
++	BYTE bInXPR;
++
++	FVertexStream() : bInXPR(0) {}
+ 	virtual ~FVertexStream();
+ 
+ 	virtual INT GetStride() = 0;

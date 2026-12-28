@@ -6,7 +6,7 @@ class RevivedSettings_PageBase extends UC2Settings_PageBase
 	abstract;
 
 const CLIENT = "ini:Engine.Engine.ViewportManager";
-const RENDERER = "ini:Engine.Engine.RenderDevice";
+const RENDERER = "RENDERER";	// the running one, the ini may name another for the next start
 const ROW_HEIGHT = 21.5;	// of an option in the 640x480 menu
 
 // Moves the options closer together when they would leave the frame.
@@ -39,13 +39,15 @@ function InternalOnChange( GUIComponent Sender )
 		else
 			NewCaption = class'Localizer'.default.sEnable;
 	}
-	else if ( GUILabelButton(Comp) != None )
+	else if ( GUILabelButton(Comp) != None || RevivedDropdown(Comp) != None )
 		NewCaption = class'Localizer'.default.sSelect;
 	else
 		NewCaption = class'Localizer'.default.sAdjust;
 
 	ftr_ControlPanel.pnl_Button.SetButtonCaption(XC_A, Caps(NewCaption));
 	UpdateActionButton(Comp);
+	if ( RevivedDropdown(Comp) != None )
+		SetAButtonCode(Controller.GetXboxCharacter(XC_A));
 }
 
 function InitButtonIcons()
@@ -73,12 +75,20 @@ function LoadSettings()
 // Gives the options the current values, or the defaults with bRestoreDefaults.
 function ShowSettings();
 
+final function string ResolveOwner( string Owner )
+{
+	if ( Owner == RENDERER )
+		return PlayerOwner().ConsoleCommand("getrenderer");
+
+	return Owner;
+}
+
 // Reads a setting that only the engine knows. Empty if there is none of that name.
 final function string GetEngineSetting( string Owner, string Property )
 {
 	local string Value;
 
-	Value = PlayerOwner().ConsoleCommand("get" @ Owner @ Property);
+	Value = PlayerOwner().ConsoleCommand("get" @ ResolveOwner(Owner) @ Property);
 	if ( Left(Value, 12) ~= "Unrecognized" )
 		return "";
 
@@ -88,7 +98,7 @@ final function string GetEngineSetting( string Owner, string Property )
 final function SetEngineSetting( string Owner, string Property, coerce string Value )
 {
 	if ( !(GetEngineSetting(Owner, Property) ~= Value) )
-		PlayerOwner().ConsoleCommand("set" @ Owner @ Property @ Value);
+		PlayerOwner().ConsoleCommand("set" @ ResolveOwner(Owner) @ Property @ Value);
 }
 
 final function ShowEngineCheck( moCheckbox Check, string Owner, string Property )

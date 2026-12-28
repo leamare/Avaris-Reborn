@@ -1,11 +1,19 @@
 diff --git a/Avaris-UC2004/Editor/Inc/Editor.h b/src/Editor/Inc/Editor.h
-similarity index 97%
+similarity index 96%
 rename from Avaris-UC2004/Editor/Inc/Editor.h
 rename to src/Editor/Inc/Editor.h
-index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..78c2d46bf037ca7902447988438431094772420f 100644
+index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..9a853ffd40e5f3ce538286ebeac0e6be8f948101 100644
 --- a/Avaris-UC2004/Editor/Inc/Editor.h
 +++ b/src/Editor/Inc/Editor.h
-@@ -609,7 +609,7 @@ public:
+@@ -356,6 +356,7 @@ class EDITOR_API UEditorEngine : public UEngine
+ 	virtual void csgCopyBrush( ABrush* Dest, ABrush* Src, DWORD PolyFlags, DWORD ResFlags, UBOOL NeedsPrep );
+ 	virtual ABrush*	csgAddOperation( ABrush* Actor, ULevel* Level, DWORD PolyFlags, ECsgOper CSG );
+ 	virtual void csgRebuild( ULevel* Level );
++	void csgRestoreBrushes( ULevel* Level );
+ 	virtual const TCHAR* csgGetName( ECsgOper CsgOper );
+ 
+ 	// Editor EdPoly/BspSurf assocation virtuals from UnEdCsg.cpp.
+@@ -609,7 +610,7 @@ public:
  #define OUT_ARRAY_EXPORT_RDF_PF TEXT(".\\Source\\%s.uma")
  #define OUT_ARRAY_EXPORT_PF TEXT("..\\XboxTextures\\Source\\%s.uma")
  

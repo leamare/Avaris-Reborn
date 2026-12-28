@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/System/DefUser.ini b/src/System/DefUser.ini
-similarity index 92%
+similarity index 90%
 rename from Avaris-UC2004/System/DefUser.ini
 rename to src/System/DefUser.ini
-index cfd60b261f099dfccccfdd23e3957ddb47a766e3..b085128f130d551796390410e2c07e72901eadbf 100644
+index cfd60b261f099dfccccfdd23e3957ddb47a766e3..5abc7e511953929161ca020b30426d0911c2b057 100644
 --- a/Avaris-UC2004/System/DefUser.ini
 +++ b/src/System/DefUser.ini
 @@ -9,10 +9,10 @@ ThirdPerson=True
@@ -20,6 +20,15 @@ index cfd60b261f099dfccccfdd23e3957ddb47a766e3..b085128f130d551796390410e2c07e72
  Aliases[6]=(Command="SmartJump | Axis aUp Speed=+1200.0",Alias=SmartJump)
  Aliases[7]=(Command="",Alias=None)
  Aliases[8]=(Command="Button bLook",Alias=Look)
+@@ -49,7 +49,7 @@ Aliases[38]=(Command="",Alias=None)
+ Aliases[39]=(Command="",Alias=None)
+ LeftMouse=Fire
+ RightMouse=AltFire
+-MiddleMouse=Zoom
++MiddleMouse=Lock 1 | onrelease Lock 0
+ Tab=Type
+ Enter=Use
+ Shift=Walking
 @@ -59,7 +59,7 @@ Pause=Pause
  CapsLock=LookToggle
  Escape=ShowMenu
@@ -38,6 +47,15 @@ index cfd60b261f099dfccccfdd23e3957ddb47a766e3..b085128f130d551796390410e2c07e72
  home=CenterView | ACTOR ALIGN SNAPTOFLOOR ALIGN=0
  Select=
  Print=
+@@ -121,7 +121,7 @@ H=WhiteButton | Use
+ I=set d3drenderdevice reducemouselag false | onrelease set d3drenderdevice reducemouselag true
+ J=Taunt Taunt1
+ K=BlackButton | ToggleThirdCam
+-L=Lock 1 | onrelease Lock 0
++L=
+ M=Look | ACTOR SELECT MATCHINGSTATICMESH
+ N=NextWeapon
+ O=ShowDebug
 @@ -130,8 +130,8 @@ Q=AllAmmo
  R=ForceReload
  S=MoveBackward
@@ -49,3 +67,22 @@ index cfd60b261f099dfccccfdd23e3957ddb47a766e3..b085128f130d551796390410e2c07e72
  W=MoveForward
  X=button bCombo | ComboPressed
  Y=MeleeFinishAttack | NextWeapon 
+@@ -163,7 +163,7 @@ F23=
+ F24=
+ NumLock=
+ ScrollLock=
+-LShift=
++LShift=DirectionalDodge
+ RShift=
+ LControl=
+ RControl=
+@@ -307,4 +307,7 @@ aLookUp_AdhesionLimit=(Min=0.57,Max=1.0)
+ aLookUp_AdhesionRange=(Min=0.0,Max=0.4)
+ 
+ [Engine.SubActionRecordMovie]
+-FPS=30.0
+\ No newline at end of file
++FPS=30.0
++[UCRevivedPatch.RevivedPlayerInput]
++bDoubleTapDodge=True
++DoubleTapTime=0.25

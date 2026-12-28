@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Compiles src/UCRevivedPatch and packs the pictures of src/UCRevivedGlyphs with the native UCC
-# against the original script packages, which are only read. Usage: build-scripts.sh ASSETS_DIR
+# against the original script packages, which are only read. Usage: build-scripts.sh [ASSETS_DIR]
 # [RUNTIME_SYSTEM_DIR]. The results are build/scripts/System/{UCRevivedPatch,UCRevivedGlyphs}.u;
 # with a runtime directory they are also installed there.
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 build_dir="${AVARIS_BUILD_DIR:-$root/build/linux}"
-assets_dir="$(realpath -- "${1:-${AVARIS_ASSETS_DIR:-$root/../Avaris-UC2004}}")"
+# What unpack-disc.sh has made, else the original data next to the repository.
+content="$root/assets/content"
+[[ -f "$content/System/Core.u" ]] || content="$root/../Avaris-UC2004"
+assets_dir="$(realpath -- "${1:-${AVARIS_ASSETS_DIR:-$content}}")"
 runtime_system="${2:+$(realpath -- "$2")}"
 package=UCRevivedPatch
 glyphs=UCRevivedGlyphs
@@ -33,6 +36,14 @@ install_packages() {
 		sed -i "s/^\[Engine\.GameEngine\]\r\?$/&\nServerActors=$package.RevivedServerQuery/" "$runtime_system/Default.ini"
 	fi
 	sed -i "s/^Console=Engine\.Console\b/Console=$package.RevivedConsole/I" "$runtime_system/Default.ini"
+	# The key for dodges, once, unless it has another use.
+	local ini
+	for ini in "$runtime_system"/{DefUser,User}.ini; do
+		if [[ -f "$ini" ]] && ! grep -qi "^\[$package\.RevivedPlayerInput\]" "$ini"; then
+			sed -i "s/^LShift=\(\r\?\)$/LShift=DirectionalDodge\1/I" "$ini"
+			printf '\n[%s.RevivedPlayerInput]\nbDoubleTapDodge=True\nDoubleTapTime=0.250000\n' "$package" >> "$ini"
+		fi
+	done
 }
 
 if [[ ! -x "$build_dir/System/UCC" ]]; then
@@ -56,7 +67,7 @@ done
 ln -s "$assets_dir"/System/*.u "$stage/System/"
 ln -s "$assets_dir/System/Localization" "$stage/System/Localization"
 cp "$assets_dir"/System/*.ini "$stage/System/"
-cp "$root/src/System/Default.ini" "$stage/System/Default.ini"
+cp "$root"/src/System/{Default,DefUser}.ini "$stage/System/"
 cp "$build_dir"/System/UCC "$build_dir"/System/{Core,Engine,Editor,IpDrv,UWeb,UnrealGame,UCGameplay,UCElements,GUI}.so "$stage/System/"
 cd "$stage/System"
 for name in "$glyphs" "$package"; do

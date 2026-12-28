@@ -3,8 +3,10 @@
 //==============================================================================
 class RevivedSettings_Mouse extends RevivedSettings_PageBase;
 
+const INPUT = "UCRevivedPatch.RevivedPlayerInput";
+
 var() moSlider			sl_XSens, sl_YSens;
-var() moCheckbox		chk_Invert;
+var() moCheckbox		chk_Invert, chk_Dodge;
 var() GUILabelButton	btn_Keys;
 
 var localized string	XSensText, YSensText;
@@ -14,6 +16,7 @@ function InitOptions()
 	pnl_Options.AddItem( sl_XSens );
 	pnl_Options.AddItem( sl_YSens );
 	pnl_Options.AddItem( chk_Invert );
+	pnl_Options.AddItem( chk_Dodge );
 	pnl_Options.AddItem( btn_Keys );
 
 	Super.InitOptions();
@@ -41,12 +44,14 @@ function ShowSettings()
 		sl_XSens.SetValue(1.0);
 		sl_YSens.SetValue(0.9);
 		chk_Invert.SetValue(false, true);
+		chk_Dodge.SetValue(true, true);
 		return;
 	}
 
 	sl_XSens.SetValue(GetEngineSetting(CLIENT, "MouseSensitivityX"));
 	sl_YSens.SetValue(GetEngineSetting(CLIENT, "MouseSensitivityY"));
 	chk_Invert.SetValue(bool(GetEngineSetting(CLIENT, "InvertMouse")), true);
+	chk_Dodge.SetValue(bool(GetEngineSetting(INPUT, "bDoubleTapDodge")), true);
 }
 
 function SaveSettings( optional bool bNoWrite )
@@ -54,6 +59,7 @@ function SaveSettings( optional bool bNoWrite )
 	SetEngineSetting(CLIENT, "MouseSensitivityX", sl_XSens.GetValue());
 	SetEngineSetting(CLIENT, "MouseSensitivityY", sl_YSens.GetValue());
 	SetEngineSetting(CLIENT, "InvertMouse", chk_Invert.IsChecked());
+	SetEngineSetting(INPUT, "bDoubleTapDodge", chk_Dodge.IsChecked());
 	PlayerOwner().ConsoleCommand("savedisplay");
 
 	// Nothing here belongs to the player's profile.
@@ -73,6 +79,7 @@ event Free()
 	sl_XSens = None;
 	sl_YSens = None;
 	chk_Invert = None;
+	chk_Dodge = None;
 	btn_Keys = None;
 
 	Super.Free();
@@ -152,13 +159,29 @@ defaultproperties
 	End Object
 	chk_Invert=InvertCheckbox
 
+	Begin Object Class=moCheckbox Name=DodgeCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=3
+		Caption="DOUBLE TAP DODGE"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="PRESS A MOVEMENT KEY TWICE TO DODGE"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_Dodge=DodgeCheckbox
+
 	Begin Object Class=GUILabelButton Name=KeysButton
 		WinLeft=49
 		WinTop=141
 		Caption="KEYS"
 		Hint="CHOOSE KEYS FOR EACH ACTION"
 		OnClick=ButtonClick
-		TabOrder=3
+		TabOrder=4
 	End Object
 	btn_Keys=KeysButton
 }

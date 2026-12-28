@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Editor/Src/UnVisi.cpp b/src/Editor/Src/UnVisi.cpp
 similarity index 96%
 rename from Avaris-UC2004/Editor/Src/UnVisi.cpp
 rename to src/Editor/Src/UnVisi.cpp
-index c98f81d78ed4eec016429396a1b4f3d363d876b0..abf26dbbae6fc732fb177cf2c4daac8e2d319366 100644
+index c98f81d78ed4eec016429396a1b4f3d363d876b0..fdb69eb7c3afe8216a80546359d98d72a6ddacf1 100644
 --- a/Avaris-UC2004/Editor/Src/UnVisi.cpp
 +++ b/src/Editor/Src/UnVisi.cpp
 @@ -594,7 +594,7 @@ void FEditorVisibility::MakePortals( INT iNode )
@@ -31,4 +31,15 @@ index c98f81d78ed4eec016429396a1b4f3d363d876b0..abf26dbbae6fc732fb177cf2c4daac8e
 +				&FEditorVisibility::TagZonePortalFragment,
  				INDEX_NONE
  			);
+ 
+@@ -1681,6 +1681,10 @@ void UEditorEngine::TestVisibility( ULevel* Level, UModel* Model, int A, int B )
+ 		FEditorVisibility Visi( Level, Model, A );
+ 		Visi.TestVisibility();
+ 	}
++
++	// The zones have new numbers and maybe other actors, so terrain has to be told where it is.
++	if( Level && Model==Level->Model )
++		Level->UpdateTerrainArrays();
+ 	unguard;
+ }
  

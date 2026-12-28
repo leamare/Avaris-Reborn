@@ -4,7 +4,10 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 build_dir="${AVARIS_BUILD_DIR:-$root/build/linux}"
 runtime_dir="${AVARIS_RUNTIME_DIR:-$root/build/runtime64}"
-assets_dir="${AVARIS_ASSETS_DIR:-$root/../Avaris-UC2004}"
+# What unpack-disc.sh has made, else the original data next to the repository.
+content="$root/assets/content"
+[[ -f "$content/System/Core.u" ]] || content="$root/../Avaris-UC2004"
+assets_dir="${AVARIS_ASSETS_DIR:-$content}"
 build=0
 
 usage() {
@@ -12,7 +15,8 @@ usage() {
 Usage: ./run.sh [--build] [--assets PATH] [--runtime PATH] [-- GAME_ARGS...]
 
   --build         Build the native 64-bit game before launching.
-  --assets PATH   Asset root containing System and optional asset directories.
+  --assets PATH   Directory with the content of the game (default: assets/content
+                  if unpack-disc.sh has made it, else ../Avaris-UC2004).
   --runtime PATH  Runtime directory to populate (default: build/runtime64).
   --help          Show this help.
 
@@ -64,7 +68,8 @@ if ((build)) || [[ ! -x "$build_dir/System/Avaris" ]]; then
 	CC="${CC:-clang}" CXX="${CXX:-clang++}" "$root/build.sh"
 fi
 
-mkdir -p "$runtime_dir/System"
+mkdir -p "$runtime_dir/System" "$runtime_dir/Help"
+cp -f "$root/src/Help/Avaris.png" "$runtime_dir/Help/"
 for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so OpenGLDrv.so ALAudio.so UCC Editor.so UWeb.so; do
 	if [[ ! -f "$build_dir/System/$name" ]]; then
 		printf 'Missing native output: %s\n' "$build_dir/System/$name" >&2
@@ -79,7 +84,7 @@ elif ! grep -q '^FrameRateLimit=' "$runtime_dir/System/Default.ini"; then
 	sed -i '/^\[SDLDrv\.SDLClient\]/,/^\[Engine\./s/^StartupFullscreen=True/StartupFullscreen=False\nFrameRateLimit=0/' "$runtime_dir/System/Default.ini"
 fi
 
-python3 - "$assets_dir" "$runtime_dir" <<'PY'
+python3 - "$assets_dir" "$runtime_dir" "$root/assets" <<'PY'
 import os
 import shutil
 import sys
@@ -87,10 +92,19 @@ from pathlib import Path
 
 source = Path(sys.argv[1])
 destination = Path(sys.argv[2])
-asset_directories = ("System", "Animations", "Maps", "Movies", "Music", "Sounds", "StaticMeshes", "Textures", "TestMaps")
+asset_directories = ("System", "Animations", "Maps", "Movies", "Music", "Sounds", "StaticMeshes", "Startup", "Textures", "XboxTextures")
 ignored_directories = {".git", "EditorRes", "OriginalScript"}
 ignored_suffixes = {".a", ".bat", ".bmp", ".dll", ".exe", ".exp", ".ilk", ".lib", ".log", ".obj", ".pdb", ".pl", ".so", ".xbe"}
 ignored_files = {"Avaris", "LayoutDump", "LayoutTests", "ThreadingTests", "VulkanTests", "VulkanVertexTests", "WordWrapTests"}
+
+# Test maps have a list of their own, they are not a part of the game.
+test_assets = Path(sys.argv[3])
+for name in (test_assets / "TestAssets.txt").read_text().splitlines():
+	target = destination / name
+	if name.startswith("#") or target.exists() or not (test_assets / name).is_file():
+		continue
+	target.parent.mkdir(parents=True, exist_ok=True)
+	target.symlink_to(test_assets / name)
 
 for directory in asset_directories:
 	base = source / directory
@@ -100,10 +114,16 @@ for directory in asset_directories:
 		directories[:] = [name for name in directories if name not in ignored_directories]
 		for filename in files:
 			source_file = Path(current) / filename
-			if source_file.suffix.lower() in ignored_suffixes or filename in ignored_files:
+			if (source_file.suffix.lower() in ignored_suffixes and directory != "Startup") or filename in ignored_files:
 				continue
 			relative = source_file.relative_to(source)
 			target = destination / relative
+			# The packages of the menus are compiled, the content can have older ones.
+			if source_file.name in ("UCRevivedPatch.u", "UCRevivedGlyphs.u"):
+				continue
+			# The runtime directory may have been made with other content.
+			if target.is_symlink() and os.readlink(target) != str(source_file) and test_assets not in Path(os.readlink(target)).parents:
+				target.unlink()
 			if target.exists():
 				continue
 			target.parent.mkdir(parents=True, exist_ok=True)
@@ -116,7 +136,9 @@ PY
 AVARIS_BUILD_DIR="$build_dir" "$root/build-scripts.sh" "$assets_dir" "$runtime_dir/System"
 
 export AVARIS_ASSETS_DIR="$assets_dir"
-export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+	export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland,x11}"
+fi
 export LD_LIBRARY_PATH="$runtime_dir/System${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 leading=()
 if (($#)) && [[ "$1" == "-SERVER" ]]; then
@@ -128,4 +150,4 @@ if (($#)) && [[ "$1" != -* ]]; then
 	shift
 fi
 cd "$runtime_dir/System"
-exec ./Avaris "${leading[@]}" -INI=Default.ini -USERINI=User.ini -nosplash -nohomedir "$@"
+exec ./Avaris "${leading[@]}" -INI=Default.ini -USERINI=User.ini -nohomedir "$@"

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnObj.cpp
 rename to src/Core/Src/UnObj.cpp
-index 83fdd53d90ba796da438ad876a88f0709482c1aa..15dfdd465cb36d2a0c2d1eab458220cb9088c6b7 100644
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad486d689bc 100644
 --- a/Avaris-UC2004/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
 @@ -114,7 +114,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
@@ -183,7 +183,24 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..15dfdd465cb36d2a0c2d1eab458220cb
  	Hash    = &GObjHashOuter[iHash];
  	Removed = 0;
  	while( *Hash != NULL )
-@@ -4983,7 +5032,7 @@ private:
+@@ -4756,6 +4805,16 @@ UObject* UObject::StaticAllocateObject
+ 	{
+ 		Obj = StaticFindObjectFast( InClass, InOuter, InName );//oldver: Should use NULL instead of InClass to prevent conflicts by name rather than name-class.
+ 	}
++
++#ifndef _XBOX
++	// The editor loads every map over the one before it. The maps of the disc give their materials short names
++	// that belong to another class in the next map; the old object is not the one to replace, it is cleaned up later.
++	if( Obj && GIsEditor && !GIsUCC && Obj->GetClass()!=InClass && !Obj->IsA(UField::StaticClass()) && !Ptr )
++	{
++		Obj->Rename();
++		Obj = NULL;
++	}
++#endif
+ 	UClass*  Cls                        = Cast<UClass>( Obj );
+ 	INT      Index                      = INDEX_NONE;
+ 	UClass*  ClassWithin				= NULL;
+@@ -4983,7 +5042,7 @@ private:
  		// Object could be a misaligned pointer.
  		// Copy the contents of the pointer into a temporary and work on that.
  		UObject* Obj;
@@ -192,7 +209,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..15dfdd465cb36d2a0c2d1eab458220cb
  		
  #if DO_GUARD_SLOW
  		guard(CheckValid);
-@@ -5034,7 +5083,7 @@ private:
+@@ -5034,7 +5093,7 @@ private:
  
  		// Contents of pointer might have been modified.
  		// Copy the results back into the misaligned pointer.
@@ -201,7 +218,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..15dfdd465cb36d2a0c2d1eab458220cb
  		return *this;
  		unguardSlow;
  	}
-@@ -5344,7 +5393,7 @@ void UObject::ParseParms( const TCHAR* Parms )
+@@ -5344,7 +5403,7 @@ void UObject::ParseParms( const TCHAR* Parms )
  void UObject::CacheDrivers( UBOOL ForceRefresh )
  {
  	guard(UObject::CacheDrivers);
@@ -210,7 +227,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..15dfdd465cb36d2a0c2d1eab458220cb
  	//jg -- This is a bit weak, but it keeps the stack small
  	TCHAR* Buffer = NEW TCHAR[BUFF_SIZE];
  	// Auto delete the pointer on scope change
-@@ -5376,6 +5425,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
+@@ -5376,6 +5435,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
  		// with the default language extension
  		TArray<FString> Files = GFileManager->FindFiles( Filename, 1, 0 );
  
@@ -226,7 +243,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..15dfdd465cb36d2a0c2d1eab458220cb
  		// For each file in the list
  		for( INT j = 0; j < Files.Num(); j++ )
  		{
-@@ -6069,7 +6127,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+@@ -6069,7 +6137,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
  // Singleton object pool
  FObjectPool UObject::GObjPool;
  // Singleton list node pool

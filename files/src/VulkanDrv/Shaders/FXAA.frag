@@ -1,9 +1,10 @@
 #version 450
 layout(binding = 0) uniform sampler2D ColorTexture;
+layout(binding = 1) uniform sampler2D DepthTexture;
 layout(push_constant) uniform Parameters
 {
     vec2 InvResolution;
-    vec2 Unused;
+    vec2 InvSceneResolution;
 } Params;
 layout(location = 0) out vec4 OutputColor;
 
@@ -15,6 +16,7 @@ float Luma(vec3 Color)
 void main()
 {
     vec2 UV = gl_FragCoord.xy * Params.InvResolution;
+    gl_FragDepth = textureLod(DepthTexture, UV, 0.0).r;
     vec3 RGBNW = textureLod(ColorTexture, UV + vec2(-1.0, -1.0) * Params.InvResolution, 0.0).rgb;
     vec3 RGBNE = textureLod(ColorTexture, UV + vec2(1.0, -1.0) * Params.InvResolution, 0.0).rgb;
     vec3 RGBSW = textureLod(ColorTexture, UV + vec2(-1.0, 1.0) * Params.InvResolution, 0.0).rgb;

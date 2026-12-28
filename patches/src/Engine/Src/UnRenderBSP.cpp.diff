@@ -1,0 +1,19 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp b/src/Engine/Src/UnRenderBSP.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
+rename to src/Engine/Src/UnRenderBSP.cpp
+index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..aa6a458b9154ac75f150e0b2890156da47d9d87f 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
++++ b/src/Engine/Src/UnRenderBSP.cpp
+@@ -477,7 +477,10 @@ void FBspDrawList::Render(FLevelSceneNode* SceneNode,FRenderInterface* RI,FProje
+ 			{
+ 				FLightMapTexture* LightMapTexture = &Model->LightMapTextures(Section.iLightMapTexture);
+ 
+-				if( SceneNode->Viewport->RenDev->UseCompressedLightmaps && (LightMapTexture->StaticTexture.Revision == LightMapTexture->Revision) )
++				// Maps of the Xbox disc have no other light maps.
++				if( LightMapTexture->StaticTexture.bSingleMip )
++					LightMap = &LightMapTexture->StaticTexture;
++				else if( SceneNode->Viewport->RenDev->UseCompressedLightmaps && (LightMapTexture->StaticTexture.Revision == LightMapTexture->Revision) )
+ 					LightMap = &LightMapTexture->StaticTexture;
+ 				else
+ 					LightMap = LightMapTexture;

@@ -1,18 +1,46 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h b/src/D3DDrv/Src/D3DRenderDevice.h
-similarity index 96%
+similarity index 93%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h
 rename to src/D3DDrv/Src/D3DRenderDevice.h
-index 0932abb1e7956234bf4c2cbff664c85929d63006..85381f87355b0efa97cdcf41e3bec51ba9d545df 100644
+index 0932abb1e7956234bf4c2cbff664c85929d63006..8681a72d0faaae0f5fbf00a6ad8ca2847ecd8b49 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.h
 +++ b/src/D3DDrv/Src/D3DRenderDevice.h
-@@ -311,6 +311,10 @@ public:
+@@ -311,6 +311,22 @@ public:
  
  	// Default frame buffer
  	FDefaultRenderTarget*			DefaultRenderTarget;
 +#ifndef _XBOX
 +	// Copy of the render target sampled by PC distortion materials
 +	class FD3DTexture*				SceneCopyTexture;
++
++	// The world is drawn into these surfaces while RenderScale is below 100.
++	IDirect3DTexture8*				SceneTexture;
++	IDirect3DSurface8*				SceneSurface;
++	IDirect3DSurface8*				SceneDepthSurface;
++	DWORD							SceneStateBlock;
++	INT								SceneSizeX,
++									SceneSizeY;
++	UBOOL							SceneFailed;
++
++	UBOOL PrepareScene();
++	void ReleaseScene();
 +#endif
  
  	// Configuration.
  	UBOOL							UsePrecaching,
+@@ -352,6 +368,7 @@ public:
+     FLOAT                           DetailTexMipBias,
+ 									DefaultTexMipBias,
+ 									TesselationFactor;
++	BYTE							RenderScale;	// Percent of the window size, 50 to 100
+ 	DWORD							DesiredRefreshRate,
+ 									UsedLevelOfAnisotropy;
+ 
+@@ -482,6 +499,7 @@ public:
+ 	UD3DRenderDevice();
+ 
+ 	void StaticConstructor();
++	virtual void PostEditChange();
+ 
+ 	//scion jg -- Changes for faster caching scheme
+ 	// GetCachedResource - Finds the cached copy of the given resource.  Returns NULL if failure.

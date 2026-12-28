@@ -1,18 +1,36 @@
 //==============================================================================
-// The settings menu of a running match with the pages a computer needs.
+// The settings menu of a running match, in the order of the one outside.
 //==============================================================================
 class RevivedSettings_MidGame extends UC2Settings_MidGame;
 
-var() GUILabelButton btn_Display, btn_HUD, btn_Mouse;
+var() GUILabelButton btn_Display, btn_Controls, btn_Play;
 
 function InitOptions()
 {
-	Super.InitOptions();
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Audio), btn_Display );
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Audio), btn_HUD );
-	pnl_Options.InsertItem( pnl_Options.FindBlockIndex(btn_Controller), btn_Mouse );
+	local PlayerController PC;
+	local bool bLadderMatch;
 
+	// As in the original menu.
+	PC = PlayerOwner();
+	bLadderMatch = PC.Level.Game != None && PC.Level.Game.IsLadderMatch();
+	if ( !bLadderMatch && PC.GameReplicationInfo != None && PC.GameReplicationInfo.bTeamGame )
+	{
+		pnl_Options.AddItem( btn_Teams );
+		OnPreDraw = PreDraw;
+	}
+	if ( !bLadderMatch )
+	{
+		pnl_Options.AddItem( btn_Char );
+		pnl_Options.AddItem( btn_Weapons );
+	}
+
+	pnl_Options.AddItem( btn_Display );
+	pnl_Options.AddItem( btn_Audio );
+	pnl_Options.AddItem( btn_Controls );
+	pnl_Options.AddItem( btn_Play );
 	class'RevivedSettings_PageBase'.static.FitRows( pnl_Options );
+
+	Super(UC2Settings_PageBase).InitOptions();
 }
 
 function CloseComplete( GUIComponent Sender, EAnimationType Type )
@@ -21,17 +39,17 @@ function CloseComplete( GUIComponent Sender, EAnimationType Type )
 
 	if ( Selected == btn_Display )
 		OpenMenu("UCRevivedPatch.RevivedSettings_Display");
-	else if ( Selected == btn_HUD )
-		OpenMenu("UCRevivedPatch.RevivedSettings_HUD");
-	else if ( Selected == btn_Mouse )
-		OpenMenu("UCRevivedPatch.RevivedSettings_Mouse");
+	else if ( Selected == btn_Controls )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Controls");
+	else if ( Selected == btn_Play )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Game");
 }
 
 event Free()
 {
 	btn_Display = None;
-	btn_HUD = None;
-	btn_Mouse = None;
+	btn_Controls = None;
+	btn_Play = None;
 	Super.Free();
 }
 
@@ -49,27 +67,27 @@ defaultproperties
 	End Object
 	btn_Display=DisplayButton
 
-	Begin Object Class=GUILabelButton Name=HUDButton
+	Begin Object Class=GUILabelButton Name=ControlsButton
 		WinWidth=0.429688
 		WinHeight=0.034375
 		WinLeft=0.076563
 		WinTop=0.454167
-		Caption="HUD"
-		Hint="CONFIGURE THE CHAT AND OTHER MESSAGES"
+		Caption="CONTROLS"
+		Hint="CONFIGURE KEYBOARD, MOUSE AND CONTROLLER"
 		TabOrder=4
 		OnClick=ButtonClick
 	End Object
-	btn_HUD=HUDButton
+	btn_Controls=ControlsButton
 
-	Begin Object Class=GUILabelButton Name=MouseButton
+	Begin Object Class=GUILabelButton Name=PlayButton
 		WinWidth=0.429688
 		WinHeight=0.034375
 		WinLeft=0.076563
 		WinTop=0.454167
-		Caption="KEYBOARD AND MOUSE"
-		Hint="CONFIGURE KEYS AND MOUSE SENSITIVITY"
+		Caption="GAME"
+		Hint="CONFIGURE GAMEPLAY, HUD AND ADVANCED OPTIONS"
 		TabOrder=4
 		OnClick=ButtonClick
 	End Object
-	btn_Mouse=MouseButton
+	btn_Play=PlayButton
 }

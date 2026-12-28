@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/System/Default.ini b/src/System/Default.ini
-similarity index 85%
+similarity index 78%
 rename from Avaris-UC2004/System/Default.ini
 rename to src/System/Default.ini
-index 2efd38d2f647d1384e074002f85f28e564668d50..ae0f7b652e9062fba87a1a530ca394576fcef9e3 100644
+index 2efd38d2f647d1384e074002f85f28e564668d50..88f60f6535429223324fc7d94bad4196545ebe6e 100644
 --- a/Avaris-UC2004/System/Default.ini
 +++ b/src/System/Default.ini
 @@ -9,28 +9,28 @@ Portal=
@@ -66,16 +66,17 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..ae0f7b652e9062fba87a1a530ca39457
  MenuViewportX=640
  MenuViewportY=480
  Brightness=0.800000
-@@ -146,7 +148,7 @@ JoystickNumber=0
+@@ -146,7 +148,8 @@ JoystickNumber=0
  IgnoreHat=False
  JoystickHatNumber=0
  CaptureMouse=True
 -StartupFullscreen=True
 +StartupFullscreen=False
++ShowStartupScreens=True
  ScreenFlashes=True
  NoLighting=False
  MinDesiredFrameRate=35.000000
-@@ -164,6 +166,11 @@ TextureDetailWorld=Normal
+@@ -164,6 +167,11 @@ TextureDetailWorld=Normal
  TextureDetailRenderMap=Normal
  TextureDetailLightmap=UltraHigh
  NoFractalAnim=False
@@ -87,12 +88,42 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..ae0f7b652e9062fba87a1a530ca39457
  
  [Engine.Player]
  ConfiguredInternetSpeed=10000
-@@ -271,17 +278,23 @@ UseNPatches=False
+@@ -267,21 +275,61 @@ UseVSync=False
+ LevelOfAnisotropy=1
+ DetailTexMipBias=0.8
+ DefaultTexMipBias=-0.5
++RenderScale=100
+ UseNPatches=False
  TesselationFactor=1.0
  CheckForOverflow=False
  
++[D3D11Drv.D3D11RenderDevice]
++AntiAliasing=1
++AmbientOcclusion=1
++RenderScale=100
++Upscaling=1
++TextureFilter=0
++InterfaceFilter=0
++UpscaleTextures=0
++SurfaceDetail=0
++LevelOfAnisotropy=1
++UseStencil=True
++DetailTextures=True
++HighDetailActors=True
++SuperHighDetailActors=True
++DefaultTexMipBias=-0.5
++DetailTexMipBias=0.8
++
 +[VulkanDrv.VulkanRenderDevice]
 +AntiAliasing=1
++AmbientOcclusion=1
++RenderScale=100
++Upscaling=1
++TextureFilter=0
++InterfaceFilter=0
++UpscaleTextures=0
++SurfaceDetail=0
++LevelOfAnisotropy=1
 +UseStencil=True
 +DetailTextures=True
 +HighDetailActors=True
@@ -102,6 +133,14 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..ae0f7b652e9062fba87a1a530ca39457
 +
  [OpenGLDrv.OpenGLRenderDevice]
 +AntiAliasing=1
++AmbientOcclusion=1
++RenderScale=100
++Upscaling=1
++TextureFilter=0
++InterfaceFilter=0
++UpscaleTextures=0
++SurfaceDetail=0
++LevelOfAnisotropy=1
 +UseStencil=True
  DetailTextures=True
  HighDetailActors=True
@@ -118,7 +157,7 @@ index 2efd38d2f647d1384e074002f85f28e564668d50..ae0f7b652e9062fba87a1a530ca39457
  
  [Engine.NullRenderDevice]
  DetailTextures=True
-@@ -363,5 +376,10 @@ JoyDeadZone=0.900000
+@@ -363,5 +411,10 @@ JoyDeadZone=0.900000
  bIgnoreTeaser=True
  bUnlockCharacters=False
  

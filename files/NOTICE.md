@@ -16,9 +16,26 @@ The project's files carry no additional license header. This notice takes its pl
 
 - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes): reference for minimal D3D, ALAudio, FFmpeg, PC input, and settings patch approaches. No direct source code has been imported at the time of writing.
 - [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture. `src/OpenGLDrv` started from its `OpenGLDrv` (commit 0f3cb76, Mozilla Public License 2.0) and was modified here; its files name the origin at the top.
+- [AMD FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR): the edge adaptive upsampling (EASU) in `src/VulkanDrv/Shaders/TextureFilter.glsl`, `src/VulkanDrv/Shaders/Upscale.glsl` and `src/VulkanDrv/Src/TextureUpscale.cpp` and the sharpening (RCAS) in `Upscale.glsl` follow its algorithms and constants. Copyright (c) 2021 Advanced Micro Devices, Inc., MIT License:
+
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- [AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) 1.1.4: the FSR 3 upscaler in `src/FidelityFX`, unmodified files of the SDK. Copyright (c) 2024 Advanced Micro Devices, Inc., MIT License, the text is in `src/FidelityFX/LICENSE.txt`.
 
 Any future imported implementation must retain its notices and be identified here and in the relevant README.
 
 ## Third parties
 
-Bundled or linked libraries retain their own licenses. Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.
+Bundled or linked libraries retain their own licenses. The packages made by `package.sh` contain SDL3 (zlib License), FFmpeg (LGPL 2.1 or later, built without GPL parts, from the unmodified release that `tests/windows_d3d_runtime.py` names) and OpenAL Soft (LGPL 2 or later; for Windows the unmodified DLL of its authors), all as separate shared libraries that can be replaced.
+
+The font of the installation window, `src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/SDLLaunch/Res/SetupFont-OFL.txt`.
+
+The logo of the game (`src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
+
+`src/DirectX8` has the headers and import libraries of the Microsoft DirectX 8 SDK, which the Direct3D 8 renderer and the Windows build need. They belong to Microsoft Corporation.
+
+Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.

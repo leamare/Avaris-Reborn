@@ -10,11 +10,13 @@
 #include <string>
 #include <vector>
 #include <vulkan/vulkan.h>
-#include "VulkanAntiAliasing.h"
+#include "VulkanScene.h"
 
 struct SDL_Window;
 
 bool VulkanSaveBMP(const char* Filename, int Width, int Height, const void* Pixels);
+// The same in every pass over a draw call, or the depth differs.
+VkPipelineRasterizationStateCreateInfo VulkanRasterState(int CullMode, int DepthBias);
 
 struct FVulkanSamplerState
 {
@@ -48,6 +50,7 @@ struct FVulkanTexture
 	int Width = 0;
 	int Height = 0;
 	int Revision = 0;
+	unsigned UpscaleId = 0;	// Of the job that was started for it or made it, 0 if there was none.
 	std::string DebugName;
 	std::vector<uint8_t> Pixels;
 	std::vector<uint8_t> AdditionalMips;
@@ -175,6 +178,13 @@ struct FVulkanDrawCall
 	uint32_t FogColor = 0;
 	float Viewport[4] = {0.f, 0.f, 0.f, 0.f};
 	int Layer = 0;
+	int View = -1;		// Of FVulkanFrame::Views.
+	bool Occluded = false;	// Ambient occlusion darkens it.
+	// To find it in the next frame. The key is of its mesh and the revision of what the mesh looks like, 0 without one.
+	uint64_t MotionKey = 0;
+	uint64_t MotionRevision = 0;
+	float Local[4][4] = {};
+	uint32_t StreamStart = 0;	// The first of its VertexCount vertices.
 	int ClearDepth = 0;
 	float ClearDepthValue = 1.f;
 	int ClearStencil = 0;
@@ -196,6 +206,8 @@ struct FVulkanFrame
 	std::vector<FVulkanVertex> Vertices;
 	std::vector<uint32_t> Indices;
 	std::vector<FVulkanDrawCall> DrawCalls;
+	std::vector<FVulkanView> Views;
+	float Jitter[2] = {};	// How far the scene is moved from its place, in pixels of the window to the right and down.
 	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 1.f};
 };
 
@@ -207,9 +219,16 @@ struct FVulkanGeometryBuffer
 	void* Mapped = nullptr;
 };
 
+// Distortion and color remapping materials sample what is drawn so far.
+inline bool ReadsScene(int ShaderType)
+{
+	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96;
+}
+
 class FVulkanContext
 {
 public:
+	const FVulkanTexture* GetBlackTexture() const { return BlackTexture; }
 	FVulkanContext() = default;
 	~FVulkanContext();
 	FVulkanContext(const FVulkanContext&) = delete;
@@ -232,7 +251,17 @@ public:
 	uint64_t GetGraphicsSubmitCount() const { return GraphicsSubmitCount; }
 	bool RenderToTexture(const FVulkanTexture* Target, const FVulkanFrame& Frame);
 	bool SetAntiAliasingMode(int Mode);
-	int GetAntiAliasingMode() const { return AntiAliasingMode; }
+	int GetAntiAliasingMode() const { return SceneSettings.AntiAliasing; }
+	bool SetSceneSettings(const FVulkanSceneSettings& Settings);
+	const FVulkanSceneSettings& GetSceneSettings() const { return SceneSettings; }
+	// Without it the scene is upscaled with FSR 1 instead of FSR 3.
+	bool HasTemporalUpscaling() const { return TemporalUpscaling; }
+	// For the next frame. Not zero with an upscaling that needs it.
+	void GetJitter(float Jitter[2]) const;
+	// 0 as the sampler does it, 1 bicubic, 2 edge-adaptive. Overlay is everything drawn over the scene: HUD and menus.
+	void SetTextureFilter(int World, int Overlay) { WorldFilter = World; OverlayFilter = Overlay; }
+	// For textures created from now on.
+	void SetAnisotropy(int Samples) { Anisotropy = Samples; }
 	void RequestReadback() { ReadbackRequested = true; ReadbackReady = false; }
 	void SetDefaultTextureLodBias(float Bias) { DefaultLightmapBias = Bias; }
 	bool ReadPixels(std::vector<uint8_t>& Output);
@@ -276,7 +305,19 @@ private:
 	bool CreateGraphicsResources();
 	bool CreateSceneResources();
 	bool CreatePipelines();
-	bool RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, bool Scene, VkBuffer VertexBuffer, VkBuffer IndexBuffer);
+	enum EPass
+	{
+		PASS_Direct,	// Into the window or a texture.
+		PASS_Scene,
+		PASS_Overlay,	// Into the window over the resolved scene.
+		PASS_Depth,		// What the scene writes to depth, without color.
+		PASS_Reactive,	// How transparent the scene is where.
+	};
+	bool RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, EPass Pass, VkBuffer VertexBuffer, VkBuffer IndexBuffer);
+	bool RenderDepth(VkBuffer VertexBuffer, VkBuffer IndexBuffer);
+	int GetReactive(const FVulkanDrawCall& Call) const;
+	bool RenderReactive(VkBuffer VertexBuffer, VkBuffer IndexBuffer);
+	VkDescriptorSet GetOcclusionDescriptor(bool Rendered);
 	void ResetPendingQueries();
 	bool CaptureScene();
 	bool ResumeRenderPass();
@@ -304,7 +345,7 @@ private:
 	bool CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data);
 	bool UploadFrameBuffer(FVulkanGeometryBuffer& Target, VkDeviceSize Size, VkBufferUsageFlags Usage, const void* Data);
 	void DestroyFrameBuffer(FVulkanGeometryBuffer& Target);
-	VkPipeline GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest = 1, int DepthWrite = 1, bool Scene = false, const FVulkanDrawCall* Stencil = nullptr, int CullMode = 2, int DepthBias = 0);
+	VkPipeline GetPipeline(int BlendMode, int Topology, int ColorWriteEnable, int DepthTest = 1, int DepthWrite = 1, EPass Pass = PASS_Direct, const FVulkanDrawCall* Stencil = nullptr, int CullMode = 2, int DepthBias = 0, int TextureFilter = 0, int OcclusionStep = 0, int Reactive = 0);
 
 	SDL_Window* Window = nullptr;
 	VkInstance Instance = VK_NULL_HANDLE;
@@ -354,17 +395,20 @@ private:
 	bool IsSubmitComplete(uint64_t Serial);
 	VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
 	std::map<std::pair<uint64_t, int>, VkPipeline> Pipelines;
-	std::map<std::pair<std::array<const FVulkanTexture*, 10>, bool>, VkDescriptorSet> MaterialDescriptors;
+	std::map<std::pair<std::array<const FVulkanTexture*, 10>, VkSampler>, VkDescriptorSet> MaterialDescriptors;
 	std::vector<std::unique_ptr<FVulkanTexture>> Textures;
 	std::vector<FVulkanTexture*> PendingTextures;
 	std::vector<std::pair<VkBuffer, VkDeviceMemory>> DeferredBuffers;
 	std::vector<VkDeviceMemory> DeferredMemory;
 	FVulkanGeometryBuffer FrameVertexBuffer;
 	FVulkanGeometryBuffer FrameIndexBuffer;
+	FVulkanGeometryBuffer PreviousVertexBuffer;	// Of the last frame, for the motion since then.
 	std::vector<FTargetGeometry> TargetGeometryBuffers;
 	std::vector<std::unique_ptr<FVulkanTexture>> DeferredTextures;
 	const FVulkanTexture* WhiteTexture = nullptr;
-	VkSampler LightmapSampler = VK_NULL_HANDLE;
+	const FVulkanTexture* BlackTexture = nullptr;
+	VkSampler GetLightmapSampler();
+	std::map<float, VkSampler> LightmapSamplers;	// By bias. A frame in progress may still use an earlier one.
 	float DefaultLightmapBias = 0.f;
 	const FVulkanFrame* Frame = nullptr;
 	std::map<const FVulkanFrame*, std::map<const FVulkanTexture*, uint32_t>> PendingFrames;
@@ -373,7 +417,7 @@ private:
 	const FVulkanTexture* SceneSnapshot = nullptr;
 	std::vector<FVulkanTexture*> SceneSnapshots;
 	uint32_t ActiveImageIndex = 0;
-	int ActivePass = 0;
+	EPass ActivePass = PASS_Direct;
 	std::deque<FTargetPass> TargetPasses;
 	bool TargetBatchActive = false;
 	uint64_t GraphicsSubmitCount = 0;
@@ -382,6 +426,15 @@ private:
 	VkDeviceSize ReadbackBytes = 0;
 	bool ReadbackRequested = false;
 	bool ReadbackReady = false;
-	std::unique_ptr<FVulkanAntiAliasing> AntiAliasing;
-	int AntiAliasingMode = 1;
+	FVulkanScene Scene;
+	FVulkanSceneSettings SceneSettings;
+	bool TemporalUpscaling = false;
+	std::vector<FVulkanView> MainViews;	// Of the frame that is recorded, one for each part of the window.
+	bool OcclusionRendered = false;
+	VkDescriptorSetLayout OcclusionLayout = VK_NULL_HANDLE;
+	VkDescriptorSet OcclusionDescriptors[2] = {};	// White and the rendered one.
+	int WorldFilter = 0;
+	int OverlayFilter = 0;
+	int Anisotropy = 0;
+	float MaxAnisotropy = 1.f;
 };

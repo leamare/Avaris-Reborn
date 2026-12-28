@@ -5,6 +5,7 @@
 #include "ALCueDistance.h"
 #include <AL/al.h>
 #include <AL/alc.h>
+#include <AL/alext.h>
 #include <map>
 #include <random>
 #include <vector>
@@ -19,6 +20,7 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 
 	ALCdevice* Device = nullptr;
 	ALCcontext* Context = nullptr;
+	LPALCDEVICERESUMESOFT ResumeDevice = nullptr;
 	UViewport* Viewport = nullptr;
 	ALuint MusicBuffer = 0;
 	ALuint MusicSource = 0;

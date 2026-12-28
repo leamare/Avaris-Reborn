@@ -1,11 +1,22 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 rename to src/Engine/Src/UnRenderVisibility.cpp
-index e758265879382885d06beb8b102021ffe4c86bfc..844cc8b9f7c00a62198ded31663efa841598a0ee 100644
+index e758265879382885d06beb8b102021ffe4c86bfc..f32f4b7a29869bd75a611ab73f22d576e96af82e 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
-@@ -446,9 +446,15 @@ class FOcclusionQueryManager
+@@ -429,7 +429,9 @@ class FOcclusionQueryManager
+ 	{
+ 		guard(FOcclusionQueryManager::RenderQuery);
+ 		// Get the bounding box information
+-		const FVector& Extent = Query.GetDynamicActor()->BoundingBox.GetExtent();
++		// A flat actor has a flat box in its own plane, and one with straight sides has
++		// them in the sides of its box. Keep the box in front, or the actor hides itself.
++		const FVector Extent = Query.GetDynamicActor()->BoundingBox.GetExtent() + FVector(1.f,1.f,1.f);
+ 		const FVector& Origin = Query.GetDynamicActor()->BoundingBox.GetCenter();
+ 		// Don't do the rest if this fails
+ 		if (RI->BeginOcclusionQuery())
+@@ -446,9 +448,15 @@ class FOcclusionQueryManager
  			// Now render our static mesh
  			RI->RunPushBuffer(Section.pPushBuffer,1,bCommit);
  #else
@@ -23,7 +34,7 @@ index e758265879382885d06beb8b102021ffe4c86bfc..844cc8b9f7c00a62198ded31663efa84
  			// Now render it
  			RI->DrawPrimitive(Section.IsStrip ? PT_TriangleStrip : PT_TriangleList,
  				Section.FirstIndex,Section.NumPrimitives,Section.MinVertexIndex,
-@@ -894,7 +900,15 @@ public:
+@@ -894,7 +902,15 @@ public:
  			// Make the link between the viewport, dynamic actor, and query
  			pDynActor->SetQuery(pViewport,&PendingList[Index]->Element);
  			// End the query 
@@ -40,7 +51,7 @@ index e758265879382885d06beb8b102021ffe4c86bfc..844cc8b9f7c00a62198ded31663efa84
  		}
  		else
  		{
-@@ -908,7 +922,7 @@ public:
+@@ -908,7 +924,7 @@ public:
  // The global occlusion query manager
  FOcclusionQueryManager HWOcclusionManager;
  // The singleton pooled list manager
@@ -49,7 +60,16 @@ index e758265879382885d06beb8b102021ffe4c86bfc..844cc8b9f7c00a62198ded31663efa84
  
  // scion sz - needed for splitscreen and flushing queries in unloadmap
  // Simple function accessible everywhere
-@@ -2180,7 +2194,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+@@ -2083,7 +2099,7 @@ static void ProcessNode(FRenderState& RenderState,INT iNode,FDynamicLight** Dyna
+ 
+ 						RenderState.BspDrawLists[Node.iSection]->AddNode(iNode,DynamicLights,NumDynamicLights,DynamicProjectors,NumDynamicProjectors,RenderState.SceneNode);
+ 
+-						if(Node.iLightMap != INDEX_NONE && (UPDATE_CHANGED_LIGHTMAPS || UPDATE_DYNAMIC_LIGHTMAPS))
++						if(Node.iLightMap != INDEX_NONE && Node.iLightMap < RenderState.Model->LightMaps.Num() && (UPDATE_CHANGED_LIGHTMAPS || UPDATE_DYNAMIC_LIGHTMAPS))
+ 						{
+ 							FLightMap*	LightMap = &RenderState.Model->LightMaps(Node.iLightMap);
+ 
+@@ -2180,7 +2196,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  			AActor*	Actor = Level->Actors(ActorIndex);
  
  			if(Actor && Actor->ActorRenderData)

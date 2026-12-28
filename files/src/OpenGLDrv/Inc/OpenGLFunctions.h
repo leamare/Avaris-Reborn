@@ -1,0 +1,107 @@
+// OpenGL ES functions. Linux links them from libGLESv2. Windows has them in the OpenGL driver, which only
+// hands out pointers: each name below is such a pointer there, filled by LoadOpenGLFunctions.
+#pragma once
+
+#ifdef _WIN32
+#define GL_GLES_PROTOTYPES 0
+#endif
+#include <GLES3/gl3.h>
+#include <GLES2/gl2ext.h>
+
+#ifdef _WIN32
+#define OPENGL_FUNCTIONS(X) \
+	X(PFNGLACTIVETEXTUREPROC, glActiveTexture) \
+	X(PFNGLATTACHSHADERPROC, glAttachShader) \
+	X(PFNGLBEGINQUERYPROC, glBeginQuery) \
+	X(PFNGLBINDBUFFERPROC, glBindBuffer) \
+	X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) \
+	X(PFNGLBINDRENDERBUFFERPROC, glBindRenderbuffer) \
+	X(PFNGLBINDSAMPLERPROC, glBindSampler) \
+	X(PFNGLBINDTEXTUREPROC, glBindTexture) \
+	X(PFNGLBINDVERTEXARRAYPROC, glBindVertexArray) \
+	X(PFNGLBLENDFUNCSEPARATEPROC, glBlendFuncSeparate) \
+	X(PFNGLBLITFRAMEBUFFERPROC, glBlitFramebuffer) \
+	X(PFNGLBUFFERDATAPROC, glBufferData) \
+	X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) \
+	X(PFNGLCLEARPROC, glClear) \
+	X(PFNGLCLEARBUFFERFVPROC, glClearBufferfv) \
+	X(PFNGLCLEARCOLORPROC, glClearColor) \
+	X(PFNGLCLEARDEPTHFPROC, glClearDepthf) \
+	X(PFNGLCLEARSTENCILPROC, glClearStencil) \
+	X(PFNGLCLIENTWAITSYNCPROC, glClientWaitSync) \
+	X(PFNGLCOLORMASKPROC, glColorMask) \
+	X(PFNGLCOMPILESHADERPROC, glCompileShader) \
+	X(PFNGLCOMPRESSEDTEXSUBIMAGE2DPROC, glCompressedTexSubImage2D) \
+	X(PFNGLCOPYTEXSUBIMAGE2DPROC, glCopyTexSubImage2D) \
+	X(PFNGLCREATEPROGRAMPROC, glCreateProgram) \
+	X(PFNGLCREATESHADERPROC, glCreateShader) \
+	X(PFNGLCULLFACEPROC, glCullFace) \
+	X(PFNGLDELETEBUFFERSPROC, glDeleteBuffers) \
+	X(PFNGLDELETEFRAMEBUFFERSPROC, glDeleteFramebuffers) \
+	X(PFNGLDELETEPROGRAMPROC, glDeleteProgram) \
+	X(PFNGLDELETEQUERIESPROC, glDeleteQueries) \
+	X(PFNGLDELETERENDERBUFFERSPROC, glDeleteRenderbuffers) \
+	X(PFNGLDELETESAMPLERSPROC, glDeleteSamplers) \
+	X(PFNGLDELETESHADERPROC, glDeleteShader) \
+	X(PFNGLDELETESYNCPROC, glDeleteSync) \
+	X(PFNGLDELETETEXTURESPROC, glDeleteTextures) \
+	X(PFNGLDELETEVERTEXARRAYSPROC, glDeleteVertexArrays) \
+	X(PFNGLDEPTHFUNCPROC, glDepthFunc) \
+	X(PFNGLDEPTHMASKPROC, glDepthMask) \
+	X(PFNGLDISABLEPROC, glDisable) \
+	X(PFNGLDRAWARRAYSPROC, glDrawArrays) \
+	X(PFNGLDRAWELEMENTSPROC, glDrawElements) \
+	X(PFNGLENABLEPROC, glEnable) \
+	X(PFNGLENABLEVERTEXATTRIBARRAYPROC, glEnableVertexAttribArray) \
+	X(PFNGLENDQUERYPROC, glEndQuery) \
+	X(PFNGLFENCESYNCPROC, glFenceSync) \
+	X(PFNGLFRAMEBUFFERRENDERBUFFERPROC, glFramebufferRenderbuffer) \
+	X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
+	X(PFNGLFRONTFACEPROC, glFrontFace) \
+	X(PFNGLGENBUFFERSPROC, glGenBuffers) \
+	X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
+	X(PFNGLGENQUERIESPROC, glGenQueries) \
+	X(PFNGLGENRENDERBUFFERSPROC, glGenRenderbuffers) \
+	X(PFNGLGENSAMPLERSPROC, glGenSamplers) \
+	X(PFNGLGENTEXTURESPROC, glGenTextures) \
+	X(PFNGLGENVERTEXARRAYSPROC, glGenVertexArrays) \
+	X(PFNGLGETERRORPROC, glGetError) \
+	X(PFNGLGETFLOATVPROC, glGetFloatv) \
+	X(PFNGLGETPROGRAMINFOLOGPROC, glGetProgramInfoLog) \
+	X(PFNGLGETPROGRAMIVPROC, glGetProgramiv) \
+	X(PFNGLGETQUERYOBJECTUIVPROC, glGetQueryObjectuiv) \
+	X(PFNGLGETSHADERINFOLOGPROC, glGetShaderInfoLog) \
+	X(PFNGLGETSHADERIVPROC, glGetShaderiv) \
+	X(PFNGLGETSTRINGPROC, glGetString) \
+	X(PFNGLGETUNIFORMLOCATIONPROC, glGetUniformLocation) \
+	X(PFNGLLINKPROGRAMPROC, glLinkProgram) \
+	X(PFNGLPIXELSTOREIPROC, glPixelStorei) \
+	X(PFNGLPOLYGONOFFSETPROC, glPolygonOffset) \
+	X(PFNGLREADPIXELSPROC, glReadPixels) \
+	X(PFNGLRENDERBUFFERSTORAGEPROC, glRenderbufferStorage) \
+	X(PFNGLSAMPLERPARAMETERFPROC, glSamplerParameterf) \
+	X(PFNGLSAMPLERPARAMETERIPROC, glSamplerParameteri) \
+	X(PFNGLSCISSORPROC, glScissor) \
+	X(PFNGLSHADERSOURCEPROC, glShaderSource) \
+	X(PFNGLSTENCILFUNCPROC, glStencilFunc) \
+	X(PFNGLSTENCILMASKPROC, glStencilMask) \
+	X(PFNGLSTENCILOPPROC, glStencilOp) \
+	X(PFNGLTEXPARAMETERIPROC, glTexParameteri) \
+	X(PFNGLTEXSTORAGE2DPROC, glTexStorage2D) \
+	X(PFNGLTEXSUBIMAGE2DPROC, glTexSubImage2D) \
+	X(PFNGLUNIFORM1FVPROC, glUniform1fv) \
+	X(PFNGLUNIFORM1IPROC, glUniform1i) \
+	X(PFNGLUNIFORM1UIPROC, glUniform1ui) \
+	X(PFNGLUNIFORM2FPROC, glUniform2f) \
+	X(PFNGLUNIFORM4FVPROC, glUniform4fv) \
+	X(PFNGLUSEPROGRAMPROC, glUseProgram) \
+	X(PFNGLVERTEXATTRIBPOINTERPROC, glVertexAttribPointer) \
+	X(PFNGLVIEWPORTPROC, glViewport)
+
+#define DECLARE_FUNCTION(Type, Name) extern Type Name;
+OPENGL_FUNCTIONS(DECLARE_FUNCTION)
+#undef DECLARE_FUNCTION
+#endif
+
+// Needs a current context. Returns the name of a missing function or null.
+const char* LoadOpenGLFunctions();

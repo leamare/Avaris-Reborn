@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp b/src/D3DDrv/Src/D3DRenderDevice.cpp
-similarity index 91%
+similarity index 89%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 rename to src/D3DDrv/Src/D3DRenderDevice.cpp
-index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f799680ce6 100644
+index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ea772b56beb39f2aba192eb5de694a0c384410a9 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderDevice.cpp
 +++ b/src/D3DDrv/Src/D3DRenderDevice.cpp
 @@ -4,9 +4,13 @@
@@ -19,7 +19,54 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  #ifdef _XBOX
  #define LOAD_PIXEL_SHADERS_HEADERS
-@@ -602,7 +606,7 @@ UBOOL UD3DRenderDevice::Init()
+@@ -61,6 +65,15 @@ INT GSSPLineNo = 0;
+ UD3DRenderDevice::UD3DRenderDevice() :
+ 	RenderInterface(this),
+ 	DefaultRenderTarget(NULL),
++#ifndef _XBOX
++	SceneTexture(NULL),
++	SceneSurface(NULL),
++	SceneDepthSurface(NULL),
++	SceneStateBlock(0),
++	SceneSizeX(0),
++	SceneSizeY(0),
++	SceneFailed(0),
++#endif
+ 	ShaderCodeFragments(this),
+ 	bInitialized(0)
+ {
+@@ -73,6 +86,20 @@ UD3DRenderDevice::UD3DRenderDevice() :
+ 	FSAAScale[0] = FSAAScale[1] = 1.f;
+ }
+ 
++//
++//	UD3DRenderDevice::PostEditChange - The settings can change while a game is running.
++//
++void UD3DRenderDevice::PostEditChange()
++{
++	Super::PostEditChange();
++	if( !Direct3DDevice8 )
++		return;
++
++	UsedLevelOfAnisotropy = Max<DWORD>( 1, Min<DWORD>( DeviceCaps8.MaxAnisotropy, Max<INT>( LevelOfAnisotropy, 1 ) ) );
++	for( INT Stage=0; Stage<((INT)DeviceCaps8.MaxTextureBlendStages); Stage++ )
++		Direct3DDevice8->SetTextureStageState( Stage, D3DTSS_MAXANISOTROPY, UsedLevelOfAnisotropy );
++}
++
+ //
+ //	UD3DRenderDevice::StaticConstructor
+ //
+@@ -105,6 +132,9 @@ void UD3DRenderDevice::StaticConstructor()
+ 	new(GetClass(),TEXT("UsePCSkeletalShader"),   RF_Public)UBoolProperty( CPP_PROPERTY(UsePCSkeletalShader), TEXT("Options"), CPF_Config );
+ 	new(GetClass(),TEXT("UseXBOXSkeletalShader"),   RF_Public)UBoolProperty( CPP_PROPERTY(UseXBOXSkeletalShader), TEXT("Options"), CPF_Config );
+ 
++	new(GetClass(),TEXT("RenderScale"),			RF_Public)UByteProperty( CPP_PROPERTY(RenderScale), TEXT("Options"), CPF_Config );
++	RenderScale = 100;
++
+ 	// Assume we are supporting ZBIAS until we know better.
+ 	SupportsZBIAS = 1;
+ 	unguard;
+@@ -602,7 +632,7 @@ UBOOL UD3DRenderDevice::Init()
  	debugf(NAME_DevD3D,TEXT("D3D Device: dwRevision=%i"),    DeviceIdentifier.Revision);
  	unguard;
  
@@ -28,7 +75,14 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  	// Hardware-specific initialization and workarounds for driver and hardware! bugs.
  	CubemapTextureAddressing	= D3DTADDRESS_CLAMP;
-@@ -855,7 +859,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+@@ -849,13 +879,14 @@ UBOOL UD3DRenderDevice::Init()
+ void UD3DRenderDevice::Exit(UViewport* Viewport)
+ {
+ 	guard(UD3DRenderDevice::Exit);
++	GPixelCenterShift = 0.f;
+ #ifdef _XBOX
+ 	// Persist display.
+ 	Direct3DDevice8->Present( NULL, NULL, NULL, NULL );
  	Direct3DDevice8->PersistDisplay();
  #else
  
@@ -37,7 +91,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  	RestoreGamma();
  
-@@ -875,6 +879,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+@@ -875,6 +906,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
  		ReleaseDC(hWnd,hDC);
  
  #endif
@@ -45,7 +99,15 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  	unguard;
  }
  
-@@ -1044,10 +1049,12 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+@@ -884,6 +916,7 @@ void UD3DRenderDevice::Exit(UViewport* Viewport)
+ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fullscreen,INT ColorBytes,UBOOL bSaveSize)
+ {
+ 	guard(UD3DRenderDevice::SetRes);
++	GPixelCenterShift = 0.5f;
+ 
+ 	HRESULT	Result = S_OK;
+ 
+@@ -1044,10 +1077,12 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
  
  		// Setup the presentation parameters.
  		guard(SetupPresentParms);
@@ -59,7 +121,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  		PresentParms.SwapEffect				= D3DSWAPEFFECT_DISCARD;//Fullscreen ? D3DSWAPEFFECT_DISCARD : D3DSWAPEFFECT_COPY;
  		PresentParms.BackBufferWidth		= FullScreenWidth;
  		PresentParms.BackBufferHeight		= FullScreenHeight;
-@@ -1255,7 +1262,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+@@ -1255,7 +1290,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
  #endif
  
  			// Create the device.
@@ -68,7 +130,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  			if(Result != D3D_OK)
  				return UnSetRes(TEXT("CreateDevice failed"),Result,1);
-@@ -1411,7 +1418,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
+@@ -1411,7 +1446,7 @@ UBOOL UD3DRenderDevice::SetRes(UViewport* Viewport,INT NewX,INT NewY,UBOOL Fulls
  #ifndef _XBOX
  	if( GIsEditor )
  	{
@@ -77,17 +139,84 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  		hDC		= GetDC( hWnd );
  	}
  	else
-@@ -1474,6 +1481,9 @@ void UD3DRenderDevice::Flush(UViewport* Viewport)
+@@ -1449,6 +1484,65 @@ UBOOL UD3DRenderDevice::UnSetRes( const TCHAR* Msg, HRESULT h, UBOOL Fatal )
+ 	unguard;
+ }
+ 
++#ifndef _XBOX
++//
++//	UD3DRenderDevice::PrepareScene - Creates the surfaces for a world drawn below the size of the back buffer.
++//
++UBOOL UD3DRenderDevice::PrepareScene()
++{
++	guard(UD3DRenderDevice::PrepareScene);
++
++	const INT Scale = Clamp<INT>( RenderScale, 50, 100 );
++	if( Scale == 100 || GIsEditor || !DefaultRenderTarget || SceneFailed )
++		return 0;
++
++	const INT SizeX = Max<INT>( 1, (DefaultRenderTarget->Width * Scale + 50) / 100 );
++	const INT SizeY = Max<INT>( 1, (DefaultRenderTarget->Height * Scale + 50) / 100 );
++	if( SceneTexture && SceneSizeX == SizeX && SceneSizeY == SizeY )
++		return 1;
++
++	ReleaseScene();
++	HRESULT Result = Direct3DDevice8->CreateTexture( SizeX, SizeY, 1, D3DUSAGE_RENDERTARGET, BackBufferFormat, D3DPOOL_DEFAULT, &SceneTexture );
++	if( SUCCEEDED(Result) )
++		Result = SceneTexture->GetSurfaceLevel( 0, &SceneSurface );
++	if( SUCCEEDED(Result) )
++		Result = Direct3DDevice8->CreateDepthStencilSurface( SizeX, SizeY, DepthBufferFormat, D3DMULTISAMPLE_NONE, &SceneDepthSurface );
++	if( SUCCEEDED(Result) )
++		Result = Direct3DDevice8->CreateStateBlock( D3DSBT_ALL, &SceneStateBlock );
++	if( FAILED(Result) )
++	{
++		debugf(NAME_Warning,TEXT("No render target of %ix%i for RenderScale: %s"),SizeX,SizeY,*D3DError(Result));
++		ReleaseScene();
++		SceneFailed = 1;
++		return 0;
++	}
++	SceneSizeX = SizeX;
++	SceneSizeY = SizeY;
++	return 1;
++	unguard;
++}
++
++void UD3DRenderDevice::ReleaseScene()
++{
++	guard(UD3DRenderDevice::ReleaseScene);
++	if( SceneStateBlock )
++		Direct3DDevice8->DeleteStateBlock( SceneStateBlock );
++	if( SceneDepthSurface )
++		SceneDepthSurface->Release();
++	if( SceneSurface )
++		SceneSurface->Release();
++	if( SceneTexture )
++		SceneTexture->Release();
++	SceneStateBlock = 0;
++	SceneDepthSurface = NULL;
++	SceneSurface = NULL;
++	SceneTexture = NULL;
++	SceneSizeX = SceneSizeY = 0;
++	SceneFailed = 0;
++	unguard;
++}
++#endif
++
+ //
+ //	UD3DRenderDevice::Flush
+ //
+@@ -1474,6 +1568,10 @@ void UD3DRenderDevice::Flush(UViewport* Viewport)
  	DynamicVertexStream = NULL;
  	DynamicIndexBuffer16 = NULL;
  	DynamicIndexBuffer32 = NULL;
 +#ifndef _XBOX
 +	SceneCopyTexture = NULL;
++	ReleaseScene();
 +#endif
  
  	guard(ResourceList);
  	while(ResourceList)
-@@ -1856,7 +1866,7 @@ FRenderInterface* UD3DRenderDevice::Lock(UViewport* Viewport,BYTE* InHitData,INT
+@@ -1856,7 +1954,7 @@ FRenderInterface* UD3DRenderDevice::Lock(UViewport* Viewport,BYTE* InHitData,INT
  	if( !CurrentFullscreen )
  	{
  		RECT ClientRect;
@@ -96,7 +225,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  		ViewportInfo.Width      = ClientRect.right;
  		ViewportInfo.Height     = ClientRect.bottom;
  	}
-@@ -1999,6 +2009,24 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -1999,6 +2097,24 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  
  	if( Direct3DDevice8 )
  	{
@@ -121,7 +250,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  #ifndef _XBOX
  	    // Stall HW to reduce mouse lag. (unless it's a Kyro)
-@@ -2013,7 +2041,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -2013,7 +2129,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  #ifdef _XBOX
  			appErrorf( TEXT("DUMMY") );
  #else
@@ -130,7 +259,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  		    RECT ClientRect;
      
  		    //GetClientRect( hwnd, &ClientRect );
-@@ -2027,6 +2055,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
+@@ -2027,6 +2143,7 @@ void UD3DRenderDevice::Present(UViewport* Viewport)
  		}
  	}
  
@@ -138,7 +267,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  	STAT_INC(GStats.DWORDStats(D3DStats.STATS_PresentCalls));
  	unguard;
  }
-@@ -2039,7 +2068,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2039,7 +2156,16 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	guard(UD3DRenderDevice::ReadPixels);
  
  	// Retrieve the last back buffer.
@@ -156,7 +285,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  	HRESULT	Result = Direct3DDevice8->GetBackBuffer(0,D3DBACKBUFFER_TYPE_MONO,&BackBuffer);
  
-@@ -2054,25 +2092,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2054,25 +2180,23 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	if( FAILED(Result) )
  		appErrorf(TEXT("GetDesc failed: %s"),*D3DError(Result));
  
@@ -191,7 +320,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  #ifndef _XBOX
  	if( Viewport && Pixels )
-@@ -2109,11 +2145,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
+@@ -2109,11 +2233,8 @@ void UD3DRenderDevice::ReadPixels(UViewport* Viewport,FColor* Pixels)
  	}
  #endif
  
@@ -205,7 +334,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  
  	unguard;
  }
-@@ -4079,6 +4112,252 @@ public:
+@@ -4079,6 +4200,252 @@ public:
  	{
  	}
  };
@@ -458,7 +587,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  #endif
  
  // scion sz - load from arrays
-@@ -4338,16 +4617,26 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+@@ -4338,16 +4705,26 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
  	case PS_SkinShaderSpecLight:
  		return NEW FSkinShaderSpecLight(this);
  	case PS_TeamSkinShader:
@@ -485,7 +614,7 @@ index ae3ca94e25806f4503ec9a6a816a1d8596df2a1d..ae45e082c63ee01235dce932c3c5e7f7
  		return NEW FTeamSkinShaderSpecLightOpacity(this);
  //scion jg -- Skins end
  //scion jg -- Dual diffuse start
-@@ -4451,11 +4740,28 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
+@@ -4451,11 +4828,28 @@ FD3DPixelShader* UD3DRenderDevice::GetPixelShader(EPixelShader Type)
  		return NEW FUseTexIndexMasked(this);
  	case PS_DiffuseOpacity:
  		return NEW FDiffuseOpacity(this);

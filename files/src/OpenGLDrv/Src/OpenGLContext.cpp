@@ -10,6 +10,7 @@
 #include "OpenGLContext.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <limits>
 
@@ -18,14 +19,51 @@
 #include "ESPostvert.h"
 #include "ESFXAAfrag.h"
 #include "ESSSAAfrag.h"
+#include "ESDepthfrag.h"
+#include "ESUpscalefrag.h"
+#include "ESOcclusionfrag.h"
+#include "ESOcclusionBlurfrag.h"
+
+#ifndef GL_TEXTURE_CUBE_MAP_SEAMLESS
+#define GL_TEXTURE_CUBE_MAP_SEAMLESS 0x884F	// ES always does it.
+#endif
+
+// In units of the world, where a character is about 90 high.
+static constexpr float OcclusionRadius = 64.f;
+static constexpr float OcclusionStrength = 6.f;
+
+#ifdef _WIN32
+#define DEFINE_FUNCTION(Type, Name) Type Name;
+OPENGL_FUNCTIONS(DEFINE_FUNCTION)
+#undef DEFINE_FUNCTION
+#endif
+
+const char* LoadOpenGLFunctions()
+{
+#ifdef _WIN32
+#define LOAD_FUNCTION(Type, Name) \
+	if (!(Name = reinterpret_cast<Type>(SDL_GL_GetProcAddress(#Name)))) \
+		return #Name;
+	OPENGL_FUNCTIONS(LOAD_FUNCTION)
+#undef LOAD_FUNCTION
+#endif
+	return nullptr;
+}
 
 #define SHADER(Name) std::string(reinterpret_cast<const char*>(Name), Name##_len)
 
 void FOpenGLContext::SetWindowAttributes()
 {
+#ifdef _WIN32
+	// Not every driver there has an ES profile. Desktop OpenGL 4.3 includes ES 3.0 and its shaders.
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+#else
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#endif
 	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
@@ -64,34 +102,45 @@ bool FOpenGLContext::Initialize(SDL_Window* InWindow)
 
 bool FOpenGLContext::InitContext()
 {
+	if (const char* Missing = LoadOpenGLFunctions())
+		return Fail((std::string("The OpenGL driver has no ") + Missing).c_str());
 	const char* Version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
-	if (!Version || strncmp(Version, "OpenGL ES 3", 11))
+	const bool ES = Version && !strncmp(Version, "OpenGL ES 3", 11);
+	if (!ES && !SDL_GL_ExtensionSupported("GL_ARB_ES3_compatibility"))
 		return Fail("No OpenGL ES 3 context");
 	const char* Renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
 	DeviceName = std::string(Renderer ? Renderer : "unknown") + ", " + Version;
 	if (!SDL_GL_ExtensionSupported("GL_EXT_texture_compression_s3tc"))
 		return Fail("The driver has no S3TC texture compression, which the game's textures use");
 	// Without it every base vertex change respecifies the attributes.
-	if (SDL_GL_ExtensionSupported("GL_OES_draw_elements_base_vertex"))
+	if (!ES)
+		DrawElementsBaseVertex = reinterpret_cast<PFNGLDRAWELEMENTSBASEVERTEXOESPROC>(SDL_GL_GetProcAddress("glDrawElementsBaseVertex"));
+	else if (SDL_GL_ExtensionSupported("GL_OES_draw_elements_base_vertex"))
 		DrawElementsBaseVertex = reinterpret_cast<PFNGLDRAWELEMENTSBASEVERTEXOESPROC>(SDL_GL_GetProcAddress("glDrawElementsBaseVertexOES"));
 	else if (SDL_GL_ExtensionSupported("GL_EXT_draw_elements_base_vertex"))
 		DrawElementsBaseVertex = reinterpret_cast<PFNGLDRAWELEMENTSBASEVERTEXOESPROC>(SDL_GL_GetProcAddress("glDrawElementsBaseVertexEXT"));
 
 	PrimitiveProgram = CompileProgram(SHADER(ESPrimitivevert), SHADER(ESPrimitivefrag));
-	FXAAProgram = CompileProgram(SHADER(ESPostvert), SHADER(ESFXAAfrag));
-	SSAAProgram = CompileProgram(SHADER(ESPostvert), SHADER(ESSSAAfrag));
-	if (!PrimitiveProgram || !FXAAProgram || !SSAAProgram)
+	DepthProgram = CompileProgram(SHADER(ESPrimitivevert), SHADER(ESDepthfrag));
+	if (!PrimitiveProgram || !DepthProgram || !CompilePost(FXAA, SHADER(ESFXAAfrag)) || !CompilePost(SSAA, SHADER(ESSSAAfrag)) ||
+		!CompilePost(Upscale, SHADER(ESUpscalefrag)) || !CompilePost(Occlusion, SHADER(ESOcclusionfrag)) ||
+		!CompilePost(OcclusionBlur, SHADER(ESOcclusionBlurfrag)))
 		return false;
 	static const char* const SamplerNames[NUM_TEXTURES] = {"Texture", "Texture2", "MaskTexture", "LightmapTexture", "SpecularTexture",
 		"SelfIlluminationTexture", "SpecularMaskTexture", "OpacityTexture", "ReflectionCubeTexture", "CombinerTexture"};
 	glUseProgram(PrimitiveProgram);
 	for (int Index = 0; Index < NUM_TEXTURES; ++Index)
 		glUniform1i(glGetUniformLocation(PrimitiveProgram, SamplerNames[Index]), Index);
+	glUniform1i(glGetUniformLocation(PrimitiveProgram, "OcclusionTexture"), NUM_TEXTURES);
+	OcclusionStepLocation = glGetUniformLocation(PrimitiveProgram, "OcclusionStep");
 	MaterialConstants = glGetUniformLocation(PrimitiveProgram, "MaterialConstants");
 	FogColorBits = glGetUniformLocation(PrimitiveProgram, "FogColorBits");
 	LodBiasLocation = glGetUniformLocation(PrimitiveProgram, "LodBias");
-	glUseProgram(SSAAProgram);
-	glUniform1i(glGetUniformLocation(SSAAProgram, "DepthTexture"), 1);
+	TextureFilterLocation = glGetUniformLocation(PrimitiveProgram, "TextureFilter");
+	BC7Textures = !ES || SDL_GL_ExtensionSupported("GL_EXT_texture_compression_bptc");
+	if (SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic"))
+		glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &MaxAnisotropy);
+	FloatTargets = !ES || SDL_GL_ExtensionSupported("GL_EXT_color_buffer_float") || SDL_GL_ExtensionSupported("GL_EXT_color_buffer_half_float");
 
 	glGenVertexArrays(1, &EmptyVertexArray);
 	glGenVertexArrays(1, &VertexArray);
@@ -104,9 +153,13 @@ bool FOpenGLContext::InitContext()
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glFrontFace(GL_CW);
+	if (!ES)
+		glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 
 	const uint8_t White[] = {255, 255, 255, 255};
 	WhiteTexture = CreateTexture(1, 1, White, sizeof(White), 0);
+	const uint8_t Black[] = {0, 0, 0, 255};
+	BlackTexture = CreateTexture(1, 1, Black, sizeof(Black), 0);
 	glGenTextures(1, &WhiteCube);
 	glBindTexture(GL_TEXTURE_CUBE_MAP, WhiteCube);
 	glTexStorage2D(GL_TEXTURE_CUBE_MAP, 1, GL_RGBA8, 1, 1);
@@ -168,6 +221,23 @@ GLuint FOpenGLContext::CompileProgram(const std::string& VertexSource, const std
 	return Program;
 }
 
+bool FOpenGLContext::CompilePost(FPost& Post, const std::string& FragmentSource)
+{
+	Post.Program = CompileProgram(SHADER(ESPostvert), FragmentSource);
+	if (!Post.Program)
+		return false;
+	Post.InvOutputResolution = glGetUniformLocation(Post.Program, "Params.InvOutputResolution");
+	Post.InvSceneResolution = glGetUniformLocation(Post.Program, "Params.InvSceneResolution");
+	Post.Stage = glGetUniformLocation(Post.Program, "Stage");
+	Post.View = glGetUniformLocation(Post.Program, "View");
+	// Color is texture 0 and depth 1, or the only one.
+	const GLint Color = glGetUniformLocation(Post.Program, "ColorTexture");
+	glUseProgram(Post.Program);
+	if (Color >= 0)
+		glUniform1i(glGetUniformLocation(Post.Program, "DepthTexture"), 1);
+	return true;
+}
+
 GLuint FOpenGLContext::GetSampler(const FOpenGLSamplerState& Source, bool Cube)
 {
 	const bool Nearest = Source.Filter == GL_NEAREST;
@@ -175,7 +245,7 @@ GLuint FOpenGLContext::GetSampler(const FOpenGLSamplerState& Source, bool Cube)
 	const bool ClampU = Cube || Source.AddressU == GL_CLAMP_TO_EDGE;
 	const bool ClampV = Cube || Source.AddressV == GL_CLAMP_TO_EDGE;
 	const uint32_t MaxLod = Source.MaxLod >= 0.f ? uint32_t(std::min(Source.MaxLod, 100.f) * 16.f) + 1 : 0;
-	GLuint& Sampler = Samplers[Nearest | MipNearest << 1 | ClampU << 2 | ClampV << 3 | MaxLod << 4];
+	GLuint& Sampler = Samplers[Nearest | MipNearest << 1 | ClampU << 2 | ClampV << 3 | MaxLod << 4 | uint32_t(Anisotropy) << 16];
 	if (Sampler)
 		return Sampler;
 	glGenSamplers(1, &Sampler);
@@ -188,21 +258,26 @@ GLuint FOpenGLContext::GetSampler(const FOpenGLSamplerState& Source, bool Cube)
 		: (MipNearest ? GL_LINEAR_MIPMAP_NEAREST : GL_LINEAR_MIPMAP_LINEAR));
 	if (MaxLod)
 		glSamplerParameterf(Sampler, GL_TEXTURE_MAX_LOD, Source.MaxLod);
+	if (Anisotropy > 1 && MaxAnisotropy > 1.f && !Nearest)
+		glSamplerParameterf(Sampler, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(float(Anisotropy), MaxAnisotropy));
 	return Sampler;
 }
 
-void FOpenGLContext::CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, int Height, GLuint SharedDepth)
+bool FOpenGLContext::CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, int Height, GLenum Format, bool Depth, GLuint SharedDepth)
 {
 	DestroyFramebuffer(Buffer);
 	Buffer.Width = Width;
 	Buffer.Height = Height;
-	Buffer.OwnsDepth = !SharedDepth;
+	Buffer.OwnsDepth = Depth && !SharedDepth;
 	glActiveTexture(GL_TEXTURE0);
-	glGenTextures(1, &Buffer.Texture);
-	glBindTexture(GL_TEXTURE_2D, Buffer.Texture);
-	glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, Width, Height);
+	if (Format)
+	{
+		glGenTextures(1, &Buffer.Texture);
+		glBindTexture(GL_TEXTURE_2D, Buffer.Texture);
+		glTexStorage2D(GL_TEXTURE_2D, 1, Format, Width, Height);
+	}
 	Buffer.DepthTexture = SharedDepth;
-	if (!SharedDepth)
+	if (Buffer.OwnsDepth)
 	{
 		glGenTextures(1, &Buffer.DepthTexture);
 		glBindTexture(GL_TEXTURE_2D, Buffer.DepthTexture);
@@ -210,9 +285,12 @@ void FOpenGLContext::CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, in
 	}
 	glGenFramebuffers(1, &Buffer.Framebuffer);
 	glBindFramebuffer(GL_FRAMEBUFFER, Buffer.Framebuffer);
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Buffer.Texture, 0);
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, Buffer.DepthTexture, 0);
+	if (Buffer.Texture)
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Buffer.Texture, 0);
+	if (Buffer.DepthTexture)
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, Buffer.DepthTexture, 0);
 	State.Textures[0] = 0;
+	return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
 }
 
 void FOpenGLContext::DestroyFramebuffer(FOpenGLFramebuffer& Buffer)
@@ -228,16 +306,24 @@ bool FOpenGLContext::CreateFramebuffers(int Width, int Height)
 {
 	if (Width <= 0 || Height <= 0)
 		return Fail("Invalid framebuffer dimensions");
-	CreateFramebuffer(Main, Width, Height);
-	bool Complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
-	// FXAA keeps the size, so the HUD can go on with the scene's depth. SSAA resolves depth too.
-	if (AntiAliasingMode == 1)
-		CreateFramebuffer(Scene, Width, Height, Main.DepthTexture);
-	else if (AntiAliasingMode == 2)
-		CreateFramebuffer(Scene, Width * 2, Height * 2);
-	else
-		DestroyFramebuffer(Scene);
-	Complete = Complete && (!Scene.Framebuffer || glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+	for (FOpenGLFramebuffer* Buffer : {&Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
+		DestroyFramebuffer(*Buffer);
+	bool Complete = CreateFramebuffer(Main, Width, Height, GL_RGBA8, true);
+	const int RenderWidth = std::max(1, int(std::lround(Width * SceneSettings.Scale)));
+	const int RenderHeight = std::max(1, int(std::lround(Height * SceneSettings.Scale)));
+	const bool Scaled = RenderWidth != Width || RenderHeight != Height;
+	const int Samples = SceneSettings.AntiAliasing == 2 ? 2 : 1;
+	// At the size of the window the HUD can go on with the scene's depth. Otherwise the last pass brings it along.
+	if (SceneSettings.AntiAliasing || Scaled)
+		Complete = CreateFramebuffer(Scene, RenderWidth * Samples, RenderHeight * Samples, GL_RGBA8, true, Scaled || Samples > 1 ? 0 : Main.DepthTexture) && Complete;
+	if (SceneSettings.AntiAliasing && Scaled)
+		Complete = CreateFramebuffer(Resolved, RenderWidth, RenderHeight, GL_RGBA8, false) && Complete;
+	if (SceneSettings.Upscaling == 1 && Scaled)
+		Complete = CreateFramebuffer(Upscaled, Width, Height, GL_RGBA8, false) && Complete;
+	if (SceneSettings.Occlusion && FloatTargets)
+		Complete = CreateFramebuffer(SceneDepth, RenderWidth, RenderHeight, 0, true) &&
+			CreateFramebuffer(OcclusionDistance, RenderWidth, RenderHeight, GL_RG16F, false) &&
+			CreateFramebuffer(Occluded, RenderWidth, RenderHeight, GL_R8, false) && Complete;
 	return Complete || Fail("Incomplete framebuffer");
 }
 
@@ -254,10 +340,24 @@ bool FOpenGLContext::SetAntiAliasingMode(int Mode)
 {
 	if (Mode < 0 || Mode > 2)
 		return Fail("Unsupported anti-aliasing mode");
-	if (Mode == AntiAliasingMode)
+	FOpenGLSceneSettings Settings = SceneSettings;
+	Settings.AntiAliasing = Mode;
+	return SetSceneSettings(Settings);
+}
+
+bool FOpenGLContext::SetSceneSettings(const FOpenGLSceneSettings& Settings)
+{
+	if (Settings == SceneSettings)
 		return true;
-	AntiAliasingMode = Mode;
-	return !Context || CreateFramebuffers(Main.Width, Main.Height);
+	const FOpenGLSceneSettings Previous = SceneSettings;
+	SceneSettings = Settings;
+	if (!Context || CreateFramebuffers(Main.Width, Main.Height))
+		return true;
+	const std::string Reason = Error;
+	SceneSettings = Previous;
+	CreateFramebuffers(Main.Width, Main.Height);
+	Error = Reason;
+	return false;
 }
 
 void FOpenGLContext::UploadTexture(FOpenGLTexture& Texture)
@@ -518,6 +618,8 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 	const FOpenGLTexture* const Sources[NUM_TEXTURES] = {Call.Texture, Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture,
 		Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ReflectionCubeTexture, Call.CombinerTexture};
 	const bool Terrain = Call.ShaderType == 1 || Call.ShaderType == 2 || Call.ShaderType == 100 || Call.ShaderType == 101;
+	// A scene with fewer pixels than the window would otherwise show textures as if it was further away.
+	const float SceneLodBias = Call.View >= 0 ? std::log2(SceneSettings.Scale) : 0.f;
 	float LodBias[NUM_TEXTURES];
 	for (int Index = 0; Index < NUM_TEXTURES; ++Index)
 	{
@@ -527,8 +629,8 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 			Source = nullptr;
 		const FOpenGLSamplerState* Sampling = Source ? &Source->SamplerState : &Linear;
 		GLuint Name = Source ? Source->Texture : Cube ? WhiteCube : WhiteTexture->Texture;
-		LodBias[Index] = Sampling->LodBias;
-		if (Index == 1 && Call.ShaderType == 13)
+		LodBias[Index] = Sampling->LodBias + SceneLodBias;
+		if (Index == 1 && ReadsScene(Call.ShaderType))
 		{
 			Name = Snapshot;
 			Sampling = &Nearest;
@@ -537,7 +639,7 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 		else if (Index == 3 && Source && !Terrain)
 		{
 			Sampling = &Lightmap;
-			LodBias[Index] = LightmapLodBias;
+			LodBias[Index] = LightmapLodBias + SceneLodBias;
 		}
 		if (State.Textures[Index] != Name)
 		{
@@ -557,13 +659,43 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 		memcpy(State.LodBias, LodBias, sizeof(LodBias));
 		glUniform1fv(LodBiasLocation, NUM_TEXTURES, LodBias);
 	}
+	const int TextureFilter = !Call.Texture || Call.Texture->SamplerState.Filter == GL_NEAREST ? 0 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter;
+	if (State.TextureFilter != TextureFilter)
+	{
+		State.TextureFilter = TextureFilter;
+		glUniform1i(TextureFilterLocation, TextureFilter);
+	}
 }
 
-bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, int Scale)
+void FOpenGLContext::SetMaterial(const FOpenGLDrawCall& Call, bool Lit, int Width, int Height, float ScaleX)
+{
+	const bool Fog = Call.FogEnabled && !ReadsScene(Call.ShaderType);
+	float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3],
+		Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f, float(Call.CombineOperation), Call.ModulateScale,
+		float(Call.AlphaOperation), 0.f, Call.MaskTexture ? 1.f : 0.f, Call.InvertMask ? 1.f : 0.f,
+		Call.LightmapTexture ? 1.f : 0.f, Call.LightmapScale, Call.LightingOnly ? 1.f : 0.f, float(Call.ShaderType),
+		Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
+		float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
+		Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), Fog ? Call.FogStart : 0.f,
+		Fog ? Call.FogEnd : Call.DistortionAmount * ScaleX, 1.f / Width, 1.f / Height, float(Call.TerrainLayerCount)};
+	if (Call.MaterialFlags & OMF_Combiner)
+		std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Constants[16]);
+	glUniform4fv(MaterialConstants, 8, Constants);
+	glUniform1ui(FogColorBits, Call.FogColor);
+	const int OcclusionStep = Lit && OcclusionRendered && Call.Occluded ? (SceneSettings.AntiAliasing == 2 ? 2 : 1) : 0;
+	if (State.OcclusionStep != OcclusionStep)
+	{
+		State.OcclusionStep = OcclusionStep;
+		glUniform1i(OcclusionStepLocation, OcclusionStep);
+	}
+}
+
+bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, float ScaleX, float ScaleY)
 {
 	if (Frame.Vertices.empty())
 		return true;
-	glUseProgram(PrimitiveProgram);
+	GLuint Program = PrimitiveProgram;
+	glUseProgram(Program);
 	glBindVertexArray(VertexArray);
 	int ActiveQuery = -1;
 	const auto StartQuery = [&](int Query)
@@ -583,16 +715,27 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 	};
 	for (const FOpenGLDrawCall& Call : Frame.DrawCalls)
 	{
-		if (Pass != PASS_All && (Call.Layer == 0) != (Pass == PASS_Scene))
+		if (Pass != PASS_All && (Call.Layer == 0) != (Pass != PASS_Overlay))
 			continue;
-		if (Call.ShaderType == 13 && !CaptureScene(Width, Height))
+		if (Pass == PASS_Depth)
+		{
+			// Everything that changes depth, and the stencil marks other draw calls of the scene are cut with.
+			const bool Marks = Call.StencilTest && (Call.StencilPass != GL_KEEP || Call.StencilDepthFail != GL_KEEP || Call.StencilFail != GL_KEEP);
+			if (!Call.DepthWrite && !Marks)
+				continue;
+		}
+		else if (ReadsScene(Call.ShaderType) && !CaptureScene(Width, Height))
 			return false;
-		if (ActiveQuery < 0 && (Call.OcclusionQueryStart >= 0 || Call.OcclusionQuery >= 0))
+		if (Pass != PASS_Depth && ActiveQuery < 0 && (Call.OcclusionQueryStart >= 0 || Call.OcclusionQuery >= 0))
 			StartQuery(Call.OcclusionQueryStart >= 0 ? Call.OcclusionQueryStart : Call.OcclusionQuery);
 		int Viewport[4] = {0, 0, Width, Height};
 		if (Call.Viewport[2] > 0.f && Call.Viewport[3] > 0.f)
-			for (int Index = 0; Index < 4; ++Index)
-				Viewport[Index] = int(Call.Viewport[Index] * Scale);
+			for (int Axis = 0; Axis < 2; ++Axis)
+			{
+				const float AxisScale = Axis ? ScaleY : ScaleX;
+				Viewport[Axis] = int(std::lround(Call.Viewport[Axis] * AxisScale));
+				Viewport[Axis + 2] = int(std::lround((Call.Viewport[Axis] + Call.Viewport[Axis + 2]) * AxisScale)) - Viewport[Axis];
+			}
 		if (Call.ClearDepth || Call.ClearStencil)
 		{
 			glEnable(GL_SCISSOR_TEST);
@@ -608,25 +751,22 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 		else
 		{
 			SetDrawState(Call);
-			BindTextures(Call);
+			// Without an alpha test the depth pass needs no color.
+			const bool DepthOnly = Pass == PASS_Depth && !Call.AlphaTest;
+			if (Program != (DepthOnly ? DepthProgram : PrimitiveProgram))
+			{
+				Program = DepthOnly ? DepthProgram : PrimitiveProgram;
+				glUseProgram(Program);
+			}
+			if (!DepthOnly)
+				BindTextures(Call);
 			if (memcmp(State.Viewport, Viewport, sizeof(Viewport)))
 			{
 				memcpy(State.Viewport, Viewport, sizeof(Viewport));
 				glViewport(Viewport[0], Viewport[1], Viewport[2], Viewport[3]);
 			}
-			const bool Fog = Call.FogEnabled && Call.ShaderType != 13;
-			float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3],
-				Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f, float(Call.CombineOperation), Call.ModulateScale,
-				float(Call.AlphaOperation), 0.f, Call.MaskTexture ? 1.f : 0.f, Call.InvertMask ? 1.f : 0.f,
-				Call.LightmapTexture ? 1.f : 0.f, Call.LightmapScale, Call.LightingOnly ? 1.f : 0.f, float(Call.ShaderType),
-				Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
-				float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
-				Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), Fog ? Call.FogStart : 0.f,
-				Fog ? Call.FogEnd : Call.DistortionAmount * Scale, 1.f / Width, 1.f / Height, float(Call.TerrainLayerCount)};
-			if (Call.MaterialFlags & OMF_Combiner)
-				std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Constants[16]);
-			glUniform4fv(MaterialConstants, 8, Constants);
-			glUniform1ui(FogColorBits, Call.FogColor);
+			if (!DepthOnly)
+				SetMaterial(Call, Pass != PASS_Depth, Width, Height, ScaleX);
 			const GLenum Mode = Call.Topology ? GL_LINES : GL_TRIANGLES;
 			if (Call.IndexCount)
 			{
@@ -658,49 +798,145 @@ bool FOpenGLContext::RenderToTexture(const FOpenGLTexture* Target, const FOpenGL
 	UploadTextures();
 	UploadGeometry(Frame);
 	BeginPass(Target->Framebuffer, Frame.ClearColor);
-	return DrawFrame(Frame, PASS_All, Target->Width, Target->Height, 1);
+	OcclusionRendered = false;
+	return DrawFrame(Frame, PASS_All, Target->Width, Target->Height);
 }
 
-// Anti-aliased scene to Main, on which the HUD follows.
-void FOpenGLContext::Resolve()
+void FOpenGLContext::BeginPost(const FOpenGLFramebuffer& Target, bool WriteDepth)
 {
-	const bool Supersampled = AntiAliasingMode == 2;
-	const GLuint Program = Supersampled ? SSAAProgram : FXAAProgram;
-	glBindFramebuffer(GL_FRAMEBUFFER, Main.Framebuffer);
-	glUseProgram(Program);
+	glBindFramebuffer(GL_FRAMEBUFFER, Target.Framebuffer);
 	glBindVertexArray(EmptyVertexArray);
-	glViewport(0, 0, Main.Width, Main.Height);
+	glViewport(0, 0, Target.Width, Target.Height);
 	glDisable(GL_BLEND);
 	glDisable(GL_CULL_FACE);
 	glDisable(GL_STENCIL_TEST);
 	glDisable(GL_POLYGON_OFFSET_FILL);
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-	Enable(GL_DEPTH_TEST, Supersampled);
-	glDepthMask(Supersampled);
+	Enable(GL_DEPTH_TEST, WriteDepth);
+	glDepthMask(WriteDepth);
 	glDepthFunc(GL_ALWAYS);
-	FOpenGLSamplerState Clamp;
-	Clamp.AddressU = Clamp.AddressV = GL_CLAMP_TO_EDGE;
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, Scene.Texture);
-	glBindSampler(0, GetSampler(Clamp, false));
-	if (Supersampled)
+}
+
+void FOpenGLContext::EndPost()
+{
+	const int BaseVertex = State.BaseVertex;
+	ResetStateCache();
+	State.BaseVertex = BaseVertex;
+}
+
+static FOpenGLSamplerState GetPostSampler(GLenum Filter)
+{
+	FOpenGLSamplerState Result;
+	Result.AddressU = Result.AddressV = GL_CLAMP_TO_EDGE;
+	Result.Filter = Result.MipmapMode = Filter;
+	return Result;
+}
+
+void FOpenGLContext::DrawPost(const FPost& Post, const FOpenGLFramebuffer& Target, const FOpenGLFramebuffer& Color, GLuint Depth, int Stage)
+{
+	// The picture becomes the one of the window here, and with a scene of its own size its depth too.
+	const bool WriteDepth = &Target == &Main && Depth != Main.DepthTexture;
+	BeginPost(Target, WriteDepth);
+	if (WriteDepth)
 	{
 		glStencilMask(0xff);
 		glClearStencil(0);
 		glClear(GL_STENCIL_BUFFER_BIT);
-		Clamp.Filter = GL_NEAREST;
-		glActiveTexture(GL_TEXTURE1);
-		glBindTexture(GL_TEXTURE_2D, Scene.DepthTexture);
-		glBindSampler(1, GetSampler(Clamp, false));
-		glUniform2f(glGetUniformLocation(Program, "Params.InvOutputResolution"), 1.f / Main.Width, 1.f / Main.Height);
-		glUniform2f(glGetUniformLocation(Program, "Params.InvSceneResolution"), 1.f / Scene.Width, 1.f / Scene.Height);
 	}
-	else
-		glUniform2f(glGetUniformLocation(Program, "Params.InvResolution"), 1.f / Main.Width, 1.f / Main.Height);
+	glUseProgram(Post.Program);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, Color.Texture);
+	glBindSampler(0, GetSampler(GetPostSampler(GL_LINEAR), false));
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, WriteDepth ? Depth : WhiteTexture->Texture);
+	glBindSampler(1, GetSampler(GetPostSampler(GL_NEAREST), false));
+	glUniform2f(Post.InvOutputResolution, 1.f / Target.Width, 1.f / Target.Height);
+	glUniform2f(Post.InvSceneResolution, 1.f / Color.Width, 1.f / Color.Height);
+	glUniform1i(Post.Stage, Stage);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
-	const int BaseVertex = State.BaseVertex;
-	ResetStateCache();
-	State.BaseVertex = BaseVertex;
+}
+
+// The scene to Main, on which the HUD follows.
+void FOpenGLContext::Resolve()
+{
+	const FOpenGLFramebuffer* Color = &Scene;
+	const bool Scaled = Resolved.Framebuffer || !SceneSettings.AntiAliasing;
+	if (SceneSettings.AntiAliasing)
+	{
+		DrawPost(SceneSettings.AntiAliasing == 2 ? SSAA : FXAA, Scaled ? Resolved : Main, *Color, Scene.DepthTexture);
+		Color = &Resolved;
+	}
+	if (Scaled && Upscaled.Framebuffer)
+	{
+		DrawPost(Upscale, Upscaled, *Color, 0, 1);
+		DrawPost(Upscale, Main, Upscaled, Scene.DepthTexture, 2);
+	}
+	else if (Scaled)
+		DrawPost(Upscale, Main, *Color, Scene.DepthTexture, 0);
+	EndPost();
+}
+
+// Depth of the scene, and from it the light that corners do not get. A frame without a world has nothing to occlude.
+void FOpenGLContext::RenderOcclusion(const FOpenGLFrame& Frame)
+{
+	// Sky and first person weapon may have cameras of their own. The one most of the picture is drawn with counts.
+	std::vector<FOpenGLView> Views;
+	for (const FOpenGLView& View : Frame.Views)
+	{
+		if (!View.Indices)
+			continue;
+		const auto Same = std::find_if(Views.begin(), Views.end(), [&View](const FOpenGLView& Other)
+			{ return std::equal(View.Viewport, View.Viewport + 4, Other.Viewport); });
+		if (Same == Views.end())
+			Views.push_back(View);
+		else if (Same->Indices < View.Indices)
+			*Same = View;
+	}
+	OcclusionRendered = false;
+	if (Views.empty() || !SceneDepth.Framebuffer)
+		return;
+	const int Width = SceneDepth.Width, Height = SceneDepth.Height;
+	const float ScaleX = float(Width) / Main.Width, ScaleY = float(Height) / Main.Height;
+	BeginPass(SceneDepth.Framebuffer, Frame.ClearColor);
+	DrawFrame(Frame, PASS_Depth, Width, Height, ScaleX, ScaleY);
+
+	BeginPost(OcclusionDistance, false);
+	// Splitscreen views leave no gap, but what no view covers must not darken anything.
+	const float Lit[] = {1.f, 60000.f, 0.f, 0.f};
+	glClearBufferfv(GL_COLOR, 0, Lit);
+	glUseProgram(Occlusion.Program);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, SceneDepth.DepthTexture);
+	glBindSampler(0, GetSampler(GetPostSampler(GL_NEAREST), false));
+	glEnable(GL_SCISSOR_TEST);
+	for (const FOpenGLView& View : Views)
+	{
+		const auto& Projection = View.Projection;
+		const float W = Projection[2][3];
+		const float X = std::round(View.Viewport[0] * ScaleX), Y = std::round(View.Viewport[1] * ScaleY);
+		const float ViewWidth = std::min(std::round(View.Viewport[2] * ScaleX), Width - X);
+		const float ViewHeight = std::min(std::round(View.Viewport[3] * ScaleY), Height - Y);
+		if (W == 0.f || Projection[0][0] == 0.f || Projection[1][1] == 0.f || X < 0.f || Y < 0.f || ViewWidth < 1.f || ViewHeight < 1.f)
+			continue;
+		// Rows of the picture go down, Y of the camera goes up.
+		const float Constants[12] = {X, Y, ViewWidth, ViewHeight,
+			W / Projection[0][0], W / Projection[1][1], Projection[2][0] / W, -Projection[2][1] / W,
+			Projection[3][2] / W, Projection[2][2] / W, OcclusionRadius, OcclusionStrength};
+		glScissor(int(X), int(Y), int(ViewWidth), int(ViewHeight));
+		glUniform4fv(Occlusion.View, 3, Constants);
+		glDrawArrays(GL_TRIANGLES, 0, 3);
+	}
+	glDisable(GL_SCISSOR_TEST);
+
+	BeginPost(Occluded, false);
+	glUseProgram(OcclusionBlur.Program);
+	glBindTexture(GL_TEXTURE_2D, OcclusionDistance.Texture);
+	glDrawArrays(GL_TRIANGLES, 0, 3);
+	glActiveTexture(GL_TEXTURE0 + NUM_TEXTURES);
+	glBindTexture(GL_TEXTURE_2D, Occluded.Texture);
+	glBindSampler(NUM_TEXTURES, GetSampler(GetPostSampler(GL_NEAREST), false));
+	EndPost();
+	OcclusionRendered = true;
 }
 
 bool FOpenGLContext::Render(const FOpenGLFrame& Frame)
@@ -709,18 +945,19 @@ bool FOpenGLContext::Render(const FOpenGLFrame& Frame)
 		return Fail("OpenGL ES is not initialized");
 	UploadTextures();
 	UploadGeometry(Frame);
+	RenderOcclusion(Frame);
 	bool Drawn;
-	if (AntiAliasingMode)
+	if (Scene.Framebuffer)
 	{
 		BeginPass(Scene.Framebuffer, Frame.ClearColor);
-		Drawn = DrawFrame(Frame, PASS_Scene, Scene.Width, Scene.Height, AntiAliasingMode == 2 ? 2 : 1);
+		Drawn = DrawFrame(Frame, PASS_Scene, Scene.Width, Scene.Height, float(Scene.Width) / Main.Width, float(Scene.Height) / Main.Height);
 		Resolve();
-		Drawn = Drawn && DrawFrame(Frame, PASS_Overlay, Main.Width, Main.Height, 1);
+		Drawn = Drawn && DrawFrame(Frame, PASS_Overlay, Main.Width, Main.Height);
 	}
 	else
 	{
 		BeginPass(Main.Framebuffer, Frame.ClearColor);
-		Drawn = DrawFrame(Frame, PASS_All, Main.Width, Main.Height, 1);
+		Drawn = DrawFrame(Frame, PASS_All, Main.Width, Main.Height);
 	}
 	Present();
 	DestroyReleasedTextures();
@@ -812,8 +1049,8 @@ void FOpenGLContext::Shutdown()
 		for (auto* List : {&Textures, &Released[0], &Released[1]})
 			for (const auto& Texture : *List)
 				DestroyTexture(*Texture);
-		DestroyFramebuffer(Main);
-		DestroyFramebuffer(Scene);
+		for (FOpenGLFramebuffer* Buffer : {&Main, &Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
+			DestroyFramebuffer(*Buffer);
 		glDeleteTextures(1, &Snapshot);
 		glDeleteTextures(1, &WhiteCube);
 		for (const auto& Sampler : Samplers)
@@ -827,8 +1064,9 @@ void FOpenGLContext::Shutdown()
 		glDeleteVertexArrays(1, &VertexArray);
 		glDeleteVertexArrays(1, &EmptyVertexArray);
 		glDeleteProgram(PrimitiveProgram);
-		glDeleteProgram(FXAAProgram);
-		glDeleteProgram(SSAAProgram);
+		glDeleteProgram(DepthProgram);
+		for (const FPost* Post : {&FXAA, &SSAA, &Upscale, &Occlusion, &OcclusionBlur})
+			glDeleteProgram(Post->Program);
 		SDL_GL_DestroyContext(Context);
 	}
 	Context = nullptr;
@@ -840,13 +1078,14 @@ void FOpenGLContext::Shutdown()
 	Samplers.clear();
 	Queries.clear();
 	FrameFence = nullptr;
-	PrimitiveProgram = FXAAProgram = SSAAProgram = 0;
+	PrimitiveProgram = DepthProgram = 0;
+	FXAA = SSAA = Upscale = Occlusion = OcclusionBlur = FPost();
 	VertexArray = EmptyVertexArray = VertexBuffer = IndexBuffer = 0;
-	WhiteTexture = nullptr;
+	WhiteTexture = BlackTexture = nullptr;
 	Snapshot = WhiteCube = 0;
 	SnapshotWidth = SnapshotHeight = 0;
-	Main = FOpenGLFramebuffer();
-	Scene = FOpenGLFramebuffer();
+	Main = Scene = Resolved = Upscaled = SceneDepth = OcclusionDistance = Occluded = FOpenGLFramebuffer();
+	OcclusionRendered = false;
 }
 
 bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixels)
@@ -863,7 +1102,8 @@ bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixe
 
 const FOpenGLTexture* FOpenGLContext::CreateCompressedTexture(int Width, int Height, GLenum Format, const void* Pixels, size_t Size, int Revision, const FOpenGLSamplerState& SamplerState)
 {
-	if (Format != GL_COMPRESSED_RGB_S3TC_DXT1_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT1_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT3_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT5_EXT)
+	if (Format != GL_COMPRESSED_RGB_S3TC_DXT1_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT1_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT3_EXT && Format != GL_COMPRESSED_RGBA_S3TC_DXT5_EXT &&
+		!(BC7Textures && Format == GL_COMPRESSED_RGBA_BPTC_UNORM_EXT))
 	{
 		Error = "Unsupported compressed texture format";
 		return nullptr;
@@ -905,7 +1145,7 @@ const FOpenGLTexture* FOpenGLContext::CreateTexture(int Width, int Height, const
 const FOpenGLTexture* FOpenGLContext::CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
 	const FOpenGLSamplerState& SamplerState)
 {
-	if (Width <= 0 || size_t(Width) > std::numeric_limits<size_t>::max() / size_t(Width) / 4)
+	if (Width <= 0 || size_t(Width) > (std::numeric_limits<size_t>::max)() / size_t(Width) / 4)
 	{
 		Error = "Invalid cubemap face dimensions";
 		return nullptr;
@@ -924,13 +1164,13 @@ const FOpenGLTexture* FOpenGLContext::CreateCubeTexture(int Width, const std::ar
 	size_t MipWidth = size_t(Width);
 	for (size_t Level = 0; Level < FaceCount; ++Level)
 	{
-		if (MipWidth > std::numeric_limits<size_t>::max() / MipWidth / 4)
+		if (MipWidth > (std::numeric_limits<size_t>::max)() / MipWidth / 4)
 		{
 			Error = "Cubemap mip dimensions overflow";
 			return nullptr;
 		}
 		MipSizes[Level] = MipWidth * MipWidth * 4;
-		if (FaceBytes > std::numeric_limits<size_t>::max() - MipSizes[Level])
+		if (FaceBytes > (std::numeric_limits<size_t>::max)() - MipSizes[Level])
 		{
 			Error = "Cubemap mip data size overflow";
 			return nullptr;
@@ -952,7 +1192,7 @@ const FOpenGLTexture* FOpenGLContext::CreateCubeTexture(int Width, const std::ar
 				return nullptr;
 			}
 	}
-	if (FaceBytes > std::numeric_limits<size_t>::max() / FaceMips.size())
+	if (FaceBytes > (std::numeric_limits<size_t>::max)() / FaceMips.size())
 	{
 		Error = "Cubemap total data size overflow";
 		return nullptr;

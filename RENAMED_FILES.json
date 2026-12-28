@@ -400,10 +400,6 @@
     "to": "src/Core/Src/UnGCN.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/UnLinker.cpp",
-    "to": "src/Core/Src/UnLinker.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UnMath.cpp",
     "to": "src/Core/Src/UnMath.cpp"
   },
@@ -1138,10 +1134,6 @@
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdCnst.cpp",
     "to": "src/Editor/Src/UnEdCnst.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UnEdCsg.cpp",
-    "to": "src/Editor/Src/UnEdCsg.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdFact.cpp",
@@ -2612,20 +2604,12 @@
     "to": "src/Engine/Inc/UnMesh.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnModel.h",
-    "to": "src/Engine/Inc/UnModel.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnNet.h",
     "to": "src/Engine/Inc/UnNet.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnNetDrv.h",
     "to": "src/Engine/Inc/UnNetDrv.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnNullRenderDevice.h",
-    "to": "src/Engine/Inc/UnNullRenderDevice.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnObj.h",
@@ -2666,10 +2650,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnScriptPatcher.h",
     "to": "src/Engine/Inc/UnScriptPatcher.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h",
-    "to": "src/Engine/Inc/UnSkeletalMesh.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnStatGraph.h",
@@ -2758,10 +2738,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnConn.cpp",
     "to": "src/Engine/Src/UnConn.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnController.cpp",
-    "to": "src/Engine/Src/UnController.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnConvexVolume.cpp",
@@ -2884,16 +2860,8 @@
     "to": "src/Engine/Src/UnRenderActorLighting.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnRenderBSP.cpp",
-    "to": "src/Engine/Src/UnRenderBSP.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp",
     "to": "src/Engine/Src/UnRenderEditorActor.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnRenderLight.cpp",
-    "to": "src/Engine/Src/UnRenderLight.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderPool.cpp",
@@ -2920,16 +2888,8 @@
     "to": "src/Engine/Src/UnScriptedTexture.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp",
-    "to": "src/Engine/Src/UnSkeletalMesh.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnSkeletalMeshCollision.cpp",
     "to": "src/Engine/Src/UnSkeletalMeshCollision.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp",
-    "to": "src/Engine/Src/UnSkeletalTools.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnStatGraph.cpp",
@@ -2942,10 +2902,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnStaticMeshCollision.cpp",
     "to": "src/Engine/Src/UnStaticMeshCollision.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnTerrain.cpp",
-    "to": "src/Engine/Src/UnTerrain.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnTerrainTools.cpp",
@@ -2970,10 +2926,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnViewportMgr.cpp",
     "to": "src/Engine/Src/UnViewportMgr.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnkDOP.cpp",
-    "to": "src/Engine/Src/UnkDOP.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/palette.cpp",
@@ -10862,10 +10814,6 @@
   {
     "from": "Avaris-UC2004/UCGameplay/Src/UCGameplay.cpp",
     "to": "src/UCGameplay/Src/UCGameplay.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UCGameplay/Src/UCHUD.cpp",
-    "to": "src/UCGameplay/Src/UCHUD.cpp"
   },
   {
     "from": "Avaris-UC2004/UCGameplay/Src/USubActionDepthOfField.cpp",

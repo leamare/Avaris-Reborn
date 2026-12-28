@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnkDOP.cpp b/src/Engine/Src/UnkDOP.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnkDOP.cpp
+rename to src/Engine/Src/UnkDOP.cpp
+index 31bf33ca574350c42a9474deefd3613d231e65f3..42c7f8c5a74a33bdae7de225b9fa9912171ef72e 100644
+--- a/Avaris-UC2004/Engine/Src/UnkDOP.cpp
++++ b/src/Engine/Src/UnkDOP.cpp
+@@ -1464,7 +1464,7 @@ void FkDOPTree::SphereQuery(FkDOPSphereQuery& Query)
+ 	guard(FkDOPTree::SphereQuery);
+ 
+ 	// Check the query box overlaps the root node KDOP. If so, run query recursively.
+-	if( Query.Nodes(0).BoundingVolume.AABBOverlapCheck( Query.LocalBox ) )
++	if( Query.Nodes.Num() && Query.Nodes(0).BoundingVolume.AABBOverlapCheck( Query.LocalBox ) )
+ 	{
+ 		Query.Nodes(0).SphereQuery( Query );
+ 	}

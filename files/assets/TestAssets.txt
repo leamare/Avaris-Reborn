@@ -1,0 +1,18 @@
+# Test maps and unused working files of the original data: the scenes in which the cameras of the finishing moves
+# were made, and animations for a scene of Selket. They are not on the disc, the game does not need them, and no
+# package has them.
+# run.sh links these files; the content of the game itself is listed in src/SDLLaunch/Src/AssetList.inc.
+TestMaps/CollisionTest.unr
+TestMaps/Jumptest.unr
+TestMaps/ProjectorTest.unr
+TestMaps/test_ninjaJumping.unr
+Animations/K_Cine_Selket_Cheats.ukx
+Maps/ComboMatinees/3DScreenshot_ComboMatinee.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Anubis.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Devastation.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Gorge.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Lauren.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Raptor.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Selket.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Sobek01.unr
+Maps/ComboMatinees/CoupDeGrace_ComboMatinee_Szalor.unr

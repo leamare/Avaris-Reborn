@@ -1400,7 +1400,12 @@ int RunTests(int argc, char** argv)
 	DiffuseLightingInterface.SetMaterial(OpacitySkin, nullptr, nullptr, nullptr);
 	DiffuseLightingInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	const INT PixelShaderLightingFlags = DiffuseLightingInterface.GetFrame().DrawCalls.back().MaterialFlags;
-	if ((OpacityLightingFlags | UnlitLightingFlags | PixelShaderLightingFlags) & VMF_DiffuseLighting2X)
+	if (!(OpacityLightingFlags & VMF_DiffuseLighting2X))
+	{
+		std::fprintf(stderr, "FAIL: shader with an opacity lost the 2x diffuse lighting of Direct3D 8\n");
+		return 1;
+	}
+	if ((UnlitLightingFlags | PixelShaderLightingFlags) & VMF_DiffuseLighting2X)
 	{
 		std::fprintf(stderr, "FAIL: fixed-function 2x diffuse lighting leaked into an excluded material\n");
 		return 1;
@@ -1901,7 +1906,9 @@ int RunTests(int argc, char** argv)
 	ProjectorBase->Diffuse = ProjectedBitmap;
 	ProjectorBase->Opacity = ProjectedBitmap;
 	StaticProjector->BaseMaterial = ProjectorBase;
+	// A surface with opacity takes the same path, its transparent parts are left alone by the alpha at the surface's coordinates.
 	const bool WithOpacity = UsesStaticProjectorModulation();
+	const bool OpacityBound = StaticProjectorInterface.GetFrame().DrawCalls.back().OpacityTexture != nullptr;
 	StaticProjector->BaseMaterial = ProjectedBitmap;
 	StaticProjector->BaseMaterialBlending = PB_AlphaBlend;
 	const bool WithBaseBlend = UsesStaticProjectorModulation();
@@ -1914,10 +1921,10 @@ int RunTests(int argc, char** argv)
 	StaticProjector->FrameBufferBlending = PB_Modulate;
 	StaticProjector->bStaticProjector = 0;
 	const bool Dynamic = UsesStaticProjectorModulation();
-	if (!SimpleStatic || WithOpacity || WithBaseBlend || ComplexProjected || Additive || Dynamic)
+	if (!SimpleStatic || !WithOpacity || !OpacityBound || WithBaseBlend || ComplexProjected || Additive || Dynamic)
 	{
-		std::fprintf(stderr, "FAIL: static projector modulation selection: simple=%d opacity=%d base=%d complex=%d additive=%d dynamic=%d\n",
-			SimpleStatic, WithOpacity, WithBaseBlend, ComplexProjected, Additive, Dynamic);
+		std::fprintf(stderr, "FAIL: static projector modulation selection: simple=%d opacity=%d bound=%d base=%d complex=%d additive=%d dynamic=%d\n",
+			SimpleStatic, WithOpacity, OpacityBound, WithBaseBlend, ComplexProjected, Additive, Dynamic);
 		return 1;
 	}
 

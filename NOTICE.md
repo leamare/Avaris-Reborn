@@ -1,14 +1,14 @@
 # Licensing
 
-This repository contains original-source-free patches and newly written modernization systems. The original Unreal Championship 2 source, game data, Xbox executables, and extracted disc contents are not included.
+This repository contains patches to the original source and newly written systems, each under its own terms. The original source itself, Xbox executables and the content of the game are not included, except for the lines a patch quotes.
 
 ## Epic Games
 
-The original engine, game code, UnrealScript packages, and game data belong to Epic Games, Inc. or their respective owners. They are not covered by the `LICENSE` file, and this repository grants no license to them. Existing copyright and license notices in separately supplied source must be preserved.
+The original engine, game code, UnrealScript packages, and game data belong to Epic Games, Inc. or their respective owners. They are not covered by the `LICENSE` file, and this repository grants no license to them. Existing copyright and license notices must be preserved.
 
 ## Avaris modernization
 
-The new code written for this project, the patch transformations, and changes to existing files as far as their authors can license them are under the Mozilla Public License 2.0 in `LICENSE`. Epic's code and data and third-party components are excluded.
+The new code written for this project, the patch transformations, and changes to existing files as far as their authors can license them, are under the Mozilla Public License 2.0 in `LICENSE`. Epic's code and data and third-party components are excluded.
 
 The project's files carry no additional license header. This notice takes its place, as Exhibit A of the license allows.
 
@@ -16,9 +16,26 @@ The project's files carry no additional license header. This notice takes its pl
 
 - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes): reference for minimal D3D, ALAudio, FFmpeg, PC input, and settings patch approaches. No direct source code has been imported at the time of writing.
 - [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture. `files/src/OpenGLDrv` started from its `OpenGLDrv` (commit 0f3cb76, Mozilla Public License 2.0) and was modified here; its files name the origin at the top.
+- [AMD FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR): the edge adaptive upsampling (EASU) in `files/src/VulkanDrv/Shaders/TextureFilter.glsl`, `files/src/VulkanDrv/Shaders/Upscale.glsl` and `files/src/VulkanDrv/Src/TextureUpscale.cpp` and the sharpening (RCAS) in `Upscale.glsl` follow its algorithms and constants. Copyright (c) 2021 Advanced Micro Devices, Inc., MIT License:
+
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- [AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) 1.1.4: the FSR 3 upscaler in `files/src/FidelityFX`, unmodified files of the SDK. Copyright (c) 2024 Advanced Micro Devices, Inc., MIT License, the text is in `files/src/FidelityFX/LICENSE.txt`.
 
 Any future imported implementation must retain its notices and be identified here and in the relevant README.
 
 ## Third parties
 
-Bundled or linked libraries retain their own licenses. Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.
+Bundled or linked libraries retain their own licenses. The packages made by `package.sh` contain SDL3 (zlib License), FFmpeg (LGPL 2.1 or later, built without GPL parts, from the unmodified release that `tests/windows_d3d_runtime.py` names) and OpenAL Soft (LGPL 2 or later; for Windows the unmodified DLL of its authors), all as separate shared libraries that can be replaced.
+
+The font of the installation window, `files/src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `files/src/SDLLaunch/Res/SetupFont-OFL.txt`.
+
+The logo of the game (`files/src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`files/src/Help/Avaris.png`, `files/src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
+
+The Direct3D 8 renderer and the Windows build need the headers and import libraries of the Microsoft DirectX 8 SDK. They belong to Microsoft Corporation and are not in this repository; the headers come with the original source.
+
+Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.

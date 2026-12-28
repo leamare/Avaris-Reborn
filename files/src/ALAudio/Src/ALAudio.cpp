@@ -44,6 +44,13 @@ UBOOL UALAudioSubsystem::Init()
 		return 0;
 	}
 	CueRandom.seed(appCycles());
+	// The level of the menu starts its music while the startup screens are still to come, it waits for the first update.
+	if (alcIsExtensionPresent(Device, "ALC_SOFT_pause_device"))
+	{
+		ResumeDevice = (LPALCDEVICERESUMESOFT)alcGetProcAddress(Device, "alcDeviceResumeSOFT");
+		if (LPALCDEVICEPAUSESOFT PauseDevice = (LPALCDEVICEPAUSESOFT)alcGetProcAddress(Device, "alcDevicePauseSOFT"))
+			PauseDevice(Device);
+	}
 	GLog->Logf(TEXT("OpenAL audio initialized: %s"), appFromAnsi(alcGetString(Device, ALC_DEVICE_SPECIFIER)));
 	return 1;
 }
@@ -96,6 +103,11 @@ UBOOL UALAudioSubsystem::Exec(const TCHAR* Cmd, FOutputDevice& Ar)
 
 void UALAudioSubsystem::Update()
 {
+	if (ResumeDevice)
+	{
+		ResumeDevice(Device);
+		ResumeDevice = nullptr;
+	}
 	for (size_t Index = 0; Index < Effects.size();)
 	{
 		ALint State = AL_INITIAL;

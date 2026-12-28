@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Inc/UnCamera.h b/src/Engine/Inc/UnCamera.h
 similarity index 90%
 rename from Avaris-UC2004/Engine/Inc/UnCamera.h
 rename to src/Engine/Inc/UnCamera.h
-index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..d75ca77098b37d737fc234735b53ebd73516aed1 100644
+index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..b0562181fc221cf5ffba2561be6506bf9682a64a 100644
 --- a/Avaris-UC2004/Engine/Inc/UnCamera.h
 +++ b/src/Engine/Inc/UnCamera.h
+@@ -191,7 +191,7 @@ enum EMouseControl
+ //	FViewportRenderTarget
+ //
+ 
+-class FViewportRenderTarget : public FRenderTarget
++class ENGINE_API FViewportRenderTarget : public FRenderTarget
+ {
+ public:
+ 
 @@ -220,6 +220,18 @@ public:
  	virtual INT GetRevision() { return 1; }
  };

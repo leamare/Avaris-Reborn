@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
-similarity index 92%
+similarity index 90%
 rename from Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
 rename to src/Engine/Src/UnRenderUtil.cpp
-index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..d8fb5368fdd69876766b8916f13d260c3e143792 100644
+index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..abbc6c714b4a159e89a0c2852beb2d8970ea3d24 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
 +++ b/src/Engine/Src/UnRenderUtil.cpp
 @@ -4,6 +4,8 @@
@@ -50,7 +50,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..d8fb5368fdd69876766b8916f13d260c
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -779,7 +781,12 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
+@@ -779,7 +781,13 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
  //
  
  FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
@@ -60,11 +60,18 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..d8fb5368fdd69876766b8916f13d260c
 +	VirtualOffsetX(0.f),
 +	VirtualOffsetY(0.f),
 +	bScaledCanvas(0),
-+	bMouseInitialized(0)
++	bMouseInitialized(0),
++	bHudCanvas(0)
  {
  	RI = InRI;
  
-@@ -794,6 +801,90 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+@@ -789,11 +797,122 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+ 	if( GIsOpenGL )
+ 		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f,-SizeY / 2.0f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
+ 	else
+-		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
++		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f - GPixelCenterShift,-SizeY / 2.0f - GPixelCenterShift,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
+ 
  	ScreenToCanvas = CanvasToScreen.Inverse();
  }
  
@@ -114,6 +121,33 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..d8fb5368fdd69876766b8916f13d260c
 +	Canvas->CurX = SavedCurX;
 +	Canvas->CurY = SavedCurY;
 +	bScaledCanvas = 0;
++	bHudCanvas = 0;
++}
++
++//
++// The bars and effects of the HUD end at the edges of a 4:3 television picture. A wider window shows these ends.
++// The television also hid the outermost lines: the message bar stops one line above the bottom,
++// and the glow behind a reward announcement gets dark in the last 4 % at the right.
++//
++void FCanvasUtil::ExtendToWindow(FLOAT& X, FLOAT& Y, FLOAT& XL, FLOAT& YL) const
++{
++	if (!bHudCanvas || !bScaledCanvas || VirtualScale <= 0.f || XL <= 0.f || YL <= 0.f)
++		return;
++
++	const FLOAT Width = (SavedSizeX - 2.f * VirtualOffsetX) / VirtualScale, Height = (SavedSizeY - 2.f * VirtualOffsetY) / VirtualScale;
++	FLOAT MinX, MinY, MaxX, MaxY, Right = X + XL, Bottom = Y + YL;
++	GetLogicalViewBounds(MinX, MinY, MaxX, MaxY);
++	const UBOOL bLeft = Abs(X) < 0.5f, bRight = Abs(Right - Width) < 0.5f;
++	if (bLeft && bRight)
++		X = MinX;
++	if (bRight)
++		Right = bLeft ? MaxX : MaxX + 0.04f * (MaxX - X);
++	if (Abs(Y) < 0.5f)
++		Y = MinY;
++	if (Bottom > Height - 1.5f && Bottom < Height + 0.5f)
++		Bottom = MaxY;
++	XL = Right - X;
++	YL = Bottom - Y;
 +}
 +
 +void FCanvasUtil::MapToLogical(FLOAT& X, FLOAT& Y) const
@@ -155,3 +189,15 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..d8fb5368fdd69876766b8916f13d260c
  //
  //  FCanvasUtil::~FCanvasUtil
  //
+@@ -1715,6 +1834,11 @@ FRawColorStream::FRawColorStream()
+ 
+ FArchive& operator<<(FArchive& Ar,FRawColorStream& ColorStream)
+ {
++	if( IsXboxPackage(Ar) )
++	{
++		ColorStream.bInXPR = SerializeXboxItems( Ar, ColorStream.Colors );
++		return Ar << ColorStream.Revision;
++	}
+ 	return Ar	<< ColorStream.Colors
+ 				<< ColorStream.Revision;
+ }

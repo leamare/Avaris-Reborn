@@ -1,3 +1,5 @@
+<p align="center"><img src="src/SDLLaunch/Res/Logo.png" alt="Unreal Championship 2: The Liandri Conflict" width="380"></p>
+
 # Avaris Reborn
 
 A set of patches for the Unreal Championship 2 codebase to make it complete and modernize it.
@@ -5,16 +7,20 @@ A set of patches for the Unreal Championship 2 codebase to make it complete and 
 Final goal is to get the game playable and accessible on modern systems, using compiled build of the engine from this repo + assets from the original disc image.
 
 Improvements compared to 2021 leak
+- Linux native build
 - Working OpenAL sound
-- Vulkan, OpenGL renderers
+- Vulkan, OpenGL renderers, Direct3D 11 on Windows
 - SDL3
 - Fixed and complete DX8 renderer
-- Antialiasing
-- Linux native build
+- Antialiasing (FXAA, SSAA 2x)
+- Option to upscale the image with FSR
+- Texture filters - including bicubic and FSR for sharper look on upscaled textures
+- 2x texture upscaling at load, for menus and HUD or for all textures
 - 64bit
-- Build scripts moved from MSVS to clang/cmake/ninja
+- Build scripts moved from MSVS to clang/cmake
 - Re-enabled in-game cursor, proper mouse and keyboard input
 - Separate modification of the game's menu system, adding PC settings and UT2k style network play
+- Launcher/installer, which unpacks resources from the official disc image
 
 NOTICE
 - Unreal Championship 2: The Liandri Conflict is a game by Epic Games, trademark owned by them
@@ -25,55 +31,19 @@ NOTICE
 
 ## Build
 
-Linux dependencies: Clang, CMake 3.26+, Ninja, pkg-config, SDL3, Vulkan, OpenGL ES (libGLESv2), OpenAL, FFmpeg (libavformat, libavcodec, libswscale, libavutil), glslangValidator, xxd. Tests also use the `ffmpeg` executable and Xvfb.
-
 ```sh
-CC=clang CXX=clang++ ./build.sh
-./run.sh --assets /path/to/Avaris-UC2004             # --build rebuilds first
-./run.sh -- 'DM-Horizon?Game=UCGameplay.UCDeathmatch' # a map goes before other game options
-ctest --test-dir build/linux --output-on-failure
+./unpack-disc.sh /path/to/disc.iso
+./run.sh
 ```
 
-New UnrealScript lives in the `UCRevivedPatch` package. The launchers compile it with the native `UCC` against the original packages, which stay unmodified (`build-scripts.sh` does only that step).
+Needs Clang, CMake 3.26+, Ninja, pkg-config, SDL3, Vulkan, OpenGL ES, OpenAL, FFmpeg, glslangValidator and xxd.
 
-Windows build with the original D3D8 renderer, run through Wine. Needs clang-cl, lld-link and Wine, plus the MSVC CRT/SDK (`xwin`) in `build/dependencies/msvc` and the SDL3 VC package in `build/dependencies/sdl3-vc`:
+`./run-windows.sh` builds the Windows version and runs it in Wine. It also needs lld, the LLVM tools and, in `build/dependencies`:
+- `msvc` - MSVC CRT and Windows SDK, from `xwin`
+- `sdl3-vc/SDL3-3.4.22` - SDL3 development package for VC
 
-```sh
-./run-windows.sh --build
-./run-windows.sh --editor   # UnrealEd; copies the content (3.5 GB) to build/windows, maps are saved there
-```
+The `.lib` files of the DirectX 8 SDK go into `src/DirectX8/Lib`, `d3dx8math.inl` into `src/DirectX8/Inc`.
 
-| Build and launcher variables | |
-|---|---|
-| `AVARIS_BUILD_DIR`, `AVARIS_BUILD_TYPE`, `AVARIS_JOBS` | build directory, CMake build type (`RelWithDebInfo`), parallel jobs |
-| `AVARIS_32BIT=ON` | 32-bit Linux build |
-| `AVARIS_ASSETS_DIR`, `AVARIS_RUNTIME_DIR` | same as `--assets`, `--runtime` |
-| `SDL_VIDEODRIVER=wayland` | native Wayland instead of X11 |
-| `LIBGL_ALWAYS_SOFTWARE=0` | GPU instead of software rendering in `run-windows.sh` |
+`./run-windows.sh --editor` opens UnrealEd. Its icons and other resources are not in this repository, they have to be in `src`, in the same folders as in the original source.
 
-| Game options (after `--`) | |
-|---|---|
-| `-SERVER` | dedicated server |
-| `-MOD=MyMod` | start with a mod, see below |
-| `-EXITFRAMES=N` | quit after N frames |
-| `-CAPTURE=file.bmp -CAPTUREFRAME=N` | save frame N |
-
-Settings live in `System/Default.ini` of the runtime directory: `RenderDevice=` in `[Engine.Engine]` selects `VulkanDrv.VulkanRenderDevice` or `OpenGLDrv.OpenGLRenderDevice`, `AntiAliasing=` (0 off, 1 FXAA, 2 SSAA 2x) in the section of the renderer.
-
-### Mods
-
-A mod is a directory next to `System` of the runtime directory. USER MODS in the main menu lists every directory with a `UC2Mod.ini` and starts the game again with `-MOD=MyMod`:
-
-```ini
-[MOD]
-ModTitle=My Mod
-ModDesc=What the menu shows about it.
-ModLogo=MyModTex.Logo
-ModCmdLine=
-ModURL=https://example.com
-```
-
-- `MyMod/System/Default.ini` and `DefUser.ini` change the settings of the game: `Key=` replaces a value or a whole list, `+Key=` adds to a list, `-Key=` removes from it. The first start writes the result to `MyMod.ini` and `MyModUser.ini` in the same directory; delete them after changing the defaults.
-- Other files of the same name, such as `Maplists.ini` or `Localization/int/MyMod.int`, are read on top of those of the game.
-- `System`, `Maps`, `Textures`, `Sounds`, `Music`, `StaticMeshes` and `Animations` of the mod are searched before those of the game.
-- Scripts are in `MyMod/Package/Classes`. With `+EditPackages=Package` in `[Editor.EditorEngine]`, `LD_LIBRARY_PATH=. ./UCC make -INI=Default.ini -USERINI=User.ini -nohomedir -MOD=MyMod` in `System` of the runtime directory compiles them into `MyMod/System`.
+`./package.sh linux windows` makes packages in `dist`.
