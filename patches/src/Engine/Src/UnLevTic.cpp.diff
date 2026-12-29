@@ -2,22 +2,23 @@ diff --git a/Avaris-UC2004/Engine/Src/UnLevTic.cpp b/src/Engine/Src/UnLevTic.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnLevTic.cpp
 rename to src/Engine/Src/UnLevTic.cpp
-index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..82eb9d2a70982e31f77c455ea4bbe6c71fea88a4 100644
+index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..fd737033472061d6ce55f820b9fc2095b6108ace 100644
 --- a/Avaris-UC2004/Engine/Src/UnLevTic.cpp
 +++ b/src/Engine/Src/UnLevTic.cpp
-@@ -6,7 +6,10 @@
+@@ -6,7 +6,11 @@
  		* Created by Tim Sweeney
  =============================================================================*/
  
 -#include "EnginePrivate.h"
 +#include "Engine.h"
++#include "LipSync.h"
 +#ifdef WITH_BULLET
 +#include "RigidPhysics.h"
 +#endif
  #include "UnNet.h"
  #include "UnPath.h"
  
-@@ -557,6 +560,23 @@ UBOOL AController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
+@@ -557,6 +561,23 @@ UBOOL AController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
  PlayerControllers
  Controllers are never animated, and do not look for an owner to be ticked before them
  */
@@ -41,7 +42,7 @@ index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..82eb9d2a70982e31f77c455ea4bbe6c7
  UBOOL APlayerController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
  {
  	guard(APlayerController::Tick);
-@@ -590,6 +610,9 @@ UBOOL APlayerController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
+@@ -590,6 +611,9 @@ UBOOL APlayerController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
  				eventInitInputSystem();
  			if ( PlayerInput )
  			{
@@ -51,10 +52,11 @@ index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..82eb9d2a70982e31f77c455ea4bbe6c7
  				Player->ReadInput( DeltaSeconds );
  				eventPlayerTick( DeltaSeconds );
  				Player->ReadInput( -1.0f );
-@@ -1798,6 +1821,11 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
+@@ -1798,6 +1822,12 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
  			NewlySpawned = NULL;
  			INT Updated  = 1;
  
++			LipSyncTick( this, DeltaSeconds );
 +#ifdef WITH_BULLET
 +			// Not in a level that is edited, nor while only the players move.
 +			if( TickType==LEVELTICK_All )
@@ -63,7 +65,7 @@ index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..82eb9d2a70982e31f77c455ea4bbe6c7
  #ifdef WITH_KARMA
  			/* KTODO: Should we do this _after_ actor physics? */
  			KTickLevelKarma(this, DeltaSeconds);
-@@ -1844,6 +1872,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
+@@ -1844,6 +1874,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
  			APlayerController* PC=Cast<APlayerController>(Actors(iActor));
  			if( PC && Cast<UViewport>(PC->Player) )
  			{

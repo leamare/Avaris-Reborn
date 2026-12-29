@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnSkeletalMesh.cpp b/src/Engine/Src/UnSkeletalMesh.cpp
-index 5e55e5208060d0c92c97cb1b277cbff1cf96b9ef..7787f54192c2831e2b90b0874b728fc704413fe5 100644
+index a9ba00eeccac00206e256396b25a2113d7ad4ecf..7d2ae81c4fc6ae6e2465df9d054caa1cc74e45c4 100644
 --- a/src/Engine/Src/UnSkeletalMesh.cpp
 +++ b/src/Engine/Src/UnSkeletalMesh.cpp
 @@ -35,7 +35,7 @@
@@ -99,21 +99,3 @@ index 5e55e5208060d0c92c97cb1b277cbff1cf96b9ef..7787f54192c2831e2b90b0874b728fc7
  
  		Ar << DebugPivots;
  		Ar << DebugParents;
-@@ -7310,17 +7349,6 @@ void UAnimNotify_LIPSinc::Notify( UMeshInstance *Instance, AActor *Owner )
- {
- 	guard(UAnimNotify_LIPSinc::Notify);
- 
--#ifdef WITH_LIPSINC
--
--	USkeletalMeshInstance* SkelInstance = Cast<USkeletalMeshInstance>(Instance);
--	
--	if( GIsEditor && SkelInstance )
--		debugf( TEXT("UAnimNotify_LIPSinc: playing %s"), *(LIPSincAnimName));
--	
--	if( SkelInstance )
--		SkelInstance->PlayLIPSincAnim( LIPSincAnimName, Volume, Radius ? Radius : GAudioDefaultRadius, Pitch );
--
--#endif
- 
- 	unguard;
- }

@@ -3,6 +3,7 @@
 #include "Engine.h"
 #include "XactSoundBank.h"
 #include "ALCueDistance.h"
+#include "VoiceLoudness.h"
 #include <AL/al.h>
 #include <AL/alc.h>
 #include <AL/alext.h>
@@ -42,10 +43,13 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 		std::vector<FXactCue> Cues;
 		FXactWaveBank Waves;
 		std::map<int, ALuint> Buffers;
+		std::map<int, FVoiceLoudness> Loudness;	// Of the waves that a mouth has moved with.
 	};
 	struct FEffect
 	{
 		ALuint Source = 0;
+		FCueBank* Bank = nullptr;
+		int Wave = 0;
 		AActor* Actor = nullptr;
 		FName Cue = NAME_None;
 		UBOOL Positional = 0;
@@ -91,6 +95,7 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	void StopSoundCues(AActor* SrcActor);
 	FLOAT GetSoundCueDuration(FName SoundCue);
 	FLOAT GetSoundCueRadius(FName SoundCue);
+	FLOAT GetSoundCueLoudness(AActor* SrcActor, FName SoundCue);
 	void NotifyPauseChange(UBOOL bNowPaused);
 	void PlayMovieSound(const TCHAR* Filename, UBOOL bLoop);
 	void StopMovieSound();

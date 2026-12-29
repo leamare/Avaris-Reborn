@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
-similarity index 94%
-rename from Avaris-UC2004/Engine/Src/UnScript.cpp
-rename to src/Engine/Src/UnScript.cpp
-index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad6838757120 100644
---- a/Avaris-UC2004/Engine/Src/UnScript.cpp
+diff --git a/src/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
+index 05376aebb35fa2f706c88aea1a36a14036389f51..512c9f88ed165259528f3bae7ab9b43141b3ff55 100644
+--- a/src/Engine/Src/UnScript.cpp
 +++ b/src/Engine/Src/UnScript.cpp
 @@ -9,7 +9,7 @@ Revision history:
  	* Created by Tim Sweeney
@@ -14,99 +11,7 @@ index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad68
  #include "UnRender.h"
  #include "UnNet.h"
  
-@@ -532,17 +532,6 @@ void AActor::execPlayLIPSincAnim( FFrame& Stack, RESULT_DECL )
- 	P_GET_FLOAT_OPTX(Pitch,1.f);
- 	P_FINISH;
- 
--#ifdef WITH_LIPSINC
--	if( Mesh && Mesh->IsA(USkeletalMesh::StaticClass()) )
--	{
--		((USkeletalMeshInstance*)Mesh->MeshGetInstance(this))->PlayLIPSincAnim(LIPSincAnimName, Volume, Radius ? Radius : GAudioDefaultRadius, Pitch);
--	}
--	else
--	{
--		debugf(TEXT("%s is not a USkeletalMesh: PlayLIPSicAnim"),GetName());
--	}
--#endif	
--	
- 	unguardexec;
- }
- 
-@@ -551,17 +540,7 @@ void AActor::execIsPlayingLIPSincAnim( FFrame& Stack, RESULT_DECL )
- 	guard(AActor::execIsPlayingLIPSincAnim);
- 
- 	P_FINISH;
--
--#ifdef WITH_LIPSINC
--	if( Mesh && Mesh->IsA(USkeletalMesh::StaticClass()) )
--	{
--		*(DWORD*)Result = ((USkeletalMeshInstance*)Mesh->MeshGetInstance(this))->IsPlayingLIPSincAnim();
--	}
--	else
--	{
--		debugf(TEXT("%s is not a USkeletalMesh: IsPlayingLIPSincAnim"),GetName());
--	}
--#endif
-+	*(DWORD*)Result = 0;
- 
- 	unguardexec;
- }
-@@ -572,17 +551,6 @@ void AActor::execCurrentLIPSincAnim( FFrame& Stack, RESULT_DECL )
- 
- 	P_FINISH;
- 
--#ifdef WITH_LIPSINC
--	if( Mesh && Mesh->IsA(USkeletalMesh::StaticClass()) )
--	{
--		*(FString*)Result = ((USkeletalMeshInstance*)Mesh->MeshGetInstance(this))->CurrentLIPSincAnim();
--	}
--	else
--	{
--		debugf(TEXT("%s is not a USkeletalMesh: CurrentLIPSincAnim"),GetName());
--	}
--#endif
--
- 	unguardexec;
- }
- 
-@@ -592,17 +560,7 @@ void AActor::execHasLIPSincAnim( FFrame& Stack, RESULT_DECL )
- 
- 	P_GET_NAME(LIPSincAnimName);
- 	P_FINISH;
--
--#ifdef WITH_LIPSINC
--	if( Mesh && Mesh->IsA(USkeletalMesh::StaticClass()) )
--	{
--		*(DWORD*)Result = ((USkeletalMeshInstance*)Mesh->MeshGetInstance(this))->HasLIPSincAnim( LIPSincAnimName );
--	}
--	else
--	{
--		debugf(TEXT("%s is not a USkeletalMesh: HasLIPSincAnim"),GetName());
--	}
--#endif
-+	*(DWORD*)Result = 0;
- 
- 	unguardexec;
- }
-@@ -613,17 +571,6 @@ void AActor::execStopLIPSincAnim( FFrame& Stack, RESULT_DECL )
- 
- 	P_FINISH;
- 
--#ifdef WITH_LIPSINC
--	if( Mesh && Mesh->IsA(USkeletalMesh::StaticClass()) )
--	{
--		*(DWORD*)Result = ((USkeletalMeshInstance*)Mesh->MeshGetInstance(this))->StopLIPSincAnim();
--	}
--	else
--	{
--		debugf(TEXT("%s is not a USkeletalMesh: StopLIPSincAnim"),GetName());
--	}
--#endif
--
- 	unguardexec;
- }
- 
-@@ -4385,17 +4332,23 @@ void AActor::AttachProjector( AProjector* Projector )
+@@ -4280,17 +4280,23 @@ void AActor::AttachProjector( AProjector* Projector )
  	// Remove old projectors.
  
  	for(INT ProjectorIndex = 0;ProjectorIndex < Projectors.Num();ProjectorIndex++)
@@ -133,7 +38,7 @@ index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad68
  	Projectors.RemoveItem( Projector->RenderInfo );
  }
  
-@@ -4776,9 +4729,9 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+@@ -4671,9 +4677,9 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
  	{
  		// gather the current state info
  		FStateInfo StateInfo;
@@ -146,7 +51,7 @@ index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad68
  		StateInfo.StateName = GetStateFrame()->StateNode ? GetStateFrame()->StateNode->GetFName() : FName(NAME_None);
  
  		// and do a normal transition to the new state, skipping notification
-@@ -4786,10 +4739,10 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+@@ -4681,10 +4687,10 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
  		if (StateResult != GOTOSTATE_Success)
  		{
  			// if we failed to transition, pop back to the last state
@@ -160,7 +65,7 @@ index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad68
  			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
  		}
  		else
-@@ -4842,10 +4795,10 @@ void AAIController::execPopState(FFrame &Stack, RESULT_DECL)
+@@ -4737,10 +4743,10 @@ void AAIController::execPopState(FFrame &Stack, RESULT_DECL)
  #endif
  
  			FStateInfo& StateInfo = StateStack(Idx);
@@ -174,7 +79,7 @@ index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad68
  			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
  			GetStateFrame()->LatentAction = 0;
  			// and remove up to and including the state we just popped from the stack
-@@ -4913,7 +4866,7 @@ void AAIController::execIsInState(FFrame &Stack,RESULT_DECL)
+@@ -4808,7 +4814,7 @@ void AAIController::execIsInState(FFrame &Stack,RESULT_DECL)
  	// check the state stack first
  	for (INT i = 0; bResult == 0 && i < StateStack.Num(); i++)
  	{
@@ -183,7 +88,7 @@ index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad68
  	}
  	// if no luck, try our current state
  	if (bResult == 0 &&
-@@ -5128,7 +5081,7 @@ void ALevelInfo::execSetPauser(FFrame& Stack, RESULT_DECL)
+@@ -5023,7 +5029,7 @@ void ALevelInfo::execSetPauser(FFrame& Stack, RESULT_DECL)
  	unguard;
  }
  

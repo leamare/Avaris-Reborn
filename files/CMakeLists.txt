@@ -176,6 +176,7 @@ add_library(Engine SHARED
   src/Engine/Render/Src/RenderTrace.cpp
   Original/Engine/Src/AUCComboSceneManager.cpp
   src/Engine/World/Src/WeatherEffect.cpp
+  src/Engine/World/Src/LipSync.cpp
   Original/Engine/Src/Engine.cpp
   Original/Engine/Src/FContentManager.cpp
   src/Commons/Src/LineBreaking.cpp
@@ -283,7 +284,7 @@ add_library(Engine SHARED
   Original/Engine/Src/UnDownload.cpp
   Original/Engine/Src/UnNetDrv.cpp
   Original/Engine/Src/UnPenLev.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Render/Inc src/Engine/Input/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/World/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)

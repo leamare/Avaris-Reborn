@@ -1980,6 +1980,10 @@
     "to": "src/Engine/Src/UnRenderUtil.cpp"
   },
   {
+    "from": "Avaris-UC2004/Engine/Src/UnScript.cpp",
+    "to": "src/Engine/Src/UnScript.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Src/UnShadowProjector.cpp",
     "to": "src/Engine/Src/UnShadowProjector.cpp"
   },

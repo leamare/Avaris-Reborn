@@ -477,6 +477,8 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 		Bank.Buffers.emplace(WaveIndex, Buffer);
 	}
 	FEffect Effect;
+	Effect.Bank = WaveBank;
+	Effect.Wave = WaveIndex;
 	Effect.Actor = SrcActor;
 	Effect.Cue = SoundCue;
 	Effect.Positional = Cue->Positional && SrcActor && !(Viewport->Actor &&
@@ -616,6 +618,27 @@ FLOAT UALAudioSubsystem::GetSoundCueRadius(FName SoundCue)
 	const std::string Friendly = TCHAR_TO_ANSI(*(BankName + TEXT("\\") + CueName));
 	const auto Cue = std::find_if(Bank->Cues.begin(), Bank->Cues.end(), [&](const FXactCue& Candidate) { return Candidate.Name == Friendly; });
 	return Cue == Bank->Cues.end() ? 2500.f : Cue->MinDistance * (2.f + 2.f / Cue->Rolloff);
+}
+
+FLOAT UALAudioSubsystem::GetSoundCueLoudness(AActor* SrcActor, FName SoundCue)
+{
+	for (const FEffect& Effect : Effects)
+	{
+		if (Effect.Actor != SrcActor || Effect.Cue != SoundCue)
+			continue;
+		auto Loudness = Effect.Bank->Loudness.find(Effect.Wave);
+		if (Loudness == Effect.Bank->Loudness.end())
+		{
+			FXactMusic Sound;
+			std::string Error;
+			DecodeXactEffect(Effect.Bank->Waves, Effect.Wave, Sound, Error);
+			Loudness = Effect.Bank->Loudness.emplace(Effect.Wave, FVoiceLoudness(Sound)).first;
+		}
+		ALfloat Seconds = 0.f;
+		alGetSourcef(Effect.Source, AL_SEC_OFFSET, &Seconds);
+		return Loudness->second.At(Seconds);
+	}
+	return 0.f;
 }
 
 FLOAT UALAudioSubsystem::GetSoundCueDuration(FName SoundCue)
