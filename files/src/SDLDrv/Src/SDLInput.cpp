@@ -194,6 +194,38 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 	unguard;
 }
 
+// Keys and buttons only end the movie. Everything else, as the size of the window, is handled as in the game.
+UBOOL USDLViewport::SkipsMovie()
+{
+	guard(USDLViewport::SkipsMovie);
+	bool Pressed = false;
+	FMotion Motion;
+	for (SDL_Event Event; SDL_PollEvent(&Event); )
+	{
+		switch (Event.type)
+		{
+		case SDL_EVENT_KEY_DOWN:
+			if (Event.key.scancode == SDL_SCANCODE_RETURN && (Event.key.mod & SDL_KMOD_ALT))
+				ToggleFullscreen();
+			else if (!Event.key.repeat && !(Event.key.mod & (SDL_KMOD_ALT | SDL_KMOD_GUI)))
+				Pressed = true;
+			break;
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+			Pressed = true;
+			break;
+		case SDL_EVENT_TEXT_INPUT:
+		case SDL_EVENT_MOUSE_MOTION:
+		case SDL_EVENT_MOUSE_WHEEL:
+			break;
+		default:
+			HandleEvent(Event, Motion);
+		}
+	}
+	return Pressed;
+	unguard;
+}
+
 void USDLViewport::HandleEvent(const SDL_Event& Event, FMotion& Motion)
 {
 	USDLClient* Client = GetOuterUSDLClient();

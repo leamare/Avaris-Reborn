@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnAudio.h b/src/Engine/Inc/UnAudio.h
+similarity index 94%
+rename from Avaris-UC2004/Engine/Inc/UnAudio.h
+rename to src/Engine/Inc/UnAudio.h
+index 0661df5e20b71dae7410e2af74ed5ca12c3007e4..bf907b55d2144b65808844973a9da5a827006634 100644
+--- a/Avaris-UC2004/Engine/Inc/UnAudio.h
++++ b/src/Engine/Inc/UnAudio.h
+@@ -108,6 +108,10 @@ class ENGINE_API UAudioSubsystem : public USubsystem
+ 
+ 	//epic moelfke: notify when game is paused/unpaused
+ 	virtual void NotifyPauseChange(UBOOL bNowPaused) {}
++
++	// Sound of a movie, one at a time. It goes on while the game is paused.
++	virtual void PlayMovieSound(const TCHAR* Filename, UBOOL bLoop) {}
++	virtual void StopMovieSound() {}
+ };
+ 
+ 

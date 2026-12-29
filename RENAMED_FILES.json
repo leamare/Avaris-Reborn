@@ -1680,10 +1680,6 @@
     "to": "src/Engine/Classes/Mover.uc"
   },
   {
-    "from": "Avaris-UC2004/Engine/Classes/MovieMaterial.uc",
-    "to": "src/Engine/Classes/MovieMaterial.uc"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Classes/MultiPassMaterial.uc",
     "to": "src/Engine/Classes/MultiPassMaterial.uc"
   },
@@ -2530,10 +2526,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnAnim.h",
     "to": "src/Engine/Inc/UnAnim.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnAudio.h",
-    "to": "src/Engine/Inc/UnAudio.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnCollision.h",

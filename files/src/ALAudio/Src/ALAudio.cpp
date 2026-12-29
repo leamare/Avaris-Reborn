@@ -71,6 +71,7 @@ void UALAudioSubsystem::Destroy()
 			alDeleteBuffers(1, &Buffer.second);
 	Banks.clear();
 	StopAllMusic(0.f);
+	StopMovieSound();
 	if (MusicSource)
 		alDeleteSources(1, &MusicSource);
 	if (MusicBuffer)
@@ -107,13 +108,16 @@ UBOOL UALAudioSubsystem::Exec(const TCHAR* Cmd, FOutputDevice& Ar)
 	return 0;
 }
 
-void UALAudioSubsystem::Update()
+void UALAudioSubsystem::ResumeAfterStart()
 {
 	if (ResumeDevice)
-	{
 		ResumeDevice(Device);
-		ResumeDevice = nullptr;
-	}
+	ResumeDevice = nullptr;
+}
+
+void UALAudioSubsystem::Update()
+{
+	ResumeAfterStart();
 	for (size_t Index = 0; Index < Effects.size();)
 	{
 		ALint State = AL_INITIAL;
@@ -290,6 +294,48 @@ INT UALAudioSubsystem::StopAllMusic(FLOAT FadeOutTime)
 	return StopMusic(CurrentMusicHandle, FadeOutTime) ? 1 : 0;
 }
 
+void UALAudioSubsystem::PlayMovieSound(const TCHAR* Filename, UBOOL bLoop)
+{
+	StopMovieSound();
+	if (!Context)
+		return;
+	TArray<BYTE> File;
+	FXactMusic Sound;
+	std::string Error;
+	if (!appLoadFileToArray(File, Filename) || !DecodeFFmpegAudio(File.GetData(), File.Num(), Sound, Error))
+	{
+		GLog->Logf(TEXT("Movie %s has no sound: %s"), Filename, appFromAnsi(Error.c_str()));
+		return;
+	}
+	if (Sound.Channels != 1 && Sound.Channels != 2)
+		return;
+	alGenSources(1, &MovieSource);
+	alGenBuffers(1, &MovieBuffer);
+	alBufferData(MovieBuffer, Sound.Channels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16, Sound.Samples.data(),
+		ALsizei(Sound.Samples.size() * sizeof(Sound.Samples[0])), Sound.SampleRate);
+	alSourcei(MovieSource, AL_SOURCE_RELATIVE, AL_TRUE);
+	alSourcei(MovieSource, AL_BUFFER, MovieBuffer);
+	alSourcei(MovieSource, AL_LOOPING, bLoop ? AL_TRUE : AL_FALSE);
+	alSourcef(MovieSource, AL_GAIN, CategoryGain(VOLUME_FX));
+	ResumeAfterStart();
+	alSourcePlay(MovieSource);
+	if (alGetError() != AL_NO_ERROR)
+		StopMovieSound();
+}
+
+void UALAudioSubsystem::StopMovieSound()
+{
+	if (MovieSource)
+	{
+		alSourceStop(MovieSource);
+		alDeleteSources(1, &MovieSource);
+	}
+	if (MovieBuffer)
+		alDeleteBuffers(1, &MovieBuffer);
+	MovieSource = 0;
+	MovieBuffer = 0;
+}
+
 void UALAudioSubsystem::NotifyPauseChange(UBOOL bNowPaused)
 {
 	if (GamePaused == bNowPaused)
@@ -332,6 +378,8 @@ void UALAudioSubsystem::SetCategoryVolume(EVolumeCategory Category, FLOAT NewVol
 	CategoryVolumes[Category] = Clamp<FLOAT>(NewVolume, 0.f, 1.f);
 	if (Category == VOLUME_Music && MusicSource)
 		alSourcef(MusicSource, AL_GAIN, CategoryGain(Category) * MusicGain);
+	if (Category == VOLUME_FX && MovieSource)
+		alSourcef(MovieSource, AL_GAIN, CategoryGain(Category));
 	for (FEffect& Effect : Effects)
 		if (Effect.Distance.Category == Category)
 		{

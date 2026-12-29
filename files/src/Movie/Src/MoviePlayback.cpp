@@ -30,6 +30,8 @@ FMoviePlayer* UpdateMovieMaterial(UMovieMaterial* Movie, FLOAT Time, const TCHAR
 		Movie->bHasError = Movie->bReset = 0;
 		if (Player && !Player->Reset())
 			Movie->bHasError = 1;
+		else if (Player)
+			Movie->StartSound();
 	}
 	if (!Player && !Movie->bHasError)
 	{
@@ -58,6 +60,7 @@ FMoviePlayer* UpdateMovieMaterial(UMovieMaterial* Movie, FLOAT Time, const TCHAR
 			return NULL;
 		}
 		Movie->MovieDecoder = appPointerIndex(Decoder);
+		Movie->StartSound();
 		Player = Decoder;
 	}
 	if (Player && !Movie->bHasError && (Movie->bNeedsFrameUpdate || !Player->HasFrame()))

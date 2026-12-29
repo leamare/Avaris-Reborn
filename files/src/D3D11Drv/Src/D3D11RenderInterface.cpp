@@ -1324,7 +1324,7 @@ INT FD3D11RenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, 
 	}
 	Material.WrappedBitmap = BitmapCandidate != Input && Cast<UBitmapMaterial>(BitmapCandidate) != nullptr;
 	TraceMaterialName = RenderTrace::Active() && Input ? appToAnsi(Input->GetFullName()) : "";
-	FLOAT Time = Viewport && Viewport->Actor && Viewport->Actor->Level ? Viewport->Actor->Level->TimeSeconds : 0.f;
+	FLOAT Time = Viewport ? Viewport->GetMaterialTime() : 0.f;
 	ApplyMaterial(Input, Time);
 	if (Material.Invalid)
 	{

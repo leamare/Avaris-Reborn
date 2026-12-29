@@ -32,6 +32,8 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	UBOOL GamePaused = 0;
 	std::vector<ALshort> MusicPCM;
 	std::vector<FXactCue> MusicCues;
+	ALuint MovieBuffer = 0;
+	ALuint MovieSource = 0;
 	FLOAT MusicGain = 1.f;
 	FLOAT GetMusicGain(const FString& Song);
 	struct FCueBank
@@ -86,6 +88,9 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	FLOAT GetSoundCueDuration(FName SoundCue);
 	FLOAT GetSoundCueRadius(FName SoundCue);
 	void NotifyPauseChange(UBOOL bNowPaused);
+	void PlayMovieSound(const TCHAR* Filename, UBOOL bLoop);
+	void StopMovieSound();
+	void ResumeAfterStart();
 	FLOAT GetCategoryVolume(EVolumeCategory Category);
 	void SetCategoryVolume(EVolumeCategory Category, FLOAT NewVolume);
 };

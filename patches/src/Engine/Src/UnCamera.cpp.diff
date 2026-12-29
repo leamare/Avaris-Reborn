@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnCamera.cpp b/src/Engine/Src/UnCamera.cpp
 similarity index 84%
 rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
 rename to src/Engine/Src/UnCamera.cpp
-index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..62ce6e4accda31629a2d730d6e64fa4b38a1bf6d 100644
+index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..710c06e1c9a3cf8003a09b1c538ba1fce997542c 100644
 --- a/Avaris-UC2004/Engine/Src/UnCamera.cpp
 +++ b/src/Engine/Src/UnCamera.cpp
-@@ -162,6 +162,9 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
+@@ -120,6 +120,7 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
+ 	LastUpdateTime			= CurrentTime;
+ 
+ 	UseSoftwareRasterizer	= 0;
++	MovieTime				= -1.f;
+ 
+ 	TerrainPointAtLocation	= FVector(0,0,0);
+ 	MouseScreenPos			= FVector(0,0,0);
+@@ -162,6 +163,9 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
  
  	// gamepad for this viewport init to invalid
  	GamepadID = INVALID_GAMEPAD_ID;
@@ -15,7 +23,21 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..62ce6e4accda31629a2d730d6e64fa4b
  
  	if ( !GIsEditor )
  	{
-@@ -411,6 +414,32 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -358,6 +362,13 @@ UBOOL UViewport::Lock( BYTE* HitData, INT* HitSize )
+ 	unguard;
+ }
+ 
++FLOAT UViewport::GetMaterialTime() const
++{
++	if( MovieTime >= 0.f )
++		return MovieTime;
++	return Actor && Actor->Level ? Actor->Level->TimeSeconds : 0.f;
++}
++
+ //
+ // Unlock the viewport.
+ //
+@@ -411,6 +422,32 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  	{
  		return 1;
  	}
@@ -48,7 +70,7 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..62ce6e4accda31629a2d730d6e64fa4b
  	else if( ParseCommand(&Cmd,TEXT("ISFULLSCREEN")) )
  	{
  		Ar.Log( IsFullscreen() ? TEXT("true") : TEXT("false"));
-@@ -942,6 +971,88 @@ void UViewport::ReadInput( FLOAT DeltaSeconds )
+@@ -942,6 +979,88 @@ void UViewport::ReadInput( FLOAT DeltaSeconds )
  	unguard;
  }
  

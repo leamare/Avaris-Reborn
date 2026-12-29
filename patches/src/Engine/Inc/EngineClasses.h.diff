@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineCla
 similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/EngineClasses.h
 rename to src/Engine/Inc/EngineClasses.h
-index f682392203879a5fc413b84eac8d1c235c358d15..1411c83058d1e1f7ce06d1646ed5161eefa2a31f 100644
+index f682392203879a5fc413b84eac8d1c235c358d15..4f4c0f9d7db1f4b5682b97ec04d1c98afadd2ef4 100644
 --- a/Avaris-UC2004/Engine/Inc/EngineClasses.h
 +++ b/src/Engine/Inc/EngineClasses.h
 @@ -743,7 +743,7 @@ public:
@@ -90,7 +90,18 @@ index f682392203879a5fc413b84eac8d1c235c358d15..1411c83058d1e1f7ce06d1646ed5161e
      DECLARE_CLASS(UTexModifier,UModifier,0,Engine)
  	
  	virtual FMatrix* GetMatrix(FLOAT TimeSeconds) { return NULL; }
-@@ -8460,6 +8470,9 @@ public:
+@@ -7043,6 +7053,10 @@ public:
+ 	void LoadInMemoryMovie(void);
+ 	
+ 	void StopLoadOfInMemoryMovie(void);
++
++	// The sound track plays beside the picture, one movie at a time
++	void StartSound(void);
++	void StopSound(void);
+ 	
+ 	void PreSetMaterial(FLOAT TimeSeconds)
+ 	{
+@@ -8460,6 +8474,9 @@ public:
      BITFIELD RealDisableFogging:1;
      BITFIELD AllParticlesDead:1;
      BITFIELD WarmedUp:1;
@@ -100,7 +111,7 @@ index f682392203879a5fc413b84eac8d1c235c358d15..1411c83058d1e1f7ce06d1646ed5161e
      DECLARE_FUNCTION(execDie);
      DECLARE_FUNCTION(execReset);
      DECLARE_FUNCTION(execTrigger);
-@@ -8876,7 +8889,7 @@ public:
+@@ -8876,7 +8893,7 @@ public:
      BITFIELD bAppearOffline:1;
      BITFIELD bVoiceOverSpeakers:1;
      BITFIELD bAlternateAnnouncer:1;
@@ -109,7 +120,7 @@ index f682392203879a5fc413b84eac8d1c235c358d15..1411c83058d1e1f7ce06d1646ed5161e
      BITFIELD bUseVariantCharacter:1;
      BYTE VoiceMaskingType GCC_PACK(4);
      BYTE GoreLevel;
-@@ -9011,7 +9024,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+@@ -9011,7 +9028,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
  public:
      BITFIELD bQueryStarted:1 GCC_PACK(4);
      BITFIELD bQueryComplete:1;

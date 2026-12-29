@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnMaterial.cpp b/src/Engine/Src/UnMaterial.cpp
-similarity index 87%
+similarity index 86%
 rename from Avaris-UC2004/Engine/Src/UnMaterial.cpp
 rename to src/Engine/Src/UnMaterial.cpp
-index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e10a5b086e 100644
+index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bda91e31ab 100644
 --- a/Avaris-UC2004/Engine/Src/UnMaterial.cpp
 +++ b/src/Engine/Src/UnMaterial.cpp
 @@ -4,6 +4,8 @@
@@ -88,9 +88,43 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  }
  
  /* scion ======================================================================
-@@ -1164,45 +1178,51 @@ void UMovieMaterial::Dispose(void)
+@@ -1157,52 +1171,85 @@ void UMovieMaterial::Destroy(void)
+ 	unguard;
+ }
+ 
++static UMovieMaterial* MovieWithSound = NULL;
++
++void UMovieMaterial::StartSound(void)
++{
++	guard(UMovieMaterial::StartSound);
++	if (!bEnableAudio)
++		return;
++	MovieWithSound = this;
++	for (TObjectIterator<UAudioSubsystem> It; It; ++It)
++		if (!(It->GetFlags() & RF_Destroyed))
++			It->PlayMovieSound(*MovieFileName, bPlayLooping);
++	unguard;
++}
++
++void UMovieMaterial::StopSound(void)
++{
++	guard(UMovieMaterial::StopSound);
++	if (MovieWithSound != this)
++		return;
++	MovieWithSound = NULL;
++	for (TObjectIterator<UAudioSubsystem> It; It; ++It)
++		if (!(It->GetFlags() & RF_Destroyed))
++			It->StopMovieSound();
++	unguard;
++}
++
+ /**
+  * Common method for freeing all allocated memory
+  */
+ void UMovieMaterial::Dispose(void)
  {
  	guard(UMovieMaterial::Dispose);
++	StopSound();
  	// Clean up the thread before anything else
 -	if (Thread != NULL)
 +	if (Thread != NULL && ThreadSynch != NULL)
@@ -155,7 +189,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  	unguard;
  }
  
-@@ -1262,18 +1282,16 @@ void UMovieMaterial::LoadInMemoryMovie(void)
+@@ -1262,18 +1309,16 @@ void UMovieMaterial::LoadInMemoryMovie(void)
  	if (ThreadSynch == NULL)
  	{
  		// Create a synch object so the two threads can safely look at vars
@@ -177,7 +211,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  	}
  	unguard;
  }
-@@ -1287,8 +1305,8 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
+@@ -1287,8 +1332,8 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
  	FRunnableThread* pThread = NULL;
  	{
  		// Lock the thread var for the duration of access
@@ -188,7 +222,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  	}
  	if (pThread != NULL)
  	{
-@@ -1306,7 +1324,7 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
+@@ -1306,7 +1351,7 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
  UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
  {
  	check(Movie && Movie->ThreadSynch);
@@ -197,7 +231,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  	// Make sure we don't need to abort before we start
  	if (Movie->bDoneBackgroundLoading == FALSE)
  	{
-@@ -1316,13 +1334,18 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
+@@ -1316,13 +1361,18 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
  		{
  			AmountLeft = (DWORD)File->TotalSize();
  			// Allocate the buffer for holding the full movie size
@@ -217,7 +251,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  	}
  	return File != NULL;
  }
-@@ -1333,32 +1356,21 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
+@@ -1333,32 +1383,21 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
  DWORD UMovieMaterial::FBackgroundMovieLoading::Run(void)
  {
  	guard(UMovieMaterial::FBackgroundMovieLoading::Run);
@@ -260,7 +294,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  	}
  	debugf(TEXT("Background movie finished loading...amount read %d"),
  		AmountRead);
-@@ -1376,7 +1388,7 @@ void UMovieMaterial::FBackgroundMovieLoading::Stop(void)
+@@ -1376,7 +1415,7 @@ void UMovieMaterial::FBackgroundMovieLoading::Stop(void)
  	guard(UMovieMaterial::FBackgroundMovieLoading::Stop);
  	check(Movie->ThreadSynch);
  	// Lock thread access
@@ -269,7 +303,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..92776424ac7fd5a7f3b8b66f9129c7e1
  	bRequestingExit = TRUE;
  	unguard;
  }
-@@ -1390,11 +1402,9 @@ void UMovieMaterial::FBackgroundMovieLoading::Exit(void)
+@@ -1390,11 +1429,9 @@ void UMovieMaterial::FBackgroundMovieLoading::Exit(void)
  	guard(UMovieMaterial::FBackgroundMovieLoading::Exit);
  	check(Movie->ThreadSynch);
  	// Lock thread access

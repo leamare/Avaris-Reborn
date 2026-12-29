@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp b/src/D3DDrv/Src/D3
 similarity index 86%
 rename from Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
 rename to src/D3DDrv/Src/D3DRenderInterface.cpp
-index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..0541a39a3dd46519c79adbca542c846bac0e6a4a 100644
+index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..c22cd5f2b5c3ff1a61e1a9c16db86ffa19c18120 100644
 --- a/Avaris-UC2004/D3DDrv/Src/D3DRenderInterface.cpp
 +++ b/src/D3DDrv/Src/D3DRenderInterface.cpp
 @@ -4,9 +4,60 @@
@@ -338,6 +338,15 @@ index 72b8256298f2f8a8a6c9e95b058859755bc5aacc..0541a39a3dd46519c79adbca542c846b
  	RenDev->DeferredState.SetRenderState(RS_STENCILENABLE,bEnable);
  	RenDev->DeferredState.SetStencilDirty();
  	unguard;
+@@ -1756,7 +1938,7 @@ INT FD3DRenderInterface::SetMaterial(UMaterial* InMaterial, FString* ErrorString
+ 		for(;;)
+ 		{		    
+ 			// Notify material it's being set.
+-			InMaterial->PreSetMaterial( Viewport->Actor->Level->TimeSeconds );
++			InMaterial->PreSetMaterial( Viewport->GetMaterialTime() );
+ 
+ 		    UBOOL Result = 0;
+ 			if( (NonModifier=PixelShaderMaterial=CheckMaterial<UPixelShaderMaterial,MRH_PixelShaderMaterial>(this, InMaterial, &ModifierInfo))!=NULL)
 @@ -1915,6 +2097,7 @@ INT FD3DRenderInterface::SetVertexStreams(QWORD VertexShaderEnum,FVertexStream**
  		if(CurrentState->Streams[StreamIndex] != NULL)
  		{

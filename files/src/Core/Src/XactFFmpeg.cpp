@@ -125,7 +125,11 @@ bool DecodeFFmpegAudio(const void* Data, size_t Size, FXactMusic& Output, std::s
 	Result = avformat_find_stream_info(Format, nullptr);
 	if (Result < 0)
 		return Finish(false, "Unable to inspect audio: " + AudioError(Result));
-	const int Stream = av_find_best_stream(Format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+	// The first one: the other sound tracks of a movie are those of other languages.
+	int Stream = -1;
+	for (unsigned Index = 0; Index < Format->nb_streams && Stream < 0; ++Index)
+		if (Format->streams[Index]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO)
+			Stream = int(Index);
 	if (Stream < 0)
 		return Finish(false, "Audio stream not found");
 	const AVCodec* Decoder = avcodec_find_decoder(Format->streams[Stream]->codecpar->codec_id);

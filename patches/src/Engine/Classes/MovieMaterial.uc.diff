@@ -1,0 +1,17 @@
+diff --git a/Avaris-UC2004/Engine/Classes/MovieMaterial.uc b/src/Engine/Classes/MovieMaterial.uc
+similarity index 94%
+rename from Avaris-UC2004/Engine/Classes/MovieMaterial.uc
+rename to src/Engine/Classes/MovieMaterial.uc
+index b0730ff82648cf1a9de430409a093a65c9d658f1..a6a9a89e372f30f63f4cc0ca9b47e45b4977a48f 100644
+--- a/Avaris-UC2004/Engine/Classes/MovieMaterial.uc
++++ b/src/Engine/Classes/MovieMaterial.uc
+@@ -104,6 +104,9 @@ cpptext
+ 	void LoadInMemoryMovie(void);
+ 	// Stop any background thread activity regardless of progress
+ 	void StopLoadOfInMemoryMovie(void);
++	// The sound track plays beside the picture, one movie at a time
++	void StartSound(void);
++	void StopSound(void);
+ 	// Used to determine if the frame needs to be advanced or not
+ 	void PreSetMaterial(FLOAT TimeSeconds)
+ 	{

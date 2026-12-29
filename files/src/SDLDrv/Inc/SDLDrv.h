@@ -85,6 +85,7 @@ class USDLViewport : public UViewport
 	void SetMouseCapture(UBOOL Capture, UBOOL Clip, UBOOL FocusOnly) override;
 	void UpdateMousePosition() override;
 	UBOOL IsMouseRelative() override;
+	UBOOL SkipsMovie() override;
 	void SetModeCursor() override {}
 	TCHAR* GetLocalizedKeyName(EInputKey Key) override;
 

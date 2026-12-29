@@ -193,6 +193,7 @@ add_library(Engine SHARED
   src/Engine/Src/UnMatineeTools.cpp
   src/Engine/Src/UnMesh.cpp
   src/Engine/Src/UnMeshEmitter.cpp
+  src/Engine/Src/UnMovieScreen.cpp
   src/Engine/Src/UnModel.cpp
   src/Engine/Src/UnModelLight.cpp
   src/Engine/Src/UnMover.cpp
