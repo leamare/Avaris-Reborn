@@ -111,7 +111,7 @@ static void FindKeys( UViewport* Viewport, UBOOL InMenu, const FPromptButton& Bu
 			Glyph.Character = '9';
 		else if( Button.Button == IK_Joy16 )
 		{
-			Glyph.Picture = Viewport->GetOuterUClient()->KeyPictures ? FindPicture( TEXT("Keyboard"), TEXT("PageUpDown") ) : NULL;
+			Glyph.Picture = Viewport->GetOuterUClient()->KeyPictures ? FindPicture( TEXT("Keyboard"), TEXT("Scroll") ) : NULL;
 			if( !Glyph.Picture )
 				Glyph.Label = Input->GetKeyLabel( IK_PageUp ) + TEXT(" / ") + Input->GetKeyLabel( IK_PageDown );
 		}
@@ -152,6 +152,9 @@ static void FindKeys( UViewport* Viewport, UBOOL InMenu, const FPromptButton& Bu
 
 // Sizes of a label in units of the button font.
 enum { LABEL_HEIGHT = 18, LABEL_MARGIN = 6, KEY_TOP = 2, KEY_SIDE = 1 };
+
+// Keys and mice fill this part of the place of the button, which leaves some room to the text next to them.
+static const FLOAT KeySize = 0.86f;
 
 static FLOAT GetLabelScale()
 {
@@ -204,8 +207,6 @@ const FButtonGlyph* FButtonGlyph::Find( UFont* Font, TCHAR Character )
 			GetLabelFont()->StrLen( *Glyph.Label, W, H, Scale, Scale );
 			Glyph.Width = appCeil( ::Max<FLOAT>( W + 2 * LABEL_MARGIN, Glyph.Height - 2 * KEY_TOP ) + 2 * KEY_SIDE );
 		}
-		else if( Glyph.Picture && !Viewport->UsingGamepad && Button->Button == IK_Joy16 )
-			Glyph.Width = Glyph.Height * Glyph.Picture->USize / Glyph.Picture->VSize;		// Two keys next to each other.
 	}
 	return Glyph.Picture || Glyph.Label.Len() || Glyph.Character != Character ? &Glyph : NULL;
 
@@ -242,6 +243,13 @@ void FButtonGlyph::Draw( UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT ScaleX, FLOAT 
 	Canvas->Style = STY_Alpha;
 	X += Canvas->OrgX;
 	Y += Canvas->OrgY;
+	if( !Viewport->UsingGamepad && (Picture || Label.Len()) )
+	{
+		X += Width * ScaleX * (1.f - KeySize) / 2.f;
+		Y += Height * ScaleY * (1.f - KeySize) / 2.f;
+		ScaleX *= KeySize;
+		ScaleY *= KeySize;
+	}
 
 	if( !Label.Len() )
 	{

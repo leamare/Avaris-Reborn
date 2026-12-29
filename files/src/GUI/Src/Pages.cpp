@@ -163,8 +163,9 @@ UBOOL UGUIPage::NativeKeyEvent(BYTE& Key, BYTE& State, FLOAT Delta)
 	if (State != IST_Release)
 	{
 		// Lists turn their pages with these keys. Texts next to a list scroll with the right stick.
-		if (Key == IK_PageUp || Key == IK_PageDown)
-			Menus->Distribute(Key == IK_PageUp ? XC_AltUp : XC_AltDown);
+		const UBOOL bUp = Key == IK_PageUp || Key == IK_MouseWheelUp;
+		if (bUp || Key == IK_PageDown || Key == IK_MouseWheelDown)
+			Menus->Distribute(bUp ? XC_AltUp : XC_AltDown);
 		return 1;
 	}
 
@@ -188,6 +189,10 @@ UBOOL UGUIPage::ClientXControllerEvent(BYTE Id, BYTE Code)
 		return 0;
 	UGUIController* Menus = Controller;
 	if (Super::ClientXControllerEvent(Id, Code))
+		return 1;
+	// Where the arrow keys have nothing to choose they scroll the text, as the right stick does.
+	const UBOOL bUp = Code == XC_Up || Code == XC_PadUp;
+	if ((bUp || Code == XC_Down || Code == XC_PadDown) && Super::ClientXControllerEvent(Id, bUp ? XC_AltUp : XC_AltDown))
 		return 1;
 
 	const BYTE Mode = delegateGetMenuInputMode();
