@@ -1,5 +1,5 @@
 diff --git a/src/UnrealEd/Inc/TerrainEditSheet.h b/src/UnrealEd/Inc/TerrainEditSheet.h
-index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..ca7f0d542478333d35016b5786c70df688ed53ea 100644
+index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..8bd846d528de6050022a02b73f7f01f3f776f617 100644
 --- a/src/UnrealEd/Inc/TerrainEditSheet.h
 +++ b/src/UnrealEd/Inc/TerrainEditSheet.h
 @@ -11,6 +11,10 @@
@@ -8,7 +8,7 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..ca7f0d542478333d35016b5786c70df6
  
 +// Only Main.cpp includes this file.
 +#define STB_PERLIN_IMPLEMENTATION
-+#include "../../../ThirdParty/stb/stb_perlin.h"
++#include "stb_perlin.h"
 +
  #define IDMN_LAYER_BASE			19500
  #define IDMN_DECOLAYER_BASE		19600

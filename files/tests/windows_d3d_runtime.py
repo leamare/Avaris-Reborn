@@ -522,6 +522,7 @@ def main():
     def build_editor():
         library = lambda name: str(system / f"{name}.lib")
         base = [library("Engine"), library("Core")]
+        editor_includes = [*includes, root / "src/ThirdParty/stb", *msvc_includes]
         def sources(module):
             return sorted((root / "Original" / module / "Src").glob("*.cpp"))
         window = compile_sources("Window", sources("Window"), includes + msvc_includes)
@@ -534,7 +535,7 @@ def main():
         link_dll("UWeb", compile_sources("UWeb", cmake_sources(root, "UWeb"), includes + msvc_includes),
                  [library("IpDrv"), *base], ["/nodefaultlib:libcpmt"])
         link_dll("Editor", compile_sources("Editor", cmake_sources(root, "Editor"), includes + msvc_includes), base, ["/nodefaultlib:libcpmt"])
-        editor = compile_sources("UnrealEd", sources("UnrealEd"), includes + msvc_includes)
+        editor = compile_sources("UnrealEd", sources("UnrealEd"), editor_includes)
         editor.append(compile_resources("UnrealEd", "UnrealEd/Src/res/UnrealEd.rc"))
         link_exe("UnrealEd", editor + zlib_objects, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
         ucc = compile_sources("UCC", [root / "src/UCC/Src/UCC.cpp"], includes + msvc_includes)
