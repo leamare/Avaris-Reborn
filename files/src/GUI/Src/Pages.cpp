@@ -26,7 +26,13 @@ void UGUIPanel::Paint(UCanvas* Canvas)
 		else if (BackgroundStyle == ISTY_Stretched)
 			Canvas->DrawTileStretched(Background, Place.X, Place.Y, Place.W, Place.H);
 		else
-			Canvas->DrawTileScaleBound(Background, Place.X, Place.Y, Place.W, Place.H);
+		{
+			// What covers the whole television picture covers a wider window too.
+			FLOAT Left = Place.X, Top = Place.Y, Right = Place.X + Place.W, Bottom = Place.Y + Place.H;
+			if (Left <= 0.f && Top <= 0.f && Right >= Canvas->SizeX && Bottom >= Canvas->SizeY && Canvas->GetCanvasUtil())
+				Canvas->GetCanvasUtil()->GetLogicalViewBounds(Left, Top, Right, Bottom);
+			Canvas->DrawTileScaleBound(Background, Left, Top, Right - Left, Bottom - Top);
+		}
 	}
 	UGUIComponent::Paint(Canvas);
 	if (Style)
