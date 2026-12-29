@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRenderActorLighting.cpp b/src/Engine/Src/UnRenderActorLighting.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnRenderActorLighting.cpp
+rename to src/Engine/Src/UnRenderActorLighting.cpp
+index 6d56ff023a9fe801a52c9d97714d0f30e9f001d8..42404f6a351656c6fca83363f57808923fce6210 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderActorLighting.cpp
++++ b/src/Engine/Src/UnRenderActorLighting.cpp
+@@ -9,7 +9,7 @@
+ * ============================================================================
+ */
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ #ifndef FLT_MAX

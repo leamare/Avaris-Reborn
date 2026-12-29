@@ -1,8 +1,13 @@
 diff --git a/src/Engine/Src/UnShadowProjector.cpp b/src/Engine/Src/UnShadowProjector.cpp
-index cf4a0ef757ee1985c0c65b3e4accc59550954a7c..9ade5cca75df8e6a71426c1e03bc26300110fdcd 100644
+index cf4a0ef757ee1985c0c65b3e4accc59550954a7c..8a85ad9b5b10e658e743ea13a492fe34ecea21d2 100644
 --- a/src/Engine/Src/UnShadowProjector.cpp
 +++ b/src/Engine/Src/UnShadowProjector.cpp
-@@ -7,6 +7,18 @@
+@@ -3,10 +3,22 @@
+ 	Copyright 2002 Epic Games, Inc. All Rights Reserved.
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
  
  IMPLEMENT_CLASS(UShadowBitmapMaterial);
  

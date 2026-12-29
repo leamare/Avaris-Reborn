@@ -1,6 +1,6 @@
 // Order of the triangles in index buffers, by meshoptimizer (src/ThirdParty/meshoptimizer).
 
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include <meshoptimizer.h>
 
 // Orders the triangles so that they need fewer vertices or fewer indices and makes them one strip if asked.

@@ -1,7 +1,16 @@
 diff --git a/src/Engine/Src/UnModelLight.cpp b/src/Engine/Src/UnModelLight.cpp
-index 159fc5b93b45a9954e8e9c7d2c5d99e72ae2ae4c..460fb98bec5ca5ad45d4a9344982219e942bfbab 100644
+index 159fc5b93b45a9954e8e9c7d2c5d99e72ae2ae4c..3812a9627517dd4633cefce456ceee663d863103 100644
 --- a/src/Engine/Src/UnModelLight.cpp
 +++ b/src/Engine/Src/UnModelLight.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ #if !CONSOLE // code size optimization for console runtime
+ 
 @@ -1132,6 +1132,10 @@ void UModel::Illuminate(AActor* Owner,UBOOL ChangedOnly)
  
  	if(this == Level->Model && Nodes.Num() > 0)

@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/Engine.cpp b/src/Engine/Src/Engine.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/Engine.cpp
+rename to src/Engine/Src/Engine.cpp
+index fa780c6979ded424e3746783f76ac2be187bacf9..724da0bbf4106f3e1bf78863fa015ece4c784e7e 100644
+--- a/Avaris-UC2004/Engine/Src/Engine.cpp
++++ b/src/Engine/Src/Engine.cpp
+@@ -3,7 +3,7 @@
+ 	Copyright 1997-1999 Epic Games, Inc. All Rights Reserved.
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Globals.

@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp b/src/Engine/Src/UnSpr
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp
 rename to src/Engine/Src/UnSpriteEmitter.cpp
-index 5a2533ccc4f04f4fc2a2eaa9c85d9e2891107ba9..200b86eead2f6170f3738f7a12eb937a744079ac 100644
+index 5a2533ccc4f04f4fc2a2eaa9c85d9e2891107ba9..a0e7b567abfd3ac544f5523b917b50a35d11e542 100644
 --- a/Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp
 +++ b/src/Engine/Src/UnSpriteEmitter.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Daniel Vogel
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	USpriteEmitter.
 @@ -247,7 +247,7 @@ INT USpriteEmitter::FillPushBuffer(FSpriteParticleVertex** Vertices,
  
  	for(INT Index=0; Index<ActiveParticles; Index++)

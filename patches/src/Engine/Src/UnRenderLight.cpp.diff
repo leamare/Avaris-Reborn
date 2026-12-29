@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderLight.cpp b/src/Engine/Src/UnRende
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderLight.cpp
 rename to src/Engine/Src/UnRenderLight.cpp
-index 267029abdea177a938dfbb0658ffb919c84c7eec..87ea3b5ca2c05a6bc38a3bc168eb9f42c5741ac9 100644
+index 267029abdea177a938dfbb0658ffb919c84c7eec..f8d1726361d81b96af6315035c8df1bbd723e5ef 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderLight.cpp
 +++ b/src/Engine/Src/UnRenderLight.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ //
 @@ -1204,8 +1204,15 @@ void* FStaticLightMapTexture::GetRawTextureData(INT MipIndex)
  
  INT FStaticLightMapTexture::GetFirstMip()

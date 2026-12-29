@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnReach.cpp b/src/Engine/Src/UnReach.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnReach.cpp
+rename to src/Engine/Src/UnReach.cpp
+index ac047822401eb14dadb819b595ea119ed0b64adb..91b042f42969fc421fbcb6325e45a40c86faa950 100644
+--- a/Avaris-UC2004/Engine/Src/UnReach.cpp
++++ b/src/Engine/Src/UnReach.cpp
+@@ -8,7 +8,7 @@
+ 	Revision history:
+ 		* Created by Steven Polge 3/97
+ =============================================================================*/
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnPath.h"
+ 
+ void UReachSpec::Init()

@@ -1,5 +1,5 @@
 // Passes over the whole view: how they are drawn, and the one that fits the brightness of the scene to the screen.
-#include "EnginePrivate.h"
+#include "Engine.h"
 
 struct FScreenVertex
 {

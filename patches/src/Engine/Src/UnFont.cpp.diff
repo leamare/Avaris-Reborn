@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnFont.cpp b/src/Engine/Src/UnFont.cpp
 similarity index 90%
 rename from Avaris-UC2004/Engine/Src/UnFont.cpp
 rename to src/Engine/Src/UnFont.cpp
-index 9e27655fb09e3201b108184585414f69749160ed..53414c304b7a7267f86342153c3da68a60e4b04f 100644
+index 9e27655fb09e3201b108184585414f69749160ed..be603bfa9c66b6106eedcf3fc603c359d31b9711 100644
 --- a/Avaris-UC2004/Engine/Src/UnFont.cpp
 +++ b/src/Engine/Src/UnFont.cpp
+@@ -7,7 +7,7 @@
+ =============================================================================*/
+ 
+ #include "Engine.h"
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ //#include "UnRender.h"
+ 
+ /*------------------------------------------------------------------------------
 @@ -108,13 +108,20 @@ void UFont::Serialize( FArchive& Ar )
  	unguardobj;
  }

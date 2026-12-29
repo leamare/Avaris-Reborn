@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnOctree.cpp b/src/Engine/Src/UnOctree.cpp
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnOctree.cpp
 rename to src/Engine/Src/UnOctree.cpp
-index 31cf0d0030af399fa884f7b26518c5fff7600120..827ce8f5ba56dbf450aa32110ca3ebb563d7a834 100644
+index 31cf0d0030af399fa884f7b26518c5fff7600120..57183cc7c518a3a18844da2fbf50d503a9c86fcf 100644
 --- a/Avaris-UC2004/Engine/Src/UnOctree.cpp
 +++ b/src/Engine/Src/UnOctree.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by James Golding
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnOctreePrivate.h"
+ #if ((defined _XBOX) || (defined __GNUC__) || (defined __INTEL_COMPILER))
+ #include <float.h>
 @@ -704,7 +704,7 @@ void FOctreeNode::StoreActor(AActor *Actor, FCollisionOctree* o, const FPlane* n
  		for(INT i=0; i<PendingActors.Num(); i++)
  		{

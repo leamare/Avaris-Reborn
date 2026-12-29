@@ -1,6 +1,6 @@
 // The UC2 material and vertex layer. Copied from the Vulkan renderer of this project on 2026-12-26 and
 // independent of it since; a change of a material formula has to be made in both.
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "OpenGLDrv.h"
 #include "MoviePlayback.h"
 #include "FFmpegMoviePlayer.h"

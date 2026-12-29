@@ -1,10 +1,19 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnInteraction.cpp b/src/Engine/Src/UnInteraction.cpp
-similarity index 89%
+similarity index 88%
 rename from Avaris-UC2004/Engine/Src/UnInteraction.cpp
 rename to src/Engine/Src/UnInteraction.cpp
-index 1eeec0c0dc8df3c456263a0348a1f189a3e5ad06..14fae97153b9528a1c2f08e33af02c1557814aee 100644
+index 1eeec0c0dc8df3c456263a0348a1f189a3e5ad06..58bd8699d73ca86c6395b00d77c16c4386974c2f 100644
 --- a/Avaris-UC2004/Engine/Src/UnInteraction.cpp
 +++ b/src/Engine/Src/UnInteraction.cpp
+@@ -6,7 +6,7 @@ Revision history:
+ 	* Created by Joe Wilcox
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "FContentManager.h"
+ 
+ IMPLEMENT_CLASS(UInteraction);
 @@ -139,17 +139,10 @@ UBOOL UBaseGUIController::HasContent( INT ContentType, const FString& ContentId
  
  		case UCONST_CONTENT_Map:		// map

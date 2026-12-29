@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnParams.cpp b/src/Engine/Src/UnParams.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnParams.cpp
+rename to src/Engine/Src/UnParams.cpp
+index ae6e2a8240d42ee170b82d4d353970b794947180..288d3fa94fafbd65f6d091c941844fc52f4bf46c 100644
+--- a/Avaris-UC2004/Engine/Src/UnParams.cpp
++++ b/src/Engine/Src/UnParams.cpp
+@@ -11,7 +11,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Getters.

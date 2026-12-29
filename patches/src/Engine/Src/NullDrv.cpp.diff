@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/NullDrv.cpp b/src/Engine/Src/NullDrv.cpp
+similarity index 94%
+rename from Avaris-UC2004/Engine/Src/NullDrv.cpp
+rename to src/Engine/Src/NullDrv.cpp
+index 84a74c7b06dc0e3241b1c8f22ac1c06ae7fdd2d4..6e245f2f98e0eca9cd973b89a7ec6e39bbbe85b2 100644
+--- a/Avaris-UC2004/Engine/Src/NullDrv.cpp
++++ b/src/Engine/Src/NullDrv.cpp
+@@ -7,7 +7,7 @@
+ =============================================================================*/
+ 
+ // Includes.
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnNullRenderDevice.h"
+ 
+ IMPLEMENT_CLASS(UNullRenderDevice);

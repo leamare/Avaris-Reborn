@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-index 44083a41d8b8b0454c13ab829d98f10813162096..a9b5295dffac04fb486db0d9ff2a52cacb8375c1 100644
+index 44083a41d8b8b0454c13ab829d98f10813162096..d439de4f34fb6f45888b27b8d941b0ccea20ce1b 100644
 --- a/src/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
-@@ -4,10 +4,21 @@
+@@ -4,9 +4,20 @@
  
  Revision history:
  	* Created by Tim Sweeney
@@ -10,8 +10,9 @@ index 44083a41d8b8b0454c13ab829d98f10813162096..a9b5295dffac04fb486db0d9ff2a52ca
 +	Avaris Reborn: modified for linear mouse look and weapon switching with the wheel.
  =============================================================================*/
  
- #include "EnginePrivate.h"
- 
+-#include "EnginePrivate.h"
++#include "Engine.h"
++
 +// Mouse look per viewport, applied linearly by APlayerController::Tick.
 +struct FPendingMouseLook
 +{
@@ -20,10 +21,9 @@ index 44083a41d8b8b0454c13ab829d98f10813162096..a9b5295dffac04fb486db0d9ff2a52ca
 +};
 +static TMap<UViewport*, FPendingMouseLook> GPendingMouseLook;
 +static EInputKey GProcessingKey = IK_None;
-+
+ 
  /*-----------------------------------------------------------------------------
  	Internal.
- -----------------------------------------------------------------------------*/
 @@ -76,7 +87,7 @@ void UInput::StaticInitInput()
  		if( InputKeys->Names(i)!=NAME_None )
  		{

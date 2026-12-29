@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnStatGraph.cpp b/src/Engine/Src/UnStatGraph.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnStatGraph.cpp
+rename to src/Engine/Src/UnStatGraph.cpp
+index 496fbd0576ae212ca05d6984065f7cade5c4ac67..4a51d3d71b8055a8ef34895828ce47b5d5ce8fae 100644
+--- a/Avaris-UC2004/Engine/Src/UnStatGraph.cpp
++++ b/src/Engine/Src/UnStatGraph.cpp
+@@ -5,7 +5,7 @@
+ 		* Created by James Golding
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ #ifndef FINAL_RELEASE
+ 

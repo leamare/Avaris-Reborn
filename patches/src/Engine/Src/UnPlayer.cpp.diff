@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnPlayer.cpp b/src/Engine/Src/UnPlayer.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnPlayer.cpp
+rename to src/Engine/Src/UnPlayer.cpp
+index 7ca6dab621930c317d795c704f5d5a7868918f5f..2ab968e7cbc58998bfde0afbc2d912bc8fda3847 100644
+--- a/Avaris-UC2004/Engine/Src/UnPlayer.cpp
++++ b/src/Engine/Src/UnPlayer.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ IMPLEMENT_CLASS(UPlayer);
+ 

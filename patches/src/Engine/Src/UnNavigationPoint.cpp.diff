@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnNavigationPoint.cpp b/src/Engine/Src/UnNavigationPoint.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnNavigationPoint.cpp
+rename to src/Engine/Src/UnNavigationPoint.cpp
+index 92186b47c7276c5895febe30779a7fed6544ef17..29a0c2f4fc0ec44bc57dbe376bb0ed4f770de735 100644
+--- a/Avaris-UC2004/Engine/Src/UnNavigationPoint.cpp
++++ b/src/Engine/Src/UnNavigationPoint.cpp
+@@ -9,7 +9,7 @@
+ 		* Created by Steven Polge 
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnPath.h"
+ 
+ /* epic ===============================================

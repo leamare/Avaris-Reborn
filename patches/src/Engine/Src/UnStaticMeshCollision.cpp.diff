@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnStaticMeshCollision.cpp b/src/Engine/Src/UnStaticMeshCollision.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnStaticMeshCollision.cpp
+rename to src/Engine/Src/UnStaticMeshCollision.cpp
+index 911771e59f8a3b101a101e19452b8f45cabf54cc..c23ae9c7c770c582a1263f9f5013390192f1a687 100644
+--- a/Avaris-UC2004/Engine/Src/UnStaticMeshCollision.cpp
++++ b/src/Engine/Src/UnStaticMeshCollision.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ //scion jg -- Common elements that I moved from here into a header
+ #include "UnCollision.h"

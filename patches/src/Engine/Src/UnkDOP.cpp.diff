@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnkDOP.cpp b/src/Engine/Src/UnkDOP.cpp
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnkDOP.cpp
 rename to src/Engine/Src/UnkDOP.cpp
-index 31bf33ca574350c42a9474deefd3613d231e65f3..42c7f8c5a74a33bdae7de225b9fa9912171ef72e 100644
+index 31bf33ca574350c42a9474deefd3613d231e65f3..64ddb001463614f76fabd23b5f5bce0789e362c4 100644
 --- a/Avaris-UC2004/Engine/Src/UnkDOP.cpp
 +++ b/src/Engine/Src/UnkDOP.cpp
+@@ -7,7 +7,7 @@
+  * ============================================================================
+  */
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ #include "UnkDOP.h"
+ 
 @@ -1464,7 +1464,7 @@ void FkDOPTree::SphereQuery(FkDOPSphereQuery& Query)
  	guard(FkDOPTree::SphereQuery);
  

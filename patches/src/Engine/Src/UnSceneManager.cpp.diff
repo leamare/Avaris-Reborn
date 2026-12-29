@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnSceneManager.cpp b/src/Engine/Src/UnScen
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnSceneManager.cpp
 rename to src/Engine/Src/UnSceneManager.cpp
-index 65cc1f963eea3d38efb6a0b62db5536235908df2..0e3a6bea1b091685d17918b63f673bf630e75b3d 100644
+index 65cc1f963eea3d38efb6a0b62db5536235908df2..1ca2c375811359c1ef04ebc6465a87bde5e6d6eb 100644
 --- a/Avaris-UC2004/Engine/Src/UnSceneManager.cpp
 +++ b/src/Engine/Src/UnSceneManager.cpp
+@@ -7,7 +7,7 @@
+ 		* Support for simple in-editor animated actor previewing - Erik de Neve
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	ASceneManager.
 @@ -738,7 +738,7 @@ void ASceneManager::SetSceneStartTime()
  			USubActionOrientation* SAO = Cast<USubActionOrientation>( MSA );
  			if( SAO )

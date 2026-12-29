@@ -1,7 +1,16 @@
 diff --git a/src/Engine/Src/UnEngine.cpp b/src/Engine/Src/UnEngine.cpp
-index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03270af605def109657ab2d4a626d5b9fa4365f3 100644
+index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..b13c1bedf315c19e4150636422bf257202276659 100644
 --- a/src/Engine/Src/UnEngine.cpp
 +++ b/src/Engine/Src/UnEngine.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnLinker.h"
+ /*-----------------------------------------------------------------------------
+ 	Object class implementation.
 @@ -363,7 +363,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  #endif
  		else if( ParseCommand(&Cmd,TEXT("LIPSINC")) )

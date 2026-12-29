@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnVertMesh.cpp b/src/Engine/Src/UnVertMesh.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnVertMesh.cpp
+rename to src/Engine/Src/UnVertMesh.cpp
+index 491a76bfa62717073085a936c0504def7d367570..7409780596bd49af6b766104e5ca325146e2a65e 100644
+--- a/Avaris-UC2004/Engine/Src/UnVertMesh.cpp
++++ b/src/Engine/Src/UnVertMesh.cpp
+@@ -8,7 +8,7 @@
+ 
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRender.h"
+ 
+ /*-----------------------------------------------------------------------------

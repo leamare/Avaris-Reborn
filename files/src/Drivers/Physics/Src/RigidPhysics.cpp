@@ -1,6 +1,6 @@
 // Connects the actors with the physics PHYS_Karma to Bullet.
 
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "BulletWorld.h"
 #include "RigidPhysics.h"
 

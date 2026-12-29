@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp b/src/Engine/Src/UnSpar
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp
 rename to src/Engine/Src/UnSparkEmitter.cpp
-index c9a4c675c1b71e152c032ab4e1e587c782093da0..3d027c1e661b710e8a22f71eca59a1f4025b4537 100644
+index c9a4c675c1b71e152c032ab4e1e587c782093da0..cc1a4675c78ce2d8c90322c4a859e2714d3734b8 100644
 --- a/Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp
 +++ b/src/Engine/Src/UnSparkEmitter.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Daniel Vogel
+ =============================================================================*/ 
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	USparkEmitter.
 @@ -62,7 +62,7 @@ void USparkEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT Sp
  	guard(USparkEmitter::SpawnParticle);
  	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );

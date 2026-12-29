@@ -43,7 +43,7 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 
 `src/ThirdParty/meshoptimizer` makes strips of triangles and orders them for the graphics card. Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License, the text is in `src/ThirdParty/meshoptimizer/LICENSE`.
 
-Builds with the option `AVARIS_BULLET` or `--bullet` contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib License. `tools/fetch_bullet.py` fetches its unmodified source, it is not in this repository and not in the packages.
+Builds contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib License. `tools/fetch_bullet.py` fetches its unmodified source, it is not in this repository. The option `AVARIS_BULLET=OFF`, or `--no-bullet` for Windows, builds without it.
 
 The font of the installation window, `src/Assets/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/SetupFont-OFL.txt`.
 

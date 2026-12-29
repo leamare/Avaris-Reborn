@@ -1,6 +1,10 @@
-// Rain, snow and dust around the camera. The class and its fields come from the scripts of the game.
+// UXWeatherEmitter.h of SurrealEngine by Magnus Norddahl, Lupert Everett and contributors
+// (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
+//
+// Rain, snow and dust around the camera. This file replaces the proprietary weather module of Digital Extremes.
+// The class and its fields come from the scripts of the game.
 
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "UnRender.h"
 
 namespace

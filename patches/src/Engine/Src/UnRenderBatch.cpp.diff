@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp b/src/Engine/Src/UnRende
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
 rename to src/Engine/Src/UnRenderBatch.cpp
-index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..e9dc2af24490000d5121f41be8755133b6d79d03 100644
+index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..ccf0e885274bf8e107ceee25b04ad578ea1f675f 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
 +++ b/src/Engine/Src/UnRenderBatch.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ /* scion ======================================================================
 @@ -1054,10 +1054,10 @@ void FStaticMeshBatchVertexStream::GetStreamData(void* Dest)
  			else if(StaticMeshInstance)
  			{

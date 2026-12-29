@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnMaterial.cpp b/src/Engine/Src/UnMaterial.cpp
-index 6ee7a3a04211d451b5747b12b76640b7a1b58a41..b41d7f5871e4b2f9403dfb6bab55bf160f2d1ed5 100644
+index 6ee7a3a04211d451b5747b12b76640b7a1b58a41..5ffe7581c7dd38b60a1c3a2c4b836b602bf77812 100644
 --- a/src/Engine/Src/UnMaterial.cpp
 +++ b/src/Engine/Src/UnMaterial.cpp
-@@ -4,6 +4,8 @@
+@@ -4,10 +4,12 @@
  
  	Revision history:
  		* Created by Jack Porter
@@ -11,6 +11,11 @@ index 6ee7a3a04211d451b5747b12b76640b7a1b58a41..b41d7f5871e4b2f9403dfb6bab55bf16
  =============================================================================*/
  
  
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*----------------------------------------------------------------------------
+ 	UMaterial.
 @@ -1089,22 +1091,47 @@ IMPLEMENT_CLASS(UMovieMaterial);
   * Author: jg
   * ============================================================================

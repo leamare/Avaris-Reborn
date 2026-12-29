@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnController.cpp b/src/Engine/Src/UnContro
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnController.cpp
 rename to src/Engine/Src/UnController.cpp
-index 3513d928619019563531d3111ec1ae99a030b224..d79ef5154f44c2c80fa703448b10bfe94b1c2a77 100644
+index 3513d928619019563531d3111ec1ae99a030b224..3c3bea5dfb3b8cceee2e8a1df2491877dfa26f26 100644
 --- a/Avaris-UC2004/Engine/Src/UnController.cpp
 +++ b/src/Engine/Src/UnController.cpp
+@@ -9,7 +9,7 @@
+ 	Revision history:
+ 		* Created by Steven Polge 4/00
+ =============================================================================*/
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnNet.h"
+ #include "FConfigCacheIni.h"
+ #include "UnPath.h"
 @@ -3289,7 +3289,13 @@ void APlayerController::execWorldToScreen( FFrame& Stack, RESULT_DECL )
  		FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
  	CanvasUtil.ScreenToCanvas = CanvasUtil.CanvasToScreen.Inverse();

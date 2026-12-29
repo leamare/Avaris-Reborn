@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnProjector.cpp b/src/Engine/Src/UnProject
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnProjector.cpp
 rename to src/Engine/Src/UnProjector.cpp
-index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..c09f7b9e6b8a969b51596c4302b09871e8029fd3 100644
+index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..149e74253cb469aa155613ed44d30f48018250ef 100644
 --- a/Avaris-UC2004/Engine/Src/UnProjector.cpp
 +++ b/src/Engine/Src/UnProjector.cpp
+@@ -3,7 +3,7 @@
+ 	Copyright 2000 Epic Games, Inc. All Rights Reserved.
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ #include <float.h>
+ 
 @@ -390,7 +390,9 @@ FProjectorRenderInfo::FProjectorRenderInfo( AProjector* InProjector, FLOAT InExp
  	Expires					= InExpires;
  	LastRenderTime			= 0;

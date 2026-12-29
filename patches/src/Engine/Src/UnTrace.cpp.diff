@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnTrace.cpp b/src/Engine/Src/UnTrace.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnTrace.cpp
+rename to src/Engine/Src/UnTrace.cpp
+index f5548c72e172a49c9e739ba2d3f589492e9cf4ef..5d50b1e7940f3e02e1dd0f3907c71617c272045e 100644
+--- a/Avaris-UC2004/Engine/Src/UnTrace.cpp
++++ b/src/Engine/Src/UnTrace.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*---------------------------------------------------------------------------------------
+    Primitive bounding boxes.

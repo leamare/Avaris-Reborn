@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp b/src/Engine/Src/U
 similarity index 89%
 rename from Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp
 rename to src/Engine/Src/UnInteractionMaster.cpp
-index 7ecffa0bf8cfa08ed72d7badeb8a0e9f8848a588..0550065e2ae135feee5e2326a806c79d5477f981 100644
+index 7ecffa0bf8cfa08ed72d7badeb8a0e9f8848a588..e5c8c0bf2e28ac6788d66ecb0f563160234c7bfe 100644
 --- a/Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp
 +++ b/src/Engine/Src/UnInteractionMaster.cpp
+@@ -6,7 +6,7 @@ Revision history:
+ 	* Created by Joe Wilcox
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ IMPLEMENT_CLASS(UInteractions);
+ IMPLEMENT_CLASS(UInteractionMaster);
 @@ -205,6 +205,8 @@ void UInteractionMaster::MasterProcessPreRender(UViewport* Viewport)
  		return;
  

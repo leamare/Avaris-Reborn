@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnTerrain.cpp b/src/Engine/Src/UnTerrain.c
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnTerrain.cpp
 rename to src/Engine/Src/UnTerrain.cpp
-index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..c22cdc23605a9e75110a638a204888fea761b0c9 100644
+index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..35c1de8f82031b95c373d8a94dc5f8895c8cb706 100644
 --- a/Avaris-UC2004/Engine/Src/UnTerrain.cpp
 +++ b/src/Engine/Src/UnTerrain.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Jack Porter
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include <math.h>
+ 
+ #include "UnRenderPrivate.h"
 @@ -75,7 +75,16 @@ void UTerrainSector::Serialize(FArchive& Ar)
  	}
  	else

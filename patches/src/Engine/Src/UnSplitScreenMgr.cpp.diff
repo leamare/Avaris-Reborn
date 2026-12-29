@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp b/src/Engine/Src/UnSp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp
 rename to src/Engine/Src/UnSplitScreenMgr.cpp
-index 39c728ee431fc69489fcab0eedcf608b59cbc8ae..bb7e7ecade1b4545b2910b7588715df1e63251ad 100644
+index 39c728ee431fc69489fcab0eedcf608b59cbc8ae..a9f1066a432843e60c1f3b6452fa698c5b3ea1d2 100644
 --- a/Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp
 +++ b/src/Engine/Src/UnSplitScreenMgr.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Sam Zamani
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "Engine.h"
+ #include "UnNet.h"
+ 
 @@ -1131,16 +1131,18 @@ void USplitScreenMgr::SetClientDetail( UClient* InClient, FSplitScreenDetailLeve
  	guard( USplitScreenMgr::SetClientDetail );
  	check(InClient);

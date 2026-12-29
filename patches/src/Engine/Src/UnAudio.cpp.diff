@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnAudio.cpp b/src/Engine/Src/UnAudio.cpp
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnAudio.cpp
 rename to src/Engine/Src/UnAudio.cpp
-index 262d1ef4a7bbe4364a393244f625701e252ae47c..9233a57f3a7af4e71869e8e5fd48fd16209874c6 100644
+index 262d1ef4a7bbe4364a393244f625701e252ae47c..d8dead45400d6fb02019e759b649f0f59b324dad 100644
 --- a/Avaris-UC2004/Engine/Src/UnAudio.cpp
 +++ b/src/Engine/Src/UnAudio.cpp
+@@ -7,7 +7,7 @@ Revision history:
+ 	* Wave modification code by Erik de Neve
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ 
+ /*-----------------------------------------------------------------------------
 @@ -404,7 +404,7 @@ UBOOL FWaveModInfo::ReadWaveInfo( TArray<BYTE>& WavData )
  
  	// Chunk found ? smpl chunk is optional.

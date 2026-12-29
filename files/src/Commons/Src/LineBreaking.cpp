@@ -1,6 +1,6 @@
 // Breaks a text into lines. Where a line may end is decided by libunibreak (src/ThirdParty/libunibreak).
 
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "LineBreaking.h"
 #include <linebreak.h>
 extern "C"

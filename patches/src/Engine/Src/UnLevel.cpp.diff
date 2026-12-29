@@ -2,10 +2,22 @@ diff --git a/Avaris-UC2004/Engine/Src/UnLevel.cpp b/src/Engine/Src/UnLevel.cpp
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnLevel.cpp
 rename to src/Engine/Src/UnLevel.cpp
-index 4822e415f0f51a4991f195984383b709e5249a25..a8b7872b33114e01c1a10c2232de673a1bce69d8 100644
+index 4822e415f0f51a4991f195984383b709e5249a25..a13dbf98b28b523a9cd563629c4ee78744da0071 100644
 --- a/Avaris-UC2004/Engine/Src/UnLevel.cpp
 +++ b/src/Engine/Src/UnLevel.cpp
-@@ -215,15 +215,6 @@ void ULevel::PostLoad()
+@@ -6,7 +6,10 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
++#ifdef WITH_BULLET
++#include "RigidPhysics.h"
++#endif
+ #include "UnNet.h"
+ #include "UnLinker.h"
+ #include "ULoadSaveManager.h"
+@@ -215,15 +218,6 @@ void ULevel::PostLoad()
  	}
  #endif
  
@@ -21,7 +33,7 @@ index 4822e415f0f51a4991f195984383b709e5249a25..a8b7872b33114e01c1a10c2232de673a
  
  #if !defined(_XBOX) && !defined(XBOX_ASSET_FORMAT)
  	//scion jg -- Don't rebuild these on the xbox or during asset conversion
-@@ -448,13 +439,13 @@ void ULevel::Destroy()
+@@ -448,13 +442,13 @@ void ULevel::Destroy()
  	for(INT ProjectorIndex = 0;ProjectorIndex < DynamicProjectors.Num();ProjectorIndex++)
  		DynamicProjectors(ProjectorIndex)->RemoveReference();
  

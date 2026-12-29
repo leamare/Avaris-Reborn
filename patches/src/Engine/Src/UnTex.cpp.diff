@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnTex.cpp b/src/Engine/Src/UnTex.cpp
-index bdb1d28b1ffa587683048f91420959b95b334358..6370c021d643fa114b230b9175687b54847f6799 100644
+index bdb1d28b1ffa587683048f91420959b95b334358..316aea256a44cd74c3e08de3d54ae28e0d7717c0 100644
 --- a/src/Engine/Src/UnTex.cpp
 +++ b/src/Engine/Src/UnTex.cpp
-@@ -4,23 +4,10 @@
+@@ -4,22 +4,9 @@
  
  	Revision history:
  		* Created by Tim Sweeney
@@ -14,18 +14,18 @@ index bdb1d28b1ffa587683048f91420959b95b334358..6370c021d643fa114b230b9175687b54
 -	All Rights Reserved.
  =============================================================================*/
  
- #include "EnginePrivate.h"
- 
+-#include "EnginePrivate.h"
+-
 -#if _MSC_VER && !_XBOX
 -#pragma pack (push,8)
 -typedef long HRESULT; 
 -#include "../../nvDXT/Inc/dxtlib.h"
 -#pragma pack (pop)
 -#endif
--
++#include "Engine.h"
+ 
  /*-----------------------------------------------------------------------------
  	FColor functions.
- -----------------------------------------------------------------------------*/
 @@ -168,7 +155,7 @@ UTexture::UTexture()
  {
  	guard(UTexture::UTexture);

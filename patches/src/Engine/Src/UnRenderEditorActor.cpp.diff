@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp b/src/Engine/Src/UnRenderEditorActor.cpp
+similarity index 97%
+rename from Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp
+rename to src/Engine/Src/UnRenderEditorActor.cpp
+index a3b2f96cf02f08a9bc7b82f9469086afc215fde6..08966bf3f1210c117dc70efcda2785dae90d6411 100644
+--- a/Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp
++++ b/src/Engine/Src/UnRenderEditorActor.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Steven Polge
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ void AProjector::RenderEditorSelected(FLevelSceneNode* SceneNode,FRenderInterface* RI, FDynamicActor* FDA)

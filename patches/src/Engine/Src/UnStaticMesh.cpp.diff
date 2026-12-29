@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp b/src/Engine/Src/UnStatic
 similarity index 81%
 rename from Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 rename to src/Engine/Src/UnStaticMesh.cpp
-index c82e03632ad576c783f5eea231847b34eface699..50c8c9235adc272b42a4c5bd9de514beb8458ad0 100644
+index c82e03632ad576c783f5eea231847b34eface699..4be8d7cb8f714f5d926b5fdc363c60dcbbef0ac4 100644
 --- a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 +++ b/src/Engine/Src/UnStaticMesh.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ IMPLEMENT_CLASS(UStaticMesh);
 @@ -307,7 +307,7 @@ public:
  //	FStaticMeshTriangle serializer.
  //

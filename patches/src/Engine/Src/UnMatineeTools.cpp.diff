@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnMatineeTools.cpp b/src/Engine/Src/UnMatineeTools.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnMatineeTools.cpp
+rename to src/Engine/Src/UnMatineeTools.cpp
+index 682057b426ec21cd0d5fff1610b12eb8ef896750..05bc631e4ad6476602e808100ec00e75e53906ca 100644
+--- a/Avaris-UC2004/Engine/Src/UnMatineeTools.cpp
++++ b/src/Engine/Src/UnMatineeTools.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Warren Marshall
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ #define IP_MARKER_SZ	6
+ 

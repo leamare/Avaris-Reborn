@@ -1,7 +1,16 @@
 diff --git a/src/Engine/Src/UnSkeletalMesh.cpp b/src/Engine/Src/UnSkeletalMesh.cpp
-index 5e55e5208060d0c92c97cb1b277cbff1cf96b9ef..945f1cf964ad70d9ab31d5ccb637384e36f65db9 100644
+index 5e55e5208060d0c92c97cb1b277cbff1cf96b9ef..7787f54192c2831e2b90b0874b728fc704413fe5 100644
 --- a/src/Engine/Src/UnSkeletalMesh.cpp
 +++ b/src/Engine/Src/UnSkeletalMesh.cpp
+@@ -35,7 +35,7 @@
+ 
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRender.h"
+ #include "UnRenderPrivate.h"
+ 
 @@ -90,6 +90,18 @@ void UMeshAnimation::Serialize( FArchive& Ar )
  		}		
  		// serializ the packed block

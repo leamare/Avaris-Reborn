@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnScript.cpp
 rename to src/Engine/Src/UnScript.cpp
-index 0b1c1d63a36847506eebea4f16025fd88e30d946..d0db06099925c2c0530297b52ed1afd103fefff9 100644
+index 0b1c1d63a36847506eebea4f16025fd88e30d946..cab0722a8c00da03ac0afa84df71ad6838757120 100644
 --- a/Avaris-UC2004/Engine/Src/UnScript.cpp
 +++ b/src/Engine/Src/UnScript.cpp
+@@ -9,7 +9,7 @@ Revision history:
+ 	* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRender.h"
+ #include "UnNet.h"
+ 
 @@ -532,17 +532,6 @@ void AActor::execPlayLIPSincAnim( FFrame& Stack, RESULT_DECL )
  	P_GET_FLOAT_OPTX(Pitch,1.f);
  	P_FINISH;

@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnRebuildTools.cpp b/src/Engine/Src/UnRebuildTools.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnRebuildTools.cpp
+rename to src/Engine/Src/UnRebuildTools.cpp
+index 1149ef854a6fe7a95fe2ab819358181a4a03627e..2ef62ec1a3295d4f8047dab1183cddbc84b426ce 100644
+--- a/Avaris-UC2004/Engine/Src/UnRebuildTools.cpp
++++ b/src/Engine/Src/UnRebuildTools.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Warren Marshall
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ class FRebuildTools;
+ extern ENGINE_API FRebuildTools		GRebuildTools;

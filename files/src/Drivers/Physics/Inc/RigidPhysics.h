@@ -1,4 +1,4 @@
-// Rigid bodies for the actors with the physics PHYS_Karma. Only in builds with AVARIS_BULLET.
+// Rigid bodies for the actors with the physics PHYS_Karma. Not in builds with AVARIS_BULLET=OFF.
 
 #pragma once
 

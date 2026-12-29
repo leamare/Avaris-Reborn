@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp b/src/Engine/Src/UnBeamE
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
 rename to src/Engine/Src/UnBeamEmitter.cpp
-index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..d87b9dadb03dcba86e23ec63b62f8c2563a8937b 100644
+index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..e7d8287b48dc4b85b78567e8f1329e20b3ea9f30 100644
 --- a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
 +++ b/src/Engine/Src/UnBeamEmitter.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Daniel Vogel
+ =============================================================================*/ 
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	USpriteEmitter.
 @@ -136,7 +136,7 @@ void UBeamEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT Spa
  	Super::SpawnParticle( Index, SpawnTime, Flags, SpawnFlags, LocalLocationOffset );
  

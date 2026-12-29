@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnPhysic.cpp b/src/Engine/Src/UnPhysic.cpp
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnPhysic.cpp
 rename to src/Engine/Src/UnPhysic.cpp
-index 55f0aa9534ed42e656cc284df612cc053cbc0d63..75176676b0aaa431f6e28e9dafa7a9e9f363bd2c 100644
+index 55f0aa9534ed42e656cc284df612cc053cbc0d63..7c3e0c6c6a3d5be498b9a865c5a5d7a5701a4d81 100644
 --- a/Avaris-UC2004/Engine/Src/UnPhysic.cpp
 +++ b/src/Engine/Src/UnPhysic.cpp
+@@ -7,7 +7,7 @@
+ 		* Created by Steven Polge 3/97
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ void AActor::execSetPhysics( FFrame& Stack, RESULT_DECL )
+ {
 @@ -668,6 +668,11 @@ void AActor::physicsRotation(FLOAT deltaTime)
  {
  	guard(AActor::physicsRotation);

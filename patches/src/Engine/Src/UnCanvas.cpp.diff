@@ -1,12 +1,14 @@
 diff --git a/src/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-index 67512909c4bf08db82bb69596a9c84235a54d064..5e267ac0f8a30be01ef62fc57cc79896e5feaf04 100644
+index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f2c8d9614 100644
 --- a/src/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
-@@ -9,7 +9,7 @@ Revision history:
+@@ -8,8 +8,8 @@ Revision history:
+ =============================================================================*/
  
  
- #include "EnginePrivate.h"
+-#include "EnginePrivate.h"
 -#include "wordwrap.h"
++#include "Engine.h"
 +#include "LineBreaking.h"
  
  #ifdef _XBOX

@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp b/src/Engine/Src/UnRenderB
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
 rename to src/Engine/Src/UnRenderBSP.cpp
-index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..aa6a458b9154ac75f150e0b2890156da47d9d87f 100644
+index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..598c8ed5741d7ed942e0ab7ae266ec788afb6e58 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
 +++ b/src/Engine/Src/UnRenderBSP.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ //
 @@ -477,7 +477,10 @@ void FBspDrawList::Render(FLevelSceneNode* SceneNode,FRenderInterface* RI,FProje
  			{
  				FLightMapTexture* LightMapTexture = &Model->LightMapTextures(Section.iLightMapTexture);

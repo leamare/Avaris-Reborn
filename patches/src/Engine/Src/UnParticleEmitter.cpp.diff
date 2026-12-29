@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp b/src/Engine/Src/UnP
 similarity index 92%
 rename from Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 rename to src/Engine/Src/UnParticleEmitter.cpp
-index 72642242415c9680050748cb661a5d2adb71afac..8dcd42648f900f0af8674cee07adbfd52c9c66e9 100644
+index 72642242415c9680050748cb661a5d2adb71afac..df1e61992400cf8fc9e1130a48a73d35d84761aa 100644
 --- a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 +++ b/src/Engine/Src/UnParticleEmitter.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Daniel Vogel
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include <math.h>
+ 
+ /*-----------------------------------------------------------------------------
 @@ -16,7 +16,7 @@
  IMPLEMENT_CLASS(UParticleEmitter);
  

@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp b/src/Engine/Src/Un
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
 rename to src/Engine/Src/UnRenderStaticMesh.cpp
-index c9f0cf38b6c99678f52023ac1a6e8e2a19cc7832..9ebb325c4549124c5429fcc83c684ec285d6bfe5 100644
+index c9f0cf38b6c99678f52023ac1a6e8e2a19cc7832..b10feb4936e7cd29ac4e9ba52e74e321301ae166 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
 +++ b/src/Engine/Src/UnRenderStaticMesh.cpp
-@@ -13,28 +13,10 @@
+@@ -6,35 +6,17 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ //
  // FSortedIndexBuffer
  //
  

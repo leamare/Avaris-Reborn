@@ -1,7 +1,7 @@
 // The UC2 material and vertex layer. Copied from the Vulkan renderer of this project on 2026-12-27 and
 // independent of it since; a change of a material formula has to be made in both.
 #include "D3D11Library.h"
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "D3D11Drv.h"
 #include "D3D11RenderInterface.h"
 #include "MoviePlayback.h"

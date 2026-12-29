@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnCameraEffects.cpp b/src/Engine/Src/UnCam
 similarity index 85%
 rename from Avaris-UC2004/Engine/Src/UnCameraEffects.cpp
 rename to src/Engine/Src/UnCameraEffects.cpp
-index e2606da2e49824a81398e7cea8ae821161631c53..a7e4a056415f074aef2b71197f06c2bcd67b5c65 100644
+index e2606da2e49824a81398e7cea8ae821161631c53..f28e9d2c85b8b39f2cacba4af474ead2d29169c7 100644
 --- a/Avaris-UC2004/Engine/Src/UnCameraEffects.cpp
 +++ b/src/Engine/Src/UnCameraEffects.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ IMPLEMENT_CLASS(USubActionCameraEffect);
+ IMPLEMENT_CLASS(UCameraEffect);
 @@ -72,7 +72,8 @@ void UMotionBlur::Destroy()
  	for(INT TargetIndex = 0;TargetIndex < ARRAY_COUNT(RenderTargets);TargetIndex++)
  		if(RenderTargets[TargetIndex])

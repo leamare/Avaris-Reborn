@@ -1,4 +1,4 @@
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "SDLDrv.h"
 #include "FMallocAnsi.h"
 #include "FConfigCacheIni.h"

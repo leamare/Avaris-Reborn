@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
 similarity index 93%
 rename from Avaris-UC2004/Engine/Src/UnGame.cpp
 rename to src/Engine/Src/UnGame.cpp
-index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..a2668450672599bcb16e34e5804e9bcdbdf1323c 100644
+index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..0d6c80cee4542dcad4a61786ebe7ab3f3e2fdc33 100644
 --- a/Avaris-UC2004/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnNet.h"
+ #include "UnLinker.h"
+ #include "FContentManager.h"
 @@ -21,6 +21,7 @@
  #endif // _XBOX
  

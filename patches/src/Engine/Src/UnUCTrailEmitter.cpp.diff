@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp b/src/Engine/Src/UnUC
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
 rename to src/Engine/Src/UnUCTrailEmitter.cpp
-index 0a01b8c9668e7e92220105f09c11f79953956200..5b3f7b358e3b772cfaee0aead43b53a162f28d34 100644
+index 0a01b8c9668e7e92220105f09c11f79953956200..a64313c2bdc47891cbfe5e19e128c900b2487ce2 100644
 --- a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
 +++ b/src/Engine/Src/UnUCTrailEmitter.cpp
+@@ -5,7 +5,7 @@
+ 		...and continued by Laurent Delayen
+ =============================================================================*/ 
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	UUCTrailEmitter.
 @@ -14,7 +14,7 @@
  IMPLEMENT_CLASS(UUCTrailEmitter);
  

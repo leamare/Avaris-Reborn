@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnChan.cpp b/src/Engine/Src/UnChan.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnChan.cpp
+rename to src/Engine/Src/UnChan.cpp
+index 3e2c75129516babc79e223d8a01f5f8972286aa8..bb41d185e2097c62402bcb829b2dc038938c5b3f 100644
+--- a/Avaris-UC2004/Engine/Src/UnChan.cpp
++++ b/src/Engine/Src/UnChan.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnNet.h"
+ #include "ULoadSaveManager.h"
+ 

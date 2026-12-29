@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp b/src/Engine/Src/UnMeshE
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp
 rename to src/Engine/Src/UnMeshEmitter.cpp
-index 19d6704bea1618704076bc3ccd475184785046e2..c0bc896d6476a65b5b3f44d743fac1d9f16b760e 100644
+index 19d6704bea1618704076bc3ccd475184785046e2..614bf870a71547f5d97349aacfd5481d28432880 100644
 --- a/Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp
 +++ b/src/Engine/Src/UnMeshEmitter.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Daniel Vogel
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	UMeshEmitter.
 @@ -205,7 +205,7 @@ INT UMeshEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
  		INT Index = 0;
  		for (INT n = 0; n < ActiveParticles && Index < Particles.Num(); n++, Index++)

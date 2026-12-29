@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp b/src/Engine/Src/UnU
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp
 rename to src/Engine/Src/UnUCRibbonEmitter.cpp
-index 4797cdf1cbdb182736d500f1eb0cb19c563c7492..4b996c2d7206304822b598c163c2bd8f0353bcd1 100644
+index 4797cdf1cbdb182736d500f1eb0cb19c563c7492..ff83f42679407ff74a1dae86cb0c8ae1c87100c7 100644
 --- a/Avaris-UC2004/Engine/Src/UnUCRibbonEmitter.cpp
 +++ b/src/Engine/Src/UnUCRibbonEmitter.cpp
-@@ -52,7 +52,7 @@ IMPLEMENT_CLASS(UUCRibbonEmitter);
+@@ -45,14 +45,14 @@
+ * ============================================================================
+ */
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ IMPLEMENT_CLASS(UUCRibbonEmitter);
+ 
  #define VerticesPerPoint		2
  #define IndicesPerPoint			2
  

@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
 similarity index 91%
 rename from Avaris-UC2004/Engine/Src/UnRender.cpp
 rename to src/Engine/Src/UnRender.cpp
-index c886fbe05499bb713735fc66dc37d78c55068c90..1c933f729fba1bd9cc7f694cf7ba0c9bf7ed1488 100644
+index c886fbe05499bb713735fc66dc37d78c55068c90..66a5982158494a28071b61f163b1391f48a9ce06 100644
 --- a/Avaris-UC2004/Engine/Src/UnRender.cpp
 +++ b/src/Engine/Src/UnRender.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRenderPrivate.h"
+ 
+ // scion sz - keeps track of considered lights
 @@ -1243,7 +1243,7 @@ FLevelSceneNode::FLevelSceneNode(UViewport* InViewport,FRenderTarget* InRenderTa
  	StencilMask = 0;
  

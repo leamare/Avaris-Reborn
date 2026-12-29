@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnFluidSurface.cpp b/src/Engine/Src/UnFlui
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnFluidSurface.cpp
 rename to src/Engine/Src/UnFluidSurface.cpp
-index 1973963a495d07e49b851f7881613977d176e8f6..b3bda5b6b8af8f3619e2bcb832b9232700c3efdc 100644
+index 1973963a495d07e49b851f7881613977d176e8f6..380057857666c92a11af99c5fd2fc183c51479e2 100644
 --- a/Avaris-UC2004/Engine/Src/UnFluidSurface.cpp
 +++ b/src/Engine/Src/UnFluidSurface.cpp
+@@ -2,7 +2,7 @@
+ 	AFluidSurfaceInfo.cpp
+ 
+ ============================================================================*/
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ 
+ IMPLEMENT_CLASS(AFluidSurfaceInfo);
 @@ -901,7 +901,9 @@ void AFluidSurfaceInfo::Destroy()
  	{
  		// Deprecated now that I build directly into the

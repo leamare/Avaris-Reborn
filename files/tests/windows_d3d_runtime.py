@@ -372,7 +372,7 @@ def main():
     parser.add_argument("--link-only", action="store_true", help="reuse previously compiled objects from this output directory")
     parser.add_argument("--stage-only", action="store_true", help="stage existing build outputs and Wine without compiling or launching")
     parser.add_argument("--editor", action="store_true", help="also build UnrealEd.exe, its DLLs and UCC.exe")
-    parser.add_argument("--bullet", action="store_true", help="rigid bodies for actors with PHYS_Karma, made with Bullet")
+    parser.add_argument("--no-bullet", dest="bullet", action="store_false", help="without rigid bodies for actors with PHYS_Karma, which are made with Bullet")
     parser.add_argument("--editor-resources", type=Path, help="directory with the resources of UnrealEd")
     parser.add_argument("--rebuild-module", action="append", default=[], help="recompile this module even with --link-only")
     parser.add_argument("--frames", type=int, default=70)

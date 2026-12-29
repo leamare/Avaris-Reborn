@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnCamera.cpp b/src/Engine/Src/UnCamera.cpp
 similarity index 84%
 rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
 rename to src/Engine/Src/UnCamera.cpp
-index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..e1e50fe8feed9f77185652aaba7f2b8d36ebc531 100644
+index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..dbd0b4c968ace7e8ec72569710e4fd5915689737 100644
 --- a/Avaris-UC2004/Engine/Src/UnCamera.cpp
 +++ b/src/Engine/Src/UnCamera.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnNet.h"
+ #include "ULoadSaveManager.h"
+ 
 @@ -120,6 +120,7 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
  	LastUpdateTime			= CurrentTime;
  

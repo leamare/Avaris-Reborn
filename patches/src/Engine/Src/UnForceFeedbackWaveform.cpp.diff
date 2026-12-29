@@ -1,0 +1,13 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnForceFeedbackWaveform.cpp b/src/Engine/Src/UnForceFeedbackWaveform.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnForceFeedbackWaveform.cpp
+rename to src/Engine/Src/UnForceFeedbackWaveform.cpp
+index cff509775f202de337fd25ecf9c6aa37d9d1cbc0..8217da68c35ac575a51acb90659852af769cbd8c 100644
+--- a/Avaris-UC2004/Engine/Src/UnForceFeedbackWaveform.cpp
++++ b/src/Engine/Src/UnForceFeedbackWaveform.cpp
+@@ -1,4 +1,4 @@
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ IMPLEMENT_CLASS(UForceFeedbackWaveform);
+ IMPLEMENT_CLASS(UWaveformManager);

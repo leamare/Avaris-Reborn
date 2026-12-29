@@ -1,7 +1,7 @@
 // Block compressed (DXT) textures: decoding, encoding and the conversions that need the plain colors.
 // Decoding by bcdec (src/ThirdParty/bcdec), encoding by stb_dxt (src/ThirdParty/stb).
 
-#include "EnginePrivate.h"
+#include "Engine.h"
 
 #define BCDEC_STATIC
 #define BCDEC_IMPLEMENTATION

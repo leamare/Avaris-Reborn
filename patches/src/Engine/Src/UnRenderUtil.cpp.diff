@@ -1,25 +1,25 @@
 diff --git a/src/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
-index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..a884626f8060f25e2a06694bb3ea159da830c0e7 100644
+index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..1c2dfc191ed5c9acdfddb25f0d2d7bbe61b5fa07 100644
 --- a/src/Engine/Src/UnRenderUtil.cpp
 +++ b/src/Engine/Src/UnRenderUtil.cpp
-@@ -4,15 +4,12 @@
+@@ -4,14 +4,11 @@
  
  	Revision history:
  		* Created by Andrew Scheidecker
-+
-+	Avaris Reborn: modified for scaled menus in any window size.
- =============================================================================*/
+-=============================================================================*/
  
- #include "EnginePrivate.h"
+-#include "EnginePrivate.h"
++	Avaris Reborn: modified for scaled menus in any window size.
++=============================================================================*/
  
 -//jg -- Header for xbox tristriping
 -#ifndef _XBOX
 -	#include "xbstrip.h"
 -#endif
--
++#include "Engine.h"
+ 
  //WD: added fvec.h and CONST_INT32_PS for F32vec4 classes and masking convenience respectively.
  #if __HAS_SSE__
- #include <fvec.h>
 @@ -38,6 +35,7 @@ FConvexVolume::FConvexVolume()
  
  //scion jg -- Pass by ref not value

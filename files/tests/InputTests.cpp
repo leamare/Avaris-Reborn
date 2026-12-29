@@ -1,5 +1,5 @@
 // What the window driver tells the engine about keys, the mouse and controllers, from events put into SDL's queue.
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "SDLDrv.h"
 #include "FMallocAnsi.h"
 #include "FConfigCacheIni.h"

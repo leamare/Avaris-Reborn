@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnURL.cpp b/src/Engine/Src/UnURL.cpp
+similarity index 95%
+rename from Avaris-UC2004/Engine/Src/UnURL.cpp
+rename to src/Engine/Src/UnURL.cpp
+index 2d2a8797c5c3232abb36d8ed4e23958019c08bc5..9fdf5f80c1262effaefdfec7e7c147083a8b486e 100644
+--- a/Avaris-UC2004/Engine/Src/UnURL.cpp
++++ b/src/Engine/Src/UnURL.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	FURL Statics.

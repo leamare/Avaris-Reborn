@@ -1,4 +1,4 @@
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "RenderTrace.h"
 
 #include <cmath>

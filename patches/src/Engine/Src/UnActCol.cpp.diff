@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnActCol.cpp b/src/Engine/Src/UnActCol.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnActCol.cpp
+rename to src/Engine/Src/UnActCol.cpp
+index 2202a5940f819d3289a3f26ed15715984e76d86b..748bc663abebbcf6bdf5c418631e1c2a6d21aefa 100644
+--- a/Avaris-UC2004/Engine/Src/UnActCol.cpp
++++ b/src/Engine/Src/UnActCol.cpp
+@@ -10,7 +10,7 @@ Revision history:
+ 	* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnOctreePrivate.h"
+ 
+ /*-----------------------------------------------------------------------------

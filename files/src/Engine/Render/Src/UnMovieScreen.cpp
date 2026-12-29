@@ -1,4 +1,4 @@
-#include "EnginePrivate.h"
+#include "Engine.h"
 #include "UnMovieScreen.h"
 
 // The cinematics are wide pictures inside of frames of 640x480. The subtitles are in the black part below.

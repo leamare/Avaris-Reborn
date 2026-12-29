@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnPlayerProfile.cpp b/src/Engine/Src/UnPlayerProfile.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnPlayerProfile.cpp
+rename to src/Engine/Src/UnPlayerProfile.cpp
+index 4b1f283b6229090c0b0e14b6ccae9b6da66fd9e7..74adfbf9bea637d93cb6c3978e4ddc6b4ba72301 100644
+--- a/Avaris-UC2004/Engine/Src/UnPlayerProfile.cpp
++++ b/src/Engine/Src/UnPlayerProfile.cpp
+@@ -1,6 +1,6 @@
+ 
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "FConfigCacheIni.h"
+ #include "ULoadSaveManager.h"
+ 

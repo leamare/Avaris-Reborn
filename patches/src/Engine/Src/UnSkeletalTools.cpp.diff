@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp b/src/Engine/Src/UnSke
 similarity index 93%
 rename from Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp
 rename to src/Engine/Src/UnSkeletalTools.cpp
-index f1ea4d9a6f1c122e64f88362ffb459ad05173dd8..7c16ef8532d282b2de803ad9ef128150c2c48808 100644
+index f1ea4d9a6f1c122e64f88362ffb459ad05173dd8..2d938c865b284bd3457adff9ea09decc60473a20 100644
 --- a/Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp
 +++ b/src/Engine/Src/UnSkeletalTools.cpp
+@@ -13,7 +13,7 @@
+ 
+ =============================================================================*/ 
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnRender.h"
+ 
+ 
 @@ -430,6 +430,116 @@ void CreateSkinningStream( FStaticLODModel* NewLOD, USkeletalMesh* ParentMesh )
  }
  

@@ -1,10 +1,19 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnModel.cpp b/src/Engine/Src/UnModel.cpp
-similarity index 89%
+similarity index 88%
 rename from Avaris-UC2004/Engine/Src/UnModel.cpp
 rename to src/Engine/Src/UnModel.cpp
-index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..f969eee9967b5e9083eb932ba7cab3c74606536d 100644
+index 17617fc8c22e2f6c80435f9576bbea7ab7a0ab01..a788ece88f5b7cd236b7a3465c0cb86bc4c645b9 100644
 --- a/Avaris-UC2004/Engine/Src/UnModel.cpp
 +++ b/src/Engine/Src/UnModel.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Struct serializers.
 @@ -33,6 +33,15 @@ ENGINE_API FArchive& operator<<( FArchive& Ar, FBspSurf& Surf )
  		Ar << AR_INDEX(Surf.pBase) << AR_INDEX(Surf.vNormal);
  		Ar << AR_INDEX(Surf.vTextureU) << AR_INDEX(Surf.vTextureV);

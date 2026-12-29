@@ -42,7 +42,7 @@ Unmodified files of these libraries are in `files/src/ThirdParty`, each with its
 - [libunibreak](https://github.com/adah1972/libunibreak), Copyright (C) Wu Yongwei, Tom Hacohen, Petr Filipsky and Andreas Röver, zlib License
 - [meshoptimizer](https://github.com/zeux/meshoptimizer), Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License
 
-Builds with the option `AVARIS_BULLET` or `--bullet` contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib License. `tools/fetch_bullet.py` fetches its unmodified source, it is not in this repository and not in the packages.
+Builds contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib License. `tools/fetch_bullet.py` fetches its unmodified source, it is not in this repository. The option `AVARIS_BULLET=OFF`, or `--no-bullet` for Windows, builds without it.
 
 The font of the installation window, `files/src/Assets/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `files/src/Assets/SetupFont-OFL.txt`.
 

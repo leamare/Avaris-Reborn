@@ -1,10 +1,19 @@
 diff --git a/Avaris-UC2004/Engine/Src/AFileLog.cpp b/src/Engine/Src/AFileLog.cpp
-similarity index 81%
+similarity index 80%
 rename from Avaris-UC2004/Engine/Src/AFileLog.cpp
 rename to src/Engine/Src/AFileLog.cpp
-index bfc84a7e87b33eaaad819d0ff5b91b0fa284e428..75f376901611475ad4f5a43a5c972c17320a1d0b 100644
+index bfc84a7e87b33eaaad819d0ff5b91b0fa284e428..9f8fd6e72b475d00d900f7f52808993d05b2ff32 100644
 --- a/Avaris-UC2004/Engine/Src/AFileLog.cpp
 +++ b/src/Engine/Src/AFileLog.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Joe Wilcox
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Stat Log Implementation.
 @@ -14,6 +14,11 @@
  
  IMPLEMENT_CLASS(AFileLog);

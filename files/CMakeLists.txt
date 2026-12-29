@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 project(Avaris LANGUAGES C CXX)
 
 option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
-option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" OFF)
+option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" ON)
 
 if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Engine/Src/Engine.cpp)
   message(FATAL_ERROR "Original/ is missing: the folder with the original files that are not replaced yet, or a link to it")
@@ -175,7 +175,7 @@ add_library(Engine SHARED
   Original/Engine/Src/AFileLog.cpp
   src/Engine/Render/Src/RenderTrace.cpp
   Original/Engine/Src/AUCComboSceneManager.cpp
-  src/Engine/World/Src/AxWeatherEffect.cpp
+  src/Engine/World/Src/WeatherEffect.cpp
   Original/Engine/Src/Engine.cpp
   Original/Engine/Src/FContentManager.cpp
   src/Commons/Src/LineBreaking.cpp

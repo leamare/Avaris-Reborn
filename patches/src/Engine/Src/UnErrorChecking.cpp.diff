@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnErrorChecking.cpp b/src/Engine/Src/UnErrorChecking.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnErrorChecking.cpp
+rename to src/Engine/Src/UnErrorChecking.cpp
+index 2cbb9583229b8963be23d6cd4c0a0829ca992b15..78da2b0ed6717f87f3ebd8b4c23f063da74910c6 100644
+--- a/Avaris-UC2004/Engine/Src/UnErrorChecking.cpp
++++ b/src/Engine/Src/UnErrorChecking.cpp
+@@ -7,7 +7,7 @@ Revision history:
+ 	* Created by Steven Polge
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ // scion sz - not used on xbox
+ #ifdef _XBOX

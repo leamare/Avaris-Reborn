@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnStaticMeshBuild.cpp b/src/Engine/Src/UnStaticMeshBuild.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnStaticMeshBuild.cpp
+rename to src/Engine/Src/UnStaticMeshBuild.cpp
+index 41eecfbb461a3c121f39dddcfe52ca8c671ebe16..2f53457666f3b60d375f6a9a7aa1a232c8d0fbff 100644
+--- a/Avaris-UC2004/Engine/Src/UnStaticMeshBuild.cpp
++++ b/src/Engine/Src/UnStaticMeshBuild.cpp
+@@ -6,7 +6,7 @@
+ 		* Created by Andrew Scheidecker
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ 
+ //scion jg -- This code shouldn't be run on the xbox
+ #if !defined(_XBOX) && !defined(XBOX_ASSET_FORMAT)

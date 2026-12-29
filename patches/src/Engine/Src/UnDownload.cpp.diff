@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnDownload.cpp b/src/Engine/Src/UnDownload
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnDownload.cpp
 rename to src/Engine/Src/UnDownload.cpp
-index b3aedde4fc2cc8d08fd7426c18509134ce19dd47..d3e9982da8e74abd1d6ab7f52d226f7be8f0d5ce 100644
+index b3aedde4fc2cc8d08fd7426c18509134ce19dd47..ca3396ace79e180e4e621fedfdbab514ed68e3d8 100644
 --- a/Avaris-UC2004/Engine/Src/UnDownload.cpp
 +++ b/src/Engine/Src/UnDownload.cpp
+@@ -6,7 +6,7 @@ Revision history:
+ 	* Created by Jack Porter.
+ =============================================================================*/
+ 
+-#include "EnginePrivate.h"
++#include "Engine.h"
+ #include "UnNet.h"
+ #include "FConfigCacheIni.h"
+ #include "FCodec.h"
 @@ -97,7 +97,7 @@ void UDownload::DownloadError( const TCHAR* InError )
  {
  	guard(UDownload::DownloadError);
