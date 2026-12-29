@@ -15,7 +15,7 @@ Improvements compared to 2021 leak
 - Working OpenAL sound
 - Vulkan, OpenGL renderers, Direct3D 11 on Windows
 - SDL3
-- Fixed and complete DX8 renderer
+- Fixed and complete DX8 renderer (only in the patched branch for now, likely going to be dropped)
 - Antialiasing (FXAA, SSAA 2x)
 - Option to upscale the image with FSR
 - Texture filters - including bicubic and FSR for sharper look on upscaled textures
@@ -48,7 +48,7 @@ Unreal Championship 2: The Liandri Conflict is a game by Epic Games, trademark o
 
 The project started as a set of patches for the original leaked codebase of UC2, and the patches are preserved in the Avaris-Patches branch. While Epic Games seems to be fairly open to such projects based on other UT games, all proprietary components of the original game's engine were replaced with their counterparts from (or based on) open source reimplementations.
 
-A lot of the components are modified parts of one of the repositories below or was rewritten. While it probably doesn't exactly qualify as a clean room implementation (if it was a set of patches initially, then one can make a point, that these are derivatives of Epic's own work), switching as many of the components as possible to components from reimplementations (or at least to parts of the publicly available and blessed by Epic, with modifications to reach feature parity). Some parts were remade with a focus on preserving the compatibility and interfaces and deliberately reusing parts of open source projects to distance from the original.
+A lot of the components are modified parts of one of the repositories below or was rewritten. While it probably doesn't exactly qualify as a clean room implementation (if it was a set of patches initially, then one can make a point, that these are derivatives of Epic's own work), switching as many of the components as possible to components from reimplementations (or at least to parts of the publicly available and blessed by Epic, with modifications to reach feature parity). Some parts were remade with a focus on preserving the compatibility and interfaces and deliberately reusing parts of open source projects to distance from the original. The structure of the code base is more or less similar, interfaces are compatible, but the actual contents are different.
 
 This makes this project more akin to a Frankenstein made from different parts from different projects and made to work together. The original patched engine served as a starting point there. You can still switch to the patched branch if need be.
 
@@ -67,7 +67,6 @@ To install and play the game you still need a legally obtained image of the orig
     - codebases research and finding suitable components for replacements and implementation
     - related topics research
     - documentation for personal research
-  
 
 ## Build
 
