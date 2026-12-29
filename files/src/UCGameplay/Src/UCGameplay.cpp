@@ -1,5 +1,5 @@
-// Related open source code: UScriptNativesXGame.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
-// MIT License). This file was written for Avaris Reborn.
+// Starting point: UScriptNativesXGame.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4, MIT License).
+// The systems of Unreal Championship 2 were written anew for Avaris Reborn, no code was copied.
 
 // Makes the module known to the scripts. Holds the native functions of the small classes.
 #include "UCGameplay.h"

@@ -1,5 +1,5 @@
-// Related open source code: UE2NetActors.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
-// MIT License). This file was written for Avaris Reborn.
+// Starting point: UE2NetActors.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4, MIT License).
+// The systems of Unreal Championship 2 were written anew for Avaris Reborn, no code was copied.
 
 // What a server tells the clients about the actors of the game: each list names the members that the client has to know
 // under the conditions that the replication blocks of the scripts give.

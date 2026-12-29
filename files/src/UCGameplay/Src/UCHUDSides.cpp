@@ -1,5 +1,5 @@
-// Related open source code: ArenaHUDWidgets.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
-// MIT License). This file was written for Avaris Reborn.
+// Starting point: ArenaHUDWidgets.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4, MIT License).
+// The systems of Unreal Championship 2 were written anew for Avaris Reborn, no code was copied.
 
 // Where the parts of the head-up display go in a window that is wider than a television. The scripts of the game place
 // everything on a picture of 640x480; here each of their drawing functions gets the side of the window it belongs to.

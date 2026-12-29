@@ -1,5 +1,5 @@
-// Related open source code: ArenaCharacter.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
-// MIT License). This file was written for Avaris Reborn.
+// Starting point: ArenaCharacter.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4, MIT License).
+// The systems of Unreal Championship 2 were written anew for Avaris Reborn, no code was copied.
 
 // The camera behind the player, and what the player aims at.
 #include "UCGameplay.h"

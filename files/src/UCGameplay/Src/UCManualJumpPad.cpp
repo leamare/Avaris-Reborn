@@ -1,5 +1,5 @@
-// Related open source code: ArenaJumpPad.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
-// MIT License). This file was written for Avaris Reborn.
+// Starting point: ArenaJumpPad.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4, MIT License).
+// The systems of Unreal Championship 2 were written anew for Avaris Reborn, no code was copied.
 
 // A jump pad that a level designer sets up by hand. Here it gets its place in the network of paths, and the editor shows
 // where it throws a pawn.

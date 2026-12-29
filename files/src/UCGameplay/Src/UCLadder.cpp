@@ -1,5 +1,5 @@
-// Related open source code: ArenaSPData.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
-// MIT License). This file was written for Avaris Reborn.
+// Starting point: ArenaSPData.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4, MIT License).
+// The systems of Unreal Championship 2 were written anew for Avaris Reborn, no code was copied.
 
 // The rungs of the ladders of the single player game. Their settings are not in the file of the class, but in files of
 // their own in the directory Ladders.
