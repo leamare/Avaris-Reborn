@@ -70,4 +70,18 @@ defaultproperties
 		RenderWeight=0.52
 	End Object
 	pnl_Stats=RevivedStats
+
+	Begin Object Class=RevivedChapterList Name=RevivedChapters
+		WinWidth=0.257813
+		WinHeight=0.628124
+		WinLeft=55.000320
+		WinTop=68.000160
+		BoundingType=SCALE_All
+		bConvertBoundX=false
+		bConvertBoundY=false
+		ScalingType=SCALE_None
+		OnChange=ListOnChange
+		RenderWeight=0.5
+	End Object
+	pnl_Chapters=RevivedChapters
 }
