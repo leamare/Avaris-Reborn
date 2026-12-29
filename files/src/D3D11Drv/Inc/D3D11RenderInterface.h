@@ -334,6 +334,7 @@ private:
 	bool ReportedRenderTargets = false;
 	bool Pending = false;
 	bool HasDefaultFrame = false;
+	INT DefaultViewport[4] = {};
 
 	void ReleaseBoundTexture(const FD3D11Texture* Texture);
 	void StartUpscale(FBaseTexture* Texture, const FD3D11Texture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips);

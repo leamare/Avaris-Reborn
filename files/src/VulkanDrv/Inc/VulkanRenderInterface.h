@@ -332,6 +332,7 @@ private:
 	bool ReportedRenderTargets = false;
 	bool Pending = false;
 	bool HasDefaultFrame = false;
+	INT DefaultViewport[4] = {};
 
 	void ReleaseBoundTexture(const FVulkanTexture* Texture);
 	void StartUpscale(FBaseTexture* Texture, const FVulkanTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips);

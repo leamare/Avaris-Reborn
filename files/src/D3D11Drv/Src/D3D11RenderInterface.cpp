@@ -169,6 +169,8 @@ UBOOL FD3D11RenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
 		DefaultFrame = Frame;
 		HasDefaultFrame = true;
 	}
+	if (!CurrentTarget)
+		GetViewport(&DefaultViewport[0], &DefaultViewport[1], &DefaultViewport[2], &DefaultViewport[3]);
 	CurrentTarget = RenderTarget;
 	if (RenderTarget)
 	{
@@ -194,6 +196,11 @@ UBOOL FD3D11RenderInterface::SetRenderTarget(FRenderTarget* RenderTarget)
 	}
 	else
 		BeginFrame();
+	// Drawing starts on the whole target; the window gets back the part that was set before.
+	if (RenderTarget)
+		SetViewport(0, 0, RenderTarget->GetWidth(), RenderTarget->GetHeight());
+	else
+		SetViewport(DefaultViewport[0], DefaultViewport[1], DefaultViewport[2], DefaultViewport[3]);
 	return 1;
 }
 
@@ -283,6 +290,11 @@ void FD3D11RenderInterface::SetScreenSpaceOffset(FLOAT OffsetX, FLOAT OffsetY)
 
 void FD3D11RenderInterface::ResetViewport()
 {
+	if (CurrentTarget)
+	{
+		SetViewport(0, 0, CurrentTarget->GetWidth(), CurrentTarget->GetHeight());
+		return;
+	}
 	SetViewport(0, 0, Viewport ? Viewport->SizeX : 0, Viewport ? Viewport->SizeY : 0);
 }
 
