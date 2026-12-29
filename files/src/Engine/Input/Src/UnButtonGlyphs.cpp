@@ -156,6 +156,9 @@ enum { LABEL_HEIGHT = 18, LABEL_MARGIN = 6, KEY_TOP = 2, KEY_SIDE = 1 };
 // Keys and mice fill this part of the place of the button, which leaves some room to the text next to them.
 static const FLOAT KeySize = 0.86f;
 
+// The middle of the top of a key in Key.svg and WideKey.svg, which show its front below, and of a capital in the font.
+static const FLOAT KeyFaceMiddle = 59.f / 128.f, CapitalMiddle = 0.6f;
+
 static FLOAT GetLabelScale()
 {
 	FLOAT W, H;
@@ -298,7 +301,7 @@ void FButtonGlyph::Draw( UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT ScaleX, FLOAT 
 		FLOAT XL, YL;
 		Font->StrLen( *Label, XL, YL, Scale * ScaleX, Scale * ScaleY );
 		FLOAT TextX = KeyX + (KeyXL - XL) / 2.f;
-		const FLOAT TextY = KeyY + (KeyYL - YL) / 2.f;
+		const FLOAT TextY = KeyY + KeyYL * (Picture ? KeyFaceMiddle : 0.5f) - YL * CapitalMiddle;
 		for( const TCHAR* Text=*Label; *Text; Text++ )
 		{
 			const FFontCharacter& Cell = Font->Characters( (TCHARU)Font->RemapChar( *Text ) );
