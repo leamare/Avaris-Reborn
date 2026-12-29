@@ -2072,10 +2072,6 @@
     "to": "src/Engine/Src/UnPenLev.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnPhysic.cpp",
-    "to": "src/Engine/Src/UnPhysic.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnPixelShaderMaterial.cpp",
     "to": "src/Engine/Src/UnPixelShaderMaterial.cpp"
   },

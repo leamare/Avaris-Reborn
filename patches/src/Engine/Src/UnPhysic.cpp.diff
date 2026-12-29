@@ -1,0 +1,19 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnPhysic.cpp b/src/Engine/Src/UnPhysic.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnPhysic.cpp
+rename to src/Engine/Src/UnPhysic.cpp
+index 55f0aa9534ed42e656cc284df612cc053cbc0d63..75176676b0aaa431f6e28e9dafa7a9e9f363bd2c 100644
+--- a/Avaris-UC2004/Engine/Src/UnPhysic.cpp
++++ b/src/Engine/Src/UnPhysic.cpp
+@@ -668,6 +668,11 @@ void AActor::physicsRotation(FLOAT deltaTime)
+ {
+ 	guard(AActor::physicsRotation);
+ 	
++#ifdef WITH_BULLET
++	// Bullet turns it.
++	if ( Physics == PHYS_Karma )
++		return;
++#endif
+ 	if ( (!bRotateToDesired && !bFixedRotationDir)
+ 		|| (bRotateToDesired && (Rotation == DesiredRotation)) )
+ 		return;

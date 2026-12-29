@@ -11,16 +11,18 @@ jobs="${AVARIS_WINDOWS_JOBS:-2}"
 build=0
 build_only=0
 editor=0
+bullet=0
 
 usage() {
 	cat <<'EOF'
-Usage: ./run-windows.sh [--build] [--build-only] [--editor] [--assets PATH] [--runtime PATH] [-- GAME_ARGS...]
+Usage: ./run-windows.sh [--build] [--build-only] [--editor] [--bullet] [--assets PATH] [--runtime PATH] [-- GAME_ARGS...]
 
   --build         Rebuild the 32-bit Windows game before launching.
   --build-only    Build what is out of date and do not launch.
   --editor        Build and open UnrealEd instead of the game; it works on a copy
                   of the content (2 to 3.5 GB) in the runtime directory. Needs
                   the resources of UnrealEd in ../UnrealEd-Resources.
+  --bullet        Build with rigid bodies (Bullet) for actors with PHYS_Karma.
   --assets PATH   Directory with the content of the game (default: assets/content
                   if unpack-disc.sh has made it, else ../Avaris-UC2004).
   --runtime PATH  Windows build/runtime directory (default: build/windows).
@@ -43,6 +45,10 @@ while (($#)); do
 			;;
 		--editor)
 			editor=1
+			shift
+			;;
+		--bullet)
+			bullet=1
 			shift
 			;;
 		--assets)
@@ -84,6 +90,7 @@ runner=(python3 "$root/tests/windows_d3d_runtime.py" "$runtime_dir"
 	--assets "$assets_dir"
 	--wine-prefix "$wine_prefix" --jobs "$jobs")
 ((!editor)) || runner+=(--editor)
+((!bullet)) || runner+=(--bullet)
 [[ -z "${AVARIS_EDITOR_RESOURCES:-}" ]] || runner+=(--editor-resources "$AVARIS_EDITOR_RESOURCES")
 outputs_missing() {
 	python3 - "$root" "$runtime_dir" "$editor" <<'PY'
@@ -149,7 +156,10 @@ sys.exit(1 if missing else 0)
 PY
 }
 
-if ((build)) || ! outputs_missing; then
+# An engine with the other choice of --bullet is rebuilt.
+built_bullet=0
+[[ ! -d "$runtime_dir/objects/Bullet" ]] || built_bullet=1
+if ((build || bullet != built_bullet)) || ! outputs_missing; then
 	"${runner[@]}"
 fi
 ((!build_only)) || exit 0

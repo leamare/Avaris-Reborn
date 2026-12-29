@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 project(Avaris LANGUAGES C CXX)
 
 option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
+option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" OFF)
 
 set(AVARIS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(AVARIS_SYSTEM_DIR ${CMAKE_BINARY_DIR}/System)
@@ -282,6 +283,22 @@ target_include_directories(Engine PUBLIC src/Engine/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
 set_target_properties(Engine PROPERTIES PREFIX "")
+if(AVARIS_BULLET)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/fetch_bullet.py ${CMAKE_CURRENT_SOURCE_DIR}/build/dependencies
+    OUTPUT_VARIABLE AVARIS_BULLET_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+  add_library(avaris_bullet STATIC
+    src/Physics/Src/BulletWorld.cpp
+    ${AVARIS_BULLET_DIR}/btLinearMathAll.cpp
+    ${AVARIS_BULLET_DIR}/btBulletCollisionAll.cpp
+    ${AVARIS_BULLET_DIR}/btBulletDynamicsAll.cpp)
+  target_include_directories(avaris_bullet PUBLIC src/Physics/Inc PRIVATE ${AVARIS_BULLET_DIR})
+  target_compile_features(avaris_bullet PRIVATE cxx_std_17)
+  target_compile_options(avaris_bullet PRIVATE -w -fvisibility=hidden $<$<BOOL:${AVARIS_32BIT}>:-m32>)
+  target_sources(Engine PRIVATE src/Physics/Src/RigidPhysics.cpp)
+  target_compile_definitions(Engine PRIVATE WITH_BULLET=1)
+  target_link_libraries(Engine PRIVATE avaris_bullet)
+endif()
 
 add_library(IpDrv SHARED
   src/IpDrv/Src/CompressFiles.cpp
@@ -451,6 +468,12 @@ if(BUILD_TESTING)
   add_executable(EngineDataTests tests/EngineDataTests.cpp)
   target_link_libraries(EngineDataTests PRIVATE avaris_build_flags avaris_zlib Engine)
   add_test(NAME EngineDataTests COMMAND EngineDataTests)
+
+  if(AVARIS_BULLET)
+    add_executable(RigidBodyTests tests/RigidBodyTests.cpp)
+    target_link_libraries(RigidBodyTests PRIVATE avaris_bullet)
+    add_test(NAME RigidBodyTests COMMAND RigidBodyTests)
+  endif()
 
   add_executable(GuidTests tests/GuidTests.cpp)
   target_include_directories(GuidTests PRIVATE src/Core/Src)

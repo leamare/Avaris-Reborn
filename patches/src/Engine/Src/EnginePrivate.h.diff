@@ -1,17 +1,22 @@
 diff --git a/Avaris-UC2004/Engine/Src/EnginePrivate.h b/src/Engine/Src/EnginePrivate.h
-similarity index 91%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Src/EnginePrivate.h
 rename to src/Engine/Src/EnginePrivate.h
-index 9a46efbc39df476e6923469dcba9623201984f4c..bfef4bebac14d2d3b82fa85786b9080632719c63 100644
+index 9a46efbc39df476e6923469dcba9623201984f4c..0335c18cfb6786f1820cd0f95d6740299389741a 100644
 --- a/Avaris-UC2004/Engine/Src/EnginePrivate.h
 +++ b/src/Engine/Src/EnginePrivate.h
-@@ -18,9 +18,6 @@
+@@ -18,11 +18,12 @@
      #include "KarmaSupport.h"
  #endif
  
 -#ifdef WITH_LIPSINC
 -	#include "LIPSincSupport.h"
--#endif
++#ifdef WITH_BULLET
++	#include "RigidPhysics.h"
+ #endif
  
  
++
  /*-----------------------------------------------------------------------------
+ 	The End.
+ -----------------------------------------------------------------------------*/

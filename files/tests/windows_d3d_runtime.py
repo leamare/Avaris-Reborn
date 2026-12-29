@@ -12,6 +12,9 @@ import zipfile
 
 from compile_windows_core import SOURCES as CORE_SOURCES
 
+sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
+from fetch_bullet import ensure_bullet
+
 
 def run_logged(command, log, cwd, environment=None):
     result = subprocess.run(command, cwd=cwd, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -369,6 +372,7 @@ def main():
     parser.add_argument("--link-only", action="store_true", help="reuse previously compiled objects from this output directory")
     parser.add_argument("--stage-only", action="store_true", help="stage existing build outputs and Wine without compiling or launching")
     parser.add_argument("--editor", action="store_true", help="also build UnrealEd.exe, its DLLs and UCC.exe")
+    parser.add_argument("--bullet", action="store_true", help="rigid bodies for actors with PHYS_Karma, made with Bullet")
     parser.add_argument("--editor-resources", type=Path, help="directory with the resources of UnrealEd")
     parser.add_argument("--rebuild-module", action="append", default=[], help="recompile this module even with --link-only")
     parser.add_argument("--frames", type=int, default=70)
@@ -552,7 +556,18 @@ def main():
         engine = str(system / "Engine.lib")
         core = str(system / "Core.lib")
         breaking, meshes = root / "src/ThirdParty/libunibreak", root / "src/ThirdParty/meshoptimizer"
-        engine_objects = compile_sources("Engine", cmake_sources(root, "Engine"), includes + [breaking, meshes] + msvc_includes)
+        engine_sources, engine_flags = cmake_sources(root, "Engine"), ()
+        if not arguments.bullet:
+            shutil.rmtree(output / "objects/Bullet", ignore_errors=True)
+        if arguments.bullet:
+            bullet = ensure_bullet(root / "build/dependencies")
+            engine_sources.append(root / "src/Physics/Src/RigidPhysics.cpp")
+            engine_flags = ("/DWITH_BULLET=1", f"/I{root / 'src/Physics/Inc'}")
+        engine_objects = compile_sources("Engine", engine_sources, includes + [breaking, meshes] + msvc_includes, extra_flags=engine_flags)
+        if arguments.bullet:
+            engine_objects += compile_sources("Bullet", [root / "src/Physics/Src/BulletWorld.cpp", bullet / "btLinearMathAll.cpp",
+                                                         bullet / "btBulletCollisionAll.cpp", bullet / "btBulletDynamicsAll.cpp"],
+                                              [root / "src/Physics/Inc", bullet] + msvc_includes, package="Engine")
         engine_objects += compile_sources("libunibreak", cmake_sources(root, "avaris_unibreak", "STATIC"), msvc_includes, package="Engine", c_sources=True)
         engine_objects += compile_sources("meshoptimizer", cmake_sources(root, "avaris_meshoptimizer", "STATIC"), msvc_includes, package="Engine")
         engine_runtime = ["msvcrt.lib", "libcmt.lib", "libvcruntime.lib", "libcpmt.lib", "oldnames.lib",
