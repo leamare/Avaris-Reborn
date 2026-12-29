@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnMaterial.cpp b/src/Engine/Src/UnMaterial.cpp
-index 6ee7a3a04211d451b5747b12b76640b7a1b58a41..2e0987e0a3acd53db4338f2d629a56bda91e31ab 100644
+index 6ee7a3a04211d451b5747b12b76640b7a1b58a41..b41d7f5871e4b2f9403dfb6bab55bf160f2d1ed5 100644
 --- a/src/Engine/Src/UnMaterial.cpp
 +++ b/src/Engine/Src/UnMaterial.cpp
 @@ -4,6 +4,8 @@
@@ -11,7 +11,12 @@ index 6ee7a3a04211d451b5747b12b76640b7a1b58a41..2e0987e0a3acd53db4338f2d629a56bd
  =============================================================================*/
  
  
-@@ -1093,18 +1095,43 @@ IMPLEMENT_CLASS(UMovieMaterial);
+@@ -1089,22 +1091,47 @@ IMPLEMENT_CLASS(UMovieMaterial);
+  * Author: jg
+  * ============================================================================
+  *
+- * This class bridges the layering between Engine and D3DDrv.
++ * This class bridges the layering between Engine and the renderers.
   *
   * ============================================================================
   */

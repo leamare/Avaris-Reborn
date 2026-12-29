@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Inc/Core.h b/src/Core/Inc/Core.h
 similarity index 95%
 rename from Avaris-UC2004/Core/Inc/Core.h
 rename to src/Core/Inc/Core.h
-index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..189547f7c6180cdb5e328e4ecbc31e929a6e9943 100644
+index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..112cb9dfe5aa0fab77f9c62b534170a51577572e 100644
 --- a/Avaris-UC2004/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
 @@ -90,6 +90,8 @@ public:
@@ -23,7 +23,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..189547f7c6180cdb5e328e4ecbc31e92
  #define __HAS_SSE__ 1
  #include <xmmintrin.h>
  #endif
-@@ -640,11 +642,12 @@ CORE_API extern TCHAR                   GBuildLabel[32];
+@@ -640,8 +642,8 @@ CORE_API extern TCHAR                   GBuildLabel[32];
  CORE_API extern TCHAR                   GMachineOS[32];
  CORE_API extern TCHAR                   GMachineCPU[32];
  CORE_API extern TCHAR                   GMachineVideo[32];
@@ -34,11 +34,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..189547f7c6180cdb5e328e4ecbc31e92
  CORE_API extern FLOAT					NEAR_CLIPPING_PLANE;
  CORE_API extern FLOAT					FAR_CLIPPING_PLANE;
  CORE_API extern UBOOL					GIsOpenGL;
-+CORE_API extern FLOAT					GPixelCenterShift;	// 0.5 for Direct3D 8: whole coordinates are the middle of a pixel there, the corner elsewhere
- CORE_API extern ERunningOS				GRunningOS;
- 
- CORE_API extern DWORD					GMemoryTag;
-@@ -708,6 +711,9 @@ public:
+@@ -708,6 +710,9 @@ public:
  #endif
  
  // Normal includes.
@@ -48,7 +44,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..189547f7c6180cdb5e328e4ecbc31e92
  #include "UnFile.h"			// Low level utility code.
  #include "UnObjVer.h"		// Object version info.
  #include "UnArc.h"			// Archive class.
-@@ -846,6 +852,7 @@ public:
+@@ -846,6 +851,7 @@ public:
  };
  
  #include "UnCoreNative.h"
@@ -56,7 +52,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..189547f7c6180cdb5e328e4ecbc31e92
  
  struct CORE_API FItem
  {
-@@ -937,5 +944,8 @@ CORE_API extern FFileStream*			GFileStream;
+@@ -937,5 +943,8 @@ CORE_API extern FFileStream*			GFileStream;
  /*-----------------------------------------------------------------------------
  	The End.
  -----------------------------------------------------------------------------*/

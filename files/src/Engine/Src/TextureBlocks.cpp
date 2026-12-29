@@ -253,21 +253,6 @@ UBOOL UTexture::Decompress( ETextureFormat InFormat )
 	unguard;
 }
 
-// Plain colors of one mip, in memory that the caller deletes.
-ETextureFormat UTexture::ConvertDXT( INT MipLevel, UBOOL ForceRGBA, UBOOL Use4444, BYTE** Data )
-{
-	guard(UTexture::ConvertDXT);
-	FMipmap& Mip = Mips(MipLevel);
-	TArray<FColor> Colors;
-	LoadMip( Mip );
-	DecodeTextureBlocks( Mip.DataArray, Format, Mip.USize, Mip.VSize, Colors );
-	Mip.DataArray.Unload();
-	*Data = new BYTE[Colors.Num() * sizeof(FColor)];
-	appMemcpy( *Data, &Colors(0), Colors.Num() * sizeof(FColor) );
-	return TEXF_RGBA8;
-	unguard;
-}
-
 // Makes a texture with alpha smaller if it does not use the alpha, otherwise plain colors.
 ETextureFormat UTexture::ConvertDXT()
 {

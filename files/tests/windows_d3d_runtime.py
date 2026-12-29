@@ -117,7 +117,7 @@ def ensure_linux_ffmpeg(root, jobs, name="linux"):
 
 
 def ensure_ffmpeg(root, msvc, jobs):
-    """Build the minimal 32-bit FFmpeg (XMV demuxer, WMV2 video) the D3D8 movie path loads at runtime."""
+    """Build the minimal 32-bit FFmpeg (XMV demuxer, WMV2 video) the movies load at runtime."""
     dependencies = root / "build/dependencies"
     install = dependencies / "ffmpeg-x86"
     if all((install / "bin" / name).is_file() for name in FFMPEG_DLLS) and (install / "include/libavformat/avformat.h").is_file():
@@ -237,6 +237,9 @@ def copy_files(source, target):
     target.mkdir(exist_ok=True)
     for entry in sorted(source.iterdir()):
         copy = target / entry.name
+        if entry.is_symlink() and entry.resolve() == source.resolve():
+            # A link to the directory it is in has no end.
+            continue
         if entry.is_dir():
             copy_files(entry, copy)
         elif copy.is_symlink() or not copy.exists():
@@ -247,7 +250,7 @@ def copy_files(source, target):
 
 def windows_config(root):
     config = (root / "src/System/Default.ini").read_text(encoding="utf-8")
-    return config.replace("RenderDevice=VulkanDrv.VulkanRenderDevice", "RenderDevice=D3D11Drv.D3D11RenderDevice")
+    return config.replace("RenderDevice=OpenGLDrv.OpenGLRenderDevice", "RenderDevice=D3D11Drv.D3D11RenderDevice", 1)
 
 
 def link_content(source, target, is_directory=False):
@@ -283,7 +286,7 @@ def stage_runtime(root, output, original, prefix, resources=None):
     # Content that was installed from the disc.
     if (original / "XboxTextures").is_dir():
         link_content(original / "XboxTextures", output / "XboxTextures", True)
-    for directory in ("Fonts", "GUIRes", "Help", "KarmaData", "Movies", "ShaderData", "SoundData", "Startup"):
+    for directory in ("Fonts", "GUIRes", "Help", "Movies", "SoundData", "Startup"):
         target = output / directory
         if (original / directory).is_dir():
             link_content(original / directory, target, True)
@@ -316,14 +319,27 @@ def stage_runtime(root, output, original, prefix, resources=None):
         write_user_ini(system)
     if resources:
         # The editor puts viewports into its own windows, which only the original client can do.
+        config = None
         if not (system / "Editor.ini").exists():
             config = (system / "Default.ini").read_text(encoding="utf-8")
             config = config.replace("ViewportManager=SDLDrv.SDLClient", "ViewportManager=WinDrv.WindowsClient")
             config = config.replace("AudioDevice=ALAudio.ALAudioSubsystem", "AudioDevice=Engine.NullAudioDevice")
-            config = re.sub(r"(?m)^RenderDevice=.*$", "RenderDevice=D3DDrv.D3DRenderDevice", config)
+        elif "D3DDrv.D3DRenderDevice" in (system / "Editor.ini").read_text(encoding="utf-8"):
+            # From before the editor used this renderer.
+            config = (system / "Editor.ini").read_text(encoding="utf-8")
+        if config:
+            config = re.sub(r"(?m)^RenderDevice=.*$", "RenderDevice=D3D11Drv.D3D11RenderDevice", config)
+            # Its views show things as they are.
+            config = re.sub(r"(?ms)^\[(?:D3DDrv\.D3DRenderDevice|D3D11Drv\.D3D11RenderDevice)\]\n.*?(?=^\[|\Z)", "", config)
+            config = config.rstrip("\n") + ("\n\n[D3D11Drv.D3D11RenderDevice]\nAntiAliasing=0\nAmbientOcclusion=0\nRenderScale=100\nUpscaling=0\n"
+                                           "SurfaceDetail=0\nGlow=0\nSceneContrast=0\n")
             (system / "Editor.ini").write_text(config, encoding="utf-8")
         if not (system / "UnrealEd.ini").exists():
             shutil.copy2(root / "src/System/DefUnrealEd.ini", system / "UnrealEd.ini")
+        else:
+            layout = (system / "UnrealEd.ini").read_text(encoding="latin-1")
+            if "D3DDrv.D3DRenderDevice" in layout:
+                (system / "UnrealEd.ini").write_text(layout.replace("D3DDrv.D3DRenderDevice", "D3D11Drv.D3D11RenderDevice"), encoding="latin-1")
         if (system / "EdSplash.bmp").is_symlink() or not (system / "EdSplash.bmp").exists():
             (system / "EdSplash.bmp").unlink(missing_ok=True)
             shutil.copy2(resources / "System/EdSplash.bmp", system / "EdSplash.bmp")
@@ -346,9 +362,8 @@ def stage_runtime(root, output, original, prefix, resources=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build and optionally run the Windows original-D3D8 comparison engine")
+    parser = argparse.ArgumentParser(description="Build and optionally run the Windows version")
     parser.add_argument("output", type=Path, help="ignored object, DLL, runtime and log directory")
-    parser.add_argument("--dx8-lib", type=Path, help="original DirectX 8 SDK Lib directory")
     parser.add_argument("--assets", type=Path, help="read-only supplied UC2 source/assets tree")
     parser.add_argument("--run", action="store_true", help="run a real graphical Wine capture after building")
     parser.add_argument("--link-only", action="store_true", help="reuse previously compiled objects from this output directory")
@@ -386,7 +401,7 @@ def main():
         result = stage_runtime(root, output, original, prefix, resources)
         if result:
             return result
-        print(f"PASS: staged Windows original-D3D8 runtime at {output / 'System'}")
+        print(f"PASS: staged Windows runtime at {output / 'System'}")
         return 0
     tools = {name: shutil.which(name) for name in ("clang-cl", "lld-link")}
     if not all(tools.values()):
@@ -408,10 +423,6 @@ def main():
     if prefix == original or original in prefix.parents or prefix in original.parents:
         print("FAIL: the Wine prefix must be separate from the supplied assets", file=sys.stderr)
         return 1
-    dx8_lib = arguments.dx8_lib.resolve() if arguments.dx8_lib else root / "build/dependencies/directx8"
-    if not (dx8_lib / "d3d8.lib").is_file() or not (dx8_lib / "d3dx8math.inl").is_file():
-        print("SKIP: the libraries of the DirectX 8 SDK and d3dx8math.inl are missing in build/dependencies/directx8 (or --dx8-lib)")
-        return 77
     if arguments.run and (not arguments.assets or not (original / "System/Core.u").is_file()):
         print("FAIL: --run requires --assets pointing to the supplied UC2 tree", file=sys.stderr)
         return 1
@@ -419,7 +430,7 @@ def main():
     system = output / "System"
     system.mkdir(exist_ok=True)
     includes = [path for kind in ("Inc", "Src") for path in sorted((root / "src").glob(f"*/{kind}")) if path.is_dir()]
-    msvc_includes = [dx8_lib, msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
+    msvc_includes = [msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
     common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/EHsc", "/GR-",
               "/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=",
               "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
@@ -514,7 +525,7 @@ def main():
         windrv = compile_sources("WinDrv", sources("WinDrv"), includes + msvc_includes)
         windrv.append(compile_resources("WinDrv", "WinDrv/Src/Res/WinDrvRes.rc"))
         link_dll("WinDrv", windrv, [library("Window"), *base, "imm32.lib"],
-                 [f"/libpath:{dx8_lib}", "/nodefaultlib:libc", "/nodefaultlib:libcpmt", "dinput8.lib", "dxguid.lib", "dxerr8.lib"])
+                 ["/nodefaultlib:libcpmt", "dinput8.lib", "dxguid.lib"])
         link_dll("UWeb", compile_sources("UWeb", cmake_sources(root, "UWeb"), includes + msvc_includes),
                  [library("IpDrv"), *base], ["/nodefaultlib:libcpmt"])
         link_dll("Editor", compile_sources("Editor", cmake_sources(root, "Editor"), includes + msvc_includes), base, ["/nodefaultlib:libcpmt"])
@@ -549,11 +560,6 @@ def main():
                           "winmm.lib", "ws2_32.lib", "shell32.lib", "ole32.lib"]
         link_dll("Engine", engine_objects, [core], libraries=engine_runtime)
         ffmpeg = ensure_ffmpeg(root, msvc, arguments.jobs)
-        d3d_objects = compile_sources("D3DDrv", sorted((root / "src/D3DDrv/Src").glob("*.cpp")), includes + msvc_includes)
-        d3d_objects += compile_sources("D3DMovie", [root / source for source in MOVIE_SOURCES],
-                                       includes + [ffmpeg / "include"] + msvc_includes, package="D3DDrv", extra_flags=("/std:c++17",))
-        link_dll("D3DDrv", d3d_objects, [engine, core], [f"/libpath:{dx8_lib}", "/nodefaultlib:libc", "/nodefaultlib:libcp",
-                 "/nodefaultlib:libci", "/nodefaultlib:libcpmt", "d3d8.lib", "d3dx8.lib", "dxguid.lib"])
         modules = [("IpDrv", [engine, core]), ("UnrealGame", [engine, core]),
                    ("UCGameplay", [str(system / "UnrealGame.lib"), engine, core]),
                    ("UCElements", [engine, core]),
@@ -630,20 +636,11 @@ def main():
         print("PASS: the starter")
         if arguments.editor:
             build_editor()
-        fixed_test_objects = compile_sources("D3DFixedFunctionTests", [root / "tests/D3DFixedFunctionTests.cpp"], includes + msvc_includes)
-        command = ["lld-link", "/machine:x86", "/subsystem:console", "/safeseh:no", "/nodefaultlib:libcpmt",
-                   *libpaths, f"/out:{system / 'D3DFixedFunctionTests.exe'}", *(str(path) for path in fixed_test_objects),
-                   str(system / "D3DDrv.lib"), engine, core, *runtime]
-        result = run_logged(command, system / "D3DFixedFunctionTests-link.log", root)
-        if result.returncode:
-            print(result.stdout[-40000:], end="")
-            raise RuntimeError("D3DFixedFunctionTests link failed")
-        print("PASS: D3DFixedFunctionTests.exe")
     except RuntimeError as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
     if not arguments.run:
-        print("PASS: complete Windows original-D3D8 diagnostic build; runtime comparison not requested")
+        print("PASS: complete Windows build")
         return 0
     prefix = (arguments.wine_prefix or output / "wine-prefix").resolve()
     result = stage_runtime(root, output, original, prefix, resources)
@@ -652,13 +649,6 @@ def main():
     base_environment = dict(os.environ, WINEPREFIX=str(prefix), WINEARCH="win64", WINEDEBUG="-all",
                             WINEDEBUGGER="winedbg --auto", LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
                             __GLX_VENDOR_LIBRARY_NAME="mesa")
-    bounded = ["timeout", "--signal=TERM", "--kill-after=5s", "90s"]
-    fixed_environment = dict(base_environment, DISPLAY="", WAYLAND_DISPLAY="")
-    fixed_result = run_logged([*bounded, "wine", "./D3DFixedFunctionTests.exe"], output / "fixed-function-tests.log", system, fixed_environment)
-    print(fixed_result.stdout, end="")
-    if fixed_result.returncode:
-        print("FAIL: production FVF declaration tests did not pass", file=sys.stderr)
-        return fixed_result.returncode
     command = ["timeout", "--signal=TERM", "--kill-after=5s", "150s", "xvfb-run", "-a", "-s",
                "-screen 0 1280x720x24 -nolisten tcp", "env", "SDL_VIDEODRIVER=x11", "wine", "./Avaris.exe",
                "-INI=Default.ini", "-USERINI=User.ini", "-windowed", "-nosplash", "-LOG", "-nohomedir",
@@ -676,7 +666,7 @@ def main():
     if not capture.is_file() or capture.stat().st_size <= 54:
         print(f"FAIL: the game exited without producing a fresh {capture}", file=sys.stderr)
         return 1
-    print(f"PASS: fresh D3D8 screenshot captured at {capture}")
+    print(f"PASS: fresh screenshot captured at {capture}")
     return 0
 
 

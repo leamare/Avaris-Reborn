@@ -1,4 +1,4 @@
-// The material formulas of the UC2 pixel shaders (ShaderData/PixelShaders/*.psh). The Vulkan and OpenGL renderers
+// The material formulas of the UC2 pixel shaders. The Vulkan and OpenGL renderers
 // have their own copies, a change has to be made in all of them.
 struct FVertex
 {

@@ -39,6 +39,7 @@ class D3D11DRV_API UD3D11RenderDevice : public UNullRenderDevice
 	FLOAT GetSceneMipBias();
 	FD3D11RenderInterface RenderInterface;
 	FD3D11Context* GetContext();
+	void SelectWindow(UViewport* Viewport);
 	friend class FD3D11RenderInterface;
 
 	FLOAT DefaultTexMipBias;
@@ -53,6 +54,7 @@ public:
 	UBOOL SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL Fullscreen, INT ColorBytes=0, UBOOL bSaveSize=true);
 	void Exit(UViewport* Viewport);
 	FRenderInterface* Lock(UViewport* Viewport, BYTE* HitData, INT* HitSize);
+	void Unlock(FRenderInterface* RI);
 	void Flush(UViewport* Viewport);
 	void FlushResource(_WORD CacheId, ECacheHint CacheHint) { RenderInterface.FlushResource(CacheId, CacheHint); }
 	UBOOL ResourceCached(_WORD CacheId, ECacheHint CacheHint) { return RenderInterface.ResourceCached(CacheId, CacheHint); }

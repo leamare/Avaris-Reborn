@@ -153,7 +153,7 @@ class FramebufferCompareTests(unittest.TestCase):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Compare uncompressed D3D8/Vulkan BMP readbacks")
+    parser = argparse.ArgumentParser(description="Compare the uncompressed BMP readbacks of two renderers")
     parser.add_argument("reference", nargs="?")
     parser.add_argument("candidate", nargs="?")
     parser.add_argument("--tolerance", type=int, default=0)

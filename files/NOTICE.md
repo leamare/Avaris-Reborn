@@ -35,10 +35,16 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 
 `src/ThirdParty/zlib` has the unmodified files of zlib 1.4 that the engine needs. Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler, zlib License, the text is in `src/ThirdParty/zlib/LICENSE`.
 
+`src/ThirdParty/bcdec` decodes compressed textures. Copyright (c) 2022 Sergii Kudlai, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/bcdec/LICENSE`.
+
+`src/ThirdParty/stb` compresses textures (`stb_dxt.h`). Copyright (c) 2017 Sean Barrett, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/stb/LICENSE`.
+
+`src/ThirdParty/libunibreak` finds the places where a line of text can break. Copyright (C) Wu Yongwei, Tom Hacohen, Petr Filipsky and Andreas Röver, zlib License, the text is in `src/ThirdParty/libunibreak/LICENSE`.
+
+`src/ThirdParty/meshoptimizer` makes strips of triangles and orders them for the graphics card. Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License, the text is in `src/ThirdParty/meshoptimizer/LICENSE`.
+
 The font of the installation window, `src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/SDLLaunch/Res/SetupFont-OFL.txt`.
 
 The logo of the game (`src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
-
-`src/DirectX8` has the headers of the Microsoft DirectX 8 SDK, which came with the original source and belong to Microsoft Corporation.
 
 Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.

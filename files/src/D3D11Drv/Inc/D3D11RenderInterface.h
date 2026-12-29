@@ -21,8 +21,13 @@ public:
 	explicit FD3D11RenderInterface(UD3D11RenderDevice* InDevice);
 
 	void Locked(UViewport* InViewport, BYTE* InHitData, INT* InHitSize);
-	void Unlocked() {}
+	void Unlocked();
 	const FD3D11Frame& GetFrame() { Pending = false; return Frame; }
+	// There is a frame that was not shown yet.
+	bool HasPendingFrame() const { return Pending; }
+	void DrawLargeFrame();
+	void PushHit(const BYTE* Data, INT Count);
+	void PopHit(INT Count, UBOOL Force);
 
 	void PushState();
 	void PopState();
@@ -280,6 +285,19 @@ private:
 	size_t DecodedStreamBytes = 0;
 	bool DecodedVerticesValid = false;
 	uint64_t DecodedStreamRebuilds = 0;
+
+	// What the draw calls between a push and its pop belong to. The last one popped of those that can be seen counts.
+	struct FHit
+	{
+		std::vector<BYTE> Data;		// Of itself and all it is in.
+		size_t Start = 0;			// Of its own part.
+		bool Forced = false;
+	};
+	std::vector<FHit> Hits;
+	std::vector<INT> OpenHits;
+	std::vector<INT> PoppedHits;
+	BYTE* HitData = nullptr;
+	INT* HitSize = nullptr;
 
 	UD3D11RenderDevice* Device;
 	UViewport* Viewport = nullptr;

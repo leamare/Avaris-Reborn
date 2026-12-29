@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/UnTex.h b/src/Engine/Inc/UnTex.h
 similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/UnTex.h
 rename to src/Engine/Inc/UnTex.h
-index d02d7eee6e1bf5e377b821ab969692b49a350839..2e88251b448283ec51c617743f87e21f88b10c0d 100644
+index d02d7eee6e1bf5e377b821ab969692b49a350839..c36743a962540e5da4a272f42126b0b976dc1f89 100644
 --- a/Avaris-UC2004/Engine/Inc/UnTex.h
 +++ b/src/Engine/Inc/UnTex.h
 @@ -271,7 +271,12 @@ class ENGINE_API UTexture : public UBitmapMaterial
@@ -19,7 +19,14 @@ index d02d7eee6e1bf5e377b821ab969692b49a350839..2e88251b448283ec51c617743f87e21f
  	//scion jg -- For tracking memory consumption
  	INT MemUsage;
  
-@@ -392,7 +397,7 @@ class ENGINE_API UTexture : public UBitmapMaterial
+@@ -385,14 +390,13 @@ class ENGINE_API UTexture : public UBitmapMaterial
+ 	UBOOL Compress( ETextureFormat Format, UBOOL Mipmaps = 1, struct FDXTCompressionOptions* Options = NULL );
+ 	UBOOL Decompress( ETextureFormat Format );
+ 	ETextureFormat ConvertDXT();
+-	ETextureFormat ConvertDXT( INT Miplevel, UBOOL ForceRGBA, UBOOL Use4444, BYTE** Data );
+ 	INT DefaultLOD();
+ 	void GenerateBumpmap( INT FormatToUse = TEXF_V8U8 );
+ 	void GenerateDistortionMap( INT FormatToUse = TEXF_RGBA8 );
  	UBOOL ConvertFormat( INT FormatToUse = TEXF_RGBA8 );
  
  	// UBitmapMaterial interface.
@@ -28,7 +35,7 @@ index d02d7eee6e1bf5e377b821ab969692b49a350839..2e88251b448283ec51c617743f87e21f
  	virtual UBitmapMaterial* Get( FTime Time, UViewport* Viewport )
  	{
  		Update( Time );
-@@ -416,7 +421,6 @@ class ENGINE_API UTexture : public UBitmapMaterial
+@@ -416,7 +420,6 @@ class ENGINE_API UTexture : public UBitmapMaterial
  	FTime GetLastUpdateTime() {FTime T; appMemcpy(&T,&__LastUpdateTime,sizeof(FTime)); return T;}
  	void SetLastUpdateTime(FTime T) {appMemcpy(&__LastUpdateTime,&T,sizeof(FTime));}
  #else
@@ -36,7 +43,7 @@ index d02d7eee6e1bf5e377b821ab969692b49a350839..2e88251b448283ec51c617743f87e21f
  	DOUBLE GetLastUpdateTime() { return __LastUpdateTime; }
  	void SetLastUpdateTime(DOUBLE T) { __LastUpdateTime = T; }
  #endif
-@@ -462,7 +466,7 @@ class ENGINE_API UCubemap : public UTexture
+@@ -462,7 +465,7 @@ class ENGINE_API UCubemap : public UTexture
  	}
  
  	// The interface used to render this texture.
@@ -45,7 +52,7 @@ index d02d7eee6e1bf5e377b821ab969692b49a350839..2e88251b448283ec51c617743f87e21f
  
  	virtual FBaseTexture* GetRenderInterface();
  };
-@@ -545,21 +549,19 @@ class ENGINE_API UFont : public UObject
+@@ -545,21 +548,19 @@ class ENGINE_API UFont : public UObject
  		return CharCode;
  	}
  

@@ -1,5 +1,5 @@
 diff --git a/src/Core/Src/UnMisc.cpp b/src/Core/Src/UnMisc.cpp
-index 4f808eb43a45d18562b909d40be59b562be824f9..07aa180e2a51a5ea6074c21790e95b76584162c1 100644
+index 4f808eb43a45d18562b909d40be59b562be824f9..09eba5199d884ca91bf7d6395152d2fc85c05fcb 100644
 --- a/src/Core/Src/UnMisc.cpp
 +++ b/src/Core/Src/UnMisc.cpp
 @@ -368,8 +368,9 @@ CORE_API TCHAR* appItoa( const INT Num )
@@ -91,7 +91,21 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..07aa180e2a51a5ea6074c21790e95b76
  static INT BitmapIndex = -1;
  UBOOL appCreateBitmap( const TCHAR* Pattern, INT Width, INT Height, DWORD* Data, FFileManager* FileManager )
  {
-@@ -2056,6 +2127,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+@@ -1671,13 +1742,6 @@ UBOOL appFindPackageFile( const TCHAR* InIn, const FGuid* Guid, TCHAR* Out )
+ 	// If using non-default language, search for internationalized version.
+ 	UBOOL International = (appStricmp(UObject::GetLanguage(),TEXT("int"))!=0);
+ 
+-	//jg -- Special hack for detecting package-less packages
+-	if (appStricmp(TEXT("XboxDrv"),InIn) == 0 ||
+-		appStricmp(TEXT("XboxAudio"),InIn) == 0 ||
+-		appStricmp(TEXT("D3DDrv"),InIn) == 0)
+-	{
+-		return 0;
+-	}
+ 	// Try checking the TOC version first
+ 	if (GFileManager->FindPackageFile(In,Out) != 0)
+ 	{
+@@ -2056,6 +2120,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
  		appSaveStringToFile( S, GUserIni );
  	}
  
@@ -101,7 +115,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..07aa180e2a51a5ea6074c21790e95b76
  	debugf( NAME_Init, TEXT("Ini:%s   UserIni:%s"), GIni, GUserIni );
  
   	// Init config.
-@@ -2133,6 +2207,9 @@ void appExit()
+@@ -2133,6 +2200,9 @@ void appExit()
  
  	delete gethostbyname_mutex;
  

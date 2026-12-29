@@ -171,6 +171,7 @@ struct FD3D11DrawCall
 	uint32_t ClearStencilValue = 0;
 	int OcclusionQuery = -1;
 	int OcclusionQueryStart = -1;
+	int Hit = -1;		// What it shows of the objects the cursor is looking for.
 	int StencilTest = 0;
 	D3D11_COMPARISON_FUNC StencilCompare = D3D11_COMPARISON_ALWAYS;
 	D3D11_STENCIL_OP StencilFail = D3D11_STENCIL_OP_KEEP;
@@ -198,5 +199,6 @@ struct FD3D11Frame
 	std::vector<FD3D11DrawCall> DrawCalls;
 	std::vector<FD3D11View> Views;
 	float Jitter[2] = {};	// How far the scene is moved from its place, in pixels of the window to the right and down.
+	bool Continues = false;	// Drawn over what the frame before left, without clearing.
 	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 0.f};	// The alpha is how much a place glows.
 };

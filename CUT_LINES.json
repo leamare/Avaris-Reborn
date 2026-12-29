@@ -4,7 +4,6 @@
   {"path": "src/Core/Src/UnUnix.cpp", "first": 1917, "count": 29},
   {"path": "src/Core/Src/UnUnix.cpp", "first": 2394, "count": 43},
   {"path": "src/Core/Src/UnUnix.cpp", "first": 2464, "count": 15},
-  {"path": "src/D3DDrv/Src/D3DMaterialState.cpp", "first": 4762, "count": 12},
   {"path": "src/Engine/Inc/UnEngineWin.h", "first": 642, "count": 21},
   {"path": "src/Engine/Inc/UnSkeletalMesh.h", "first": 2701, "count": 23},
   {"path": "src/Engine/Inc/UnStats.h", "first": 130, "count": 13},

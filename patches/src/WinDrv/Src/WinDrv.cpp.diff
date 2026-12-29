@@ -1,16 +1,26 @@
 diff --git a/Avaris-UC2004/WinDrv/Src/WinDrv.cpp b/src/WinDrv/Src/WinDrv.cpp
-similarity index 94%
+similarity index 81%
 rename from Avaris-UC2004/WinDrv/Src/WinDrv.cpp
 rename to src/WinDrv/Src/WinDrv.cpp
-index 11659e2f14252541ec478aa9e72f27d79f72f975..f34795579e986a4c64b3c34cbda007a095d1dc0d 100644
+index 11659e2f14252541ec478aa9e72f27d79f72f975..873b91bfb07b7d6ff1048b5aee1f8550f3da22e2 100644
 --- a/Avaris-UC2004/WinDrv/Src/WinDrv.cpp
 +++ b/src/WinDrv/Src/WinDrv.cpp
-@@ -27,7 +27,7 @@ void WINDRV_API DirectInputError( const FString Error, HRESULT hr, UBOOL Fatal )
- 	debugf( TEXT("%s"), Error );
- #else
- 	debugf( TEXT("%s"), DXGetErrorString8A(hr) );
+@@ -18,17 +18,9 @@ IMPLEMENT_PACKAGE(WinDrv);
+ 	Global functions.
+ -----------------------------------------------------------------------------*/
+ 
+-#include "dxerr8.h"
+-
+ void WINDRV_API DirectInputError( const FString Error, HRESULT hr, UBOOL Fatal )
+ {
+-#ifdef _UNICODE
+-	debugf( TEXT("%s"), DXGetErrorString8W(hr) );
 -	debugf( TEXT("%s"), Error );
-+	debugf( TEXT("%s"), *Error );
- #endif
+-#else
+-	debugf( TEXT("%s"), DXGetErrorString8A(hr) );
+-	debugf( TEXT("%s"), Error );
+-#endif
++	debugf( TEXT("%s (%08x)"), *Error, (DWORD)hr );
  	if ( Fatal )
  		appErrorf(TEXT("unrecoverable error - bombing out"));
+ }

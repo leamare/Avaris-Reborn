@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/WinDrv/Src/WinViewport.cpp b/src/WinDrv/Src/WinViewpo
 similarity index 95%
 rename from Avaris-UC2004/WinDrv/Src/WinViewport.cpp
 rename to src/WinDrv/Src/WinViewport.cpp
-index 56ee1c18aac99931f76925d28725dc57c8a5135f..b189d44534ec0cf73056f19b73e9d926eba60904 100644
+index 56ee1c18aac99931f76925d28725dc57c8a5135f..83e95cf02d600a040d09f0c78008d45587e0b0e7 100644
 --- a/Avaris-UC2004/WinDrv/Src/WinViewport.cpp
 +++ b/src/WinDrv/Src/WinViewport.cpp
 @@ -41,9 +41,6 @@ enum EEditorMode
@@ -33,6 +33,15 @@ index 56ee1c18aac99931f76925d28725dc57c8a5135f..b189d44534ec0cf73056f19b73e9d926
  		INT Y=appAtoi(CmdTemp);
  		Cmd = CmdTemp;
  		CmdTemp = appStrchr(Cmd,'x') ? appStrchr(Cmd,'x')+1 : appStrchr(Cmd,'X') ? appStrchr(Cmd,'X')+1 : TEXT("");
+@@ -623,7 +620,7 @@ void UWindowsViewport::OpenWindow( DWORD InParentWindow, UBOOL IsTemporary, INT
+ 	if( !RenDev && !appStrcmp( GetName(), TEXT("VisibiltyViewport") ) )
+ 		TryRenderDevice( TEXT("Editor.VisibilityRenderDevice"), NewX, NewY, 0 );
+ 	if( !RenDev && (BlitFlags & BLIT_Temporary) )
+-		TryRenderDevice( TEXT("D3DDrv.D3DRenderDevice"), NewX, NewY, 0 );
++		TryRenderDevice( TEXT("ini:Engine.Engine.RenderDevice"), NewX, NewY, 0 );
+ 	if( !RenDev && !GIsEditor && ParseParam(appCmdLine(),TEXT("windowed")) )
+ 		TryRenderDevice( TEXT("ini:Engine.Engine.RenderDevice"), NewX, NewY, 0 );
+ 	if( !RenDev )
 @@ -776,9 +773,6 @@ void UWindowsViewport::SetModeCursor()
  		case EM_MeshView:			hCursor = LoadCursorIdX(NULL,IDC_CROSS); break;
  		case EM_Animation:			hCursor = LoadCursorIdX(NULL,IDC_CROSS); break;
@@ -43,3 +52,13 @@ index 56ee1c18aac99931f76925d28725dc57c8a5135f..b189d44534ec0cf73056f19b73e9d926
  
  		case EM_VertexEdit:			hCursor = LoadCursorIdX(hInstance,IDCURSOR_VertexEdit); break;
  		case EM_BrushClip:			hCursor = LoadCursorIdX(hInstance,IDCURSOR_BrushClip); break;
+@@ -2245,6 +2239,9 @@ void UWindowsViewport::TryRenderDevice( const TCHAR* ClassName, INT NewX, INT Ne
+ 
+ 	// Find device driver.
+ 	UClass* RenderClass = UObject::StaticLoadClass( URenderDevice::StaticClass(), NULL, ClassName, NULL, 0, NULL );
++	// The settings of an older version can name a renderer that is gone.
++	if( !RenderClass )
++		RenderClass = GetOuterUWindowsClient()->Engine->GRenDev->GetClass();
+ 	if( RenderClass  )
+ 	{
+ 		HoldCount++;

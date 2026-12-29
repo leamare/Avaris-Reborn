@@ -60,16 +60,22 @@ bool FD3D11Context::Check(HRESULT Result, const char* Stage)
 
 bool FD3D11Context::Initialize(SDL_Window* InWindow)
 {
-	Shutdown();
-	Error.clear();
-	Window = InWindow;
-	if (!Window)
+	if (!InWindow)
 		return Fail("An SDL window is required");
-	WindowHandle = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(Window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
-	if (!WindowHandle)
+	const HWND Handle = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(InWindow), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+	if (!Handle)
 		return Fail("The window has no handle");
 	int Width = 0, Height = 0;
-	SDL_GetWindowSizeInPixels(Window, &Width, &Height);
+	SDL_GetWindowSizeInPixels(InWindow, &Width, &Height);
+	return Initialize(Handle, Width, Height, true);
+}
+
+bool FD3D11Context::Initialize(HWND InWindow, int Width, int Height, bool InPaced)
+{
+	Shutdown();
+	Error.clear();
+	WindowHandle = InWindow;
+	Paced = InPaced;
 	if (CreateDevice() && CreateShaders() && CreateFramebuffers(Width, Height))
 		return true;
 	const std::string Reason = Error;
@@ -315,6 +321,8 @@ bool FD3D11Context::CreateDepth(FD3D11Framebuffer& Buffer, int Width, int Height
 
 bool FD3D11Context::CreateSwapChain()
 {
+	if (!WindowHandle)
+		return true;
 	if (SwapChain)
 		return Check(SwapChain->ResizeBuffers(0, Main.Width, Main.Height, DXGI_FORMAT_UNKNOWN, SwapChainFlags), "ResizeBuffers");
 	DXGI_SWAP_CHAIN_DESC1 Info{};
@@ -326,7 +334,7 @@ bool FD3D11Context::CreateSwapChain()
 	Info.BufferCount = 2;
 	Info.Scaling = DXGI_SCALING_STRETCH;
 	Info.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-	Info.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+	Info.Flags = Paced ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0;
 	HRESULT Result = Factory->CreateSwapChainForHwnd(Device.Get(), WindowHandle, &Info, nullptr, nullptr, SwapChain.Receive());
 	if (FAILED(Result))
 	{
@@ -437,14 +445,52 @@ bool FD3D11Context::Resize(int Width, int Height)
 	return CreateFramebuffers(Width, Height);
 }
 
+void FD3D11Context::CloseSurface(FD3D11Surface& Surface)
+{
+	if (Surface.FrameLatency)
+		CloseHandle(Surface.FrameLatency);
+	Surface = FD3D11Surface();
+}
+
+bool FD3D11Context::SelectWindow(HWND Window, int Width, int Height)
+{
+	if (!Device)
+		return Fail("Direct3D 11 is not initialized");
+	if (Window != WindowHandle)
+	{
+		const bool WasPaced = Paced;
+		FD3D11Surface& Current = *this;
+		OtherSurfaces[WindowHandle] = std::move(Current);
+		Current = std::move(OtherSurfaces[Window]);
+		OtherSurfaces.erase(Window);
+		WindowHandle = Window;
+		Paced = WasPaced;
+		// Nobody tells when a window is gone.
+		for (auto Entry = OtherSurfaces.begin(); Entry != OtherSurfaces.end();)
+		{
+			if (!Entry->first || IsWindow(Entry->first))
+			{
+				++Entry;
+				continue;
+			}
+			CloseSurface(Entry->second);
+			Entry = OtherSurfaces.erase(Entry);
+		}
+	}
+	return Resize(std::max(Width, 1), std::max(Height, 1));
+}
+
 bool FD3D11Context::SetSceneSettings(const FD3D11SceneSettings& Settings)
 {
 	if (Settings == SceneSettings)
 		return true;
 	const FD3D11SceneSettings Previous = SceneSettings;
 	SceneSettings = Settings;
+	// The others are made anew when it is their turn.
+	for (auto& Entry : OtherSurfaces)
+		Entry.second.Main = FD3D11Framebuffer();
 	const int Width = Main.Width, Height = Main.Height;
-	if (!Device || CreateFramebuffers(Width, Height))
+	if (!Device || !Main.Target || CreateFramebuffers(Width, Height))
 		return true;
 	const std::string Reason = Error;
 	SceneSettings = Previous;
@@ -847,6 +893,22 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 		ID3D11ShaderResourceView* const View = Occluded.View.Get();
 		Commands->PSSetShaderResources(NUM_TEXTURES, 1, &View);
 	}
+	// One query for each row of draw calls that show the same object.
+	std::vector<std::pair<int, ComPtr<ID3D11Query>>> HitQueries;
+	const auto SetHit = [&](int Hit)
+	{
+		const int Current = HitQueries.empty() ? -1 : HitQueries.back().first;
+		if (Hit == Current)
+			return;
+		if (Current >= 0)
+			Commands->End(HitQueries.back().second.Get());
+		HitQueries.emplace_back(-1, ComPtr<ID3D11Query>());
+		const CD3D11_QUERY_DESC Info(D3D11_QUERY_OCCLUSION);
+		if (Hit < 0 || FAILED(Device->CreateQuery(&Info, HitQueries.back().second.Receive())))
+			return;
+		HitQueries.back().first = Hit;
+		Commands->Begin(HitQueries.back().second.Get());
+	};
 	int ActiveQuery = -1;
 	const auto StartQuery = [&](int Query)
 	{
@@ -865,10 +927,11 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 		ActiveQuery = -1;
 	};
 	bool Result = true;
-	const std::vector<FD3D11DrawCall> Sorted = Pass == PASS_All ? SceneFirst(Frame.DrawCalls) : std::vector<FD3D11DrawCall>();
-	for (const FD3D11DrawCall& Call : Pass == PASS_All ? Sorted : Frame.DrawCalls)
+	const bool Everything = Pass == PASS_All || Pass == PASS_Hits;
+	const std::vector<FD3D11DrawCall> Sorted = Everything ? SceneFirst(Frame.DrawCalls) : std::vector<FD3D11DrawCall>();
+	for (const FD3D11DrawCall& Call : Everything ? Sorted : Frame.DrawCalls)
 	{
-		if (Pass != PASS_All && (Call.Layer == 0) != (Pass != PASS_Overlay))
+		if (!Everything && (Call.Layer == 0) != (Pass != PASS_Overlay))
 			continue;
 		int ReactiveMode = 0;
 		if (Pass == PASS_Depth)
@@ -884,6 +947,8 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 			if (!ReactiveMode)
 				continue;
 		}
+		else if (Pass == PASS_Hits)
+			SetHit(Call.ColorWriteEnable ? Call.Hit : -1);
 		else
 		{
 			if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType))
@@ -897,6 +962,13 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 		D3D11_VIEWPORT Viewport = {0.f, 0.f, float(Width), float(Height), 0.f, 1.f};
 		if (Call.Viewport[2] > 0.f && Call.Viewport[3] > 0.f)
 			Viewport = {Call.Viewport[0] * ScaleX, Call.Viewport[1] * ScaleY, Call.Viewport[2] * ScaleX, Call.Viewport[3] * ScaleY, 0.f, 1.f};
+		if (Pass == PASS_Hits)
+		{
+			if (Call.Viewport[2] <= 0.f || Call.Viewport[3] <= 0.f)
+				Viewport = {0.f, 0.f, float(Main.Width), float(Main.Height), 0.f, 1.f};
+			Viewport.TopLeftX -= HitOrigin[0];
+			Viewport.TopLeftY -= HitOrigin[1];
+		}
 		if (Call.ClearDepth || Call.ClearStencil)
 			ClearDepth(Call, Viewport, Width, Height);
 		else
@@ -935,6 +1007,50 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 	}
 	if (ActiveQuery >= 0)
 		EndQuery();
+	if (Pass != PASS_Hits)
+		return Result;
+	SetHit(-1);
+	Commands->Flush();
+	for (const auto& [Hit, Query] : HitQueries)
+	{
+		UINT64 Pixels = 0;
+		HRESULT Ready = Query ? S_FALSE : E_FAIL;
+		while (Ready == S_FALSE)
+			Ready = Commands->GetData(Query.Get(), &Pixels, sizeof(Pixels), 0);
+		if (Ready == S_OK && Pixels && Hit >= 0)
+		{
+			if (size_t(Hit) >= VisibleHits->size())
+				VisibleHits->resize(Hit + 1);
+			(*VisibleHits)[Hit] = 1;
+		}
+	}
+	return Result;
+}
+
+bool FD3D11Context::FindVisibleHits(const FD3D11Frame& Frame, int X, int Y, int Width, int Height, std::vector<uint8_t>& Visible)
+{
+	Visible.clear();
+	if (!Device || Width <= 0 || Height <= 0)
+		return Fail("Nothing to look for hits in");
+	if (Hits.Width != Width || Hits.Height != Height)
+	{
+		Hits = FD3D11Framebuffer();
+		if (!CreateTarget(Hits, Width, Height, ColorFormat) || !CreateDepth(Hits, Width, Height))
+		{
+			Hits = FD3D11Framebuffer();
+			return false;
+		}
+	}
+	if (!UploadTextures() || !UploadGeometry(TargetGeometry, Frame))
+		return false;
+	BindGeometry(TargetGeometry);
+	BeginPass(Hits.Target.Get(), Hits.DepthStencil.Get(), Hits.Texture.Get(), Frame.ClearColor);
+	OcclusionRendered = false;
+	HitOrigin[0] = X;
+	HitOrigin[1] = Y;
+	VisibleHits = &Visible;
+	const bool Result = DrawFrame(Frame, PASS_Hits, Width, Height);
+	VisibleHits = nullptr;
 	return Result;
 }
 
@@ -1175,7 +1291,7 @@ bool FD3D11Context::Upscale()
 	return Upscaler->Dispatch(Frame) || Fail(Upscaler->GetError());
 }
 
-bool FD3D11Context::Render(const FD3D11Frame& Frame)
+bool FD3D11Context::Render(const FD3D11Frame& Frame, bool Show)
 {
 	if (!Device)
 		return Fail("Direct3D 11 is not initialized");
@@ -1197,10 +1313,13 @@ bool FD3D11Context::Render(const FD3D11Frame& Frame)
 	}
 	else
 	{
-		BeginPass(Main.Target.Get(), Main.DepthStencil.Get(), Main.Texture.Get(), Frame.ClearColor);
+		if (Frame.Continues)
+			SetTarget(Main.Target.Get(), Main.DepthStencil.Get(), Main.Texture.Get());
+		else
+			BeginPass(Main.Target.Get(), Main.DepthStencil.Get(), Main.Texture.Get(), Frame.ClearColor);
 		Drawn = Drawn && DrawFrame(Frame, PASS_All, Main.Width, Main.Height);
 	}
-	Drawn = Present() && Drawn;
+	Drawn = (!Show || Present()) && Drawn;
 	DestroyReleasedTextures();
 	++FrameCount;
 	return Drawn;
@@ -1208,12 +1327,14 @@ bool FD3D11Context::Render(const FD3D11Frame& Frame)
 
 bool FD3D11Context::Present()
 {
+	if (!SwapChain)
+		return true;
 	ComPtr<ID3D11Texture2D> BackBuffer;
 	if (!Check(SwapChain->GetBuffer(0, IID_PPV_ARGS(BackBuffer.Receive())), "GetBuffer"))
 		return false;
 	SetTarget(nullptr, nullptr, nullptr);
 	Commands->CopyResource(BackBuffer.Get(), Main.Texture.Get());
-	const HRESULT Result = SwapChain->Present(1, 0);
+	const HRESULT Result = SwapChain->Present(Paced ? 1 : 0, 0);
 	if (Result == DXGI_ERROR_DEVICE_REMOVED)
 		return Check(Device->GetDeviceRemovedReason(), "The device was lost, Present");
 	// Until the display is due for another frame. Input that is read after this is as fresh as it can be.
@@ -1290,15 +1411,17 @@ void FD3D11Context::Shutdown()
 	Queries.clear();
 	Motion.reset();
 	Upscaler.reset();
-	for (FD3D11Framebuffer* Buffer : {&Main, &Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded, &MotionVectors, &Reactive})
-		*Buffer = FD3D11Framebuffer();
+	CloseSurface(*this);
+	for (auto& Entry : OtherSurfaces)
+		CloseSurface(Entry.second);
+	OtherSurfaces.clear();
+	Hits = FD3D11Framebuffer();
 	Snapshot.Reset();
 	SnapshotView.Reset();
 	SampleTexture.Reset();
 	SamplesRecorded = false;
 	MainGeometry[0] = MainGeometry[1] = TargetGeometry = FGeometry();
 	PreviousGeometry = false;
-	OcclusionRendered = false;
 	PrimitiveVertexShader.Reset();
 	PostVertexShader.Reset();
 	InputLayout.Reset();
@@ -1315,15 +1438,9 @@ void FD3D11Context::Shutdown()
 	ActiveTarget = nullptr;
 	ActiveDepth = nullptr;
 	ActiveTexture = nullptr;
-	if (FrameLatency)
-		CloseHandle(FrameLatency);
-	FrameLatency = nullptr;
-	SwapChain.Reset();
 	Commands.Reset();
 	Device.Reset();
 	Factory.Reset();
-	Window = nullptr;
-	WindowHandle = nullptr;
 }
 
 bool D3D11SaveBMP(const char* Filename, int Width, int Height, const void* Pixels)

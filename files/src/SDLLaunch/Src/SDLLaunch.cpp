@@ -226,6 +226,15 @@ static UBOOL PrepareAssets(int& argc, char** argv, UBOOL Interactive)
 	return (Source.empty() ? Install.IsInstalled() : Install.IsComplete()) || SetupAssets(Root, Source, Interactive);
 }
 
+// The settings of an older version can name a renderer that is gone.
+static void ReplaceOldRenderer()
+{
+	if (appStricmp(GConfig->GetStr(TEXT("Engine.Engine"), TEXT("RenderDevice")), TEXT("D3DDrv.D3DRenderDevice")))
+		return;
+	GConfig->SetString(TEXT("Engine.Engine"), TEXT("RenderDevice"), TEXT("D3D11Drv.D3D11RenderDevice"));
+	GConfig->Flush(0);
+}
+
 // After several crashes in a row the player can choose another renderer before the game starts.
 static UBOOL PrepareRenderer(FCrashCounter& Counter)
 {
@@ -261,6 +270,7 @@ static void Play(const TCHAR* CommandLine, UBOOL DedicatedServer)
 	GLazyLoad = DedicatedServer || ParseParam(appCmdLine(), TEXT("LAZY"));
 	GIsBenchmarking = ParseParam(appCmdLine(), TEXT("BENCHMARK"));
 	ApplyResolutionOption();
+	ReplaceOldRenderer();
 
 	// Test runs and servers have nobody to ask.
 	const UBOOL Attended = !DedicatedServer && !GIsBenchmarking && !appStrfind(appCmdLine(), TEXT("EXITFRAMES="));

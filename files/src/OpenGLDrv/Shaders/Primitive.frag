@@ -1,5 +1,5 @@
 #version 300 es
-// The material formulas of the UC2 pixel shaders (ShaderData/PixelShaders/*.psh). The Vulkan renderer
+// The material formulas of the UC2 pixel shaders. The Vulkan renderer
 // has its own copy, a change has to be made in both.
 precision highp float;
 precision highp int;

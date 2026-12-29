@@ -100,8 +100,6 @@ from compile_windows_core import SOURCES as CORE_SOURCES
 modules = [
     ("Core", [root / "src/Core/Src" / name for name in CORE_SOURCES]),
     ("Engine", cmake_sources(root, "Engine")),
-    ("D3DDrv", sorted((root / "src/D3DDrv/Src").glob("*.cpp"))),
-    ("D3DMovie", [root / source for source in MOVIE_SOURCES]),
     ("IpDrv", cmake_sources(root, "IpDrv")),
     ("UnrealGame", cmake_sources(root, "UnrealGame")),
     ("UCGameplay", cmake_sources(root, "UCGameplay")),
@@ -120,10 +118,9 @@ modules = [
     ("Setup", cmake_sources(root, "avaris_setup", "STATIC")),
     ("SDLLaunch", [root / "src/SDLLaunch/Src/SDLLaunch.cpp"]),
     ("Starter", [root / "src/SDLLaunch/Src/Starter.cpp"]),
-    ("D3DFixedFunctionTests", [root / "tests/D3DFixedFunctionTests.cpp"]),
 ]
-names = ["Avaris.exe", "Core.dll", "Engine.dll", "D3DDrv.dll", "IpDrv.dll", "UnrealGame.dll",
-         "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "VulkanDrv.dll", "OpenGLDrv.dll", "D3D11Drv.dll", "ALAudio.dll", "OpenAL32.dll", "SDL3.dll", "D3DFixedFunctionTests.exe", *FFMPEG_DLLS]
+names = ["Avaris.exe", "Core.dll", "Engine.dll", "IpDrv.dll", "UnrealGame.dll",
+         "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "VulkanDrv.dll", "OpenGLDrv.dll", "D3D11Drv.dll", "ALAudio.dll", "OpenAL32.dll", "SDL3.dll", *FFMPEG_DLLS]
 if editor:
     modules += [(name, sorted((root / "src" / name / "Src").glob("*.cpp"))) for name in ("Window", "WinDrv", "UnrealEd")]
     modules += [("UWeb", cmake_sources(root, "UWeb")), ("Editor", cmake_sources(root, "Editor")),

@@ -135,7 +135,7 @@ package_windows() {
 	local system="$root/build/windows/System" name
 	cp "$root/build/windows/Avaris.exe" "$target/"
 	cp "$system/Avaris.exe" "$target/System/"
-	for name in Core Engine IpDrv UnrealGame UCGameplay GUI UCElements SDLDrv VulkanDrv OpenGLDrv D3D11Drv D3DDrv ALAudio OpenAL32 SDL3; do
+	for name in Core Engine IpDrv UnrealGame UCGameplay GUI UCElements SDLDrv VulkanDrv OpenGLDrv D3D11Drv ALAudio OpenAL32 SDL3; do
 		cp "$system/$name.dll" "$target/System/"
 	done
 	cp "$root/build/dependencies/openal-soft-x86/COPYING.OpenAL-Soft" "$target/Help/"

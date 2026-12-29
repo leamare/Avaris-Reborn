@@ -26,7 +26,7 @@ function InitOptions()
 	}
 	if ( GetEngineSetting(RENDERER, "AntiAliasing") != "" )
 		pnl_Options.AddItem( txt_AntiAliasing );
-	// The Direct3D 8 renderer has no such effects.
+	// Not every renderer has to have such effects.
 	if ( GetEngineSetting(RENDERER, "Glow") != "" )
 	{
 		pnl_Options.AddItem( chk_Glow );

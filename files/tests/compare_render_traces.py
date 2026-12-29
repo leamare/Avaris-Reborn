@@ -280,8 +280,8 @@ class CompareRenderTraceTests(unittest.TestCase):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Compare canonical D3D8/Vulkan renderer JSONL traces")
-    parser.add_argument("reference", nargs="?", help="original D3D8 trace")
+    parser = argparse.ArgumentParser(description="Compare the JSONL traces of two renderers")
+    parser.add_argument("reference", nargs="?", help="trace of the renderer to compare with")
     parser.add_argument("candidate", nargs="?", help="Vulkan trace")
     parser.add_argument("--frame", type=int, help="compare only this zero-based trace frame")
     parser.add_argument("--max-differences", type=int, default=100)

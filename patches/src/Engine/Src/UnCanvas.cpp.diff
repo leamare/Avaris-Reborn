@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-index 67512909c4bf08db82bb69596a9c84235a54d064..a8ae343971633a8a91391a3bd04f9493edb8f621 100644
+index 67512909c4bf08db82bb69596a9c84235a54d064..5e267ac0f8a30be01ef62fc57cc79896e5feaf04 100644
 --- a/src/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
 @@ -9,7 +9,7 @@ Revision history:
@@ -232,7 +232,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..a8ae343971633a8a91391a3bd04f9493
  
  	// offset top left corner to center of viewport (0,0)
 -	FVector OffsetVec( -ClipX * 0.5f - 0.5f, -ClipY * 0.5f - 0.5f, 0.0f );
-+	FVector OffsetVec( -ClipX * 0.5f - GPixelCenterShift, -ClipY * 0.5f - GPixelCenterShift, 0.0f );
++	FVector OffsetVec( -ClipX * 0.5f, -ClipY * 0.5f, 0.0f );
  	// scale back to canonical [-1,1]
  	FVector ScaleVec( 2.0f / ClipX, -2.0f / ClipY, 1.0f );
  	// translate to center then scale
@@ -307,7 +307,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..a8ae343971633a8a91391a3bd04f9493
 -									   FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) *
 +		GetCanvasUtil()->Flush();
 +		GetCanvasUtil()->CanvasToScreen = (FRotationMatrix(newRotation) *
-+									   FTranslationMatrix(FVector(-SizeX / 2.0f - GPixelCenterShift,-SizeY / 2.0f - GPixelCenterShift,0.0f)) *
++									   FTranslationMatrix(FVector(-SizeX / 2.0f,-SizeY / 2.0f,0.0f)) *
  									   FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
 -		pCanvasUtil->ScreenToCanvas = pCanvasUtil->CanvasToScreen.Inverse();
 +		GetCanvasUtil()->ScreenToCanvas = GetCanvasUtil()->CanvasToScreen.Inverse();

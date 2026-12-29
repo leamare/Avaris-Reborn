@@ -101,24 +101,41 @@ UBOOL UD3D11RenderDevice::Init()
 	return 1;
 }
 
+// The viewports of UnrealEd are plain windows, or none at all, and share this device. Otherwise SDL made the window.
+static UBOOL IsPlainWindow(UViewport* Viewport)
+{
+	const HWND Window = (HWND)Viewport->GetWindow();
+	return Window ? IsWindow(Window) : appStricmp(Viewport->GetClass()->GetName(), TEXT("SDLViewport")) != 0;
+}
+
+void UD3D11RenderDevice::SelectWindow(UViewport* Viewport)
+{
+	if (IsPlainWindow(Viewport) && !GetContext()->SelectWindow((HWND)Viewport->GetWindow(), Viewport->SizeX, Viewport->SizeY))
+		GLog->Logf(TEXT("Direct3D 11 window failed: %s"), appFromAnsi(GetContext()->GetError()));
+}
+
 UBOOL UD3D11RenderDevice::SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL Fullscreen, INT, UBOOL bSaveSize)
 {
 	guard(UD3D11RenderDevice::SetRes);
 	if (!Viewport)
 		return 0;
-	if (!SDLSetVideoMode(Viewport, NewX, NewY, Fullscreen, 0))
+	const UBOOL Plain = IsPlainWindow(Viewport);
+	if (!Plain && !SDLSetVideoMode(Viewport, NewX, NewY, Fullscreen, 0))
 		return 0;
 
 	FD3D11Context* Context = GetContext();
-	if (!Context->IsValid() && !Context->Initialize((SDL_Window*)Viewport->GetWindow()))
+	const HWND Window = (HWND)Viewport->GetWindow();
+	const UBOOL Ready = Context->IsValid() ? !Plain || Context->SelectWindow(Window, NewX, NewY) :
+		Plain ? Context->Initialize(Window, Max(NewX, 1), Max(NewY, 1), false) : Context->Initialize((SDL_Window*)Window);
+	if (!Ready)
 	{
 		GLog->Logf(TEXT("Direct3D 11 initialization failed: %s"), appFromAnsi(Context->GetError()));
 		return 0;
 	}
-	if (Context->IsValid() && !ApplySceneSettings())
+	if (!ApplySceneSettings())
 		return 0;
 	ApplyTextureSettings();
-	if (Context->IsValid() && !Context->Resize(NewX, NewY))
+	if (!Context->Resize(Max(NewX, 1), Max(NewY, 1)))
 	{
 		GLog->Logf(TEXT("Direct3D 11 resize failed: %s"), appFromAnsi(Context->GetError()));
 		return 0;
@@ -130,14 +147,23 @@ UBOOL UD3D11RenderDevice::SetRes(UViewport* Viewport, INT NewX, INT NewY, UBOOL 
 
 FRenderInterface* UD3D11RenderDevice::Lock(UViewport* Viewport, BYTE* HitData, INT* HitSize)
 {
+	if (!GetContext()->IsValid())
+		return NULL;
+	SelectWindow(Viewport);
 	RenderInterface.Locked(Viewport, HitData, HitSize);
 	return &RenderInterface;
+}
+
+void UD3D11RenderDevice::Unlock(FRenderInterface*)
+{
+	RenderInterface.Unlocked();
 }
 
 void UD3D11RenderDevice::Present(UViewport* Viewport)
 {
 	if (!Viewport || !D3D11Context)
 		return;
+	SelectWindow(Viewport);
 	const FD3D11Frame& Frame = RenderInterface.GetFrame();
 	FString CaptureFile;
 	INT CaptureFrame = 60;
@@ -171,6 +197,9 @@ void UD3D11RenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 	guard(UD3D11RenderDevice::ReadPixels);
 	if (!Viewport || !Pixels)
 		return;
+	SelectWindow(Viewport);
+	if (RenderInterface.HasPendingFrame() && !GetContext()->Render(RenderInterface.GetFrame(), false))
+		GLog->Logf(TEXT("Direct3D 11 frame for a readback failed: %s"), appFromAnsi(GetContext()->GetError()));
 	std::vector<uint8_t> Data;
 	if (!GetContext()->ReadPixels(Data))
 	{

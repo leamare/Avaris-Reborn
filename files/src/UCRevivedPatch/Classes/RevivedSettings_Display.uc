@@ -157,14 +157,12 @@ defaultproperties
 {
 	SubTitle="DISPLAY"
 	DisplayRateText="DISPLAY"
-	RendererClasses(0)="VulkanDrv.VulkanRenderDevice"
+	RendererClasses(0)="D3D11Drv.D3D11RenderDevice"
 	RendererClasses(1)="OpenGLDrv.OpenGLRenderDevice"
-	RendererClasses(2)="D3D11Drv.D3D11RenderDevice"
-	RendererClasses(3)="D3DDrv.D3DRenderDevice"
-	RendererTitles(0)="VULKAN"
+	RendererClasses(2)="VulkanDrv.VulkanRenderDevice"
+	RendererTitles(0)="DIRECT3D 11"
 	RendererTitles(1)="OPENGL"
-	RendererTitles(2)="DIRECT3D 11"
-	RendererTitles(3)="DIRECT3D 8"
+	RendererTitles(2)="VULKAN"
 
 	Begin Object Class=ItemSelectionPanel Name=MainOptionPanel
 		WinWidth=0.640625

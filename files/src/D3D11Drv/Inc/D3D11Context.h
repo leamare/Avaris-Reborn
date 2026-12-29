@@ -40,6 +40,32 @@ struct FD3D11SceneSettings
 	}
 };
 
+// What belongs to a window.
+struct FD3D11Surface
+{
+	HWND WindowHandle = nullptr;
+	bool Paced = true;		// Its frames wait for the display.
+	ComPtr<IDXGISwapChain1> SwapChain;
+	UINT SwapChainFlags = 0;
+	HANDLE FrameLatency = nullptr;
+	FD3D11SceneSettings Active;		// What of the settings this device can do, with FSR 3 in place of the anti-aliasing.
+
+	// Main is what the window shows. With anti-aliasing or a resolution of its own the 3D scene goes to Scene first,
+	// then through Resolved (smaller than the window) and Upscaled (not sharpened yet) as far as they are needed.
+	FD3D11Framebuffer Main;
+	FD3D11Framebuffer Scene;
+	FD3D11Framebuffer Resolved;
+	FD3D11Framebuffer Upscaled;
+	// The scene without color ahead of it, and the ambient occlusion from that.
+	FD3D11Framebuffer SceneDepth;
+	FD3D11Framebuffer OcclusionDistance;
+	FD3D11Framebuffer Occluded;
+	bool OcclusionRendered = false;
+	// For FSR 3: where everything was, and how transparent the picture is where.
+	FD3D11Framebuffer MotionVectors;
+	FD3D11Framebuffer Reactive;
+};
+
 class FD3D11Motion;
 class FD3D11Upscaler;
 
@@ -51,7 +77,7 @@ inline bool ReadsScene(int ShaderType)
 	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
 }
 
-class FD3D11Context
+class FD3D11Context : private FD3D11Surface
 {
 public:
 	const FD3D11Texture* GetBlackTexture() const { return BlackTexture; }
@@ -61,6 +87,9 @@ public:
 	FD3D11Context& operator=(const FD3D11Context&) = delete;
 
 	bool Initialize(SDL_Window* Window);
+	bool Initialize(HWND Window, int Width, int Height, bool InPaced);
+	// For more than one window on this device: the one the next frames are for. Without a window they are only read back.
+	bool SelectWindow(HWND Window, int Width, int Height);
 	void Shutdown();
 	bool IsValid() const { return bool(Device); }
 	bool Resize(int Width, int Height);
@@ -75,7 +104,12 @@ public:
 	// 0 as the sampler does it, 1 bicubic, 2 edge-adaptive. Overlay is everything drawn over the scene: HUD and menus.
 	void SetTextureFilter(int World, int Overlay) { WorldFilter = World; OverlayFilter = Overlay; }
 	void SetAnisotropy(int Samples) { Anisotropy = Samples; }
-	bool Render(const FD3D11Frame& Frame);
+	// Without Show the picture is there for ReadPixels only.
+	bool Render(const FD3D11Frame& Frame, bool Show = true);
+	// Whether a frame can be drawn in parts. The effects need all of it at once.
+	bool CanDrawInParts() const { return Device && !Scene.Target && !IsTemporal(); }
+	// Tells which of the hits (FD3D11DrawCall::Hit) can be seen in this part of the window.
+	bool FindVisibleHits(const FD3D11Frame& Frame, int X, int Y, int Width, int Height, std::vector<uint8_t>& Visible);
 	bool ReadPixels(std::vector<uint8_t>& Output);
 	bool ReadTargetPixels(const FD3D11Texture* Target, std::vector<uint8_t>& Output);
 	void SetDefaultTextureLodBias(float Bias);
@@ -103,7 +137,7 @@ public:
 
 private:
 	enum { NUM_TEXTURES = 10, NUM_QUERIES = 4096 };
-	enum EPass { PASS_All, PASS_Scene, PASS_Overlay, PASS_Depth, PASS_Reactive };
+	enum EPass { PASS_All, PASS_Scene, PASS_Overlay, PASS_Depth, PASS_Reactive, PASS_Hits };
 	enum EQueryState : uint8_t { QUERY_Idle, QUERY_Recorded, QUERY_Issued };
 
 	struct FQuery
@@ -185,16 +219,12 @@ private:
 	bool RenderReactive(const FD3D11Frame& Frame);
 	bool Upscale();
 	bool Present();
+	void CloseSurface(FD3D11Surface& Surface);
 	bool ReadTexture(ID3D11Texture2D* Texture, int Width, int Height, std::vector<uint8_t>& Output);
 
-	SDL_Window* Window = nullptr;
-	HWND WindowHandle = nullptr;
 	ComPtr<IDXGIFactory2> Factory;
 	ComPtr<ID3D11Device> Device;
 	ComPtr<ID3D11DeviceContext> Commands;
-	ComPtr<IDXGISwapChain1> SwapChain;
-	UINT SwapChainFlags = 0;
-	HANDLE FrameLatency = nullptr;
 	std::string DeviceName;
 	std::string Error;
 	std::string TemporalError;
@@ -203,7 +233,6 @@ private:
 	std::vector<std::unique_ptr<FD3D11Texture>> Released[2];
 	uint64_t FrameCount = 0;
 	FD3D11SceneSettings SceneSettings;
-	FD3D11SceneSettings Active;		// What of them this device can do, with FSR 3 in place of the anti-aliasing.
 	bool TemporalUpscaling = false;
 	int WorldFilter = 0;
 	int OverlayFilter = 0;
@@ -237,20 +266,10 @@ private:
 	bool PreviousGeometry = false;
 	FGeometry TargetGeometry;
 
-	// Main is what the window shows. With anti-aliasing or a resolution of its own the 3D scene goes to Scene first,
-	// then through Resolved (smaller than the window) and Upscaled (not sharpened yet) as far as they are needed.
-	FD3D11Framebuffer Main;
-	FD3D11Framebuffer Scene;
-	FD3D11Framebuffer Resolved;
-	FD3D11Framebuffer Upscaled;
-	// The scene without color ahead of it, and the ambient occlusion from that.
-	FD3D11Framebuffer SceneDepth;
-	FD3D11Framebuffer OcclusionDistance;
-	FD3D11Framebuffer Occluded;
-	bool OcclusionRendered = false;
-	// For FSR 3: where everything was, and how transparent the picture is where.
-	FD3D11Framebuffer MotionVectors;
-	FD3D11Framebuffer Reactive;
+	std::map<HWND, FD3D11Surface> OtherSurfaces;
+	FD3D11Framebuffer Hits;		// What is drawn at the cursor.
+	int HitOrigin[2] = {};
+	std::vector<uint8_t>* VisibleHits = nullptr;
 	std::unique_ptr<FD3D11Motion> Motion;
 	std::unique_ptr<FD3D11Upscaler> Upscaler;	// Stays with its shaders once it was in use.
 	std::vector<FD3D11View> MainViews;	// Of the frame, one for each part of the window.

@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
-index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..2abca2b2ab9be65defc780f942f5f1009806efb8 100644
+index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f65bd3568 100644
 --- a/src/Engine/Src/UnRenderUtil.cpp
 +++ b/src/Engine/Src/UnRenderUtil.cpp
 @@ -4,13 +4,14 @@
@@ -76,7 +76,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..2abca2b2ab9be65defc780f942f5f100
  		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f,-SizeY / 2.0f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
  	else
 -		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f - 0.5f,-SizeY / 2.0f - 0.5f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
-+		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f - GPixelCenterShift,-SizeY / 2.0f - GPixelCenterShift,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
++		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f,-SizeY / 2.0f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
 +
 +	ScreenToCanvas = CanvasToScreen.Inverse();
 +}
