@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp b/src/Engine/Src/UnParticleEmitter.cpp
-similarity index 94%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 rename to src/Engine/Src/UnParticleEmitter.cpp
-index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf523e22347 100644
+index 72642242415c9680050748cb661a5d2adb71afac..8dcd42648f900f0af8674cee07adbfd52c9c66e9 100644
 --- a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 +++ b/src/Engine/Src/UnParticleEmitter.cpp
 @@ -16,7 +16,7 @@
@@ -23,16 +23,47 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  	{
          DrawStyle = PTDS_AlphaBlend;
  	}
-@@ -259,7 +259,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
+@@ -252,21 +252,27 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
+ {
+ 	guardSlow(UParticleEmitter::SetDynamicAtten);
+ 
+-	// skip if we already applied an initial attenuation to the
+-	// number of particles spawned
+-	if( AttenFactor >= InitAttenMax  ||
+-		AttenFactor < 0.f || AttenFactor > 1.f )
++	if( AttenFactor < 0.f || AttenFactor > 1.f )
  		return;
  
- 	// skip if almost equal
+-	// skip if almost equal
 -	static const MIN_ATTEN_DIFF = 0.2f;
-+	static const FLOAT MIN_ATTEN_DIFF = 0.2f;
- 	if( Abs(AttenFactor - DynAttenMaxActive) >= MIN_ATTEN_DIFF )
-         return;
+-	if( Abs(AttenFactor - DynAttenMaxActive) >= MIN_ATTEN_DIFF )
+-        return;
++	// Particles that were already left out when the emitter was set up
++	// are not taken away a second time.
++	FLOAT Wanted = AttenFactor >= InitAttenMax ? 1.f : AttenFactor;
  
-@@ -276,7 +276,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
+-	// set new attenuation factor
+-	DynAttenMaxActive = AttenFactor;
+-    // shrink max num of active particles
+-	MaxActiveParticles = appTrunc( (FLOAT)Particles.Num() * DynAttenMaxActive );
++	// Follow only clear changes of the frame rate, one slow frame is none.
++	static const FLOAT MIN_ATTEN_DIFF = 0.2f;
++	if( Wanted == DynAttenMaxActive || (Wanted < 1.f && Abs(Wanted - DynAttenMaxActive) < MIN_ATTEN_DIFF) )
++		return;
++
++	// Emitters that spawn once keep their number, more room would make them spawn again.
++	if( Wanted > DynAttenMaxActive && !RespawnDeadParticles )
++		return;
++
++	DynAttenMaxActive = Wanted;
++	// Rounded up: an emitter with a single particle, as the flag of a base, keeps it.
++	MaxActiveParticles = appCeil( (FLOAT)Particles.Num() * DynAttenMaxActive );
++	if( MaxActiveParticles > 0 )
++		ParticleIndex %= MaxActiveParticles;
+ 	// sync active particles
+ 	ActiveParticles = Min(MaxActiveParticles,ActiveParticles);
+ 	// return any particle pool instances for unused entries 
+@@ -276,7 +282,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
  		if( Particles(i) )
  		{
  			// return instance to pool
@@ -41,7 +72,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  			// null entry
  			Particles(i) = NULL;
  		}
-@@ -317,7 +317,7 @@ void UParticleEmitter::CleanUp()
+@@ -317,7 +323,7 @@ void UParticleEmitter::CleanUp()
  	{
  		if (Particles(Index) != NULL)
  		{
@@ -50,7 +81,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  		}
  	}
  	Particles.Empty();
-@@ -352,9 +352,9 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+@@ -352,9 +358,9 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
  	//jg -- Check for a particle being there. If not allocate one.
  	if (Particles(Index) == NULL)
  	{
@@ -62,7 +93,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  
  	Particle.Location	= StartLocationOffset;
  	Particle.Velocity	= StartVelocityRange.GetRand();
-@@ -470,7 +470,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+@@ -470,7 +476,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
  			INT nIndex = OtherIndex % OtherEmitter->ActiveParticles;
  			if (OtherEmitter->Particles(nIndex) != NULL)
  			{
@@ -71,7 +102,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  				// If they are both relative just use the other's location
  				if ((CoordinateSystem == PTCS_Relative &&
  					OtherEmitter->CoordinateSystem == PTCS_Relative) ||
-@@ -585,7 +585,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
+@@ -585,7 +591,7 @@ void UParticleEmitter::SpawnParticle( INT Index, FLOAT SpawnTime, INT Flags, INT
  		UParticleEmitter* OtherEmitter = Owner->Emitters(AddVelocityFromOtherEmitter);
  		if (OtherEmitter->ActiveParticles > 0)
  		{
@@ -80,7 +111,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  			if (OtherParticle != NULL)
  			{
  				Particle.Velocity += AddVelocityMultiplierRange.GetRand() * OtherParticle->Velocity;
-@@ -706,7 +706,7 @@ FLOAT UParticleEmitter::SpawnParticles( FLOAT OldLeftover, FLOAT Rate, FLOAT Del
+@@ -706,7 +712,7 @@ FLOAT UParticleEmitter::SpawnParticles( FLOAT OldLeftover, FLOAT Rate, FLOAT Del
  		if ( CoordinateSystem == PTCS_Independent )
  		{
  			Percent = 1.f - FLOAT(i+1) / FLOAT(Number);
@@ -89,7 +120,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  		}
  
  		ActiveParticles = Max(ActiveParticles, ParticleIndex+1);
-@@ -831,7 +831,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+@@ -831,7 +837,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
  	FLOAT Percent			= 0.f;
  	for (INT Index=0; Index<Min(MaxActiveParticles, ActiveParticles); Index++)
  	{
@@ -98,7 +129,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  		
  		if (Particle == NULL || !(Particle->Flags & PTF_Active) )
  			continue;
-@@ -858,12 +858,12 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+@@ -858,12 +864,12 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
  			continue;
  		}
  
@@ -113,7 +144,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  			Particles(Index) = NULL;
  			DeadParticles++;
  			continue;
-@@ -1052,7 +1052,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
+@@ -1052,7 +1058,7 @@ INT UParticleEmitter::UpdateParticles( FLOAT DeltaTime )
  #if 0
  						if ( UseSpawnedVelocityScale )
  						{
@@ -122,7 +153,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf5
  							OtherParticle->Velocity += HitNormal * SpawnedVelocityScaleRange.GetRand();
  						}
  #endif
-@@ -1454,7 +1454,7 @@ void UParticleEmitter::Serialize( FArchive& Ar )
+@@ -1454,7 +1460,7 @@ void UParticleEmitter::Serialize( FArchive& Ar )
  		{
  			if (Particles(Index) != 0)
  			{
