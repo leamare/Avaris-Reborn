@@ -13,6 +13,8 @@ static FVector UnrealToOpenAL(const FVector& Value)
 
 void UALAudioSubsystem::StaticConstructor()
 {
+	AmbientVolume = 0.25f;
+	new(GetClass(), TEXT("AmbientVolume"), RF_Public) UFloatProperty(CPP_PROPERTY(AmbientVolume), TEXT("Audio"), CPF_Config);
 }
 
 UBOOL UALAudioSubsystem::Init()
@@ -491,6 +493,10 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	const int PitchOffset = SampleVariation(Cue->PitchLow, Cue->PitchHigh);
 	const int VolumeOffset = SampleVariation(Cue->VolumeLow, Cue->VolumeHigh);
 	Effect.Volume = std::pow(10.f, VolumeOffset / 2000.f);
+	// The banks have the machines and winds of the maps far above the music, so they are turned down.
+	const bool PartOfMap = bAmbient && std::find(StaticAmbients.begin(), StaticAmbients.end(), SrcActor) != StaticAmbients.end();
+	if (PartOfMap)
+		Effect.Volume *= Clamp(AmbientVolume, 0.f, 1.f);
 	Effect.Gain = CategoryGain(Cue->Category) * Effect.Volume * Cue->AuthoredGain;
 	// The more is playing, the nearer a sound has to be.
 	if (Effect.Positional && !bAmbient && Volume <= 0.f &&
@@ -516,6 +522,17 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	alSourcei(Effect.Source, AL_SOURCE_RELATIVE, Effect.Positional ? AL_FALSE : AL_TRUE);
 	ApplyCueDistance(Effect.Source, *Cue);
 	alSourcef(Effect.Source, AL_PITCH, Cue->AuthoredPitch * std::exp2(PitchOffset / 4096.f));
+	if (PartOfMap)
+	{
+		// Several of the same kind must not swing together, that would add up to one roar.
+		ALint Bytes = 0, Bits = 0, Channels = 0;
+		alGetBufferi(Buffer, AL_SIZE, &Bytes);
+		alGetBufferi(Buffer, AL_BITS, &Bits);
+		alGetBufferi(Buffer, AL_CHANNELS, &Channels);
+		const ALint Frames = Bits && Channels ? Bytes / (Bits / 8 * Channels) : 0;
+		if (Frames > 1)
+			alSourcei(Effect.Source, AL_SAMPLE_OFFSET, std::uniform_int_distribution<int>(0, Frames - 1)(CueRandom));
+	}
 	PlaceEffect(Effect);
 	alSourcePlay(Effect.Source);
 	if (alGetError() == AL_NO_ERROR)

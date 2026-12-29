@@ -63,6 +63,8 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	std::vector<AActor*> StaticAmbients;
 	UBOOL StaticAmbientsListed = 0;
 	FLOAT LastAmbientUpdate = -1.f;
+	// How loud the sounds that belong to places of a map are, 1 is as in the sound banks.
+	FLOAT AmbientVolume;
 	FLOAT CategoryGain(INT Category) const;
 	FLOAT ListenerDistance(const FVector& Location) const;
 	void PlaceEffect(FEffect& Effect);
