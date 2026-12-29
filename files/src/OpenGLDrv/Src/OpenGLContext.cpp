@@ -618,6 +618,7 @@ void FOpenGLContext::SetDrawState(const FOpenGLDrawCall& Call)
 		case 6: Dest = GL_ONE_MINUS_SRC_COLOR; break;
 		case 7: Source = GL_ZERO; Dest = GL_ONE; break;
 		case 8: Source = SourceAlpha = GL_SRC_ALPHA; Dest = DestAlpha = GL_ONE; break;
+		case 9: Source = GL_ONE_MINUS_DST_COLOR; Dest = GL_ONE_MINUS_SRC_COLOR; break;
 		}
 		glBlendFuncSeparate(Source, Dest, SourceAlpha, DestAlpha);
 	}

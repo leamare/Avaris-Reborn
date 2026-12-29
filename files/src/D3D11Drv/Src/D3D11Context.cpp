@@ -220,6 +220,7 @@ ID3D11BlendState* FD3D11Context::GetBlendState(int Mode, int ColorWriteEnable)
 	case 6: Dest = D3D11_BLEND_INV_SRC_COLOR; break;
 	case 7: Source = D3D11_BLEND_ZERO; Dest = D3D11_BLEND_ONE; break;
 	case 8: Source = SourceAlpha = D3D11_BLEND_SRC_ALPHA; Dest = DestAlpha = D3D11_BLEND_ONE; break;
+	case 9: Source = D3D11_BLEND_INV_DEST_COLOR; Dest = D3D11_BLEND_INV_SRC_COLOR; break;
 	}
 	Blend.SrcBlend = Source;
 	Blend.DestBlend = Dest;
@@ -878,7 +879,8 @@ int FD3D11Context::GetReactive(const FD3D11Frame& Frame, const FD3D11DrawCall& C
 	case 3: return 1;
 	case 4:
 	case 5:
-	case 6: return 2;
+	case 6:
+	case 9: return 2;
 	case 8: return 4;
 	}
 	return 0;

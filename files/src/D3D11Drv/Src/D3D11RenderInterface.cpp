@@ -504,6 +504,9 @@ void FD3D11RenderInterface::ApplyTint(FColor Color)
 	Material.MaterialColor.A = Clamp<INT>(Material.MaterialColor.A * Color.A / 255, 0, 255);
 }
 
+// Only particles have this mode: source and target exclude each other, black changes nothing.
+static constexpr INT BLEND_SourceDarken = FB_MAX;
+
 void FD3D11RenderInterface::SetBlend(INT Blend)
 {
 	Material.BlendMode = Blend;
@@ -517,6 +520,7 @@ void FD3D11RenderInterface::SetBlend(INT Blend)
 	case FB_Brighten:
 	case FB_Invisible:
 	case FB_ShadowBlend:
+	case BLEND_SourceDarken:
 		Material.OverrideFogColor = 1;
 		Material.OverriddenFogColor = FColor(0, 0, 0, 0);
 		break;
@@ -1204,6 +1208,7 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 			case PTDS_Translucent: SetBlend(FB_Translucent); break;
 			case PTDS_Darken: SetBlend(FB_Darken); break;
 			case PTDS_Brighten: SetBlend(FB_Brighten); break;
+			case PTDS_SourceDarken: SetBlend(BLEND_SourceDarken); break;
 			default: SetBlend(FB_Overwrite); break;
 			}
 			Material.ZTest = Particle->ZTest != 0;
@@ -2966,9 +2971,9 @@ void FD3D11RenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Firs
 		}
 		if (!Indices.empty())
 			Trace.SourceIndicesHash = RenderTrace::Hash(Indices.data(), Indices.size());
-		static const INT SourceFactors[9] = {2, 9, 5, 2, 2, 1, 2, 1, 5};
-		static const INT DestinationFactors[9] = {1, 3, 6, 6, 2, 4, 4, 2, 2};
-		if (Call.BlendMode >= 0 && Call.BlendMode < 9)
+		static const INT SourceFactors[10] = {2, 9, 5, 2, 2, 1, 2, 1, 5, 10};
+		static const INT DestinationFactors[10] = {1, 3, 6, 6, 2, 4, 4, 2, 2, 4};
+		if (Call.BlendMode >= 0 && Call.BlendMode < 10)
 		{
 			Trace.SourceBlend = SourceFactors[Call.BlendMode];
 			Trace.DestinationBlend = DestinationFactors[Call.BlendMode];

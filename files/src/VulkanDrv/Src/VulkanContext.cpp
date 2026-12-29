@@ -643,7 +643,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	const VkStencilOp StencilFail = Stencil ? Stencil->StencilFail : VK_STENCIL_OP_KEEP;
 	const VkStencilOp StencilDepthFail = Stencil ? Stencil->StencilDepthFail : VK_STENCIL_OP_KEEP;
 	const VkStencilOp StencilPass = Stencil ? Stencil->StencilPass : VK_STENCIL_OP_KEEP;
-	uint64_t Key = (uint64_t(BlendMode) << 2) | uint64_t(ColorWriteEnable) | ((Topology != 0) << 5) |
+	uint64_t Key = (uint64_t(BlendMode) << 48) | uint64_t(ColorWriteEnable) | ((Topology != 0) << 5) |
 		((DepthTest != 0) << 6) | ((DepthWrite != 0) << 7) | (uint64_t(Pass) << 40) | (uint64_t(Reactive) << 43) |
 		(uint64_t(StencilTest) << 10) | (uint64_t(StencilCompare) << 11) | (uint64_t(StencilFail) << 14) |
 		(uint64_t(StencilDepthFail) << 17) | (uint64_t(StencilPass) << 20) | (uint64_t(CullMode) << 25) | (uint64_t(TextureFilter) << 32) |
@@ -778,6 +778,10 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	case 7:
 		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ZERO;
 		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		break;
+	case 9:
+		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR;
+		Blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
 		break;
 	case 8:
 		Blend.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
@@ -2109,7 +2113,8 @@ int FVulkanContext::GetReactive(const FVulkanDrawCall& Call) const
 	case 3: return 1;
 	case 4:
 	case 5:
-	case 6: return 2;
+	case 6:
+	case 9: return 2;
 	case 8: return 4;
 	}
 	return 0;
