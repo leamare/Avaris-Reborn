@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/UnRender.h b/src/Engine/Inc/UnRender.h
 similarity index 95%
 rename from Avaris-UC2004/Engine/Inc/UnRender.h
 rename to src/Engine/Inc/UnRender.h
-index fba102978e82c768d346f0a1f2be2d51f2a29a84..c2cb3867efa8cbe2e829c31cf5d737c0d9eb1694 100644
+index fba102978e82c768d346f0a1f2be2d51f2a29a84..4e01b7d8f72ead9eb8ad517c37d715f66c92839f 100644
 --- a/Avaris-UC2004/Engine/Inc/UnRender.h
 +++ b/src/Engine/Inc/UnRender.h
 @@ -558,7 +558,7 @@ public:
@@ -23,7 +23,15 @@ index fba102978e82c768d346f0a1f2be2d51f2a29a84..c2cb3867efa8cbe2e829c31cf5d737c0
  
  	// Render
  	void Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lights,TList<FProjectorRenderInfo*>* Projectors,FRenderInterface* RI);
-@@ -762,7 +762,11 @@ public:
+@@ -718,6 +718,7 @@ public:
+ 
+ 	FRotator	ViewRotation;
+ 	FLOAT		ViewFOV;
++	FLOAT		TelevisionPart;		// How much of the width belongs to what a television of 4:3 would show.
+ };
+ 
+ //
+@@ -762,7 +763,11 @@ public:
  	// Constructor.
  	FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone);
  
