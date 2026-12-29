@@ -65,7 +65,7 @@ def is_rewritten(new_path, old_content, new_content):
     """
     if b"\0" in old_content or b"\0" in new_content:
         return False
-    if new_path in WHOLE_FILES or new_path.startswith("src/ThirdParty/zlib/"):
+    if new_path in WHOLE_FILES or new_path.startswith("src/ThirdParty/"):
         return True
     if new_path.endswith("Classes.h") and b'#include "NativeBinding.h"' in new_content:
         return True
@@ -127,7 +127,8 @@ def main():
     for status, _, new_value, _, _ in all_changes:
         if status != "A" or not new_value.startswith("src/"):
             continue
-        original = "Avaris-UC2004/" + new_value.removeprefix("src/")
+        # The sources that are still original lie together in src/Original.
+        original = "Avaris-UC2004/" + new_value.removeprefix("src/").removeprefix("Original/")
         if original in deleted_originals:
             moved_originals[new_value] = original
     def write_diff(old_value, new_value):
