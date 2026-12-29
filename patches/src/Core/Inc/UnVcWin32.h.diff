@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Core/Inc/UnVcWin32.h b/src/Core/Inc/UnVcWin32.h
-similarity index 89%
-rename from Avaris-UC2004/Core/Inc/UnVcWin32.h
-rename to src/Core/Inc/UnVcWin32.h
-index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..aa444d8409085774b9a37df07ed70014d680b9f4 100644
---- a/Avaris-UC2004/Core/Inc/UnVcWin32.h
+diff --git a/src/Core/Inc/UnVcWin32.h b/src/Core/Inc/UnVcWin32.h
+index 1c1444ba73f5aed6ec184ec9539c24646846bab0..20405da78f06d6ff59d541cc5730c5271a6e5ea0 100644
+--- a/src/Core/Inc/UnVcWin32.h
 +++ b/src/Core/Inc/UnVcWin32.h
 @@ -28,7 +28,14 @@
  #undef CDECL
@@ -158,7 +155,7 @@ index 3b3fcb90aee9e5d73cf54d1227881f29a35083ea..aa444d8409085774b9a37df07ed70014
  }
  
  #pragma warning (pop)
-@@ -797,14 +869,6 @@ public:
+@@ -517,14 +589,6 @@ public:
  	virtual void Exit(void) = 0;
  };
  

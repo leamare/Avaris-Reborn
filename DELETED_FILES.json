@@ -209,6 +209,7 @@
   "Avaris-UC2004/DirectX8/Inc/vpnotify.h",
   "Avaris-UC2004/DirectX8/Inc/vptype.h",
   "Avaris-UC2004/DirectX8/Inc/xprtdefs.h",
+  "Avaris-UC2004/Editor/Inc/Perlin.h",
   "Avaris-UC2004/Editor/Src/Editor.vcproj",
   "Avaris-UC2004/Editor/Src/makefile",
   "Avaris-UC2004/Engine/Inc/AMatSubAction.h",

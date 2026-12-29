@@ -38,7 +38,7 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 Unmodified files of these libraries are in `files/src/ThirdParty`, each with its license in `LICENSE` and its version in `README.md`:
 
 - [bcdec](https://github.com/iOrange/bcdec), Copyright (c) 2022 Sergii Kudlai, MIT License
-- [stb_dxt](https://github.com/nothings/stb), Copyright (c) 2017 Sean Barrett, MIT License
+- [stb_dxt and stb_perlin](https://github.com/nothings/stb), Copyright (c) 2017 Sean Barrett, MIT License
 - [libunibreak](https://github.com/adah1972/libunibreak), Copyright (C) Wu Yongwei, Tom Hacohen, Petr Filipsky and Andreas Röver, zlib License
 - [meshoptimizer](https://github.com/zeux/meshoptimizer), Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License
 

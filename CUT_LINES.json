@@ -1,4 +1,5 @@
 [
+  {"path": "src/Core/Inc/UnVcWin32.h", "first": 423, "count": 280},
   {"path": "src/Core/Src/UnMisc.cpp", "first": 1979, "count": 15},
   {"path": "src/Core/Src/UnUnix.cpp", "first": 1707, "count": 18},
   {"path": "src/Core/Src/UnUnix.cpp", "first": 1917, "count": 29},

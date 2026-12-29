@@ -1,1 +1,1 @@
-stb_dxt, unmodified file of <https://github.com/nothings/stb> (commit `21866938dc8288aec83f31bb02e655a0d3847cd7`). Compresses textures. Left out: the other libraries of the collection. License: `LICENSE`.
+stb_dxt and stb_perlin, unmodified files of <https://github.com/nothings/stb> (commit `21866938dc8288aec83f31bb02e655a0d3847cd7`). `stb_dxt.h` compresses textures, `stb_perlin.h` is the noise of the terrain tool of UnrealEd. Left out: the other libraries of the collection. License: `LICENSE`.

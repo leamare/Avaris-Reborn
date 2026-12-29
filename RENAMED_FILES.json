@@ -148,6 +148,10 @@
     "to": "src/Core/Inc/UnType.h"
   },
   {
+    "from": "Avaris-UC2004/Core/Inc/UnVcWin32.h",
+    "to": "src/Core/Inc/UnVcWin32.h"
+  },
+  {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
     "to": "src/UnrealEd/Src/res/afxres.h"
   },

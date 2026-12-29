@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Editor/Inc/Editor.h b/src/Editor/Inc/Editor.h
 similarity index 96%
 rename from Avaris-UC2004/Editor/Inc/Editor.h
 rename to src/Editor/Inc/Editor.h
-index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..3ecffc568c616fa9f1af8fb7972df7a40f919c68 100644
+index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..820dc9ad682e2041441d5c38f721cacbd06e38e8 100644
 --- a/Avaris-UC2004/Editor/Inc/Editor.h
 +++ b/src/Editor/Inc/Editor.h
-@@ -127,9 +127,6 @@ enum EEditorMode
+@@ -24,7 +24,6 @@ struct EDITOR_API FBuilderPoly
+ 	{}
+ };
+ 
+-#include "Perlin.h"
+ #include "EditorClasses.h"
+ 
+ /*-----------------------------------------------------------------------------
+@@ -127,9 +126,6 @@ enum EEditorMode
  	EM_MaterialEditor		= 34,	// Material editor
  	EM_Geometry				= 35,	// Geometry editing mode
  
@@ -15,7 +23,7 @@ index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..3ecffc568c616fa9f1af8fb7972df7a4
  
  	EM_NewCameraMove		= 50,
  };
-@@ -356,6 +353,7 @@ class EDITOR_API UEditorEngine : public UEngine
+@@ -356,6 +352,7 @@ class EDITOR_API UEditorEngine : public UEngine
  	virtual void csgCopyBrush( ABrush* Dest, ABrush* Src, DWORD PolyFlags, DWORD ResFlags, UBOOL NeedsPrep );
  	virtual ABrush*	csgAddOperation( ABrush* Actor, ULevel* Level, DWORD PolyFlags, ECsgOper CSG );
  	virtual void csgRebuild( ULevel* Level );
@@ -23,7 +31,7 @@ index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..3ecffc568c616fa9f1af8fb7972df7a4
  	virtual const TCHAR* csgGetName( ECsgOper CsgOper );
  
  	// Editor EdPoly/BspSurf assocation virtuals from UnEdCsg.cpp.
-@@ -609,7 +607,7 @@ public:
+@@ -609,7 +606,7 @@ public:
  #define OUT_ARRAY_EXPORT_RDF_PF TEXT(".\\Source\\%s.uma")
  #define OUT_ARRAY_EXPORT_PF TEXT("..\\XboxTextures\\Source\\%s.uma")
  

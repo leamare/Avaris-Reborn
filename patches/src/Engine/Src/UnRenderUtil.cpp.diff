@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
-index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f65bd3568 100644
+index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..a884626f8060f25e2a06694bb3ea159da830c0e7 100644
 --- a/src/Engine/Src/UnRenderUtil.cpp
 +++ b/src/Engine/Src/UnRenderUtil.cpp
-@@ -4,13 +4,14 @@
+@@ -4,15 +4,12 @@
  
  	Revision history:
  		* Created by Andrew Scheidecker
@@ -12,13 +12,15 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
  
  #include "EnginePrivate.h"
  
- //jg -- Header for xbox tristriping
- #ifndef _XBOX
+-//jg -- Header for xbox tristriping
+-#ifndef _XBOX
 -	#include "xbstrip.h"
- #endif
- 
+-#endif
+-
  //WD: added fvec.h and CONST_INT32_PS for F32vec4 classes and masking convenience respectively.
-@@ -38,6 +39,7 @@ FConvexVolume::FConvexVolume()
+ #if __HAS_SSE__
+ #include <fvec.h>
+@@ -38,6 +35,7 @@ FConvexVolume::FConvexVolume()
  
  //scion jg -- Pass by ref not value
  BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
@@ -26,7 +28,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -139,8 +141,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+@@ -139,8 +137,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
  
  	return ClippingFlags;
  }
@@ -36,7 +38,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -174,6 +175,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+@@ -174,6 +171,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
  
  //scion jg -- Pass by ref not value
  BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
@@ -44,7 +46,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
  {
  	// scion sz - box check stats
  	FUNC_CLOCK(BoxTestCycles,GStats.DWORDStats( GEngineStats.STATS_Visibility_BoxTestCycles ));
-@@ -302,8 +304,7 @@ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
+@@ -302,8 +300,7 @@ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
  
  	return ClippingFlags;
  }
@@ -54,7 +56,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -779,7 +780,15 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
+@@ -779,7 +776,15 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
  //
  
  FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
@@ -71,7 +73,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
  {
  	RI = InRI;
  
-@@ -789,9 +798,158 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+@@ -789,9 +794,158 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
  	if( GIsOpenGL )
  		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f,-SizeY / 2.0f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
  	else
@@ -80,7 +82,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
 +
 +	ScreenToCanvas = CanvasToScreen.Inverse();
 +}
- 
++
 +void FCanvasUtil::BeginScaledCanvas(UCanvas* Canvas, INT Width, INT Height)
 +{
 +	if (bScaledCanvas || !Canvas || Width <= 0 || Height <= 0 || Canvas->SizeX <= 0 || Canvas->SizeY <= 0)
@@ -107,7 +109,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
 +	Canvas->OrgX = Canvas->OrgY = Canvas->CurX = Canvas->CurY = 0.f;
 +	CanvasToScreen = FScaleMatrix(FVector(VirtualScale, VirtualScale, 1.f)) *
 +		FTranslationMatrix(FVector(VirtualOffsetX, VirtualOffsetY, 0.f)) * SavedCanvasToScreen;
- 	ScreenToCanvas = CanvasToScreen.Inverse();
++	ScreenToCanvas = CanvasToScreen.Inverse();
 +	bScaledCanvas = 1;
 +
 +	// On a very wide window the HUD stays where an eye still finds it: 21:9 is the widest it uses.
@@ -121,12 +123,12 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
 +{
 +	if (!bScaledCanvas || SideMargin <= 0.f || NewSide == Side)
 +		return;
-+
+ 
 +	// What is waiting to be drawn belongs to the old place.
 +	Flush();
 +	const FLOAT Shift = (NewSide - Side) * SideMargin;
 +	CanvasToScreen = FTranslationMatrix(FVector(Shift, 0.f, 0.f)) * CanvasToScreen;
-+	ScreenToCanvas = CanvasToScreen.Inverse();
+ 	ScreenToCanvas = CanvasToScreen.Inverse();
 +	VirtualOffsetX += Shift * VirtualScale;
 +	Side = NewSide;
 +}
@@ -231,7 +233,7 @@ index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..d2585ad9d12789ff3d558985afbe787f
  }
  
  //
-@@ -1668,6 +1826,11 @@ FRawColorStream::FRawColorStream()
+@@ -1668,6 +1822,11 @@ FRawColorStream::FRawColorStream()
  
  FArchive& operator<<(FArchive& Ar,FRawColorStream& ColorStream)
  {

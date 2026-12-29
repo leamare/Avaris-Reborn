@@ -1,8 +1,19 @@
 diff --git a/src/UnrealEd/Inc/TerrainEditSheet.h b/src/UnrealEd/Inc/TerrainEditSheet.h
-index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db753be547 100644
+index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..ca7f0d542478333d35016b5786c70df688ed53ea 100644
 --- a/src/UnrealEd/Inc/TerrainEditSheet.h
 +++ b/src/UnrealEd/Inc/TerrainEditSheet.h
-@@ -55,7 +55,7 @@ class WPageToolsTerrains : public WPropertyPage
+@@ -11,6 +11,10 @@
+ 
+ #include <stdio.h>
+ 
++// Only Main.cpp includes this file.
++#define STB_PERLIN_IMPLEMENTATION
++#include "../../../ThirdParty/stb/stb_perlin.h"
++
+ #define IDMN_LAYER_BASE			19500
+ #define IDMN_DECOLAYER_BASE		19600
+ 
+@@ -55,7 +59,7 @@ class WPageToolsTerrains : public WPropertyPage
  		// Create child controls and let the base class determine their proper positions.
  		TerrainsList = NEW WListBox( this, IDLB_TERRAINS );
  		TerrainsList->OpenWindow( 1, 0, 0, 0, 1 );
@@ -11,7 +22,7 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db
  		NewTerrainButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("N") );
  
  		PlaceControl( TerrainsList );
-@@ -63,8 +63,8 @@ class WPageToolsTerrains : public WPropertyPage
+@@ -63,8 +67,8 @@ class WPageToolsTerrains : public WPropertyPage
  
  		Finalize();
  
@@ -22,7 +33,7 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db
  
  		NewTerrainButton->SetBitmap( NewBitmap );
  
-@@ -295,19 +295,19 @@ class WPageToolsLayers : public WPropertyPage
+@@ -295,19 +299,19 @@ class WPageToolsLayers : public WPropertyPage
  		WPropertyPage::OpenWindow( InDlgId, InHMOD );
  
  		// Create child controls and let the base class determine their proper positions.
@@ -48,7 +59,7 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db
  		ShowGridButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("-") );
  
  		PlaceControl( NewButton );
-@@ -766,15 +766,15 @@ class WPageToolsDecoLayers : public WPropertyPage
+@@ -766,15 +770,15 @@ class WPageToolsDecoLayers : public WPropertyPage
  		WPropertyPage::OpenWindow( InDlgId, InHMOD );
  
  		// Create child controls and let the base class determine their proper positions.
@@ -68,7 +79,7 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db
  		ShowOnTerrainButton->OpenWindow( 1, 0, 0, 10, 10, TEXT("-") );
  		ShowAlphaLayerCheck = NEW WCheckBox( this, IDCK_DISPLAY_ALPHA_LAYER );
  		ShowAlphaLayerCheck->OpenWindow( 1, 0, 0, 0, 0, TEXT("") );
-@@ -788,7 +788,7 @@ class WPageToolsDecoLayers : public WPropertyPage
+@@ -788,7 +792,7 @@ class WPageToolsDecoLayers : public WPropertyPage
  
  		Finalize();
  
@@ -77,7 +88,7 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db
  
  		ShowOnTerrainButton->SetBitmap( ShowOnTerrainBitmap );
  
-@@ -1363,6 +1363,22 @@ class WPageTools : public WPropertyPage
+@@ -1363,6 +1367,22 @@ class WPageTools : public WPropertyPage
  		RefreshToolValues();
  
  		// Delegates.
@@ -100,7 +111,7 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db
  
  		LockSlidersCheck->SetBitmap( LockSlidersBitmap );
  
-@@ -1637,9 +1653,9 @@ class WPageMisc : public WPropertyPage
+@@ -1637,9 +1657,9 @@ class WPageMisc : public WPropertyPage
  		UseEntireHeightmapCheck->SetCheck( bUseEntireHeightmap );
  
  		// Delegates.
@@ -113,3 +124,23 @@ index 9e6d69a4adbc6897c773e0380da776551fdfc7e1..fb39f04120656be17520eb5eefda82db
  
  		StepsEdit->SetText(TEXT("5"));
  		StrengthEdit->SetText(TEXT("250"));
+@@ -1728,15 +1748,15 @@ class WPageMisc : public WPropertyPage
+ 		UFactor *= Steps;
+ 		VFactor *= Steps;
+ 
+-		FPerlinNoise PN;
+-		PN.init();
++		// Another pattern at every run, scaled to the strength that the tool always had.
++		const INT Seed = appRand() & 255;
++		const FLOAT NoiseScale = 0.845f;
+ 
+ 		for( INT x = Start.X ; x < End.X ; ++x )
+ 		{
+ 			for( INT y = Start.Y ; y < End.Y ; ++y )
+ 			{
+-				FLOAT Values[2] = { x * UFactor, y * VFactor };
+-				FLOAT noise = PN.noise2( Values ) * (bUseEntireHeightmap ? 100 : 10);
++				FLOAT noise = NoiseScale * stb_perlin_noise3_seed( x * UFactor, y * VFactor, 0.f, 0, 0, 0, Seed ) * (bUseEntireHeightmap ? 100 : 10);
+ 
+ 				FLOAT Height = TI->GetHeightmap(x, y);
+ 
