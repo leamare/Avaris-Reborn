@@ -364,6 +364,26 @@ bool FFMpegMoviePlayer::AdvanceFrame(float TimeSeconds, bool ManualFramerate, bo
 	return FrameReady;
 }
 
+// The textures name some folders in lower case, which the disc of the console did not mind.
+static std::filesystem::path FindIgnoringCase(const std::filesystem::path& Path)
+{
+	namespace fs = std::filesystem;
+	std::error_code Error;
+	if (fs::exists(Path, Error) || !Path.has_relative_path())
+		return Path;
+	const auto Lower = [](std::string Text)
+	{
+		std::transform(Text.begin(), Text.end(), Text.begin(), [](unsigned char Letter) { return Letter >= 'A' && Letter <= 'Z' ? Letter + 32 : Letter; });
+		return Text;
+	};
+	const fs::path Folder = FindIgnoringCase(Path.parent_path());
+	const std::string Wanted = Lower(Path.filename().string());
+	for (fs::directory_iterator Entry(Folder, Error), End; !Error && Entry != End; Entry.increment(Error))
+		if (Lower(Entry->path().filename().string()) == Wanted)
+			return Entry->path();
+	return Folder / Path.filename();
+}
+
 std::string ResolveMoviePath(const std::string& Filename)
 {
 	namespace fs = std::filesystem;
@@ -399,8 +419,9 @@ std::string ResolveMoviePath(const std::string& Filename)
 		}
 	}
 	const fs::path Candidates[] = {Base / Name, Root / Name, Root / "Movies" / Name, Root / "Textures" / "Movies" / Name};
-	for (const fs::path& Candidate : Candidates)
+	for (const fs::path& Named : Candidates)
 	{
+		const fs::path Candidate = FindIgnoringCase(Named.lexically_normal());
 		const fs::path Resolved = fs::canonical(Candidate, Error);
 		if (Error || !fs::is_regular_file(Resolved, Error) || Error)
 			continue;

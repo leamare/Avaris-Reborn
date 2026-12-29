@@ -50,6 +50,7 @@ static bool CheckStagedMoviePaths(const char* Fixture)
 	const std::string Staged = ResolveMoviePath("D:\\Textures\\Movies\\Fixture.avi");
 	const bool Safe = ResolveMoviePath("D:\\Textures\\Movies\\External.avi").empty() &&
 		ResolveMoviePath("D:\\Textures\\Movies\\WrongName.avi").empty() && ResolveMoviePath(External.string()).empty();
+	const bool AnyCase = !Staged.empty() && ResolveMoviePath("d:\\textures\\MOVIES\\fixture.avi") == Staged;
 	const bool Local = ResolveMoviePath("Local.avi") == (Runtime / "System/Local.avi").string();
 	const bool Reopen = ResolveMoviePath(Movie.string()) == Movie.string();
 	bool Decoded = false;
@@ -66,6 +67,7 @@ static bool CheckStagedMoviePaths(const char* Fixture)
 	return Check(NoRoot, "an unapproved external movie was accepted") &
 		Check(Safe, "an unrelated or mismatched movie path was accepted") &
 		Check(Local, "movie resolution lost local playback") &
+		Check(AnyCase, "a folder in another case was not found") &
 		Check(Decoded && Reopen, "launcher-staged movie could not be resolved, decoded or reopened");
 }
 

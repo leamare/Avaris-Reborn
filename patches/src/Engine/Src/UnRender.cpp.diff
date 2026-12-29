@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
 similarity index 93%
 rename from Avaris-UC2004/Engine/Src/UnRender.cpp
 rename to src/Engine/Src/UnRender.cpp
-index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb88961cc38df0 100644
+index c886fbe05499bb713735fc66dc37d78c55068c90..a31943489204cc407773c4e0fe33e5c60826ffdf 100644
 --- a/Avaris-UC2004/Engine/Src/UnRender.cpp
 +++ b/src/Engine/Src/UnRender.cpp
 @@ -1243,7 +1243,7 @@ FLevelSceneNode::FLevelSceneNode(UViewport* InViewport,FRenderTarget* InRenderTa
@@ -78,6 +78,15 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb8896
  
  	//scion jg -- Restore stencil state
  	if(Viewport->Actor->RendMap == REN_DepthComplexity)
+@@ -2012,7 +2046,7 @@ FPlayerSceneNode::FPlayerSceneNode(UViewport* InViewport,FRenderTarget* InRender
+ }
+ 
+ //jg -- Movie hack
+-UBOOL GRenderLevel = TRUE;
++ENGINE_API UBOOL GRenderLevel = TRUE;
+ 
+ //
+ //	FPlayerSceneNode::Render
 @@ -2037,8 +2071,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		// Update the console.
  		Viewport->Canvas->Update();
@@ -142,9 +151,12 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb8896
  			RI->SetViewport( 0, (Viewport->SizeY - SizeY ) / 2, Viewport->SizeX, SizeY );
  		}
  
-@@ -2170,8 +2204,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2169,9 +2203,11 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 		{
  			FLevelSceneNode::Render(RI);
  		}
++		else
++			RI->Clear(1,FColor(0,0,0));
  
 -		if ( Viewport->Canvas->pCanvasUtil )
 -			Viewport->Canvas->pCanvasUtil->Flush();
@@ -153,7 +165,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb8896
  
  		// scion sz
  		// draw 3d hud items here so that they are affected by camera effects
-@@ -2236,8 +2270,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2236,8 +2272,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  			if ( Viewport->Actor->myHUD )
  				Viewport->Actor->myHUD->eventPostRender(Viewport->Canvas);
  
@@ -164,7 +176,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb8896
  
  			GUglyHackFlags &= ~1;
  		}
-@@ -2377,8 +2411,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2377,8 +2413,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		}
  #endif
  
@@ -175,7 +187,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb8896
  
  	#ifndef FINAL_RELEASE
  		//scion jg -- Reset stencil state
-@@ -2442,7 +2476,7 @@ public:
+@@ -2442,7 +2478,7 @@ public:
  		appMemzero( DrawLists, sizeof(DrawLists) );
  	}
  
@@ -184,7 +196,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb8896
  	{
  		DrawLists[Type] = new(GSceneMem) TList<FDynamicActor*>( DynamicActor, DrawLists[Type] );
  	}
-@@ -2829,6 +2863,16 @@ FSkySceneNode::FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone) :
+@@ -2829,6 +2865,16 @@ FSkySceneNode::FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone) :
  {
  }
  
@@ -201,7 +213,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb8896
  //
  // MirrorMatrix
  //
-@@ -2973,9 +3017,9 @@ FSceneMemStack	GSceneMem;
+@@ -2973,9 +3019,9 @@ FSceneMemStack	GSceneMem;
  //FSceneMemStack GSceneActorLightingMem;
  // scion sz -
  // the singleton pool of light lists

@@ -309,6 +309,14 @@ UBOOL USDLViewport::ResizeViewport(DWORD NewBlitFlags, INT NewX, INT NewY, UBOOL
 UBOOL USDLViewport::Exec(const TCHAR* Command, FOutputDevice& Ar)
 {
 	guard(USDLViewport::Exec);
+	// Pages that are a movie send this when they open and when they close.
+	const TCHAR* Rest = Command;
+	if (ParseCommand(&Rest, TEXT("TOGGLERENDERLEVEL")))
+	{
+		extern ENGINE_API UBOOL GRenderLevel;
+		GRenderLevel = !GRenderLevel;
+		return 1;
+	}
 	if (UViewport::Exec(Command, Ar) || ExecDisplay(Command, Ar) || ExecRenderer(Command, Ar))
 		return 1;
 	if (ParseCommand(&Command, TEXT("SAVEDISPLAY")))

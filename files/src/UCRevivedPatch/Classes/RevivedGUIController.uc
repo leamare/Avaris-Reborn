@@ -49,8 +49,19 @@ final function string GetHelpText( string Text )
 	return Text;
 }
 
+// Only the first page after the start, and not after a match or a lost connection.
+final function bool WantsStartPage( string MenuName )
+{
+	return !bStartMenuShown && MenuName ~= "UCRevivedPatch.RevivedMainMenu" && RestoreMenus.Length == 0 && !bLostConnection;
+}
+
 event bool OpenMenu( string NewMenuName, optional string Param1, optional string Param2 )
 {
+	if ( WantsStartPage(NewMenuName) )
+		NewMenuName = "UCRevivedPatch.RevivedStartMenu";
+	else if ( !(NewMenuName ~= "UCMenu.TeaserPage") )
+		bStartMenuShown = true;
+
 	// Every page tells that nobody is signed in to Xbox Live, which has no use here.
 	if ( class'Localizer'.default.sOffline != "" )
 		ConsoleCommand("set Localizer sOffline");
