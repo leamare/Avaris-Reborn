@@ -8,6 +8,8 @@ Final goal is to get the game playable and accessible on modern systems, using c
 
 Currently this repository only has patches you have to apply to Avaris codebase to get the full version of the code, along with tooling to do this. Assets come from the original disc image.
 
+This project was inspired by [UT2004-modernized](https://github.com/K-Adam/UT2004).
+
 Improvements compared to 2021 leak
 - Linux native build
 - Working OpenAL sound
@@ -23,6 +25,8 @@ Improvements compared to 2021 leak
 - Re-enabled in-game cursor, proper mouse and keyboard input
 - Separate modification of the game's menu system, adding PC settings and UT2k style network play
 - Launcher/installer, which unpacks resources from the official disc image
+- Widescreen HUD, general HUD improvements
+- Reconstruction of video playback between matches and special effects during gameplay
 
 Tested and should be fully working
 - Launcher-installer and image unpacking
@@ -40,13 +44,19 @@ What should work, but currently not tested (list to be updated)
 
 ## NOTICE
 
-- Unreal Championship 2: The Liandri Conflict is a game by Epic Games, trademark owned by them
-  - The logo of the game is artwork and a trademark of Epic Games, same applies to the game icon.
-  - The project started as a set of patches for the original leaked codebase of UC2, and the patches are preserved in the Avaris-Patches branch. While Epic Games seems to be fairly open to such projects based on other UT games, all proprietary components of the original game's engine were replaced with their counterparts from (or based on) open source reimplementations. 
-  - To install and play the game you still need a legally obtained image of the original game. Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.
+Unreal Championship 2: The Liandri Conflict is a game by Epic Games, trademark owned by them. The logo of the game is artwork and a trademark of Epic Games, same applies to the game icon.
+
+The project started as a set of patches for the original leaked codebase of UC2, and the patches are preserved in the Avaris-Patches branch. While Epic Games seems to be fairly open to such projects based on other UT games, all proprietary components of the original game's engine were replaced with their counterparts from (or based on) open source reimplementations.
+
+A lot of the components are modified parts of one of the repositories below or was rewritten. While it probably doesn't exactly qualify as a clean room implementation (if it was a set of patches initially, then one can make a point, that these are derivatives of Epic's own work), switching as many of the components as possible to components from reimplementations (or at least to parts of the publicly available and blessed by Epic, with modifications to reach feature parity). Some parts were remade with a focus on preserving the compatibility and interfaces and deliberately reusing parts of open source projects to distance from the original.
+
+This makes this project more akin to a Frankenstein made from different parts from different projects and made to work together. The original patched engine served as a starting point there. You can still switch to the patched branch if need be.
+
+To install and play the game you still need a legally obtained image of the original game. Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.
+
 - Open Source repositories used as references for implementations of some of the systems
-  - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes) - Another repository of similar nature. I used it as a reference for my patch approach, D3D, ALAudio, FFmpeg and PC input.
-  - [K-Adam/UT2004](https://github.com/K-Adam/UT2004) - UT2004 source port. Reference for SDL3 port, OpenAL, OpenGL ES, some build scripts. Probably more in the future.
+  - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes) - Another repository of similar nature. I used it as a reference for my patch approach, D3D, ALAudio, FFmpeg and PC input. 
+  - [K-Adam/UT2004](https://github.com/K-Adam/UT2004) - UT2004 source port. Reference for SDL3 port, OpenAL, OpenGL ES, build scripts for other platforms. It still uses original UT2004 code under the hood though. While UT2004 source was more "blessed", I would still try to avoid using these parts.
   - [GloriousEggroll/OpenUT2k4](https://github.com/GloriousEggroll/OpenUT2k4) - Reimplementation of UT2004 on Unreal Engine 5.8. Was used as a reference for UnrealScript and netcode reimplementations.
   - [dpjudas/SurrealEngine](https://github.com/dpjudas/surrealengine) - Some bits of rendering, UnrealScript
 - This project is AI assisted. While I'm using it to study rendering and internals of the game engine, the main purpose is to connect all the different pieces together and turn it into a coherent package.
