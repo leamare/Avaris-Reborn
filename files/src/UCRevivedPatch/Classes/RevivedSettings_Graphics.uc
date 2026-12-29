@@ -5,6 +5,7 @@
 class RevivedSettings_Graphics extends RevivedSettings_PageBase;
 
 var() moTextOption		txt_RenderScale, txt_Upscaling, txt_AntiAliasing;
+var() moCheckbox		chk_Glow, chk_Contrast;
 var() GUILabelButton	btn_Textures, btn_Detail;
 
 var localized string	TemporalUpscalingText, TemporalUpscalingHint;
@@ -25,6 +26,12 @@ function InitOptions()
 	}
 	if ( GetEngineSetting(RENDERER, "AntiAliasing") != "" )
 		pnl_Options.AddItem( txt_AntiAliasing );
+	// The Direct3D 8 renderer has no such effects.
+	if ( GetEngineSetting(RENDERER, "Glow") != "" )
+	{
+		pnl_Options.AddItem( chk_Glow );
+		pnl_Options.AddItem( chk_Contrast );
+	}
 	pnl_Options.AddItem( btn_Textures );
 	pnl_Options.AddItem( btn_Detail );
 
@@ -46,6 +53,8 @@ function ShowSettings()
 		ShowScale("100");
 		ShowValue(txt_Upscaling, 1);
 		ShowValue(txt_AntiAliasing, 1);
+		chk_Glow.SetValue(true, true);
+		chk_Contrast.SetValue(true, true);
 		return;
 	}
 
@@ -55,6 +64,8 @@ function ShowSettings()
 		ShowValue(txt_Upscaling, Min(int(GetEngineSetting(RENDERER, "Upscaling")), Max(int(GetEngineSetting(RENDERER, "MaxUpscaling")), 1)));
 	if ( txt_AntiAliasing.MenuOwner != None )
 		ShowValue(txt_AntiAliasing, GetEngineSetting(RENDERER, "AntiAliasing"));
+	chk_Glow.SetValue(int(GetEngineSetting(RENDERER, "Glow")) != 0, true);
+	chk_Contrast.SetValue(int(GetEngineSetting(RENDERER, "SceneContrast")) != 0, true);
 }
 
 function SaveSettings( optional bool bNoWrite )
@@ -65,6 +76,11 @@ function SaveSettings( optional bool bNoWrite )
 		SetEngineSetting(RENDERER, "Upscaling", txt_Upscaling.GetItem(true));
 	if ( txt_AntiAliasing.MenuOwner != None )
 		SetEngineSetting(RENDERER, "AntiAliasing", txt_AntiAliasing.GetItem(true));
+	if ( chk_Glow.MenuOwner != None )
+	{
+		SetEngineSetting(RENDERER, "Glow", int(chk_Glow.IsChecked()));
+		SetEngineSetting(RENDERER, "SceneContrast", int(chk_Contrast.IsChecked()));
+	}
 	PlayerOwner().ConsoleCommand("savedisplay");
 
 	// Nothing here belongs to the player's profile.
@@ -86,6 +102,8 @@ event Free()
 	txt_RenderScale = None;
 	txt_Upscaling = None;
 	txt_AntiAliasing = None;
+	chk_Glow = None;
+	chk_Contrast = None;
 	btn_Textures = None;
 	btn_Detail = None;
 
@@ -166,13 +184,45 @@ defaultproperties
 	End Object
 	txt_AntiAliasing=AntiAliasingOption
 
+	Begin Object Class=moCheckbox Name=GlowCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=3
+		Caption="GLOW"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="LIGHT AROUND BRIGHT PLACES"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_Glow=GlowCheckbox
+
+	Begin Object Class=moCheckbox Name=ContrastCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=4
+		Caption="AUTO CONTRAST"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="FITS THE BRIGHTNESS OF THE SCENE TO THE SCREEN"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_Contrast=ContrastCheckbox
+
 	Begin Object Class=GUILabelButton Name=TexturesButton
 		WinLeft=49
 		WinTop=141
 		Caption="TEXTURES"
 		Hint="SHARPNESS OF TEXTURES, MENUS AND HUD"
 		OnClick=ButtonClick
-		TabOrder=3
+		TabOrder=5
 	End Object
 	btn_Textures=TexturesButton
 
@@ -182,7 +232,7 @@ defaultproperties
 		Caption="DETAIL"
 		Hint="CONFIGURE WORLD, LIGHTS AND EFFECTS"
 		OnClick=ButtonClick
-		TabOrder=4
+		TabOrder=6
 	End Object
 	btn_Detail=DetailButton
 }

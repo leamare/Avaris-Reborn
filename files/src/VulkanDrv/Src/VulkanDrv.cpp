@@ -17,12 +17,15 @@ void UVulkanRenderDevice::StaticConstructor()
 	new(GetClass(),TEXT("InterfaceFilter"),RF_Public)UByteProperty(CPP_PROPERTY(InterfaceFilter),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("UpscaleTextures"),RF_Public)UByteProperty(CPP_PROPERTY(UpscaleTextures),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("SurfaceDetail"),RF_Public)UByteProperty(CPP_PROPERTY(SurfaceDetail),TEXT("Options"),CPF_Config);
+	new(GetClass(),TEXT("Glow"),RF_Public)UByteProperty(CPP_PROPERTY(Glow),TEXT("Options"),CPF_Config);
+	new(GetClass(),TEXT("SceneContrast"),RF_Public)UByteProperty(CPP_PROPERTY(SceneContrast),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("LevelOfAnisotropy"),RF_Public)UIntProperty(CPP_PROPERTY(LevelOfAnisotropy),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("DefaultTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DefaultTexMipBias),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("DetailTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DetailTexMipBias),TEXT("Options"),CPF_Config);
 	HighDetailActors = SuperHighDetailActors = DetailTextures = 1;
 	AntiAliasing = 1;
 	AmbientOcclusion = 1;
+	Glow = SceneContrast = 1;
 	RenderScale = 100;
 	Upscaling = MaxUpscaling = 1;
 	LevelOfAnisotropy = 1;

@@ -1314,7 +1314,7 @@ FMatrix FOpenGLRenderInterface::SceneFromView()
 
 UBOOL FOpenGLRenderInterface::SetScreenEffect(const FScreenEffect& Effect)
 {
-	if (CurrentTarget)
+	if (CurrentTarget || (Device && ((Effect.Kind == SE_Glow && !Device->Glow) || (Effect.Kind == SE_Levels && !Device->SceneContrast))))
 		return 0;
 	const FLOAT Time = Viewport ? Viewport->GetMaterialTime() : 0.f;
 	Material = FMaterialState();
