@@ -85,9 +85,14 @@ void FMovieScreen::PlayCinematic( UViewport* Viewport, UAudioSubsystem* Audio, c
 		Audio->NotifyPauseChange( 1 );
 	UMovieMaterial* Movie = CreateMovie( *Filename );
 	Movie->bEnableAudio = 1;
+	// The first look opens the movie and starts its sound, the time counts from there.
+	UBOOL Shown = Draw( Viewport, Movie, 0.f, Top, Bottom, NULL );
 	const DOUBLE Start = appSeconds();
-	while( !Viewport->SkipsMovie() && !GIsRequestingExit && Draw( Viewport, Movie, appSeconds() - Start, Top, Bottom, NULL ) )
+	while( Shown && !Viewport->SkipsMovie() && !GIsRequestingExit )
+	{
 		appSleep( 0.004f );
+		Shown = Draw( Viewport, Movie, appSeconds() - Start, Top, Bottom, NULL );
+	}
 	Movie->Dispose();
 	Movie->RemoveFromRoot();
 	if( Audio )
