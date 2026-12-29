@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnLevTic.cpp b/src/Engine/Src/UnLevTic.cpp
-similarity index 95%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnLevTic.cpp
 rename to src/Engine/Src/UnLevTic.cpp
-index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..ab0680293ed0ce67b8cc71d6b108deb5e19fd6ae 100644
+index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..1583f79d527ce14d6f1291cdad9f56a211c03ce5 100644
 --- a/Avaris-UC2004/Engine/Src/UnLevTic.cpp
 +++ b/src/Engine/Src/UnLevTic.cpp
 @@ -557,6 +557,23 @@ UBOOL AController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
@@ -39,17 +39,19 @@ index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..ab0680293ed0ce67b8cc71d6b108deb5
  				Player->ReadInput( DeltaSeconds );
  				eventPlayerTick( DeltaSeconds );
  				Player->ReadInput( -1.0f );
-@@ -1798,6 +1818,9 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
+@@ -1798,6 +1818,11 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
  			NewlySpawned = NULL;
  			INT Updated  = 1;
  
 +#ifdef WITH_BULLET
-+			RigidPhysicsTick( this, DeltaSeconds );
++			// Not in a level that is edited, nor while only the players move.
++			if( TickType==LEVELTICK_All )
++				RigidPhysicsTick( this, DeltaSeconds );
 +#endif
  #ifdef WITH_KARMA
  			/* KTODO: Should we do this _after_ actor physics? */
  			KTickLevelKarma(this, DeltaSeconds);
-@@ -1844,6 +1867,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
+@@ -1844,6 +1869,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
  			APlayerController* PC=Cast<APlayerController>(Actors(iActor));
  			if( PC && Cast<UViewport>(PC->Player) )
  			{

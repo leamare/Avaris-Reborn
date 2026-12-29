@@ -158,7 +158,7 @@ PY
 
 # An engine with the other choice of --bullet is rebuilt.
 built_bullet=0
-[[ ! -d "$runtime_dir/objects/Bullet" ]] || built_bullet=1
+[[ ! -f "$runtime_dir/objects/with-bullet" ]] || built_bullet=1
 if ((build || bullet != built_bullet)) || ! outputs_missing; then
 	"${runner[@]}"
 fi

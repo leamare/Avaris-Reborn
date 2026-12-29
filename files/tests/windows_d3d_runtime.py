@@ -557,8 +557,11 @@ def main():
         core = str(system / "Core.lib")
         breaking, meshes = root / "src/ThirdParty/libunibreak", root / "src/ThirdParty/meshoptimizer"
         engine_sources, engine_flags = cmake_sources(root, "Engine"), ()
-        if not arguments.bullet:
-            shutil.rmtree(output / "objects/Bullet", ignore_errors=True)
+        # Tells run-windows.sh that Engine.dll contains Bullet. A build that fails must not leave such a file without the mark.
+        with_bullet = output / "objects/with-bullet"
+        if arguments.bullet or with_bullet.is_file():
+            (system / "Engine.dll").unlink(missing_ok=True)
+        with_bullet.unlink(missing_ok=True)
         if arguments.bullet:
             bullet = ensure_bullet(root / "build/dependencies")
             engine_sources.append(root / "src/Physics/Src/RigidPhysics.cpp")
@@ -574,6 +577,8 @@ def main():
                           "clang_rt.builtins-i386.lib", "ucrt.lib", "kernel32.lib", "user32.lib", "advapi32.lib",
                           "winmm.lib", "ws2_32.lib", "shell32.lib", "ole32.lib"]
         link_dll("Engine", engine_objects, [core], libraries=engine_runtime)
+        if arguments.bullet:
+            with_bullet.touch()
         ffmpeg = ensure_ffmpeg(root, msvc, arguments.jobs)
         modules = [("IpDrv", [engine, core]), ("UnrealGame", [engine, core]),
                    ("UCGameplay", [str(system / "UnrealGame.lib"), engine, core]),
