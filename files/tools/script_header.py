@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the C++ header of a script package, src/<Package>/Inc/<Package>Classes.h, from its scripts.
+"""Writes the C++ header of a script package, <Package>Classes.h, from its scripts.
 
     tools/script_header.py                write the header of GUI anew
     tools/script_header.py --check        only tell whether the header fits the scripts
@@ -271,14 +271,14 @@ class Scripts:
         self.classes = {}
         self.packages = {}
         self.parsed = {}
-        for path in sorted([*SOURCE.glob("*/Classes/*.uc"), *ORIGINAL.glob("*/Classes/*.uc")], key=lambda path: path.parts[-3:]):
+        for path in sorted([*SOURCE.glob("**/Classes/*.uc"), *ORIGINAL.glob("*/Classes/*.uc")], key=lambda path: path.parts[-3:]):
             script = Script(path)
             self.classes.setdefault(script.name.lower(), script)
             self.packages.setdefault(path.parent.parent.name, []).append(script)
         text = "\n".join(script.text for script in self.classes.values())
         declared = [
             match
-            for path in sorted([*SOURCE.glob("*/Inc/*.h"), *ORIGINAL.glob("*/Inc/*.h")])
+            for path in sorted([*SOURCE.glob("**/Inc/*.h"), *ORIGINAL.glob("*/Inc/*.h")])
             for match in re.findall(r"DECLARE_\w*CLASS\w*\(\s*(\w+)\s*,([^)]*)", path.read_text(encoding="latin-1"))
         ]
         self.intrinsic = {name.lower(): name for name, _ in declared}
@@ -335,13 +335,12 @@ def wrap(first, pieces, indent):
 class Header:
     def __init__(self, scripts, package):
         self.scripts, self.package, self.upper = scripts, package, package.upper()
-        self.path = SOURCE / package / "Inc" / f"{package}Classes.h"
-        if not self.path.is_file():
-            self.path = ORIGINAL / package / "Inc" / f"{package}Classes.h"
+        name = f"{package}/Inc/{package}Classes.h"
+        self.path = next(SOURCE.glob(f"**/{name}"), ORIGINAL / name)
         self.old = self.path.read_text(encoding="latin-1")
         code = "\n".join(
             path.read_text(encoding="latin-1")
-            for path in sorted([*(SOURCE / package).rglob("*"), *(ORIGINAL / package).rglob("*")])
+            for path in sorted([*SOURCE.glob(f"**/{package}/*/*"), *(ORIGINAL / package).rglob("*")])
             if path.suffix in (".cpp", ".h") and path != self.path
         ) + "\n".join(self.by_hand().values())
         self.called = set(re.findall(r"\b((?:event|delegate)\w+)\s*\(", code))

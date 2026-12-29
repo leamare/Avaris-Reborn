@@ -15,9 +15,9 @@ The project's files carry no additional license header. This notice takes its pl
 ## References
 
 - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes): reference for minimal D3D, ALAudio, FFmpeg, PC input, and settings patch approaches. No direct source code has been imported at the time of writing.
-- [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture. `files/src/OpenGLDrv` started from its `OpenGLDrv` (commit 0f3cb76, Mozilla Public License 2.0) and was modified here; its files name the origin at the top.
+- [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture. `files/src/Drivers/Video/OpenGL` started from its `OpenGLDrv` (commit 0f3cb76, Mozilla Public License 2.0) and was modified here; its files name the origin at the top.
 - [GloriousEggroll/OpenUT2k4](https://github.com/GloriousEggroll/OpenUT2k4): reference for the behaviour of Unreal Engine 2 in modules rewritten here. Its code is under the MIT License. No direct source code has been imported at the time of writing.
-- [AMD FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR): the edge adaptive upsampling (EASU) in `files/src/VulkanDrv/Shaders/TextureFilter.glsl`, `files/src/VulkanDrv/Shaders/Upscale.glsl` and `files/src/VulkanDrv/Src/TextureUpscale.cpp` and the sharpening (RCAS) in `Upscale.glsl` follow its algorithms and constants. Copyright (c) 2021 Advanced Micro Devices, Inc., MIT License:
+- [AMD FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR): the edge adaptive upsampling (EASU) in `files/src/Drivers/Video/Common/Shaders/TextureFilter.glsl`, `files/src/Drivers/Video/Common/Shaders/Upscale.glsl` and `files/src/Drivers/Video/Common/Src/TextureUpscale.cpp` and the sharpening (RCAS) in `Upscale.glsl` follow its algorithms and constants. Copyright (c) 2021 Advanced Micro Devices, Inc., MIT License:
 
   > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
   >
@@ -25,7 +25,7 @@ The project's files carry no additional license header. This notice takes its pl
   >
   > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-- [AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) 1.1.4: the FSR 3 upscaler in `files/src/FidelityFX`, unmodified files of the SDK. Copyright (c) 2024 Advanced Micro Devices, Inc., MIT License, the text is in `files/src/FidelityFX/LICENSE.txt`.
+- [AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) 1.1.4: the FSR 3 upscaler in `files/src/ThirdParty/FidelityFX`, unmodified files of the SDK. Copyright (c) 2024 Advanced Micro Devices, Inc., MIT License, the text is in `files/src/ThirdParty/FidelityFX/LICENSE.txt`.
 
 Any future imported implementation must retain its notices and be identified here and in the relevant README.
 
@@ -44,8 +44,8 @@ Unmodified files of these libraries are in `files/src/ThirdParty`, each with its
 
 Builds with the option `AVARIS_BULLET` or `--bullet` contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib License. `tools/fetch_bullet.py` fetches its unmodified source, it is not in this repository and not in the packages.
 
-The font of the installation window, `files/src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `files/src/SDLLaunch/Res/SetupFont-OFL.txt`.
+The font of the installation window, `files/src/Assets/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `files/src/Assets/SetupFont-OFL.txt`.
 
-The logo of the game (`files/src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`files/src/Help/Avaris.png`, `files/src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
+The logo of the game (`files/src/Assets/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`files/src/Help/Avaris.png`, `files/src/Assets/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
 
 Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.

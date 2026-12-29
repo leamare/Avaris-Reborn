@@ -36,10 +36,10 @@ FFMPEG_DLLS = ("avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swresample
 FFMPEG_LIBRARIES = ("libavcodec.so.63", "libavformat.so.63", "libavutil.so.61", "libswresample.so.7", "libswscale.so.10")
 OPENAL_VERSION = "1.25.2"
 OPENAL_SHA256 = "67a0c4b800bd860c93c04f38caf8cbe4875f9c84700ac430efc451f70e265434"
-MOVIE_SOURCES = ("src/Movie/Src/MoviePlayback.cpp", "src/Movie/Src/FFmpegMoviePlayer.cpp", "src/Movie/Src/FFmpegLoader.cpp")
-SDL_MOVIE_SOURCES = (*MOVIE_SOURCES[1:], "src/Core/Src/XactFFmpeg.cpp")
-AUDIO_SOURCES = ("src/ALAudio/Src/ALAudio.cpp", "src/ALAudio/Src/ALCueDistance.cpp", "src/Core/Src/XactAudio.cpp",
-                 "src/Core/Src/XactSoundBank.cpp", "src/Core/Src/XactFFmpeg.cpp", "src/Movie/Src/FFmpegLoader.cpp")
+MOVIE_SOURCES = ("src/Drivers/Video/Movie/Src/MoviePlayback.cpp", "src/Drivers/Video/Movie/Src/FFmpegMoviePlayer.cpp", "src/Drivers/Video/Movie/Src/FFmpegLoader.cpp")
+SDL_MOVIE_SOURCES = (*MOVIE_SOURCES[1:], "src/Drivers/Audio/Xact/Src/XactFFmpeg.cpp")
+AUDIO_SOURCES = ("src/Drivers/Audio/OpenAL/Src/ALAudio.cpp", "src/Drivers/Audio/OpenAL/Src/ALCueDistance.cpp", "src/Drivers/Audio/Xact/Src/XactAudio.cpp",
+                 "src/Drivers/Audio/Xact/Src/XactSoundBank.cpp", "src/Drivers/Audio/Xact/Src/XactFFmpeg.cpp", "src/Drivers/Video/Movie/Src/FFmpegLoader.cpp")
 
 
 def build_shaders(root, output):
@@ -252,7 +252,7 @@ def copy_files(source, target):
 
 
 def windows_config(root):
-    config = (root / "src/System/Default.ini").read_text(encoding="utf-8")
+    config = (root / "src/Game/Config/Default.ini").read_text(encoding="utf-8")
     return config.replace("RenderDevice=OpenGLDrv.OpenGLRenderDevice", "RenderDevice=D3D11Drv.D3D11RenderDevice", 1)
 
 
@@ -317,7 +317,7 @@ def stage_runtime(root, output, original, prefix, resources=None):
             config = config.replace("AudioDevice=Engine.NullAudioDevice", "AudioDevice=ALAudio.ALAudioSubsystem")
             (system / "Default.ini").write_text(config, encoding="utf-8")
     if not user_existed:
-        shutil.copy2(root / "src/System/DefUser.ini", system / "DefUser.ini")
+        shutil.copy2(root / "src/Game/Config/DefUser.ini", system / "DefUser.ini")
     if not user_existed or "[Engine.Input]" not in (system / "User.ini").read_text(encoding="utf-8", errors="replace"):
         write_user_ini(system)
     if resources:
@@ -338,7 +338,7 @@ def stage_runtime(root, output, original, prefix, resources=None):
                                            "SurfaceDetail=0\nGlow=0\nSceneContrast=0\n")
             (system / "Editor.ini").write_text(config, encoding="utf-8")
         if not (system / "UnrealEd.ini").exists():
-            shutil.copy2(root / "src/System/DefUnrealEd.ini", system / "UnrealEd.ini")
+            shutil.copy2(root / "src/Editor/Config/DefUnrealEd.ini", system / "UnrealEd.ini")
         else:
             layout = (system / "UnrealEd.ini").read_text(encoding="latin-1")
             if "D3DDrv.D3DRenderDevice" in layout:
@@ -433,8 +433,9 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     system = output / "System"
     system.mkdir(exist_ok=True)
-    includes = [path for kind in ("Inc", "Src") for base in ("src", "Original")
-                for path in sorted((root / base).glob(f"*/{kind}")) if path.is_dir()]
+    includes = [path for kind in ("Inc", "Src") for base, pattern in (("src", "**/"), ("Original", "*/"))
+                for path in sorted((root / base).glob(pattern + kind)) if path.is_dir()]
+    includes += [root / "src/ThirdParty" / name for name in ("zlib", "bcdec", "stb")]
     msvc_includes = [msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
     common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/EHsc", "/GR-",
               "/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=",
@@ -522,7 +523,6 @@ def main():
     def build_editor():
         library = lambda name: str(system / f"{name}.lib")
         base = [library("Engine"), library("Core")]
-        editor_includes = [*includes, root / "src/ThirdParty/stb", *msvc_includes]
         def sources(module):
             return sorted((root / "Original" / module / "Src").glob("*.cpp"))
         window = compile_sources("Window", sources("Window"), includes + msvc_includes)
@@ -535,10 +535,10 @@ def main():
         link_dll("UWeb", compile_sources("UWeb", cmake_sources(root, "UWeb"), includes + msvc_includes),
                  [library("IpDrv"), *base], ["/nodefaultlib:libcpmt"])
         link_dll("Editor", compile_sources("Editor", cmake_sources(root, "Editor"), includes + msvc_includes), base, ["/nodefaultlib:libcpmt"])
-        editor = compile_sources("UnrealEd", sources("UnrealEd"), editor_includes)
+        editor = compile_sources("UnrealEd", sources("UnrealEd"), includes + msvc_includes)
         editor.append(compile_resources("UnrealEd", "UnrealEd/Src/res/UnrealEd.rc"))
         link_exe("UnrealEd", editor + zlib_objects, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
-        ucc = compile_sources("UCC", [root / "src/UCC/Src/UCC.cpp"], includes + msvc_includes)
+        ucc = compile_sources("UCC", [root / "src/Editor/UCC/Src/UCC.cpp"], includes + msvc_includes)
         link_exe("UCC", ucc + zlib_objects, base, "console")
 
     try:
@@ -565,13 +565,13 @@ def main():
         with_bullet.unlink(missing_ok=True)
         if arguments.bullet:
             bullet = ensure_bullet(root / "build/dependencies")
-            engine_sources.append(root / "src/Physics/Src/RigidPhysics.cpp")
-            engine_flags = ("/DWITH_BULLET=1", f"/I{root / 'src/Physics/Inc'}")
+            engine_sources.append(root / "src/Drivers/Physics/Src/RigidPhysics.cpp")
+            engine_flags = ("/DWITH_BULLET=1", f"/I{root / 'src/Drivers/Physics/Inc'}")
         engine_objects = compile_sources("Engine", engine_sources, includes + [breaking, meshes] + msvc_includes, extra_flags=engine_flags)
         if arguments.bullet:
-            engine_objects += compile_sources("Bullet", [root / "src/Physics/Src/BulletWorld.cpp", bullet / "btLinearMathAll.cpp",
+            engine_objects += compile_sources("Bullet", [root / "src/Drivers/Physics/Src/BulletWorld.cpp", bullet / "btLinearMathAll.cpp",
                                                          bullet / "btBulletCollisionAll.cpp", bullet / "btBulletDynamicsAll.cpp"],
-                                              [root / "src/Physics/Inc", bullet] + msvc_includes, package="Engine")
+                                              [root / "src/Drivers/Physics/Inc", bullet] + msvc_includes, package="Engine")
         engine_objects += compile_sources("libunibreak", cmake_sources(root, "avaris_unibreak", "STATIC"), msvc_includes, package="Engine", c_sources=True)
         engine_objects += compile_sources("meshoptimizer", cmake_sources(root, "avaris_meshoptimizer", "STATIC"), msvc_includes, package="Engine")
         engine_runtime = ["msvcrt.lib", "libcmt.lib", "libvcruntime.lib", "libcpmt.lib", "oldnames.lib",
@@ -600,17 +600,17 @@ def main():
         shutil.copy2(openal / "OpenAL32.dll", system / "OpenAL32.dll")
         shaders = build_shaders(root, output)
         headers = api_headers(output)
-        renderer_includes = [root / "src/VulkanDrv/Inc", root / "src/OpenGLDrv/Inc", root / "src/D3D11Drv/Inc", *includes, shaders, headers,
-                             root / "src/FidelityFX/include", sdl / "include", ffmpeg / "include"] + msvc_includes
+        renderer_includes = [root / "src/Drivers/Video/Vulkan/Inc", root / "src/Drivers/Video/OpenGL/Inc", root / "src/Drivers/Video/D3D11/Inc", *includes, shaders, headers,
+                             root / "src/ThirdParty/FidelityFX/include", sdl / "include", ffmpeg / "include"] + msvc_includes
         movie = [root / source for source in MOVIE_SOURCES]
         cpp17 = ("/std:c++17",)
-        fsr = root / "src/FidelityFX/src"
+        fsr = root / "src/ThirdParty/FidelityFX/src"
         upscaler = compile_sources("FidelityFX", cmake_sources(root, "avaris_fsr", "STATIC"),
-                                   [root / "src/FidelityFX/include", fsr / "shared", fsr / "components/fsr3upscaler"] + msvc_includes,
-                                   extra_flags=(*cpp17, f"/FI{root / 'src/FidelityFX/Portability.h'}"))
-        for module, sources in (("VulkanDrv", sorted((root / "src/VulkanDrv/Src").glob("*.cpp"))),
-                                ("OpenGLDrv", [*sorted((root / "src/OpenGLDrv/Src").glob("*.cpp")), root / "src/VulkanDrv/Src/TextureUpscale.cpp"]),
-                                ("D3D11Drv", [*sorted((root / "src/D3D11Drv/Src").glob("*.cpp")), root / "src/VulkanDrv/Src/TextureUpscale.cpp"])):
+                                   [root / "src/ThirdParty/FidelityFX/include", fsr / "shared", fsr / "components/fsr3upscaler"] + msvc_includes,
+                                   extra_flags=(*cpp17, f"/FI{root / 'src/ThirdParty/FidelityFX/Portability.h'}"))
+        for module, sources in (("VulkanDrv", [*sorted((root / "src/Drivers/Video/Vulkan/Src").glob("*.cpp")), root / "src/Drivers/Video/Common/Src/TextureUpscale.cpp"]),
+                                ("OpenGLDrv", [*sorted((root / "src/Drivers/Video/OpenGL/Src").glob("*.cpp")), root / "src/Drivers/Video/Common/Src/TextureUpscale.cpp"]),
+                                ("D3D11Drv", [*sorted((root / "src/Drivers/Video/D3D11/Src").glob("*.cpp")), root / "src/Drivers/Video/Common/Src/TextureUpscale.cpp"])):
             objects = compile_sources(module, sources + movie, renderer_includes, extra_flags=cpp17)
             dependencies = [engine, core, str(sdl / "lib/x86/SDL3.lib")]
             if module != "OpenGLDrv":
@@ -625,13 +625,13 @@ def main():
         pictures = output / "objects/Setup"
         pictures.mkdir(parents=True, exist_ok=True)
         for name in ("SetupFont", "Logo"):
-            subprocess.run(["xxd", "-i", "-n", f"{name}Png", str(root / f"src/SDLLaunch/Res/{name}.png"), str(pictures / f"{name}.h")], check=True)
+            subprocess.run(["xxd", "-i", "-n", f"{name}Png", str(root / f"src/Assets/{name}.png"), str(pictures / f"{name}.h")], check=True)
         setup = compile_sources("Setup", cmake_sources(root, "avaris_setup", "STATIC"),
                                 [pictures, root / "src/ThirdParty/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)
-        launch = compile_sources("SDLLaunch", [root / "src/SDLLaunch/Src/SDLLaunch.cpp"], includes + [sdl / "include"] + msvc_includes,
+        launch = compile_sources("SDLLaunch", [root / "src/Launcher/Src/SDLLaunch.cpp"], includes + [sdl / "include"] + msvc_includes,
                                  extra_flags=cpp17)
         launch.append(output / "objects/SDLLaunch/Avaris.res")
-        result = run_logged(["llvm-rc", "/nologo", f"/FO{launch[-1]}", "Avaris.rc"], launch[-1].with_suffix(".log"), root / "src/SDLLaunch/Res")
+        result = run_logged(["llvm-rc", "/nologo", f"/FO{launch[-1]}", "Avaris.rc"], launch[-1].with_suffix(".log"), root / "src/Assets")
         if result.returncode:
             print(result.stdout[-20000:], end="")
             raise RuntimeError("SDLLaunch resources failed")
@@ -647,7 +647,7 @@ def main():
             shutil.copy2(ffmpeg / "bin" / name, system / name)
         print("PASS: Avaris.exe")
         # It tells about a missing Visual C++ runtime, so it must not need that itself.
-        starter = compile_sources("Starter", [root / "src/SDLLaunch/Src/Starter.cpp"], msvc_includes, extra_flags=("/MT",))
+        starter = compile_sources("Starter", [root / "src/Launcher/Src/Starter.cpp"], msvc_includes, extra_flags=("/MT",))
         command = ["lld-link", "/machine:x86", "/subsystem:windows", "/safeseh:no", *libpaths, f"/out:{output / 'Avaris.exe'}",
                    str(starter[0]), str(launch[-1]), "libcmt.lib", "libvcruntime.lib", "libucrt.lib", "libcpmt.lib", "kernel32.lib", "user32.lib"]
         result = run_logged(command, output / "objects/Starter/link.log", root)

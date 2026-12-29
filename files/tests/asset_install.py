@@ -238,7 +238,7 @@ def pictures():
     return bytes(data) + b"".join(pixels)
 
 
-textures = re.findall(r'^"(.*)",$', (Path(__file__).parent.parent / "src/SDLLaunch/Src/DiscList.inc").read_text(), re.M)
+textures = re.findall(r'^"(.*)",$', (Path(__file__).parent.parent / "src/Launcher/Src/DiscList.inc").read_text(), re.M)
 bitmaps = ["Startup/UC2Legal.bmp", "Startup/UC2ESRB.bmp"]
 assert len(textures) == 599 and set(bitmaps) < set(names)
 disc = {}
@@ -286,7 +286,7 @@ assert result[:3] == [1, 1, 0] and not result[5], result
 complete(root, names + textures + ["Sounds/New.uax"], bitmaps + ["Sounds/New.uax"])
 assert not list(work.rglob("evil.int")) and not list(work.rglob("evil.utx"))
 # Not so without the map of the menu.
-menu = int(re.search(r'\{ "Menu", (\d+),', (Path(__file__).parent.parent / "src/SDLLaunch/Src/DiscMaps.inc").read_text())[1])
+menu = int(re.search(r'\{ "Menu", (\d+),', (Path(__file__).parent.parent / "src/Launcher/Src/DiscMaps.inc").read_text())[1])
 without = {key: value for key, value in disc.items() if key != "Maps/Menu.unr"}
 result = run(new("badmenu"), disc_image("badmenu.iso", without | {"XboxMaps/Menu.LIN": bytes(menu)}))
 assert result[:2] == [0, 0] and result[5] == "This is another edition of the disc, or it is damaged at XboxMaps/Menu.LIN", result
@@ -337,7 +337,7 @@ if os.environ.get("AVARIS_DISC_IMAGE"):
     assert result[:3] == [1, 1, 0], result
     files = {str(path.relative_to(root)) for path in root.rglob("*") if path.is_file()}
     assert files >= set(names + textures), set(names + textures) - files
-    maps = re.findall(r'\{ "([^"]+)", \d+, \w+, (\d+), (\w+),', (Path(__file__).parent.parent / "src/SDLLaunch/Src/DiscMaps.inc").read_text())
+    maps = re.findall(r'\{ "([^"]+)", \d+, \w+, (\d+), (\w+),', (Path(__file__).parent.parent / "src/Launcher/Src/DiscMaps.inc").read_text())
     for name, size, check in maps:
         data = (root / f"Maps/{name}.unr").read_bytes()
         assert len(maps) == 58 and len(data) == int(size) and zlib.crc32(data) == int(check, 16), name

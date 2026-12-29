@@ -5,12 +5,12 @@
 #include "UnNet.h"
 #include <cerrno>
 #include "FFileManagerLinux.h"
-#include "../src/GUI/Inc/GUI.h"
+#include "../src/Engine/GUI/Inc/GUI.h"
 #define UCGAMEPLAY_API DLL_IMPORT
-#include "../src/UCGameplay/Inc/UCCameraEffects.h"
-#include "../src/UnrealGame/Inc/UnrealGame.h"
-#include "../src/UCGameplay/Inc/UCGameplayClasses.h"
-#include "../src/UCElements/Inc/UCElementsClasses.h"
+#include "../src/Game/UCGameplay/Inc/UCCameraEffects.h"
+#include "../src/Game/UnrealGame/Inc/UnrealGame.h"
+#include "../src/Game/UCGameplay/Inc/UCGameplayClasses.h"
+#include "../src/Game/UCElements/Inc/UCElementsClasses.h"
 
 #include <stdio.h>
 #include <new>

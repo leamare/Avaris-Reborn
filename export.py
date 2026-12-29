@@ -95,7 +95,7 @@ def changes(repository, revision):
 
 
 # Configuration files are easier to read and to edit as a whole.
-WHOLE_FILES = {"src/System/Default.ini", "src/System/DefUser.ini"}
+WHOLE_FILES = {"src/Game/Config/Default.ini", "src/Game/Config/DefUser.ini"}
 
 
 def is_rewritten(new_path, old_content, new_content):

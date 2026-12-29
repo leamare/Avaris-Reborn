@@ -3,14 +3,14 @@
 find_program(GLSLANG_VALIDATOR glslangValidator REQUIRED)
 find_program(XXD xxd REQUIRED)
 file(MAKE_DIRECTORY ${AVARIS_SHADER_DIR}/es)
-file(GLOB AVARIS_SHADER_PARTS CONFIGURE_DEPENDS ${AVARIS_ROOT}/src/VulkanDrv/Shaders/*.glsl)
+file(GLOB AVARIS_SHADER_PARTS CONFIGURE_DEPENDS ${AVARIS_ROOT}/src/Drivers/Video/Common/Shaders/*.glsl)
 list(APPEND AVARIS_SHADER_PARTS ${AVARIS_ROOT}/cmake/MergeShader.cmake)
 set(AVARIS_VULKAN_HEADERS)
 foreach(Shader Primitive.vert Primitive.frag Post.vert FXAA.frag SSAA.frag Upscale.frag Occlusion.frag OcclusionBlur.frag
     MotionCamera.frag Motion.vert Motion.frag)
   string(REPLACE ".vert" "Vert" Symbol ${Shader})
   string(REPLACE ".frag" "Frag" Symbol ${Symbol})
-  set(Source ${AVARIS_ROOT}/src/VulkanDrv/Shaders/${Shader})
+  set(Source ${AVARIS_ROOT}/src/Drivers/Video/Vulkan/Shaders/${Shader})
   add_custom_command(OUTPUT ${AVARIS_SHADER_DIR}/${Symbol}.h
     COMMAND ${CMAKE_COMMAND} -DINPUT=${Source} -DOUTPUT=${AVARIS_SHADER_DIR}/${Shader} -P ${AVARIS_ROOT}/cmake/MergeShader.cmake
     COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 -o ${AVARIS_SHADER_DIR}/${Shader}.spv ${AVARIS_SHADER_DIR}/${Shader}
@@ -18,7 +18,7 @@ foreach(Shader Primitive.vert Primitive.frag Post.vert FXAA.frag SSAA.frag Upsca
     DEPENDS ${Source} ${AVARIS_SHADER_PARTS})
   list(APPEND AVARIS_VULKAN_HEADERS ${AVARIS_SHADER_DIR}/${Symbol}.h)
 endforeach()
-set(AVARIS_FSR_DIR ${AVARIS_ROOT}/src/FidelityFX)
+set(AVARIS_FSR_DIR ${AVARIS_ROOT}/src/ThirdParty/FidelityFX)
 file(GLOB_RECURSE AVARIS_FSR_PARTS CONFIGURE_DEPENDS ${AVARIS_FSR_DIR}/include/FidelityFX/gpu/*)
 set(AVARIS_FSR_OPTIONS -DFFX_GPU=1 -DFFX_HALF=0 -DFFX_SPD_NO_WAVE_OPERATIONS=1
   -DFFX_FSR3UPSCALER_OPTION_UPSAMPLE_SAMPLERS_USE_DATA_HALF=0 -DFFX_FSR3UPSCALER_OPTION_ACCUMULATE_SAMPLERS_USE_DATA_HALF=0
@@ -45,7 +45,7 @@ add_custom_target(avaris_shaders DEPENDS ${AVARIS_VULKAN_HEADERS})
 set(AVARIS_ES_HEADERS)
 foreach(Shader Primitive.vert Primitive.frag Depth.frag Post.vert FXAA.frag SSAA.frag Upscale.frag Occlusion.frag OcclusionBlur.frag)
   string(REPLACE "." "" Symbol ES${Shader})
-  set(Source ${AVARIS_ROOT}/src/OpenGLDrv/Shaders/${Shader})
+  set(Source ${AVARIS_ROOT}/src/Drivers/Video/OpenGL/Shaders/${Shader})
   set(Input ${AVARIS_SHADER_DIR}/es/${Shader})
   add_custom_command(OUTPUT ${AVARIS_SHADER_DIR}/${Symbol}.h
     COMMAND ${CMAKE_COMMAND} -DINPUT=${Source} -DOUTPUT=${Input} -P ${AVARIS_ROOT}/cmake/MergeShader.cmake
@@ -68,8 +68,8 @@ function(avaris_hlsl Name Source Options)
 endfunction()
 if(AVARIS_CLANG)
   foreach(Shader Primitive Post Occlusion Motion)
-    avaris_hlsl(HLSL${Shader} ${AVARIS_ROOT}/src/D3D11Drv/Shaders/${Shader}.hlsl ""
-      ${AVARIS_ROOT}/src/D3D11Drv/Shaders/TextureFilter.hlsl ${AVARIS_ROOT}/src/D3D11Drv/Shaders/ScreenEffect.hlsl)
+    avaris_hlsl(HLSL${Shader} ${AVARIS_ROOT}/src/Drivers/Video/D3D11/Shaders/${Shader}.hlsl ""
+      ${AVARIS_ROOT}/src/Drivers/Video/D3D11/Shaders/TextureFilter.hlsl ${AVARIS_ROOT}/src/Drivers/Video/D3D11/Shaders/ScreenEffect.hlsl)
   endforeach()
   list(JOIN AVARIS_FSR_OPTIONS " " Options)
   foreach(Entry ${AVARIS_FSR_PASSES})

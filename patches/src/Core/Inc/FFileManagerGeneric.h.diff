@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h b/src/Core/Inc/FFileMa
 similarity index 90%
 rename from Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
 rename to src/Core/Inc/FFileManagerGeneric.h
-index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..d6196e0a9fa453abc35f50379461866f37df0370 100644
+index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..4708c6ef271cf4dac043537c2ed123da9d44a69c 100644
 --- a/Avaris-UC2004/Core/Inc/FFileManagerGeneric.h
 +++ b/src/Core/Inc/FFileManagerGeneric.h
 @@ -11,7 +11,7 @@
@@ -10,7 +10,7 @@ index 1b823c2fdf3d65079f4746a3cd74dec81c4fab86..d6196e0a9fa453abc35f50379461866f
  
  // for compression
 -#include "../../zlib/zlib.h"
-+#include "../../ThirdParty/zlib/zlib.h"
++#include "zlib.h"
  //scion bcl -- for _stat
  #include <sys/types.h>
  #include <sys/stat.h>

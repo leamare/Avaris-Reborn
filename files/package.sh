@@ -68,10 +68,10 @@ find_library() {
 }
 
 add_common() {
-	cp "$root"/build/scripts/System/{UCRevivedPatch,UCRevivedGlyphs}.u "$root"/src/System/{Default,DefUser,ButtonGlyphs}.ini "$target/System/"
+	cp "$root"/build/scripts/System/{UCRevivedPatch,UCRevivedGlyphs}.u "$root"/src/Game/Config/{Default,DefUser,ButtonGlyphs}.ini "$target/System/"
 	cp "$root/src/Help/Avaris.png" "$target/Help/"
 	cp "$root"/{LICENSE,NOTICE.md} "$target/"
-	cp "$root"/build/dependencies/ffmpeg-src/ffmpeg-*/COPYING.LGPLv2.1 "$root/src/SDLLaunch/Res/SetupFont-OFL.txt" "$target/Help/"
+	cp "$root"/build/dependencies/ffmpeg-src/ffmpeg-*/COPYING.LGPLv2.1 "$root/src/Assets/SetupFont-OFL.txt" "$target/Help/"
 }
 
 # Runs this script again in the container, with the same paths.

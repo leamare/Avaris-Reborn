@@ -1,0 +1,641 @@
+#include "SetupWindow.h"
+#include "AssetInstall.h"
+#include "../../Drivers/Platform/SDL/Inc/RendererList.h"
+#include "SetupFont.h"
+#include "Logo.h"
+#include <stdio.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
+
+/*-----------------------------------------------------------------------------
+	Window.
+-----------------------------------------------------------------------------*/
+
+static const int LetterWidths[] =
+{
+#include "SetupFontWidths.inc"
+};
+
+static const float Width = 960, Height = 540, RowHeight = 44, ListLeft = 90, ListWidth = 500, PanelRight = ListLeft + ListWidth + 20;
+static const SDL_FRect LogoPlace = { 628, 92, 315, 300 };
+
+struct FRow
+{
+	std::string	Label, Value, Hint;
+};
+
+enum EAction
+{
+	ACTION_None, ACTION_Select, ACTION_Back, ACTION_Left, ACTION_Right, ACTION_Close
+};
+
+class FSetupWindow
+{
+public:
+	FSetupWindow() : ChosenEvent( SDL_RegisterEvents(1) ) {}
+
+	~FSetupWindow()
+	{
+		for( SDL_Gamepad* Gamepad : Gamepads )
+			SDL_CloseGamepad( Gamepad );
+		SDL_DestroyTexture( Logo );
+		SDL_DestroyTexture( Font );
+		SDL_DestroyRenderer( Renderer );
+		SDL_DestroyWindow( Window );
+		// The engine starts it again with its own settings.
+		SDL_Quit();
+	}
+
+	bool Open()
+	{
+		SDL_SetHint( SDL_HINT_APP_NAME, "Unreal Championship 2" );
+		if( !SDL_Init( SDL_INIT_VIDEO ) )
+			return false;
+		SDL_InitSubSystem( SDL_INIT_GAMEPAD );
+		if( !SDL_CreateWindowAndRenderer( "Unreal Championship 2", (int)Width, (int)Height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, &Window, &Renderer ) )
+			return false;
+		if( SDL_Surface* Icon = SDL_LoadPNG( "../Help/Avaris.png" ) )
+		{
+			SDL_SetWindowIcon( Window, Icon );
+			SDL_DestroySurface( Icon );
+		}
+		SDL_SetRenderVSync( Renderer, 1 );
+		SDL_SetRenderLogicalPresentation( Renderer, (int)Width, (int)Height, SDL_LOGICAL_PRESENTATION_LETTERBOX );
+		SDL_SetRenderDrawBlendMode( Renderer, SDL_BLENDMODE_BLEND );
+
+		SDL_Surface* Picture = SDL_LoadPNG_IO( SDL_IOFromConstMem( LogoPng, LogoPng_len ), true );
+		Logo = Picture ? SDL_CreateTextureFromSurface( Renderer, Picture ) : nullptr;
+		SDL_DestroySurface( Picture );
+
+		Picture = SDL_LoadPNG_IO( SDL_IOFromConstMem( SetupFontPng, SetupFontPng_len ), true );
+		SDL_Surface* Letters = Picture ? SDL_ConvertSurface( Picture, SDL_PIXELFORMAT_ARGB8888 ) : nullptr;
+		SDL_DestroySurface( Picture );
+		if( !Letters )
+			return false;
+		for( int Y = 0; Y < Letters->h; Y++ )
+		{
+			Uint32* Pixels = (Uint32*)((Uint8*)Letters->pixels + Y * Letters->pitch);
+			for( int X = 0; X < Letters->w; X++ )
+				Pixels[X] = Pixels[X] << 24 | 0xFFFFFF;
+		}
+		Font = SDL_CreateTextureFromSurface( Renderer, Letters );
+		SDL_DestroySurface( Letters );
+		return Font != nullptr;
+	}
+
+	// Handles what has happened since the last frame. Rows can be chosen with everything a player may have.
+	EAction Update( const std::vector<FRow>& Rows )
+	{
+		EAction Action = ACTION_None;
+		SDL_Event Event;
+		// Everything moves with the picture, so it is enough to wait for that.
+		while( Action == ACTION_None && SDL_PollEvent( &Event ) )
+		{
+			SDL_ConvertEventToRenderCoordinates( Renderer, &Event );
+			if( Event.type == SDL_EVENT_QUIT )
+				return ACTION_Close;
+			else if( Event.type == SDL_EVENT_KEY_DOWN )
+				Action = Press( Event.key.key );
+			else if( Event.type == SDL_EVENT_GAMEPAD_ADDED )
+			{
+				if( SDL_Gamepad* Gamepad = SDL_OpenGamepad( Event.gdevice.which ) )
+					Gamepads.push_back( Gamepad );
+			}
+			else if( Event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN )
+				Action = Press( FromButton( Event.gbutton.button ) );
+			else if( Event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && Event.gaxis.axis <= SDL_GAMEPAD_AXIS_LEFTY )
+			{
+				// One step each time the stick leaves the middle.
+				const bool Vertical = Event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY;
+				const int Side = Event.gaxis.value > 20000 ? 1 : Event.gaxis.value < -20000 ? -1 : abs( Event.gaxis.value ) < 10000 ? 0 : Stick[Vertical];
+				if( Side && Side != Stick[Vertical] )
+					Action = Press( Vertical ? (Side > 0 ? SDLK_DOWN : SDLK_UP) : (Side > 0 ? SDLK_RIGHT : SDLK_LEFT) );
+				Stick[Vertical] = Side;
+			}
+			else if( Event.type == SDL_EVENT_MOUSE_MOTION )
+			{
+				const int Row = FindRow( Event.motion.x, Event.motion.y, Rows.size() );
+				if( Row >= 0 )
+					Selected = Row;
+			}
+			else if( Event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && Event.button.button == SDL_BUTTON_LEFT )
+			{
+				const int Row = FindRow( Event.button.x, Event.button.y, Rows.size() );
+				if( Row >= 0 )
+				{
+					Selected = Row;
+					Action = ACTION_Select;
+				}
+			}
+			else if( Event.type == SDL_EVENT_DROP_FILE && Event.drop.data )
+				Chosen = Event.drop.data;
+			else if( Event.type == ChosenEvent )
+			{
+				DialogOpen = false;
+				if( char* Path = (char*)Event.user.data1 )
+				{
+					(Event.user.code ? Chosen : DialogError) = Path;
+					SDL_free( Path );
+				}
+			}
+			const int Count = (int)Rows.size();
+			Selected = Count ? (Selected + Count) % Count : 0;
+		}
+		return Action;
+	}
+
+	void Draw( const std::string& Title, const std::vector<std::string>& Text, const std::vector<FRow>& Rows, float Part=-1 )
+	{
+		SDL_SetRenderDrawColor( Renderer, 0, 22, 20, 255 );
+		SDL_RenderClear( Renderer );
+		// With the middle color in the other two corners there is no edge between the triangles.
+		const SDL_FColor Dark = { 0.f, 0.08f, 0.07f, 1.f }, Middle = { 0.01f, 0.23f, 0.2f, 1.f }, Bright = { 0.02f, 0.38f, 0.33f, 1.f };
+		Quad( 0, 0, Width, 0, Width, Height, 0, Height, Dark, Middle, Bright, Middle );
+
+		const SDL_FColor Panel = { 0.f, 0.03f, 0.03f, 0.86f }, White = { 0.86f, 0.9f, 0.89f, 1.f }, Gray = { 0.5f, 0.6f, 0.58f, 1.f };
+		SDL_RenderTexture( Renderer, Logo, nullptr, &LogoPlace );
+		Print( Title, ListLeft - 30, 44, 0.9f, White );
+
+		float Y = 104;
+		for( const std::string& Line : Text )
+			for( const std::string& Piece : Wrap( Line, 0.55f, PanelRight - ListLeft + 30 ) )
+			{
+				Print( Piece, ListLeft - 30, Y, 0.55f, White );
+				Y += 25;
+			}
+
+		if( Part >= 0 )
+		{
+			Quad( ListLeft - 30, 340, PanelRight, 340, PanelRight, 364, ListLeft - 30, 364, Panel, Panel, Panel, Panel );
+			const float Right = ListLeft - 27 + (PanelRight - 3 - ListLeft + 27) * SDL_clamp( Part, 0.f, 1.f );
+			const SDL_FColor From = { 0.05f, 0.35f, 0.3f, 1.f }, To = { 0.2f, 0.8f, 0.68f, 1.f };
+			Quad( ListLeft - 27, 343, Right, 343, Right, 361, ListLeft - 27, 361, From, To, To, From );
+		}
+
+		if( !Rows.empty() )
+		{
+			const float Top = GetTop( Rows.size() ) - 14, Bottom = Top + 28 + Rows.size() * RowHeight, Left = ListLeft - 30, Right = PanelRight;
+			Quad( Left, Top, Right - 24, Top, Right, Top + 24, Left, Top + 24, Panel, Panel, Panel, Panel );
+			Quad( Left, Top + 24, Right, Top + 24, Right, Bottom, Left, Bottom, Panel, Panel, Panel, Panel );
+		}
+		for( size_t Index = 0; Index < Rows.size(); Index++ )
+		{
+			const float RowTop = GetTop( Rows.size() ) + Index * RowHeight;
+			const bool Active = (int)Index == Selected;
+			if( Active )
+			{
+				const SDL_FColor From = { 0.16f, 0.55f, 0.48f, 1.f }, To = { 0.07f, 0.34f, 0.3f, 1.f };
+				const float Right = ListLeft + ListWidth;
+				Quad( ListLeft - 14, RowTop + 3, Right - 14, RowTop + 3, Right, RowTop + 17, ListLeft - 14, RowTop + 17, From, To, To, From );
+				Quad( ListLeft - 14, RowTop + 17, Right, RowTop + 17, Right, RowTop + RowHeight - 3, ListLeft - 14, RowTop + RowHeight - 3, From, To, To, From );
+			}
+			Print( Rows[Index].Label, ListLeft, RowTop + 7, 0.75f, Active ? White : Gray );
+			if( !Rows[Index].Value.empty() )
+			{
+				const std::string Value = Active ? "< " + Rows[Index].Value + " >" : Rows[Index].Value;
+				Print( Value, ListLeft + ListWidth - 20 - GetTextWidth( Value, 0.7f ), RowTop + 8, 0.7f, Active ? White : Gray );
+			}
+		}
+		Quad( ListLeft - 30, Height - 48, Width - 60, Height - 48, Width - 60, Height - 18, ListLeft - 30, Height - 18, Panel, Panel, Panel, Panel );
+		if( Selected < (int)Rows.size() )
+			Print( Rows[Selected].Hint, ListLeft - 16, Height - 44, 0.5f, White );
+		SDL_RenderPresent( Renderer );
+		// Not every system waits for the display.
+		SDL_Delay( 5 );
+	}
+
+	void Choose( bool Folder )
+	{
+		if( DialogOpen )
+			return;
+		DialogOpen = true;
+		const SDL_DialogFileCallback Callback = []( void* User, const char* const* Paths, int )
+		{
+			// This may be another thread.
+			SDL_Event Event = {};
+			Event.type = static_cast<FSetupWindow*>( User )->ChosenEvent;
+			Event.user.code = Paths != nullptr;
+			if( !Paths )
+				Event.user.data1 = SDL_strdup( SDL_GetError() );
+			else if( Paths[0] )
+				Event.user.data1 = SDL_strdup( Paths[0] );
+			SDL_PushEvent( &Event );
+		};
+		static const SDL_DialogFileFilter Filters[] = { { "Disc images and zip archives", "xiso;iso;zip" }, { "All files", "*" } };
+		if( Folder )
+			SDL_ShowOpenFolderDialog( Callback, this, Window, nullptr, false );
+		else
+			SDL_ShowOpenFileDialog( Callback, this, Window, Filters, 2, nullptr, false );
+	}
+
+	int			Selected = 0;
+	std::string	Chosen, DialogError;
+
+private:
+	EAction Press( SDL_Keycode Key )
+	{
+		switch( Key )
+		{
+			case SDLK_UP:		Selected--;	return ACTION_None;
+			case SDLK_DOWN:		Selected++;	return ACTION_None;
+			case SDLK_LEFT:		return ACTION_Left;
+			case SDLK_RIGHT:	return ACTION_Right;
+			case SDLK_RETURN:
+			case SDLK_KP_ENTER:
+			case SDLK_SPACE:	return ACTION_Select;
+			case SDLK_ESCAPE:	return ACTION_Back;
+			default:			return ACTION_None;
+		}
+	}
+
+	static SDL_Keycode FromButton( int Button )
+	{
+		switch( Button )
+		{
+			case SDL_GAMEPAD_BUTTON_DPAD_UP:	return SDLK_UP;
+			case SDL_GAMEPAD_BUTTON_DPAD_DOWN:	return SDLK_DOWN;
+			case SDL_GAMEPAD_BUTTON_DPAD_LEFT:	return SDLK_LEFT;
+			case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:	return SDLK_RIGHT;
+			case SDL_GAMEPAD_BUTTON_SOUTH:
+			case SDL_GAMEPAD_BUTTON_START:		return SDLK_RETURN;
+			case SDL_GAMEPAD_BUTTON_EAST:		return SDLK_ESCAPE;
+			default:							return SDLK_UNKNOWN;
+		}
+	}
+
+	static float GetTop( size_t Rows )
+	{
+		return Height - 76 - Rows * RowHeight;
+	}
+
+	static int FindRow( float X, float Y, size_t Rows )
+	{
+		const float Row = (Y - GetTop( Rows )) / RowHeight;
+		return X >= ListLeft - 14 && X < ListLeft + ListWidth && Row >= 0 && Row < Rows ? (int)Row : -1;
+	}
+
+	void Quad( float X0, float Y0, float X1, float Y1, float X2, float Y2, float X3, float Y3, SDL_FColor A, SDL_FColor B, SDL_FColor C, SDL_FColor D )
+	{
+		const SDL_Vertex Corners[] = { { { X0, Y0 }, A, {} }, { { X1, Y1 }, B, {} }, { { X2, Y2 }, C, {} }, { { X3, Y3 }, D, {} } };
+		static const int Order[] = { 0, 1, 2, 0, 2, 3 };
+		SDL_RenderGeometry( Renderer, nullptr, Corners, 4, Order, 6 );
+	}
+
+	static int GetLetter( char Letter )
+	{
+		return Letter >= 32 && Letter < 127 ? Letter - 32 : '?' - 32;
+	}
+
+	static float GetTextWidth( const std::string& Text, float Scale )
+	{
+		float Sum = 0;
+		for( char Letter : Text )
+			Sum += LetterWidths[GetLetter( Letter )] * Scale;
+		return Sum;
+	}
+
+	void Print( const std::string& Text, float X, float Y, float Scale, SDL_FColor Color )
+	{
+		SDL_SetTextureColorModFloat( Font, Color.r, Color.g, Color.b );
+		for( char Letter : Text )
+		{
+			const int Index = GetLetter( Letter );
+			const SDL_FRect From = { Index % 16 * 64.f, Index / 16 * 42.f, 64, 42 }, To = { X - 4 * Scale, Y, 64 * Scale, 42 * Scale };
+			SDL_RenderTexture( Renderer, Font, &From, &To );
+			X += LetterWidths[Index] * Scale;
+		}
+	}
+
+	// Paths can be longer than a line, so words break as well.
+	static std::vector<std::string> Wrap( const std::string& Text, float Scale, float Limit )
+	{
+		std::vector<std::string> Lines( 1 );
+		size_t Space = std::string::npos;
+		for( char Letter : Text )
+		{
+			if( GetTextWidth( Lines.back() + Letter, Scale ) > Limit )
+			{
+				std::string Rest;
+				if( Space != std::string::npos )
+				{
+					Rest = Lines.back().substr( Space + 1 );
+					Lines.back().resize( Space );
+				}
+				Lines.push_back( Rest );
+				Space = std::string::npos;
+			}
+			if( Letter == ' ' )
+				Space = Lines.back().size();
+			Lines.back() += Letter;
+		}
+		return Lines;
+	}
+
+	SDL_Window*					Window = nullptr;
+	SDL_Renderer*				Renderer = nullptr;
+	SDL_Texture*				Font = nullptr;
+	SDL_Texture*				Logo = nullptr;
+	std::vector<SDL_Gamepad*>	Gamepads;
+	int							Stick[2] = {};
+	bool						DialogOpen = false;
+	Uint32						ChosenEvent;
+};
+
+/*-----------------------------------------------------------------------------
+	Content.
+-----------------------------------------------------------------------------*/
+
+struct FInstallThread
+{
+	std::string				Root, Source, Error;
+	FInstallProgress		Progress;
+	std::atomic<bool>		Finished{false};
+	bool					Good = false;
+	FAssetInstall			Install;
+	// Valid as soon as Ready is set.
+	std::atomic<bool>		Ready{false};
+
+	FInstallThread( const std::string& InRoot, const std::string& InSource ) : Root( InRoot ), Source( InSource ), Install( InRoot ) {}
+
+	void Run()
+	{
+		std::unique_ptr<FAssetSource> Files = OpenAssetSource( Source, Error );
+		if( Files && Install.Prepare( *Files, Error ) )
+		{
+			Ready = true;
+			Good = Install.Run( *Files, Progress, Error );
+		}
+		Finished = true;
+	}
+
+	std::string Describe() const
+	{
+		if( !Ready || Progress.File < 0 )
+			return "";
+		char Text[64];
+		SDL_snprintf( Text, sizeof(Text), "%u of %u MB   ", (unsigned)(Progress.Done / 1000000), (unsigned)(Progress.Total / 1000000) );
+		return Text + Install.GetFiles()[Progress.File].Path;
+	}
+
+	float GetPart() const
+	{
+		return Progress.Total ? (float)((double)Progress.Done / Progress.Total) : 0.f;
+	}
+};
+
+static bool SetupInTerminal( const std::string& Root, const std::string& Source )
+{
+	if( Source.empty() )
+	{
+		fprintf( stderr, "The content of the original game is missing. Start with -install=PATH, an image of the Xbox disc (.xiso, .iso), or a folder or a zip archive that has it.\n" );
+		return false;
+	}
+	FInstallThread Work( Root, Source );
+	printf( "Installing the game content from %s\n", Source.c_str() );
+	fflush( stdout );
+	Work.Run();
+	if( Work.Good )
+	{
+		// The game starts without them, only what they are for does not.
+		if( !Work.Install.GetSkipped().empty() )
+			fprintf( stderr, "Not everything fits, %s\n", Work.Install.DescribeSkipped().c_str() );
+		printf( "Installed.\n" ), fflush( stdout );
+	}
+	else
+		fprintf( stderr, "%s\n", Work.Error.c_str() );
+	return Work.Good;
+}
+
+bool SetupAssets( const std::string& Root, const std::string& InSource, bool Interactive )
+{
+	FSetupWindow Window;
+	if( !Interactive || !Window.Open() )
+		return SetupInTerminal( Root, InSource );
+
+	std::string Error;
+	Window.Chosen = InSource;
+	const std::vector<FRow> Choices =
+	{
+		{ "CHOOSE FILE",		"", "AN IMAGE OF THE XBOX DISC (.XISO, .ISO) OR A .ZIP WITH THE FILES OF THE GAME" },
+		{ "CHOOSE FOLDER",		"", "A FOLDER WITH SYSTEM AND THE REST OF THE GAME" },
+		{ "QUIT",				"", "THE GAME ASKS AGAIN AT THE NEXT START" },
+	};
+	for( ;; )
+	{
+		// Asks for a place.
+		const bool Interrupted = FAssetInstall( Root ).IsInterrupted();
+		while( Window.Chosen.empty() )
+		{
+			const EAction Action = Window.Update( Choices );
+			if( Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == 2) )
+				return false;
+			if( Action == ACTION_Select )
+				Window.Choose( Window.Selected == 1 );
+			if( !Window.DialogError.empty() )
+			{
+				Error = "Cannot open the system's file dialog (" + Window.DialogError + "). Drop the file or the folder here instead.";
+				Window.DialogError.clear();
+			}
+			std::vector<std::string> Text = { Interrupted ? "The installation of the game content was not finished. Choose the same place to go on."
+				: "The content of the original game is not installed yet: maps, textures, sounds, movies.",
+				"Choose where it is, or drop it on this window. It will be copied into the folder of the game." };
+			if( !Error.empty() )
+				Text = { Error };
+			Window.Draw( Error.empty() ? "GAME CONTENT" : "THIS DID NOT WORK", Text, Choices );
+		}
+
+		// Copies.
+		FInstallThread Work( Root, Window.Chosen );
+		SDL_Thread* Thread = SDL_CreateThread( []( void* User ) { static_cast<FInstallThread*>( User )->Run(); return 0; }, "Install", &Work );
+		if( !Thread )
+			Work.Run();
+		Window.Selected = 0;
+		bool Closed = false;
+		const std::vector<FRow> Stop = { { "CANCEL", "", "WHAT IS COPIED SO FAR STAYS FOR THE NEXT TIME" } };
+		while( !Work.Finished )
+		{
+			const EAction Action = Window.Update( Stop );
+			if( Action == ACTION_Close )
+				Closed = true;
+			if( Action == ACTION_Close || Action == ACTION_Back || Action == ACTION_Select )
+				Work.Progress.Cancel = true;
+			Window.Draw( "INSTALLING", { "From " + Work.Source, Work.Ready ? Work.Describe() : "Looking for the files" }, Stop, Work.GetPart() );
+		}
+		SDL_WaitThread( Thread, nullptr );
+		if( Work.Good && (Closed || Work.Install.GetSkipped().empty()) )
+			return !Closed;
+		if( Work.Good )
+		{
+			const std::vector<FRow> Go = { { "PLAY", "", "THE GAME STARTS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" }, { "QUIT", "", "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" } };
+			Window.Selected = 0;
+			for( ;; )
+			{
+				const EAction Action = Window.Update( Go );
+				if( Action == ACTION_Select || Action == ACTION_Close || Action == ACTION_Back )
+					return Action == ACTION_Select && Window.Selected == 0;
+				Window.Draw( "INSTALLED, BUT NOT COMPLETE", { "This source has not all of the game, or has another edition of it.", Work.Install.DescribeSkipped() }, Go );
+			}
+		}
+		if( Closed )
+			return false;
+		Error = Work.Error;
+		Window.Chosen.clear();
+	}
+}
+
+/*-----------------------------------------------------------------------------
+	Renderer.
+-----------------------------------------------------------------------------*/
+
+std::vector<FSetupRenderer> GetSetupRenderers()
+{
+	static const struct { const char *Module, *Class, *Library, *Title; } Known[] =
+	{
+#define RENDERER( Module, Class, Library, Title ) { Module, Class, Library, Title },
+		FOR_EACH_RENDERER( RENDERER )
+#undef RENDERER
+	};
+#ifdef _WIN32
+	const std::string Extension = ".dll";
+#else
+	const std::string Extension = ".so";
+#endif
+	std::vector<FSetupRenderer> Renderers;
+	for( const auto& Renderer : Known )
+	{
+		SDL_SharedObject* Library = SDL_GetPathInfo( (Renderer.Module + Extension).c_str(), nullptr ) ? SDL_LoadObject( Renderer.Library ) : nullptr;
+		if( Library )
+			Renderers.push_back( { Renderer.Class, Renderer.Title } );
+		SDL_UnloadObject( Library );
+	}
+	return Renderers;
+}
+
+bool SetupRenderer( const std::vector<FSetupRenderer>& Renderers, std::string& Class, const volatile int& Stop )
+{
+	FSetupWindow Window;
+	if( Renderers.empty() || !Window.Open() )
+		return true;
+	int Current = 0;
+	for( size_t Index = 0; Index < Renderers.size(); Index++ )
+		if( Renderers[Index].Class == Class )
+			Current = (int)Index;
+	for( ;; )
+	{
+		const std::vector<FRow> Rows =
+		{
+			{ "PLAY",		"",								"START THE GAME" },
+			{ "RENDERER",	Renderers[Current].Title,		"ANOTHER ONE MAY WORK BETTER ON THIS SYSTEM" },
+			{ "QUIT",		"",								"NOTHING CHANGES" },
+		};
+		const EAction Action = Window.Update( Rows );
+		if( Stop || Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == 2) )
+			return false;
+		if( Action == ACTION_Select && Window.Selected == 0 )
+		{
+			Class = Renderers[Current].Class;
+			return true;
+		}
+		if( Window.Selected == 1 && Action != ACTION_None )
+			Current = (Current + (Action == ACTION_Left ? (int)Renderers.size() - 1 : 1)) % (int)Renderers.size();
+		Window.Draw( "THE GAME DID NOT CLOSE PROPERLY", { "This happened more than once in a row. If it crashes at the start, try another renderer." }, Rows );
+	}
+}
+
+/*-----------------------------------------------------------------------------
+	Crashes.
+-----------------------------------------------------------------------------*/
+
+static const char* const CounterFile = "Running.ini";
+
+// The lock ends with the process, however that ends.
+#ifdef _WIN32
+
+FCrashCounter::FCrashCounter()
+{
+	File = CreateFileA( CounterFile, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+	const bool Existed = GetLastError() == ERROR_ALREADY_EXISTS;
+	char Text[16] = {};
+	DWORD Count = 0;
+	if( File != INVALID_HANDLE_VALUE && Existed && ReadFile( File, Text, sizeof(Text) - 1, &Count, NULL ) )
+		Crashes = SDL_max( atoi( Text ), 1 );
+	Write( Crashes + 1 );
+}
+
+FCrashCounter::~FCrashCounter()
+{
+	if( File != INVALID_HANDLE_VALUE )
+		CloseHandle( File );
+}
+
+void FCrashCounter::Write( int Number )
+{
+	if( File == INVALID_HANDLE_VALUE )
+		return;
+	const std::string Text = std::to_string( Number );
+	DWORD Count;
+	SetFilePointer( File, 0, NULL, FILE_BEGIN );
+	WriteFile( File, Text.c_str(), (DWORD)Text.size(), &Count, NULL );
+	SetEndOfFile( File );
+}
+
+void FCrashCounter::Finish()
+{
+	if( File == INVALID_HANDLE_VALUE )
+		return;
+	CloseHandle( File );
+	File = INVALID_HANDLE_VALUE;
+	DeleteFileA( CounterFile );
+}
+
+#else
+
+FCrashCounter::FCrashCounter()
+{
+	const bool Existed = access( CounterFile, F_OK ) == 0;
+	File = open( CounterFile, O_RDWR | O_CREAT | O_CLOEXEC, 0666 );
+	if( File >= 0 && flock( File, LOCK_EX | LOCK_NB ) != 0 )
+	{
+		close( File );
+		File = -1;
+	}
+	char Text[16] = {};
+	if( File >= 0 && Existed && read( File, Text, sizeof(Text) - 1 ) >= 0 )
+		Crashes = SDL_max( atoi( Text ), 1 );
+	Write( Crashes + 1 );
+}
+
+FCrashCounter::~FCrashCounter()
+{
+	if( File >= 0 )
+		close( File );
+}
+
+void FCrashCounter::Write( int Number )
+{
+	const std::string Text = std::to_string( Number );
+	if( File >= 0 && ftruncate( File, 0 ) == 0 )
+		pwrite( File, Text.c_str(), Text.size(), 0 );
+}
+
+void FCrashCounter::Finish()
+{
+	if( File < 0 )
+		return;
+	unlink( CounterFile );
+	close( File );
+	File = -1;
+}
+
+#endif
+
+void FCrashCounter::Reset()
+{
+	Crashes = 0;
+	Write( 1 );
+}

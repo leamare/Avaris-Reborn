@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compiles src/UCRevivedPatch and packs the pictures of src/UCRevivedGlyphs with the native UCC
+# Compiles src/Game/UCRevivedPatch and packs the pictures of src/Game/UCRevivedGlyphs with the native UCC
 # against the original script packages, which are only read. Usage: build-scripts.sh [ASSETS_DIR]
 # [RUNTIME_SYSTEM_DIR]. The results are build/scripts/System/{UCRevivedPatch,UCRevivedGlyphs}.u;
 # with a runtime directory they are also installed there.
@@ -14,7 +14,7 @@ assets_dir="$(realpath -- "${1:-${AVARIS_ASSETS_DIR:-$content}}")"
 runtime_system="${2:+$(realpath -- "$2")}"
 package=UCRevivedPatch
 glyphs=UCRevivedGlyphs
-glyph_config="$root/src/System/ButtonGlyphs.ini"
+glyph_config="$root/src/Game/Config/ButtonGlyphs.ini"
 stage="$root/build/scripts"
 output="$stage/System/$package.u"
 glyph_output="$stage/System/$glyphs.u"
@@ -53,21 +53,21 @@ fi
 mkdir -p "$root/build"
 exec 9> "$root/build/scripts.lock"
 flock 9
-if [[ -f "$output" && -f "$glyph_output" && -z "$(find "$root/src/$package" "$root/src/$glyphs" "$glyph_config" "$build_dir/System/UCC" "$build_dir/System/Editor.so" -newer "$output" -print -quit)" ]]; then
+if [[ -f "$output" && -f "$glyph_output" && -z "$(find "$root/src/Game/$package" "$root/src/Game/$glyphs" "$glyph_config" "$build_dir/System/UCC" "$build_dir/System/Editor.so" -newer "$output" -print -quit)" ]]; then
 	install_packages
 	exit 0
 fi
 rm -rf -- "$stage"
 mkdir -p "$stage/System"
-ln -s "$root/src/$package" "$stage/$package"
-python3 "$root/src/$glyphs/prepare.py" "$stage/$glyphs"
+ln -s "$root/src/Game/$package" "$stage/$package"
+python3 "$root/src/Game/$glyphs/prepare.py" "$stage/$glyphs"
 for directory in Animations Maps Music Sounds StaticMeshes Textures; do
 	[[ ! -d "$assets_dir/$directory" ]] || ln -s "$assets_dir/$directory" "$stage/$directory"
 done
 ln -s "$assets_dir"/System/*.u "$stage/System/"
 ln -s "$assets_dir/System/Localization" "$stage/System/Localization"
 cp "$assets_dir"/System/*.ini "$stage/System/"
-cp "$root"/src/System/{Default,DefUser}.ini "$stage/System/"
+cp "$root"/src/Game/Config/{Default,DefUser}.ini "$stage/System/"
 cp "$build_dir"/System/UCC "$build_dir"/System/{Core,Engine,Editor,IpDrv,UWeb,UnrealGame,UCGameplay,UCElements,GUI}.so "$stage/System/"
 cd "$stage/System"
 for name in "$glyphs" "$package"; do

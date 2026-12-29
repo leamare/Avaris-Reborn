@@ -115,23 +115,23 @@ modules = [
     ("SDLDrv", cmake_sources(root, "SDLDrv")),
     ("ALAudio", [root / source for source in AUDIO_SOURCES]),
     ("SDLMovie", [root / source for source in SDL_MOVIE_SOURCES]),
-    ("VulkanDrv", [*sorted((root / "src/VulkanDrv/Src").glob("*.cpp")), *(root / source for source in MOVIE_SOURCES)]),
+    ("VulkanDrv", [*sorted((root / "src/Drivers/Video/Vulkan/Src").glob("*.cpp")), *(root / source for source in MOVIE_SOURCES)]),
     ("FidelityFX", cmake_sources(root, "avaris_fsr", "STATIC")),
-    ("OpenGLDrv", [*sorted((root / "src/OpenGLDrv/Src").glob("*.cpp")), root / "src/VulkanDrv/Src/TextureUpscale.cpp",
+    ("OpenGLDrv", [*sorted((root / "src/Drivers/Video/OpenGL/Src").glob("*.cpp")), root / "src/Drivers/Video/Common/Src/TextureUpscale.cpp",
                    *(root / source for source in MOVIE_SOURCES)]),
-    ("D3D11Drv", [*sorted((root / "src/D3D11Drv/Src").glob("*.cpp")), root / "src/VulkanDrv/Src/TextureUpscale.cpp",
+    ("D3D11Drv", [*sorted((root / "src/Drivers/Video/D3D11/Src").glob("*.cpp")), root / "src/Drivers/Video/Common/Src/TextureUpscale.cpp",
                   *(root / source for source in MOVIE_SOURCES)]),
     ("zlib", cmake_sources(root, "avaris_zlib", "STATIC")),
     ("Setup", cmake_sources(root, "avaris_setup", "STATIC")),
-    ("SDLLaunch", [root / "src/SDLLaunch/Src/SDLLaunch.cpp"]),
-    ("Starter", [root / "src/SDLLaunch/Src/Starter.cpp"]),
+    ("SDLLaunch", [root / "src/Launcher/Src/SDLLaunch.cpp"]),
+    ("Starter", [root / "src/Launcher/Src/Starter.cpp"]),
 ]
 names = ["Avaris.exe", "Core.dll", "Engine.dll", "IpDrv.dll", "UnrealGame.dll",
          "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "VulkanDrv.dll", "OpenGLDrv.dll", "D3D11Drv.dll", "ALAudio.dll", "OpenAL32.dll", "SDL3.dll", *FFMPEG_DLLS]
 if editor:
     modules += [(name, sorted((root / "Original" / name / "Src").glob("*.cpp"))) for name in ("Window", "WinDrv", "UnrealEd")]
     modules += [("UWeb", cmake_sources(root, "UWeb")), ("Editor", cmake_sources(root, "Editor")),
-                ("UCC", [root / "src/UCC/Src/UCC.cpp"])]
+                ("UCC", [root / "src/Editor/UCC/Src/UCC.cpp"])]
     names += ["Window.dll", "WinDrv.dll", "UWeb.dll", "Editor.dll", "UnrealEd.exe", "UCC.exe"]
 missing = []
 objects = []
@@ -142,7 +142,7 @@ for module, sources in modules:
             missing.append(path)
         else:
             objects.append(path)
-headers = [path for pattern in ("src/*/Inc/*.h", "src/*/Src/*.h", "src/*/Src/*.inc", "Original/*/Inc/*.h", "Original/*/Src/*.h", "src/*/Shaders/*", "cmake/*.cmake") for path in root.glob(pattern)]
+headers = [path for pattern in ("src/**/Inc/*.h", "src/**/Src/*.h", "src/**/Src/*.inc", "src/ThirdParty/*/*.h", "Original/*/Inc/*.h", "Original/*/Src/*.h", "src/**/Shaders/*", "cmake/*.cmake") for path in root.glob(pattern)]
 newest_header = max((path.stat().st_mtime for path in headers), default=0)
 if objects and min(path.stat().st_mtime for path in objects) < newest_header:
     missing.append(runtime / "objects")

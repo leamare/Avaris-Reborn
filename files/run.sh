@@ -78,7 +78,7 @@ for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so
 	cp -f "$build_dir/System/$name" "$runtime_dir/System/$name"
 done
 if [[ ! -f "$runtime_dir/System/Default.ini" ]]; then
-	cp "$root"/src/System/{Default,DefUser}.ini "$runtime_dir/System/"
+	cp "$root"/src/Game/Config/{Default,DefUser}.ini "$runtime_dir/System/"
 elif ! grep -q '^FrameRateLimit=' "$runtime_dir/System/Default.ini"; then
 	# This launcher used to force a window whatever the configuration said.
 	sed -i '/^\[SDLDrv\.SDLClient\]/,/^\[Engine\./s/^StartupFullscreen=True/StartupFullscreen=False\nFrameRateLimit=0/' "$runtime_dir/System/Default.ini"
