@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-similarity index 66%
+similarity index 62%
 rename from Avaris-UC2004/Engine/Src/UnIn.cpp
 rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf100d5681f 100644
+index f161b04bfd4131d8c8696a77ac5c257a5c554407..a9b5295dffac04fb486db0d9ff2a52cacb8375c1 100644
 --- a/Avaris-UC2004/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
 @@ -4,10 +4,21 @@
@@ -36,7 +36,27 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  		}
  	}
  	StaticClass()->Link( ArDummy, 0 );
-@@ -200,6 +211,45 @@ void UInput::Init( UViewport* InViewport )
+@@ -190,6 +201,19 @@ void UInput::ExecInputCommands( const TCHAR* Cmd, FOutputDevice& Ar )
+ 	unguard;
+ }
+ 
++//
++// Bind a key for all players, now and the next time.
++//
++void UInput::SaveBinding( EInputKey Key, const TCHAR* Command )
++{
++	guard(UInput::SaveBinding);
++	GetClass()->GetDefaultObject<UInput>()->Bindings[Key] = Command;
++	for( TObjectIterator<UInput> It; It; ++It )
++		It->Bindings[Key] = Command;
++	GConfig->SetString( GetClass()->GetPathName(), GetKeyName(Key), Command, *GetClass()->ClassConfigName );
++	unguard;
++}
++
+ //
+ // Init.
+ //
+@@ -200,6 +224,67 @@ void UInput::Init( UViewport* InViewport )
  	// Set objects.
  	Viewport = InViewport;
  
@@ -52,6 +72,28 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
 +	{
 +		Bindings[IK_MiddleMouse] = Lock;
 +		Bindings[IK_L] = TEXT("");
++	}
++
++	// DefUser.ini had keys for testing the game, one of which gives all weapons. Once, they get a use or none.
++	if( Bindings[IK_Q] == TEXT("AllAmmo") )
++	{
++		static const TCHAR* const HeavyAttack = TEXT("MeleeWeapon | MeleeHeavyAttack | MeleePounceAttack");
++		static const struct { EInputKey Key; const TCHAR* Old; const TCHAR* New; } TestKeys[] =
++		{
++			{ IK_Q,	TEXT("AllAmmo"),		TEXT("MeleeFinishAttack | NextWeapon") },
++			{ IK_E,	TEXT(""),				HeavyAttack },
++			{ IK_O,	TEXT("ShowDebug"),		TEXT("") },
++			{ IK_P,	TEXT("PlayersOnly"),	TEXT("") },
++			{ IK_I,	TEXT("set d3drenderdevice reducemouselag false | onrelease set d3drenderdevice reducemouselag true"), TEXT("") },
++			{ IK_M,	TEXT("Look | ACTOR SELECT MATCHINGSTATICMESH"), TEXT("") },
++		};
++		for( INT i=0; i<ARRAY_COUNT(TestKeys); i++ )
++			if( Bindings[TestKeys[i].Key] == TestKeys[i].Old )
++				SaveBinding( TestKeys[i].Key, TestKeys[i].New );
++		for( INT Key=IK_NumPad0; Key<=IK_NumPad6; Key++ )
++			if( Bindings[Key].InStr( TEXT("set playercontroller") ) == 0 )
++				SaveBinding( (EInputKey)Key, TEXT("") );
++		GConfig->Flush( 0 );
 +	}
 +
 +	// The coup de grace asks for directions, which UCPlayerInput reads from the stick or these buttons.
@@ -82,7 +124,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  	// Reset.
  	ResetInput();
  
-@@ -311,12 +361,28 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -311,12 +396,28 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  					else
  						Speed = -(-Speed-DeadZone)/(1.f-DeadZone);
  
@@ -112,7 +154,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  				}
  				else if( GetInputAction() == IST_Hold )
  				{
-@@ -352,6 +418,11 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -352,6 +453,11 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  		Ar.Log( GetLocalizedKeyName(EInputKey(Key)) );
  		return 1;
  	}
@@ -124,7 +166,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  	else if( ParseCommand( &Str, TEXT("KEYBINDING") ) )
  	{
  		EInputKey iKey;
-@@ -360,6 +431,22 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
+@@ -360,6 +466,19 @@ UBOOL UInput::Exec( const TCHAR* Str, FOutputDevice& Ar )
  
  		return 1;
  	}
@@ -136,10 +178,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
 +		{
 +			while( *Str==' ' )
 +				Str++;
-+			GetClass()->GetDefaultObject<UInput>()->Bindings[iKey] = Str;
-+			for( TObjectIterator<UInput> It; It; ++It )
-+				It->Bindings[iKey] = Str;
-+			GConfig->SetString( GetClass()->GetPathName(), GetKeyName(iKey), Str, *GetClass()->ClassConfigName );
++			SaveBinding( iKey, Str );
 +			GConfig->Flush( 0 );
 +		}
 +		return 1;
@@ -147,7 +186,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  	else if( !InAlias && ParseToken( Str, Temp, ARRAY_COUNT(Temp), 0 ) )
  	{
  		FName Name(Temp,FNAME_Find);
-@@ -414,6 +501,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
+@@ -414,6 +533,18 @@ UBOOL UInput::PreProcess( EInputKey iKey, EInputAction State, FLOAT Delta )
  //
  // Process input. Returns 1 if handled, 0 if not.
  //
@@ -166,7 +205,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FLOAT Delta )
  {
  	guard(UInput::Process);
-@@ -424,7 +523,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
+@@ -424,7 +555,9 @@ UBOOL UInput::Process( FOutputDevice& Ar, EInputKey iKey, EInputAction State, FL
  	{
  		// Process each line of the binding string.
  		SetInputAction( State, Delta );
@@ -176,7 +215,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  		SetInputAction( IST_None );
  		return 1;
  	}
-@@ -491,12 +592,62 @@ void UInput::ReadInput( FLOAT DeltaSeconds, FOutputDevice& Ar )
+@@ -491,12 +624,62 @@ void UInput::ReadInput( FLOAT DeltaSeconds, FOutputDevice& Ar )
  			if( Cast<UFloatProperty>(Cache->Properties[i]) )
  				*(FLOAT*)((BYTE*)Viewport->Actor + Cache->Properties[i]->Offset) *= Scale;
  
@@ -239,7 +278,7 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..5b7e7c3205ac042e3b948ab858ff2bf1
  /*-----------------------------------------------------------------------------
  	Input resetting.
  -----------------------------------------------------------------------------*/
-@@ -560,46 +711,31 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
+@@ -560,46 +743,31 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
  {
  	guard(UInput::GetLocalizedKeyName);
  	if( Key>=0 && Key<IK_MAX )
