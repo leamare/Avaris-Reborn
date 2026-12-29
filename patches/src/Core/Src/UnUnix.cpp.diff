@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
-similarity index 89%
-rename from Avaris-UC2004/Core/Src/UnUnix.cpp
-rename to src/Core/Src/UnUnix.cpp
-index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df8bca996c 100644
---- a/Avaris-UC2004/Core/Src/UnUnix.cpp
+diff --git a/src/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
+index d8d2b3bb9149b797477b52ebaf7ca3d8124c131b..4ed25f194a111191f5865cb5cf6626df8bca996c 100644
+--- a/src/Core/Src/UnUnix.cpp
 +++ b/src/Core/Src/UnUnix.cpp
 @@ -9,9 +9,15 @@
  		* Mangled and rehabilitated by Brandon Reinhart
@@ -70,32 +67,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  }
  #endif
  
-@@ -1704,24 +1707,6 @@ CORE_API void appCleanFileCache()
- 	unguard;
- }
- 
--/*-----------------------------------------------------------------------------
--	Guids.
-------------------------------------------------------------------------------*/
--
--//
--// Create a new globally unique identifier.
--//
--CORE_API FGuid appCreateGuid()
--{
--	guard(appCreateGuid);
--
--	FGuid Result;
--	appGetGUID( (void*)&Result );
--	return Result;
--
--	unguard;
--}
--
- /*-----------------------------------------------------------------------------
- 	Clipboard
- -----------------------------------------------------------------------------*/
-@@ -1814,6 +1799,8 @@ void appPlatformPreInit()
+@@ -1796,6 +1799,8 @@ void appPlatformPreInit()
  
  #if __LINUX_X86__
      GRunningOS = OS_LINUX_X86;
@@ -104,7 +76,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  #elif (defined __FreeBSD__)
      #error determine if x86 or Alpha or whatnot...
      GRunningOS = OS_FREEBSD_X86;
-@@ -1832,7 +1819,7 @@ void appPlatformPreInit()
+@@ -1814,7 +1819,7 @@ void appPlatformPreInit()
  FCriticalSection::FCriticalSection() {}
  FCriticalSection::~FCriticalSection() {}
  void FCriticalSection::Lock() {}
@@ -113,7 +85,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection ) {}
  FScopeCriticalSection::~FScopeCriticalSection() {}
  
-@@ -1842,7 +1829,11 @@ FCriticalSection::FCriticalSection()
+@@ -1824,7 +1829,11 @@ FCriticalSection::FCriticalSection()
  {
  	guard(FCriticalSection::FCriticalSection);
  	Handle = new pthread_mutex_t;
@@ -126,7 +98,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  	check(rc == 0);
  	unguard;
  }
-@@ -1868,16 +1859,6 @@ void FCriticalSection::Unlock()
+@@ -1850,16 +1859,6 @@ void FCriticalSection::Unlock()
  	check(rc == 0);
  }
  
@@ -143,45 +115,16 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  
  
  static pthread_t FileStreamingThreadId = 0;
-@@ -1914,35 +1895,8 @@ static void *FileStreamingThread( void* Arg )
+@@ -1896,6 +1895,8 @@ static void *FileStreamingThread( void* Arg )
  
  static void DoCPUID( int i, DWORD *A, DWORD *B, DWORD *C, DWORD *D )
  {
--// EBX is used by the caller,
--//  who won't save it, and won't acknoledge we're clobbering it.
--//  Do a pushall/popall, just in case.
--#if __LINUX_X86__
--    DWORD buf[4];
--
-- 	__asm__ __volatile__ (
--        "pushl %%eax           \n\n"
--        "pushl %%ebx           \n\n"
--        "pushl %%ecx           \n\n"
--        "pushl %%edx           \n\n"
--        "cpuid                  \n\t"
--        "movl  %%eax,  0(%%edi) \n\t"
--        "movl  %%ebx,  4(%%edi) \n\t"
--        "movl  %%ecx,  8(%%edi) \n\t"
--        "movl  %%edx, 12(%%edi) \n\t"
--        "popl  %%edx           \n\n"
--        "popl  %%ecx           \n\n"
--        "popl  %%ebx           \n\n"
--        "popl  %%eax           \n\n"
--            : /* output to memory directly. */
--            : "a" (i), "D" (buf)
--            : "memory"
--    );
--
--    *A = buf[0];
--    *B = buf[1];
--    *C = buf[2];
--    *D = buf[3];
 +#if defined(__i386__) || defined(__x86_64__)
 +	__cpuid(i, *A, *B, *C, *D);
  #else
  	*A=*B=*C=*D=0;
  #endif
-@@ -2012,12 +1966,12 @@ void appPlatformInit()
+@@ -1965,12 +1966,12 @@ void appPlatformInit()
  		debugf( NAME_Init, TEXT("CPU Detected: %s (%s)"), Model, Brand );
  		debugf( NAME_Init, TEXT("CPU Features:%s"), FeatStr );
  
@@ -196,7 +139,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  	}
  
  	// CPU speed.
-@@ -2066,12 +2020,12 @@ void appPlatformInit()
+@@ -2019,12 +2020,12 @@ void appPlatformInit()
  		}
  
  		debugf( NAME_Init, TEXT("CPU Speed=%f MHz"), 0.000001 / GSecondsPerCycle );
@@ -211,7 +154,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  		GSecondsPerCycle = 1;
  	}
  
-@@ -2079,21 +2033,17 @@ void appPlatformInit()
+@@ -2032,21 +2033,17 @@ void appPlatformInit()
  	int mhz = GetCPUSpeed();  // (Carbon function.)
  	GSecondsPerCycle = 0.000001 * ((float) mhz);
  	debugf( NAME_Init, TEXT("CPU Speed=%d MHz"), (int) mhz);
@@ -236,7 +179,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  	}
  	unguard;
  
-@@ -2330,7 +2280,7 @@ unsigned long appGetLocalIP( void )
+@@ -2283,7 +2280,7 @@ unsigned long appGetLocalIP( void )
  			gethostbyname_mutex->Lock();
  			struct hostent *Hostinfo = gethostbyname( Hostname );
  			if (Hostinfo != NULL)
@@ -245,79 +188,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  			gethostbyname_mutex->Unlock();
  		}
  	}
-@@ -2391,49 +2341,6 @@ UBOOL FFileStream::Read( INT StreamId, INT Bytes )
- 					Streams[StreamId].EndOfFile = 1;
- 				return RetVal;
- 			}
--			case ST_Ogg:
--			case ST_OggLooping:
--			{
--				long Count = 0;
--				while ( Count < Bytes )
--				{
--					long Read = ov_read(
--						(OggVorbis_File*) Streams[StreamId].TDD,
--						((char*) Streams[StreamId].Data) + Count,
--						Bytes - Count,
--						0,	//!! vogel: TODO: should be 1 for big endian machines
--						2,
--						1,
--						&Streams[StreamId].FileSeek
--					);
--
--					if ( Read == 0 )
--					{
--						if( Streams[StreamId].Type == ST_OggLooping )
--						{
--							//Rewind our stream
--							ov_time_seek( (OggVorbis_File*) Streams[StreamId].TDD, 0.0 );
--						}
--						else
--						{
--							// Filling the rest of the buffer with silence. Note that memset is used for reentrance reasons.
--							memset( ((char*) Streams[StreamId].Data) + Count, 0 , Bytes - Count );
--                            // !!! FIXME: This might be incorrect on a non-blocking file handle. --ryan.
--							Streams[StreamId].EndOfFile = 1;
--							return false;
--						}
--					}
--					else if ( Read < 0 )
--					{
--						return false;
--					}
--					else
--					{
--						Count += Read;
--					}
--				}
--				return true;
--			}
- 			default:
- 					return false;
- 		}
-@@ -2461,21 +2368,6 @@ UBOOL FFileStream::Create( INT StreamId, const TCHAR* Filename )
- 				return true;
- 			}
- 		}
--		case ST_Ogg:
--		case ST_OggLooping:
--		{
--			void* Handle = fopen(unixpath, "rb");
--			if ( Handle == NULL )
--				return false;
--			INT Error = ov_open( (FILE*) Handle, (OggVorbis_File*) Streams[StreamId].TDD, NULL, 0 );
--			if (Error < 0)
--				return false;
--			else
--			{
--				Streams[StreamId].Handle = Handle;
--				return true;
--			}
--		}
- 		default:
- 			return false;
- 	}
-@@ -2496,16 +2388,6 @@ UBOOL FFileStream::Destroy( INT StreamId )
+@@ -2391,16 +2388,6 @@ UBOOL FFileStream::Destroy( INT StreamId )
  			Streams[StreamId].Used		= 0;
  			return true;
  		}
@@ -334,7 +205,7 @@ index 412397353b7d77203205cc5424572b458378e091..4ed25f194a111191f5865cb5cf6626df
  		default:
  			return false;
  	}
-@@ -2518,6 +2400,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
+@@ -2413,6 +2400,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
  	Stuff.
  -----------------------------------------------------------------------------*/
  

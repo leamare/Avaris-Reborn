@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/UnrealEd/Src/SurfacePropSheet.cpp b/src/UnrealEd/Src/SurfacePropSheet.cpp
-similarity index 88%
-rename from Avaris-UC2004/UnrealEd/Src/SurfacePropSheet.cpp
-rename to src/UnrealEd/Src/SurfacePropSheet.cpp
-index 729e94e04e47e92ab50f6aee2829cda41dca2cfc..3b68b6673c7aa87638942294d1dee8e5d6562b10 100644
---- a/Avaris-UC2004/UnrealEd/Src/SurfacePropSheet.cpp
+diff --git a/src/UnrealEd/Src/SurfacePropSheet.cpp b/src/UnrealEd/Src/SurfacePropSheet.cpp
+index ebfa78d6d1c82ea435a547ae4a3261f955f30c82..3b68b6673c7aa87638942294d1dee8e5d6562b10 100644
+--- a/src/UnrealEd/Src/SurfacePropSheet.cpp
 +++ b/src/UnrealEd/Src/SurfacePropSheet.cpp
 @@ -110,14 +110,14 @@ void WPageFlags::OpenWindow( INT InDlgId, HMODULE InHMOD )
  	Finalize();
@@ -28,26 +25,10 @@ index 729e94e04e47e92ab50f6aee2829cda41dca2cfc..3b68b6673c7aa87638942294d1dee8e5
  
  	unguard;
  }
-@@ -342,22 +342,22 @@ void WPagePanRotScale::OpenWindow( INT InDlgId, HMODULE InHMOD )
+@@ -342,6 +342,22 @@ void WPagePanRotScale::OpenWindow( INT InDlgId, HMODULE InHMOD )
  	Finalize();
  
  	// Delegates.
--	PanU1Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanU1Clicked);
--	PanU4Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanU4Clicked);
--	PanU16Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanU16Clicked);
--	PanU64Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanU64Clicked);
--	PanV1Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanV1Clicked);
--	PanV4Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanV4Clicked);
--	PanV16Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanV16Clicked);
--	PanV64Button->ClickDelegate = FDelegate(this, (TDelegate)OnPanV64Clicked);
--	ApplyButton->ClickDelegate = FDelegate(this, (TDelegate)OnApplyClicked);
--	Apply2Button->ClickDelegate = FDelegate(this, (TDelegate)OnApply2Clicked);
--	FlipUButton->ClickDelegate = FDelegate(this, (TDelegate)OnFlipUClicked);
--	FlipVButton->ClickDelegate = FDelegate(this, (TDelegate)OnFlipVClicked);
--	Rot45Button->ClickDelegate = FDelegate(this, (TDelegate)OnRot45Clicked);
--	Rot90Button->ClickDelegate = FDelegate(this, (TDelegate)OnRot90Clicked);
--
--	LightMapScaleCombo->SelectionEndOkDelegate = FDelegate(this, (TDelegate)OnLightMapScaleChanged);
 +	PanU1Button->ClickDelegate = FDelegate(this, (TDelegate)&WPagePanRotScale::OnPanU1Clicked);
 +	PanU4Button->ClickDelegate = FDelegate(this, (TDelegate)&WPagePanRotScale::OnPanU4Clicked);
 +	PanU16Button->ClickDelegate = FDelegate(this, (TDelegate)&WPagePanRotScale::OnPanU16Clicked);
@@ -67,7 +48,7 @@ index 729e94e04e47e92ab50f6aee2829cda41dca2cfc..3b68b6673c7aa87638942294d1dee8e5
  
  	// Initialize controls.
  	SimpleScaleCombo->AddString( TEXT("0.0625" ) );
-@@ -588,9 +588,9 @@ void WPageAlignment::OpenWindow( INT InDlgId, HMODULE InHMOD )
+@@ -572,9 +588,9 @@ void WPageAlignment::OpenWindow( INT InDlgId, HMODULE InHMOD )
  	Finalize();
  
  	// Delegates.

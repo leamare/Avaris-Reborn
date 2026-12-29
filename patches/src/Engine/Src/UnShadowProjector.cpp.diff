@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnShadowProjector.cpp b/src/Engine/Src/UnShadowProjector.cpp
-similarity index 87%
-rename from Avaris-UC2004/Engine/Src/UnShadowProjector.cpp
-rename to src/Engine/Src/UnShadowProjector.cpp
-index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc26300110fdcd 100644
---- a/Avaris-UC2004/Engine/Src/UnShadowProjector.cpp
+diff --git a/src/Engine/Src/UnShadowProjector.cpp b/src/Engine/Src/UnShadowProjector.cpp
+index cf4a0ef757ee1985c0c65b3e4accc59550954a7c..9ade5cca75df8e6a71426c1e03bc26300110fdcd 100644
+--- a/src/Engine/Src/UnShadowProjector.cpp
 +++ b/src/Engine/Src/UnShadowProjector.cpp
 @@ -7,6 +7,18 @@
  
@@ -58,36 +55,16 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc2630
  }
  
  //
-@@ -236,26 +243,8 @@ public:
+@@ -236,6 +243,8 @@ public:
  			}
  			);
  
--#if defined(_XBOX) && defined(NEW_SHADOW_BLEND)
--		ShadowColor->Color = FColor(Darkness,Darkness,Darkness,255);		
--#else
--		UShader*	Shader = Cast<UShader>(Material);
--		ShadowColor->Color = FColor(127,127,127,255 - Darkness);
--		if(Shader)
--		{
--			DECLARE_STATIC_UOBJECT(
--			UShader,
--			ShadowShader,
--			{
--			}
--			);
--
--			ShadowShader->Diffuse = ShadowColor;
--			ShadowShader->Opacity = Shader->Opacity;
--
--			ShadowCastBlend->Material = ShadowShader;
--		}
--#endif // defined(_XBOX) && defined(NEW_SHADOW_BLEND)		
 +		// A plain silhouette as on the console. No renderer has to write alpha for it.
 +		ShadowColor->Color = FColor(255 - Darkness,255 - Darkness,255 - Darkness,255);
  
  		return RI->SetMaterial(ShadowCastBlend);
  	}
-@@ -481,8 +470,8 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -461,8 +470,8 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  		FLOAT SavedLastRenderTime = ShadowActor->LastRenderTime; 
  	    
  		FRenderInterface*	RI = Viewport->RI;
@@ -98,26 +75,7 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc2630
  
  		FVector		SavedLocation = Viewport->Actor->Location;
  		FRotator	SavedRotation = Viewport->Actor->Rotation;
-@@ -495,18 +484,6 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
- 		DWORD		SavedShowFlags = Viewport->Actor->ShowFlags;
- 		UBOOL		SavedCinematics = Viewport->bRenderCinematics;
- 
--        AActor*		CameraActor = Viewport->Actor;
--	    FVector		CameraLocation;
--	    FRotator	CameraRotation;
--        FLOAT FovBias  = 1.0f;
--        if( CameraActor )
--        {
--            CameraLocation = CameraActor->Location;
--            CameraRotation = CameraActor->Rotation;
--            FovBias = appTan( Viewport->Actor->FovAngle*(PI/360.f) );
--            Viewport->Actor->eventPlayerCalcView( 0.f, CameraActor, CameraLocation, CameraRotation, 0 );
--        }
--
- 		USkeletalMeshInstance*	MeshInstance = (ShadowActor->IsDTMesh() && ShadowActor->Mesh) ? Cast<USkeletalMeshInstance>(ShadowActor->Mesh->MeshGetInstance(ShadowActor)) : NULL;
- 
- 		FVector ShadowLocation = MeshInstance ? MeshInstance->GetBoneCoords(0).Origin : ShadowActor->Location + FVector(0,0,5),
-@@ -515,6 +492,11 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -483,6 +492,11 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  		// distance fade shadows
  		float ShadowAtten = 1.0f;
  #if 0
@@ -129,7 +87,7 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc2630
  		if( CameraActor && CullDistance > 0.0f )
  		{
  			float effectiveDist = (ShadowLocation - CameraLocation).Size() * FovBias;
-@@ -550,7 +532,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -518,7 +532,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  
  		// scion sz - only create color buffer for render target (less memory)
  		if(!TempRenderTarget)
@@ -140,7 +98,7 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc2630
  
  		if(RI->SetRenderTarget(TempRenderTarget))
  		{
-@@ -588,7 +573,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -556,7 +573,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  
  			// scion sz - only create color buffer for render target (less memory)
  			if(!ShadowTexture)
@@ -151,7 +109,7 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc2630
  
  			if(RI->SetRenderTarget(ShadowTexture))
  			{
-@@ -671,17 +659,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -639,17 +659,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  				//scion jg -- Clear color only, not the depth/stencil
  				RI->Clear( 1, FColor(0,0,0),0,0.f,0,0xFF );
  
@@ -173,7 +131,7 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc2630
  
  				DECLARE_STATIC_UOBJECT(
  					UProxyBitmapMaterial,
-@@ -709,27 +690,24 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
+@@ -677,11 +690,24 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time,UViewport* Viewport)
  				RI->EnableLighting(0,1);
  
  				//scion jg -- Only create the various internal matrices once
@@ -185,22 +143,6 @@ index eaad76f28bbd7a8c06da63ae933a09afe39b95b0..9ade5cca75df8e6a71426c1e03bc2630
 -				for(INT Y = 0;Y < 3;Y++)
 +				for(INT Sample = 0;Sample < 4;Sample++)
  				{
--					for(INT X = 0;X < 3;X++)
--					{
--						ShadowCanvas.DrawTile(
--							0,
--							0,
--							USize,
--							VSize,
--							-X * 1.5f + 1 * 1.5f,
--							-Y * 1.5f + 1 * 1.5f,
--							-X * 1.5f + USize + 1 * 1.5f,
--							-Y * 1.5f + VSize + 1 * 1.5f,
--							1.0f,
--							BlurBlend,
--							FColor(FPlane(1,1,1,Filter[X][Y] / FilterSum))
--							);
--					}
 +					ShadowCanvas.DrawTile(
 +						0,
 +						0,

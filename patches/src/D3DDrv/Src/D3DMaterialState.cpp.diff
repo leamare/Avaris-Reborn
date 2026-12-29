@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp b/src/D3DDrv/Src/D3DMaterialState.cpp
-similarity index 92%
-rename from Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
-rename to src/D3DDrv/Src/D3DMaterialState.cpp
-index 64a3b142d961d4adff4986a89a27be03263f1106..e0a72a9c0606231e6aefaef5af0a868fdb992f27 100644
---- a/Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp
+diff --git a/src/D3DDrv/Src/D3DMaterialState.cpp b/src/D3DDrv/Src/D3DMaterialState.cpp
+index 7c4c471d108d4fb2cf9acad4d8946f9ea9fb4a6a..e0a72a9c0606231e6aefaef5af0a868fdb992f27 100644
+--- a/src/D3DDrv/Src/D3DMaterialState.cpp
 +++ b/src/D3DDrv/Src/D3DMaterialState.cpp
 @@ -4,6 +4,8 @@
  
@@ -180,22 +177,10 @@ index 64a3b142d961d4adff4986a89a27be03263f1106..e0a72a9c0606231e6aefaef5af0a868f
  #endif
  	{
  		// -- set the desired pixel shader 
-@@ -4759,24 +4911,72 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
+@@ -4759,12 +4911,72 @@ UBOOL FD3DRenderInterface::SetMovieMaterial(UMovieMaterial* pMovieMaterial,
  
  #else
  
--/* scion ======================================================================
-- * FD3DRenderInterface::SetMovieMaterial
-- * Author: jg
-- * 
-- * Always returns not found on the PC
-- *
-- * input:	ignored
-- *			ignored
-- *			ignored
-- *			ignored
-- *
-- * ============================================================================
 +#include "MoviePlayback.h"
 +
 +/*

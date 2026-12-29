@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
-similarity index 62%
-rename from Avaris-UC2004/Engine/Src/UnIn.cpp
-rename to src/Engine/Src/UnIn.cpp
-index f161b04bfd4131d8c8696a77ac5c257a5c554407..a9b5295dffac04fb486db0d9ff2a52cacb8375c1 100644
---- a/Avaris-UC2004/Engine/Src/UnIn.cpp
+diff --git a/src/Engine/Src/UnIn.cpp b/src/Engine/Src/UnIn.cpp
+index 44083a41d8b8b0454c13ab829d98f10813162096..a9b5295dffac04fb486db0d9ff2a52cacb8375c1 100644
+--- a/src/Engine/Src/UnIn.cpp
 +++ b/src/Engine/Src/UnIn.cpp
 @@ -4,10 +4,21 @@
  
@@ -278,41 +275,9 @@ index f161b04bfd4131d8c8696a77ac5c257a5c554407..a9b5295dffac04fb486db0d9ff2a52ca
  /*-----------------------------------------------------------------------------
  	Input resetting.
  -----------------------------------------------------------------------------*/
-@@ -560,46 +743,31 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
- {
+@@ -561,14 +744,30 @@ const TCHAR* UInput::GetLocalizedKeyName( EInputKey Key ) const
  	guard(UInput::GetLocalizedKeyName);
  	if( Key>=0 && Key<IK_MAX )
--#if WIN32
--	{
--		TCHAR* KeyName = appStaticString1024();
--
--		if(	Key == IK_LeftMouse
--		||	Key == IK_RightMouse
--		||	Key == IK_MiddleMouse
--		||	Key == IK_Pause
--		||	Key == IK_CapsLock
--		||	Key == IK_Tab
--		||	Key	== IK_Enter
--		||	Key == IK_Shift
--		||	Key == IK_NumLock
--		||	Key == IK_Escape
--		||  ( (Key >= IK_Joy1   ) && (Key <= IK_Joy16)          )
--		||  ( (Key >= IK_MouseX ) && (Key <= IK_MouseWheelDown) )
--		||  ( (Key >= IK_JoyX   ) && (Key <= IK_JoyR)           )
--		||	( (Key >= IK_NumPad0) && (Key <= IK_GreySlash)		)
--		||	( (Key >= IK_Space)   && (Key <= IK_Help)			)
--		)
--			appStrncpy( KeyName, Localize(TEXT("KeyNames"), GetKeyName( Key ), TEXT("Engine"), NULL ), 1024 );
--		else	
--			appStrncpy( KeyName, Viewport->GetLocalizedKeyName( Key ), 1024);		
--		
--		// Sanity fallback.
--		if( appStrcmp( KeyName, TEXT("UNKNOWN")) == 0 )
--			appStrncpy( KeyName, GetKeyName( Key ), 1024);
--
--		return appStrupr(KeyName);
--	}
--#else
  	{
 -		return GetKeyName( Key );
 +		const TCHAR* KeyName = Viewport->GetLocalizedKeyName( Key );

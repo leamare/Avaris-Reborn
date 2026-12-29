@@ -404,6 +404,10 @@
     "to": "src/Core/Src/UnMem.cpp"
   },
   {
+    "from": "Avaris-UC2004/Core/Src/UnMisc.cpp",
+    "to": "src/Core/Src/UnMisc.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Core/Src/UnName.cpp",
     "to": "src/Core/Src/UnName.cpp"
   },
@@ -412,12 +416,20 @@
     "to": "src/Core/Src/UnPSX2.cpp"
   },
   {
+    "from": "Avaris-UC2004/Core/Src/UnUnix.cpp",
+    "to": "src/Core/Src/UnUnix.cpp"
+  },
+  {
     "from": "Avaris-UC2004/D3DDrv/Src/D3DDrv.cpp",
     "to": "src/D3DDrv/Src/D3DDrv.cpp"
   },
   {
     "from": "Avaris-UC2004/D3DDrv/Src/D3DDrv.h",
     "to": "src/D3DDrv/Src/D3DDrv.h"
+  },
+  {
+    "from": "Avaris-UC2004/D3DDrv/Src/D3DMaterialState.cpp",
+    "to": "src/D3DDrv/Src/D3DMaterialState.cpp"
   },
   {
     "from": "Avaris-UC2004/D3DDrv/Src/D3DPSMaterialState.cpp",
@@ -2756,6 +2768,10 @@
     "to": "src/Engine/Src/UnGameUtilities.cpp"
   },
   {
+    "from": "Avaris-UC2004/Engine/Src/UnIn.cpp",
+    "to": "src/Engine/Src/UnIn.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Src/UnLevAct.cpp",
     "to": "src/Engine/Src/UnLevAct.cpp"
   },
@@ -2768,12 +2784,20 @@
     "to": "src/Engine/Src/UnLodMesh.cpp"
   },
   {
+    "from": "Avaris-UC2004/Engine/Src/UnMaterial.cpp",
+    "to": "src/Engine/Src/UnMaterial.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Src/UnMatineeTools.cpp",
     "to": "src/Engine/Src/UnMatineeTools.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnMesh.cpp",
     "to": "src/Engine/Src/UnMesh.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnModelLight.cpp",
+    "to": "src/Engine/Src/UnModelLight.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnMover.cpp",
@@ -2870,6 +2894,10 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnScriptedTexture.cpp",
     "to": "src/Engine/Src/UnScriptedTexture.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnShadowProjector.cpp",
+    "to": "src/Engine/Src/UnShadowProjector.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnSkeletalMeshCollision.cpp",
@@ -12276,6 +12304,10 @@
     "to": "src/UnrealEd/Inc/SurfacePropSheet.h"
   },
   {
+    "from": "Avaris-UC2004/UnrealEd/Inc/TerrainEditSheet.h",
+    "to": "src/UnrealEd/Inc/TerrainEditSheet.h"
+  },
+  {
     "from": "Avaris-UC2004/UnrealEd/Inc/TopBar.h",
     "to": "src/UnrealEd/Inc/TopBar.h"
   },
@@ -12316,6 +12348,10 @@
     "to": "src/UnrealEd/Inc/WExportComboSceneManagerDlg.h"
   },
   {
+    "from": "Avaris-UC2004/UnrealEd/Src/BuildPropSheet.cpp",
+    "to": "src/UnrealEd/Src/BuildPropSheet.cpp"
+  },
+  {
     "from": "Avaris-UC2004/UnrealEd/Src/EdModes.cpp",
     "to": "src/UnrealEd/Src/EdModes.cpp"
   },
@@ -12342,6 +12378,10 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorControls.cpp",
     "to": "src/UnrealEd/Src/ParticleEditorControls.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/UnrealEd/Src/SurfacePropSheet.cpp",
+    "to": "src/UnrealEd/Src/SurfacePropSheet.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnEdAct.cpp",

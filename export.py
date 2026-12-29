@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -82,6 +83,35 @@ def is_rewritten(new_path, old_content, new_content):
     return is_minor_part(current, original) or is_minor_part(original, current)
 
 
+# A diff would quote every line that it deletes. Longer passages are cut out by their line numbers instead.
+CUT_LINES = 12
+
+
+def long_cuts(old_content, new_content):
+    """The passages of the original that are gone, as pairs of the first line (from 1) and the number of lines."""
+    if b"\0" in old_content or b"\0" in new_content:
+        return []
+    with tempfile.TemporaryDirectory() as directory:
+        old, new = Path(directory, "old"), Path(directory, "new")
+        old.write_bytes(old_content)
+        new.write_bytes(new_content)
+        result = subprocess.run(
+            ["git", "diff", "--no-index", "--text", "-U0", "old", "new"],
+            cwd=directory,
+            stdout=subprocess.PIPE,
+        ).stdout
+    hunks = re.findall(rb"^@@ -(\d+)(?:,(\d+))? \+", result, re.MULTILINE)
+    cuts = [(int(first), int(count or 1)) for first, count in hunks]
+    return [(first, count) for first, count in cuts if count >= CUT_LINES]
+
+
+def cut_lines(content, cuts):
+    lines = content.split(b"\n")
+    for first, count in reversed(cuts):
+        del lines[first - 1 : first - 1 + count]
+    return b"\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Export the Avaris-Modern patch set")
     parser.add_argument("--modern", required=True, type=Path)
@@ -144,11 +174,14 @@ def main():
         if destination.stat().st_size == 0:
             raise RuntimeError(f"empty per-file diff for {new_value}")
 
-    def write_content_diff(old_value, new_value):
+    def write_content_diff(old_value, new_value, cuts=()):
+        original = cut_lines(git(modern, "show", f"{baseline}:{old_value}"), cuts)
+        if cuts and original == (modern / new_value).read_bytes():
+            return False
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
             for prefix, content, revision, path_value in (
-                ("a", git(modern, "show", f"{baseline}:{old_value}"), baseline, old_value),
+                ("a", original, baseline, old_value),
                 ("b", (modern / new_value).read_bytes(), "HEAD", new_value),
             ):
                 path = temporary / prefix / new_value
@@ -179,6 +212,7 @@ def main():
         destination = destination.with_name(destination.name + ".diff")
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(b"".join(lines))
+        return True
 
     def write_complete_file(path):
         source = modern / path
@@ -190,6 +224,7 @@ def main():
 
     renamed = []
     deleted = []
+    cut = []
     patch_count = 0
     added_count = 0
     rewritten_count = 0
@@ -213,10 +248,14 @@ def main():
             write_complete_file(new_path)
             rewritten_count += 1
             continue
-        if status == "A" and new_value in moved_originals:
-            renamed.append({"from": moved_originals[new_value], "to": new_value})
-            write_content_diff(moved_originals[new_value], new_value)
-            patch_count += 1
+        cuts = ()
+        if original and status != "R100" and old_mode != "120000" and new_mode != "120000":
+            cuts = long_cuts(git(modern, "show", f"{baseline}:{original}"), (modern / new_path).read_bytes())
+        if cuts or (status == "A" and new_value in moved_originals):
+            if original != new_value:
+                renamed.append({"from": original, "to": new_value})
+            cut += [{"path": new_value, "first": first, "count": count} for first, count in cuts]
+            patch_count += write_content_diff(original, new_value, cuts)
             continue
         if status == "A":
             write_complete_file(new_path)
@@ -239,6 +278,8 @@ def main():
     (root / "DELETED_FILES.json").write_text(
         json.dumps(deleted, ensure_ascii=True, indent=2) + "\n", encoding="utf-8"
     )
+    entries = ",\n".join("  " + json.dumps(entry) for entry in cut)
+    (root / "CUT_LINES.json").write_text(f"[\n{entries}\n]\n" if cut else "[]\n", encoding="utf-8")
     tree = git(modern, "rev-parse", "HEAD^{tree}").decode("ascii").strip()
     (root / "MODERN_TREE").write_text(tree + "\n", encoding="ascii")
     print(

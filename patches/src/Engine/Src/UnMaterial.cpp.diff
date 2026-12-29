@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnMaterial.cpp b/src/Engine/Src/UnMaterial.cpp
-similarity index 86%
-rename from Avaris-UC2004/Engine/Src/UnMaterial.cpp
-rename to src/Engine/Src/UnMaterial.cpp
-index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bda91e31ab 100644
---- a/Avaris-UC2004/Engine/Src/UnMaterial.cpp
+diff --git a/src/Engine/Src/UnMaterial.cpp b/src/Engine/Src/UnMaterial.cpp
+index 6ee7a3a04211d451b5747b12b76640b7a1b58a41..2e0987e0a3acd53db4338f2d629a56bda91e31ab 100644
+--- a/src/Engine/Src/UnMaterial.cpp
 +++ b/src/Engine/Src/UnMaterial.cpp
 @@ -4,6 +4,8 @@
  
@@ -14,7 +11,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  =============================================================================*/
  
  
-@@ -1093,31 +1095,43 @@ IMPLEMENT_CLASS(UMovieMaterial);
+@@ -1093,18 +1095,43 @@ IMPLEMENT_CLASS(UMovieMaterial);
   *
   * ============================================================================
   */
@@ -58,25 +55,12 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
 +		for (INT Y = 0; Y < Height; ++Y)
 +			memcpy((BYTE*)Dest + Y * DestStride, Data + Y * Width * 4, Width * 4);
  	}
--
--	// Never cache this as there is no "real" data in the UMovieMaterial
--	// This will be manually fixed up
--	virtual INT GetRevision() { return 0; }
--
--	virtual INT GetWidth() { return pMovieMaterial->USize; }
--	virtual INT GetHeight()  { return pMovieMaterial->VSize; }
--	virtual INT GetFirstMip()  { return 0; }
--	virtual INT GetNumMips() { return 1; }
--	virtual ETextureFormat GetFormat() { return TEXF_RGBA8; }
--
--	virtual ETexClampMode GetUClamp() { return TC_Clamp; }
--	virtual ETexClampMode GetVClamp() { return TC_Clamp; }
 +	void UnloadRawTextureData(INT) {}
 +	UTexture* GetUTexture() { return NULL; }
  };
  
  /* scion ======================================================================
-@@ -1134,9 +1148,9 @@ FBaseTexture* UMovieMaterial::GetRenderInterface(void)
+@@ -1121,9 +1148,9 @@ FBaseTexture* UMovieMaterial::GetRenderInterface(void)
  	if (RenderInterface == NULL)
  	{
  		RenderInterface =
@@ -88,7 +72,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  }
  
  /* scion ======================================================================
-@@ -1157,52 +1171,85 @@ void UMovieMaterial::Destroy(void)
+@@ -1144,52 +1171,85 @@ void UMovieMaterial::Destroy(void)
  	unguard;
  }
  
@@ -189,7 +173,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	unguard;
  }
  
-@@ -1262,18 +1309,16 @@ void UMovieMaterial::LoadInMemoryMovie(void)
+@@ -1249,18 +1309,16 @@ void UMovieMaterial::LoadInMemoryMovie(void)
  	if (ThreadSynch == NULL)
  	{
  		// Create a synch object so the two threads can safely look at vars
@@ -211,7 +195,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	}
  	unguard;
  }
-@@ -1287,8 +1332,8 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
+@@ -1274,8 +1332,8 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
  	FRunnableThread* pThread = NULL;
  	{
  		// Lock the thread var for the duration of access
@@ -222,7 +206,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	}
  	if (pThread != NULL)
  	{
-@@ -1306,7 +1351,7 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
+@@ -1293,7 +1351,7 @@ void UMovieMaterial::StopLoadOfInMemoryMovie(void)
  UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
  {
  	check(Movie && Movie->ThreadSynch);
@@ -231,7 +215,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	// Make sure we don't need to abort before we start
  	if (Movie->bDoneBackgroundLoading == FALSE)
  	{
-@@ -1316,13 +1361,18 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
+@@ -1303,13 +1361,18 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
  		{
  			AmountLeft = (DWORD)File->TotalSize();
  			// Allocate the buffer for holding the full movie size
@@ -251,7 +235,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	}
  	return File != NULL;
  }
-@@ -1333,32 +1383,21 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
+@@ -1320,14 +1383,21 @@ UBOOL UMovieMaterial::FBackgroundMovieLoading::Init(void)
  DWORD UMovieMaterial::FBackgroundMovieLoading::Run(void)
  {
  	guard(UMovieMaterial::FBackgroundMovieLoading::Run);
@@ -263,24 +247,6 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	{
  		UBOOL bShouldBail = FALSE;
  		{
--			// Lock thread access
--			FScopeLock sl((FSynchronize*)Movie->ThreadSynch);
--			bShouldBail = bRequestingExit;			
--		}
--		// If we have more to stream in
--		if (bShouldBail == FALSE && AmountLeft > 0)
--		{
--			// Determine how much to read this time
--			INT ReadAmount = AmountLeft < 4096 ? AmountLeft : 4096;
--			// There is no thread synch on this as it should not be touched
--			BYTE* Buffer = (BYTE*)Movie->InMemoryDecodingBlock;
--			// Read the block in
--			File->Serialize((void*)&Buffer[AmountRead],ReadAmount);
--			// Update our positions so we can track when we are done
--			AmountRead += ReadAmount;
--			AmountLeft -= ReadAmount;
--			// Stop reading if we are done
--			bDone = AmountLeft == 0;
 +			FScopeLock sl((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
 +			bShouldBail = bRequestingExit;
  		}
@@ -294,7 +260,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	}
  	debugf(TEXT("Background movie finished loading...amount read %d"),
  		AmountRead);
-@@ -1376,7 +1415,7 @@ void UMovieMaterial::FBackgroundMovieLoading::Stop(void)
+@@ -1345,7 +1415,7 @@ void UMovieMaterial::FBackgroundMovieLoading::Stop(void)
  	guard(UMovieMaterial::FBackgroundMovieLoading::Stop);
  	check(Movie->ThreadSynch);
  	// Lock thread access
@@ -303,7 +269,7 @@ index 7026df1399e57b11f51d3cdf57164dd4181b35a8..2e0987e0a3acd53db4338f2d629a56bd
  	bRequestingExit = TRUE;
  	unguard;
  }
-@@ -1390,11 +1429,9 @@ void UMovieMaterial::FBackgroundMovieLoading::Exit(void)
+@@ -1359,11 +1429,9 @@ void UMovieMaterial::FBackgroundMovieLoading::Exit(void)
  	guard(UMovieMaterial::FBackgroundMovieLoading::Exit);
  	check(Movie->ThreadSynch);
  	// Lock thread access

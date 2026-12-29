@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnModelLight.cpp b/src/Engine/Src/UnModelLight.cpp
-similarity index 83%
-rename from Avaris-UC2004/Engine/Src/UnModelLight.cpp
-rename to src/Engine/Src/UnModelLight.cpp
-index 346f41e46c61f19c913184a5ef21c619d2b63c3a..460fb98bec5ca5ad45d4a9344982219e942bfbab 100644
---- a/Avaris-UC2004/Engine/Src/UnModelLight.cpp
+diff --git a/src/Engine/Src/UnModelLight.cpp b/src/Engine/Src/UnModelLight.cpp
+index 159fc5b93b45a9954e8e9c7d2c5d99e72ae2ae4c..460fb98bec5ca5ad45d4a9344982219e942bfbab 100644
+--- a/src/Engine/Src/UnModelLight.cpp
 +++ b/src/Engine/Src/UnModelLight.cpp
 @@ -1132,6 +1132,10 @@ void UModel::Illuminate(AActor* Owner,UBOOL ChangedOnly)
  
@@ -89,17 +86,13 @@ index 346f41e46c61f19c913184a5ef21c619d2b63c3a..460fb98bec5ca5ad45d4a9344982219e
 +			MinPos = 0.0f,
 +			MaxPos = 0.0f;
 +	for(i = 0;i < 16;i++)
- 	{
--		CurrentLightMapTexture->Data[MipIndex].Empty(Size);
--		CurrentLightMapTexture->Data[MipIndex].Add(Size);
--		appMemcpy(&CurrentLightMapTexture->Data[MipIndex](0),Data,Size);
++	{
 +		FLOAT	Pos = 0.0f;
 +		for(j = 0;j < 3;j++)
 +			Pos += (Colors[i][j] - Mean[j]) * Axis[j] / Length;
 +		MinPos = Min(MinPos,Pos);
 +		MaxPos = Max(MaxPos,Pos);
- 	}
--	return 0;
++	}
 +
 +	FLOAT	Ends[2][3];
 +	for(j = 0;j < 3;j++)
@@ -128,7 +121,10 @@ index 346f41e46c61f19c913184a5ef21c619d2b63c3a..460fb98bec5ca5ad45d4a9344982219e
 +
 +	DWORD	Indices = 0;
 +	for(i = 0;i < 16 && Packed[0] != Packed[1];i++)
-+	{
+ 	{
+-		CurrentLightMapTexture->Data[MipIndex].Empty(Size);
+-		CurrentLightMapTexture->Data[MipIndex].Add(Size);
+-		appMemcpy(&CurrentLightMapTexture->Data[MipIndex](0),Data,Size);
 +		FLOAT	BestDistance = 0.0f;
 +		INT		Best = INDEX_NONE;
 +		for(k = 0;k < 4;k++)
@@ -143,7 +139,8 @@ index 346f41e46c61f19c913184a5ef21c619d2b63c3a..460fb98bec5ca5ad45d4a9344982219e
 +			}
 +		}
 +		Indices |= (DWORD)Best << (i * 2);
-+	}
+ 	}
+-	return 0;
 +
 +	appMemcpy(Dest,Packed,4);
 +	appMemcpy(Dest + 4,&Indices,4);
@@ -199,7 +196,7 @@ index 346f41e46c61f19c913184a5ef21c619d2b63c3a..460fb98bec5ca5ad45d4a9344982219e
  
  				GWarn->StatusUpdatef(TextureIndex,LightMapTextures.Num(),TEXT("Compressing lightmaps..."));
  
-@@ -1388,50 +1517,40 @@ void UModel::CompressLightmaps()
+@@ -1388,25 +1517,40 @@ void UModel::CompressLightmaps()
  				for(INT LightMapIndex = 0;LightMapIndex < Texture->LightMaps.Num();LightMapIndex++)
  				{
  					FLightMap*		LightMap	= &LightMaps(Texture->LightMaps(LightMapIndex));
@@ -218,31 +215,6 @@ index 346f41e46c61f19c913184a5ef21c619d2b63c3a..460fb98bec5ca5ad45d4a9344982219e
  
  				// Save out lightmaps for debugging purposes.
  				if( Options->SaveOutLightmaps )
--					appCreateBitmap( TEXT("LM-"), LIGHTMAP_TEXTURE_WIDTH, LIGHTMAP_TEXTURE_HEIGHT, (DWORD*) TextureData );
--
--				appMemzero(&nvOptions,sizeof(nvOptions));
--						
--				nvOptions.bMipMapsInImage		= 0;
--				// scion sz - no mipmaps please
--				nvOptions.MipMapType			= dNoMipMaps;
--				nvOptions.MIPFilterType			= dMIPFilterCubic;
--				nvOptions.bDitherColor			= Options->DitherLightmaps ? 1 : 0;
--				nvOptions.bDitherEachMIPLevel	= Options->DitherLightmaps ? 1 : 0;
--				nvOptions.bGreyScale			= Options->DitherLightmaps ? 1 : 0;
--				nvOptions.TextureType			= dTextureType2D;
--				nvOptions.TextureFormat			= UseDXT3 ? dDXT3 : dDXT1;
--
--				// Compress...
--				CurrentLightMapTexture			= &Texture->StaticTexture;
--				nvDXTcompress(
--					(BYTE*) TextureData,			// src
--					LIGHTMAP_TEXTURE_WIDTH,			// width
--					LIGHTMAP_TEXTURE_HEIGHT,		// height
--					LIGHTMAP_TEXTURE_WIDTH * 4,		// pitch
--					&nvOptions,						// compression options
--					4,								// depth
--					LightMapCompressionCallback		// callback
--				);
 +					appCreateBitmap( TEXT("LM-"), Width, Height, (DWORD*) TextureData );
 +
 +				// Compress it, and at half the size for the lower details of lightmaps.

@@ -78,6 +78,12 @@ def main():
             raise RuntimeError("RENAMED_FILES.json entries must contain only from/to")
         renames.append((validate_path(entry["from"]), validate_path(entry["to"])))
 
+    cuts = {}
+    for entry in read_manifest(root, "CUT_LINES.json"):
+        if not isinstance(entry, dict) or set(entry) != {"path", "first", "count"}:
+            raise RuntimeError("CUT_LINES.json entries must contain only path/first/count")
+        cuts.setdefault(validate_path(entry["path"]), []).append((entry["first"], entry["count"]))
+
     source = arguments.source.resolve(strict=True)
     if git(source, "rev-parse", "HEAD") != baseline:
         raise RuntimeError(f"source HEAD must be the pristine baseline {baseline}")
@@ -102,6 +108,16 @@ def main():
             raise RuntimeError(f"rename destination already exists: {new_value}")
         (target / new_path).parent.mkdir(parents=True, exist_ok=True)
         run(["git", "-C", str(target), "mv", "--", old_value, new_value])
+
+    # Longer passages that are gone are named by their line numbers, so that no diff has to quote them.
+    for path, passages in cuts.items():
+        lines = (target / path).read_bytes().split(b"\n")
+        for first, count in sorted(passages, reverse=True):
+            if not 1 <= first <= first + count - 1 <= len(lines):
+                raise RuntimeError(f"cut outside of the file: {path.as_posix()}")
+            del lines[first - 1 : first - 1 + count]
+        (target / path).write_bytes(b"\n".join(lines))
+        run(["git", "-C", str(target), "add", "--", path.as_posix()])
 
     for patch in patches:
         run(["git", "-C", str(target), "apply", "--check", "--index", str(patch)])
