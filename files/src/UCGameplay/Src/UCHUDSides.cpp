@@ -16,6 +16,7 @@ namespace
 		PLACE_Leaderboard,	// Stands at the right, or in the middle on a split screen.
 		PLACE_Announcement,	// Ends at the right, or stands in the middle on a split screen.
 		PLACE_Compass,		// Stands in the middle, or at the right if a game type needs the middle.
+		PLACE_Training,		// All in the middle but the task, which stands at the right.
 	};
 
 	struct FDrawFunction
@@ -39,6 +40,7 @@ namespace
 		{ NULL,						TEXT("DrawLockonInfo"),			PLACE_Right },
 		{ NULL,						TEXT("DrawAnnouncement"),		PLACE_Announcement },
 		{ TEXT("UCHUD"),			TEXT("DrawMessage"),			PLACE_Left },	// The name of a weapon or pickup.
+		{ TEXT("UCHUD_Training"),	TEXT("PostRender"),				PLACE_Training },
 		{ TEXT("RevivedConsole"),	TEXT("DrawMessages"),			PLACE_Right },	// Chat.
 	};
 
@@ -57,15 +59,20 @@ namespace
 				It->Func = (Native)&AUCHUD::execDrawAtSide;
 	}
 
-	// The scripts of this project have their own look for announcements. Without them the original one stays.
-	UBOOL DrawOwnAnnouncement(UCanvas* Canvas, AUCHUD* Display)
+	// The scripts of this project draw some things in their own way. Without them the original way stays.
+	UFunction* FindOwnDrawing(const TCHAR* Name)
 	{
 		UClass* const Class = FindObject<UClass>(ANY_PACKAGE, TEXT("RevivedAnnouncement"));
-		UFunction* const Function = Class ? Class->GetDefaultObject()->FindFunction(FName(TEXT("Draw"))) : NULL;
+		return Class ? Class->GetDefaultObject()->FindFunction(FName(Name)) : NULL;
+	}
+
+	UBOOL DrawOwn(const TCHAR* Name, UCanvas* Canvas, AUCHUD* Display)
+	{
+		UFunction* const Function = FindOwnDrawing(Name);
 		if (!Function)
 			return 0;
 		struct { UCanvas* Canvas; AUCHUD* Display; } Parameters = { Canvas, Display };
-		Class->GetDefaultObject()->ProcessEvent(Function, &Parameters);
+		CastChecked<UClass>(Function->GetOuter())->GetDefaultObject()->ProcessEvent(Function, &Parameters);
 		return 1;
 	}
 }
@@ -101,8 +108,22 @@ void AUCHUD::execDrawAtSide(FFrame& Stack, RESULT_DECL)
 		default:				break;
 	}
 	UCanvas* const Canvas = *(UCanvas**)Stack.Locals;
+	UStrProperty* const Task = Entry && Entry->Place == PLACE_Training && Display && FindOwnDrawing(TEXT("DrawGoal"))
+		? FindField<UStrProperty>(Display->GetClass(), TEXT("GoalText")) : NULL;
+	if (Task)
+	{
+		// The original draws all but the task.
+		FString& Text = *(FString*)((BYTE*)Display + Task->Offset);
+		const FString Goal = Text;
+		Text = TEXT("");
+		ProcessInternal(Stack, Result);
+		Text = Goal;
+		const FHudSide Move(Canvas, HUD_Right);
+		DrawOwn(TEXT("DrawGoal"), Canvas, Display);
+		return;
+	}
 	const FHudSide Move(Canvas, Side);
-	if (!(Entry && Entry->Place == PLACE_Announcement && Display && !Display->IsSplit() && DrawOwnAnnouncement(Canvas, Display)))
+	if (!(Entry && Entry->Place == PLACE_Announcement && Display && !Display->IsSplit() && DrawOwn(TEXT("Draw"), Canvas, Display)))
 		ProcessInternal(Stack, Result);
 }
 

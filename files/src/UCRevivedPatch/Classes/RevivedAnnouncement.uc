@@ -144,6 +144,24 @@ static function Draw( Canvas C, UCHUD H )
 	DrawAnnText(C, H.AnnText, X, Y, Shade, Part);
 }
 
+// The task of a training map, which the HUD of the game writes too far in on a wide screen.
+static function DrawGoal( Canvas C, UCHUD H )
+{
+	local UCHUD_Training Training;
+	local float XL, YL;
+
+	Training = UCHUD_Training(H);
+	if ( Training == None || Training.GoalText == "" || Training.bDoNotDrawHUD || H.PlayerOwner.ViewTarget != H.PlayerOwner.Pawn
+		|| (H.Level.Pauser != None && !Training.bTutorialPause) )
+		return;
+	C.Style = 5;
+	C.DrawColor = H.cHUDWhite;
+	C.Font = H.StaticGetAvarisFont(0);
+	C.StrLen(Training.GoalText, XL, YL);
+	C.SetPos(592 - XL, 444 - YL);
+	C.DrawText(Training.GoalText);
+}
+
 defaultproperties
 {
 	Begin Object Class=TexPanner Name=MovingWisps
