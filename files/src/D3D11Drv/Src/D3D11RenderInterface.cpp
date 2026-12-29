@@ -757,7 +757,7 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 				{
 					ApplyMaterialTexture(Distortion->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
 					const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
-					Material.DistortionAmount = Min<FLOAT>(Distortion->DistortionAmount, DistortionLimit);
+					Material.DistortionAmount = Min<FLOAT>(Distortion->DistortionAmount, DistortionLimit * 3.f);
 					SetBlend(FB_Overwrite);
 					Material.AlphaTest = true;
 					Material.AlphaRef = 0.f;
@@ -775,7 +775,7 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 					Material.ShaderColor.A = ScaledByAlpha ? 255 : 0;
 					ApplyMaterialTexture(Blended->Diffuse, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
 					const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
-					Material.DistortionAmount = Min<FLOAT>(Blended->DistortionAmount, DistortionLimit);
+					Material.DistortionAmount = Min<FLOAT>(Blended->DistortionAmount, DistortionLimit * 3.f);
 					Material.TwoSided |= Blended->bTwoSided;
 					SetBlend(FB_Overwrite);
 					Material.AlphaTest = true;
@@ -2301,8 +2301,9 @@ void FD3D11RenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVert
 		FMatrix LocalToCamera = State.Local * State.Camera;
 		ProjectorNormalMatrix = LocalToCamera.Inverse().Transpose();
 	}
+	const bool NeedsDepth = State.DistanceFogEnabled || ReadsScene(Material.ShaderType);
 	const bool UseProjectedFogDepth = State.Projection.M[2][3] == 1.f;
-	const FMatrix FogTransform = State.DistanceFogEnabled && !UseProjectedFogDepth ? State.Local * State.Camera : FMatrix::Identity;
+	const FMatrix FogTransform = NeedsDepth && !UseProjectedFogDepth ? State.Local * State.Camera : FMatrix::Identity;
 	FMatrix ProjectorTransforms[3] = {Material.Texture2Transform, Material.MaskTextureTransform, Material.ProjectedTextureTransform};
 	if (Material.ShaderType == 90)
 		for (INT Index = 0; Index < 3; ++Index)
@@ -2480,7 +2481,7 @@ void FD3D11RenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVert
 		Output.Position[1] = Projected.Y + State.OffsetY * 2.f / Max(1, State.ViewportHeight);
 		Output.Position[2] = Projected.Z;
 		Output.Position[3] = Projected.W;
-		Output.FogDepth = State.DistanceFogEnabled ? (UseProjectedFogDepth ? Projected.W : FogTransform.TransformFVector(Position).Z) : 0.f;
+		Output.FogDepth = NeedsDepth ? (UseProjectedFogDepth ? Projected.W : FogTransform.TransformFVector(Position).Z) : 0.f;
 		Output.Color = Color;
 		auto ProjectedStreamUV = [&](const FMatrix& Matrix, FLOAT* OutputUV)
 		{
@@ -2902,6 +2903,19 @@ void FD3D11RenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Firs
 	}
 	Call.FirstVertex = Call.IndexCount ? 0 : FirstVertex;
 	Frame.DrawCalls.push_back(Call);
+	// The distortion of sprites that lie on each other adds up. Each one has to see what the others did to the scene.
+	constexpr INT QuadIndices = 6, MaxDistortedQuads = 32;
+	const INT Quads = Call.IndexCount / QuadIndices;
+	if (Call.ShaderType >= PS_Distortion && Call.ShaderType <= PS_SubtractiveDistortion && Call.Topology == 0 &&
+		Quads > 1 && Quads <= MaxDistortedQuads && Call.IndexCount % QuadIndices == 0 && Call.VertexCount == Quads * 4u)
+	{
+		Frame.DrawCalls.back().IndexCount = QuadIndices;
+		for (INT Quad = 1; Quad < Quads; ++Quad)
+		{
+			Frame.DrawCalls.push_back(Frame.DrawCalls.back());
+			Frame.DrawCalls.back().FirstIndex += QuadIndices;
+		}
+	}
 	if (RenderTrace::Active())
 	{
 		FRenderTraceDraw Trace;

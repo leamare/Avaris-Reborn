@@ -263,10 +263,12 @@ void main()
     }
     if (SkinShader >= 13 && SkinShader <= 16)
     {
-        vec2 Distort = (Sample_Texture( TextureUV).rg * 2.0 - 1.0) * Options7.x * VertexColor.a;
+        vec4 Diffuse = Sample_MaskTexture( TextureUV3);
+        // DistortionAccum.vsh and .psh: far away it fades, the alpha of the color softens its edge.
+        float Far = clamp(FogDepth / 5000.0, 0.0, 1.0);
+        vec2 Distort = abs(Sample_Texture( TextureUV).rg * 2.0 - 1.0) * Options7.x * (1.0 - Far * Far) * VertexColor.a * Diffuse.a;
         vec2 ScreenUV = gl_FragCoord.xy * Options7.yz;
         Base = Plain_Texture2( ScreenUV + Distort * Options7.yz);
-        vec4 Diffuse = Sample_MaskTexture( TextureUV3);
         if (SkinShader != 13)
         {
             // The passes of Additive, Modulated and SubtractiveDistortion.psh in one, like on Direct3D 8.

@@ -41,6 +41,9 @@ struct FOpenGLSceneSettings
 
 bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixels);
 
+// The amount of distortion is in pixels of the Xbox, whose screen had 480 lines.
+constexpr float DISTORTION_HEIGHT = 480.f;
+
 // Distortion, color remapping and screen effects sample what is drawn so far.
 inline bool ReadsScene(int ShaderType)
 {

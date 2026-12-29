@@ -2025,13 +2025,13 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
 			float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
 			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), 0.f,
-			Call.DistortionAmount * ScaleX, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
+			0.f, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
 		const bool ApplyFog = Call.FogEnabled && !ReadsScene(Call.ShaderType);
 		memcpy(&Constants[9], &Call.FogColor, sizeof(Constants[9]));
 		if (Call.MaterialFlags & VMF_Combiner)
 			std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Constants[16]);
 		Constants[27] = ApplyFog ? Call.FogStart : 0.f;
-		Constants[28] = ApplyFog ? Call.FogEnd : Call.DistortionAmount * ScaleX;
+		Constants[28] = ApplyFog ? Call.FogEnd : ReadsScene(Call.ShaderType) ? Call.DistortionAmount * TargetExtent.height / DISTORTION_HEIGHT : 0.f;
 		vkCmdPushConstants(CommandBuffer, PipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Constants), Constants);
 		if (Call.IndexCount)
 			vkCmdDrawIndexed(CommandBuffer, Call.IndexCount, 1, Call.FirstIndex, Call.FirstVertex, 0);
