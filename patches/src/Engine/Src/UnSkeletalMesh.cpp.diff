@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp b/src/Engine/Src/UnSkeletalMesh.cpp
-similarity index 96%
-rename from Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp
-rename to src/Engine/Src/UnSkeletalMesh.cpp
-index 1aaa8f4c40155be5a9485d330517f59dfc2cb556..a37b44ba80f61c063f25b2c160d17bf81fe6a900 100644
---- a/Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp
+diff --git a/src/Engine/Src/UnSkeletalMesh.cpp b/src/Engine/Src/UnSkeletalMesh.cpp
+index 5e55e5208060d0c92c97cb1b277cbff1cf96b9ef..945f1cf964ad70d9ab31d5ccb637384e36f65db9 100644
+--- a/src/Engine/Src/UnSkeletalMesh.cpp
 +++ b/src/Engine/Src/UnSkeletalMesh.cpp
 @@ -90,6 +90,18 @@ void UMeshAnimation::Serialize( FArchive& Ar )
  		}		
@@ -79,3 +76,35 @@ index 1aaa8f4c40155be5a9485d330517f59dfc2cb556..a37b44ba80f61c063f25b2c160d17bf8
  	//
  	// Now if necessary, create the LOD levels from existing (old-style)
  	// continuous-LOD data. This is a special case of automatic LOD
+@@ -725,13 +771,6 @@ void USkeletalMeshInstance::Serialize( FArchive& Ar )
+ 		Ar << CachedPositions;
+ 		Ar << CachedLinks;
+ 
+-#ifdef WITH_LIPSINC
+-
+-		Ar << CachedLIPSincValues;
+-		Ar << CachedLIPSincBones;
+-		Ar << LIPSincBlendInfo;
+-
+-#endif
+ 
+ 		Ar << DebugPivots;
+ 		Ar << DebugParents;
+@@ -7310,17 +7349,6 @@ void UAnimNotify_LIPSinc::Notify( UMeshInstance *Instance, AActor *Owner )
+ {
+ 	guard(UAnimNotify_LIPSinc::Notify);
+ 
+-#ifdef WITH_LIPSINC
+-
+-	USkeletalMeshInstance* SkelInstance = Cast<USkeletalMeshInstance>(Instance);
+-	
+-	if( GIsEditor && SkelInstance )
+-		debugf( TEXT("UAnimNotify_LIPSinc: playing %s"), *(LIPSincAnimName));
+-	
+-	if( SkelInstance )
+-		SkelInstance->PlayLIPSincAnim( LIPSincAnimName, Volume, Radius ? Radius : GAudioDefaultRadius, Pitch );
+-
+-#endif
+ 
+ 	unguard;
+ }

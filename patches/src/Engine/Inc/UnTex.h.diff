@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnTex.h b/src/Engine/Inc/UnTex.h
-similarity index 93%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/UnTex.h
 rename to src/Engine/Inc/UnTex.h
-index d02d7eee6e1bf5e377b821ab969692b49a350839..df3550b4bb5cdfbfa7cf7e74106e38eff08a547b 100644
+index d02d7eee6e1bf5e377b821ab969692b49a350839..2e88251b448283ec51c617743f87e21f88b10c0d 100644
 --- a/Avaris-UC2004/Engine/Inc/UnTex.h
 +++ b/src/Engine/Inc/UnTex.h
 @@ -271,7 +271,12 @@ class ENGINE_API UTexture : public UBitmapMaterial
@@ -45,7 +45,7 @@ index d02d7eee6e1bf5e377b821ab969692b49a350839..df3550b4bb5cdfbfa7cf7e74106e38ef
  
  	virtual FBaseTexture* GetRenderInterface();
  };
-@@ -545,7 +549,7 @@ class ENGINE_API UFont : public UObject
+@@ -545,21 +549,19 @@ class ENGINE_API UFont : public UObject
  		return CharCode;
  	}
  
@@ -54,3 +54,21 @@ index d02d7eee6e1bf5e377b821ab969692b49a350839..df3550b4bb5cdfbfa7cf7e74106e38ef
  	void StrLen(const TCHAR* Text, FLOAT& XL, FLOAT& YL, FLOAT ScaleX = 1.0, FLOAT ScaleY = 1.0, INT SpaceX = 0 );
  };
  
+ //
+ // NVDXT Tool options.
+ //
++// Decodes the blocks of a DXT1, DXT3 or DXT5 mip.
++void DecodeTextureBlocks( const TArray<BYTE>& Source, INT Format, INT Width, INT Height, TArray<FColor>& Colors );
++
++// Mixes the smaller mips with a color, by the same part (in percent) from each mip to the next.
+ struct ENGINE_API FDXTCompressionOptions
+ {
+-	UBOOL		BinaryAlpha;
+-	UBOOL		NormalMap;
+-	UBOOL		DuDvMap;
+-	UBOOL		AlphaBorder;
+-	UBOOL		Border;
+-	FColor		BorderColor;
+ 	UBOOL		Fade;
+ 	FColor		FadeToColor;
+ 	INT			FadeAmount;

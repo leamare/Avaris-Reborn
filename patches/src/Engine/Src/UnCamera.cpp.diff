@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnCamera.cpp b/src/Engine/Src/UnCamera.cpp
 similarity index 84%
 rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
 rename to src/Engine/Src/UnCamera.cpp
-index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..710c06e1c9a3cf8003a09b1c538ba1fce997542c 100644
+index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..e1e50fe8feed9f77185652aaba7f2b8d36ebc531 100644
 --- a/Avaris-UC2004/Engine/Src/UnCamera.cpp
 +++ b/src/Engine/Src/UnCamera.cpp
 @@ -120,6 +120,7 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
@@ -23,7 +23,17 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..710c06e1c9a3cf8003a09b1c538ba1fc
  
  	if ( !GIsEditor )
  	{
-@@ -358,6 +362,13 @@ UBOOL UViewport::Lock( BYTE* HitData, INT* HitSize )
+@@ -314,9 +318,6 @@ UBOOL UViewport::IsWire() const
+ 			&&	Actor->RendMap!=REN_MeshView
+ 			&&	Actor->RendMap!=REN_Animation
+ 
+-#ifdef WITH_LIPSINC
+-			&&  Actor->RendMap!=REN_LIPSinc
+-#endif
+ 
+ 			&&	Actor->RendMap!=REN_MaterialEditor
+ 			&&	Actor->RendMap!=REN_PrefabCompiled
+@@ -358,6 +359,13 @@ UBOOL UViewport::Lock( BYTE* HitData, INT* HitSize )
  	unguard;
  }
  
@@ -37,7 +47,7 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..710c06e1c9a3cf8003a09b1c538ba1fc
  //
  // Unlock the viewport.
  //
-@@ -411,6 +422,32 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -411,6 +419,32 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  	{
  		return 1;
  	}
@@ -70,7 +80,7 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..710c06e1c9a3cf8003a09b1c538ba1fc
  	else if( ParseCommand(&Cmd,TEXT("ISFULLSCREEN")) )
  	{
  		Ar.Log( IsFullscreen() ? TEXT("true") : TEXT("false"));
-@@ -942,6 +979,88 @@ void UViewport::ReadInput( FLOAT DeltaSeconds )
+@@ -942,6 +976,88 @@ void UViewport::ReadInput( FLOAT DeltaSeconds )
  	unguard;
  }
  

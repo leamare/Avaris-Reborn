@@ -1,0 +1,1 @@
+libunibreak, unmodified files of <https://github.com/adah1972/libunibreak> (commit `9266fa15190eb2017476e6315b5176143a8f80b3`). Finds the places where a line may end. Left out: word and grapheme breaks, build files, tools. License: `LICENSE`.

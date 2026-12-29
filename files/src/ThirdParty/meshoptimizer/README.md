@@ -1,0 +1,1 @@
+meshoptimizer, unmodified files of <https://github.com/zeux/meshoptimizer> (commit `67a14bf4845963b35b67f857234ab3baf62260d9`). Orders and joins the triangles of index buffers. Left out: simplification, compression, clusters, demos, build files. License: `LICENSE`.

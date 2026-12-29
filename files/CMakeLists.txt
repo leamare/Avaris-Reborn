@@ -123,6 +123,22 @@ add_library(avaris_zlib STATIC
 target_include_directories(avaris_zlib PUBLIC src/ThirdParty/zlib)
 target_link_libraries(avaris_zlib PRIVATE avaris_build_flags)
 
+add_library(avaris_unibreak STATIC
+  src/ThirdParty/libunibreak/eastasianwidthdef.c
+  src/ThirdParty/libunibreak/linebreak.c
+  src/ThirdParty/libunibreak/linebreakdata.c
+  src/ThirdParty/libunibreak/linebreakdef.c
+  src/ThirdParty/libunibreak/unibreakbase.c
+  src/ThirdParty/libunibreak/unibreakdef.c)
+target_include_directories(avaris_unibreak PUBLIC src/ThirdParty/libunibreak)
+
+add_library(avaris_meshoptimizer STATIC
+  src/ThirdParty/meshoptimizer/allocator.cpp
+  src/ThirdParty/meshoptimizer/indexanalyzer.cpp
+  src/ThirdParty/meshoptimizer/stripifier.cpp
+  src/ThirdParty/meshoptimizer/vcacheoptimizer.cpp)
+target_include_directories(avaris_meshoptimizer PUBLIC src/ThirdParty/meshoptimizer)
+
 add_library(Core SHARED
   src/Core/Src/Core.cpp
   src/Core/Src/Guid.cpp
@@ -144,8 +160,7 @@ add_library(Core SHARED
   src/Core/Src/UnObj.cpp
   src/Core/Src/UnProp.cpp
   src/Core/Src/UnUnix.cpp
-  src/Core/Src/UnThreadingUnix.cpp
-  src/Core/Src/wordwrap.cpp)
+  src/Core/Src/UnThreadingUnix.cpp)
 target_include_directories(Core PUBLIC src/Core/Inc)
 target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
 target_link_libraries(Core PRIVATE avaris_build_flags avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
@@ -158,8 +173,10 @@ add_library(Engine SHARED
   src/Engine/Src/AxWeatherEffect.cpp
   src/Engine/Src/Engine.cpp
   src/Engine/Src/FContentManager.cpp
-  src/Engine/Src/LIPSincSupport.cpp
+  src/Engine/Src/LineBreaking.cpp
+  src/Engine/Src/MeshIndices.cpp
   src/Engine/Src/NullDrv.cpp
+  src/Engine/Src/TextureBlocks.cpp
   src/Engine/Src/ULoadSaveManager.cpp
   src/Engine/Src/ULodMesh.cpp
   src/Engine/Src/UnActCol.cpp
@@ -253,7 +270,6 @@ add_library(Engine SHARED
   src/Engine/Src/UnVertexShaderConfigs.cpp
   src/Engine/Src/UnVertMesh.cpp
   src/Engine/Src/UnViewportMgr.cpp
-  src/Engine/Src/xbstrip.cpp
   src/Engine/Src/UnBunch.cpp
   src/Engine/Src/UnChan.cpp
   src/Engine/Src/UnConn.cpp
@@ -264,7 +280,7 @@ add_library(Engine SHARED
   src/Engine/Src/UnPenLev.cpp)
 target_include_directories(Engine PUBLIC src/Engine/Inc PRIVATE src/Engine/Src)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
-target_link_libraries(Engine PRIVATE avaris_build_flags PUBLIC Core)
+target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
 set_target_properties(Engine PROPERTIES PREFIX "")
 
 add_library(IpDrv SHARED
@@ -432,9 +448,9 @@ set_target_properties(UCC PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORI
 
 include(CTest)
 if(BUILD_TESTING)
-  add_executable(WordWrapTests tests/WordWrapTests.cpp)
-  target_link_libraries(WordWrapTests PRIVATE avaris_build_flags Core)
-  add_test(NAME WordWrapTests COMMAND WordWrapTests)
+  add_executable(EngineDataTests tests/EngineDataTests.cpp)
+  target_link_libraries(EngineDataTests PRIVATE avaris_build_flags avaris_zlib Engine)
+  add_test(NAME EngineDataTests COMMAND EngineDataTests)
 
   add_executable(GuidTests tests/GuidTests.cpp)
   target_include_directories(GuidTests PRIVATE src/Core/Src)

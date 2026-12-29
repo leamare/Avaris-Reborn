@@ -1,8 +1,18 @@
 diff --git a/src/Engine/Src/UnTex.cpp b/src/Engine/Src/UnTex.cpp
-index ee766bd4c7aff9739b68af6386df22a25272163e..cef919cb6d106b476fcccc99fc29ccb43e34cc9c 100644
+index bdb1d28b1ffa587683048f91420959b95b334358..6370c021d643fa114b230b9175687b54847f6799 100644
 --- a/src/Engine/Src/UnTex.cpp
 +++ b/src/Engine/Src/UnTex.cpp
-@@ -14,13 +14,6 @@
+@@ -4,23 +4,10 @@
+ 
+ 	Revision history:
+ 		* Created by Tim Sweeney
+-
+-	DXT3/5 -> DXT1/RGBA conversion by PowerVR Technologies.
+-
+-	Copyright 2001, PowerVR Technologies. 
+-	PowerVR Technologies is a division of Imagination Technologies Limited. 
+-	All Rights Reserved.
+ =============================================================================*/
  
  #include "EnginePrivate.h"
  
@@ -16,7 +26,7 @@ index ee766bd4c7aff9739b68af6386df22a25272163e..cef919cb6d106b476fcccc99fc29ccb4
  /*-----------------------------------------------------------------------------
  	FColor functions.
  -----------------------------------------------------------------------------*/
-@@ -168,7 +161,7 @@ UTexture::UTexture()
+@@ -168,7 +155,7 @@ UTexture::UTexture()
  {
  	guard(UTexture::UTexture);
  
@@ -25,7 +35,7 @@ index ee766bd4c7aff9739b68af6386df22a25272163e..cef919cb6d106b476fcccc99fc29ccb4
  	//!!vogel: material duplication code hack.
  	if( !(GUglyHackFlags & 8) )
  	{
-@@ -287,6 +280,10 @@ void UTexture::Serialize( FArchive& Ar )
+@@ -287,6 +274,10 @@ void UTexture::Serialize( FArchive& Ar )
  		SerializeMips( this, Ar, Mips );
  	}
  
@@ -36,7 +46,7 @@ index ee766bd4c7aff9739b68af6386df22a25272163e..cef919cb6d106b476fcccc99fc29ccb4
  	// Refill algorithmic textures.
  	if( (Ar.IsSaving() || Ar.IsLoading()) && bParametric )
  	{
-@@ -370,7 +367,8 @@ void UTexture::PostLoad()
+@@ -370,7 +361,8 @@ void UTexture::PostLoad()
  void UTexture::Destroy()
  {
  	guard(UTexture::Destroy);
@@ -46,52 +56,21 @@ index ee766bd4c7aff9739b68af6386df22a25272163e..cef919cb6d106b476fcccc99fc29ccb4
  	RenderInterface = NULL;
  	Super::Destroy();
  	unguard;
-@@ -854,7 +852,7 @@ void UTexture::GenerateBumpmap( INT FormatToUse )
- 		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
- 		break;
- 	default:
--		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to bumpmap."), GetFormatDesc() );
-+		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to bumpmap."), *GetFormatDesc() );
- 		return;
- 	}
- 
-@@ -985,7 +983,7 @@ void UTexture::GenerateDistortionMap( INT FormatToUse )
- 		appMemcpy( pSourceData, &Mips(0).DataArray(0), USize*VSize*4 );
- 		break;
- 	default:
--		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to distortion map."), GetFormatDesc() );
-+		debugf( NAME_Progress, TEXT("FAILED: Texture format TEXF_%s can not be converted to distortion map."), *GetFormatDesc() );
- 		return;
- 	}
- 
-@@ -1257,7 +1255,6 @@ UBOOL UTexture::Compress( ETextureFormat InFormat, UBOOL Mipmaps, FDXTCompressio
- {
- 	guard(UTexture::Compress);
- 	return 0;
--#endif
- 	unguard;
- }
- 
-@@ -2288,6 +2285,18 @@ void FStaticTexture::GetTextureData(INT MipIndex,void* Dest,INT DestStride,EText
+@@ -1218,6 +1210,13 @@ void FStaticTexture::GetTextureData(INT MipIndex,void* Dest,INT DestStride,EText
  			}
  		}
  	}
-+	else if(SourceFormat == TEXF_DXT1 && DestFormat == TEXF_RGBA8)
++	else if(DestFormat == TEXF_RGBA8 && (SourceFormat == TEXF_DXT1 || SourceFormat == TEXF_DXT3 || SourceFormat == TEXF_DXT5))
 +	{
-+		DXT1DecompressTexture32bpp(&Mipmap.DataArray(0), Mipmap.USize, Mipmap.VSize, Dest);
-+	}
-+	else if(SourceFormat == TEXF_DXT3 && DestFormat == TEXF_RGBA8)
-+	{
-+		DXT3DecompressTexture32bpp(&Mipmap.DataArray(0), Mipmap.USize, Mipmap.VSize, Dest);
-+	}
-+	else if(SourceFormat == TEXF_DXT5 && DestFormat == TEXF_RGBA8)
-+	{
-+		DXT5DecompressTexture32bpp(&Mipmap.DataArray(0), Mipmap.USize, Mipmap.VSize, Dest);
++		TArray<FColor> Colors;
++		DecodeTextureBlocks(Mipmap.DataArray, SourceFormat, Mipmap.USize, Mipmap.VSize, Colors);
++		for(INT Y = 0;Y < Mipmap.VSize;Y++)
++			appMemcpy((BYTE*)Dest + Y * DestStride, &Colors(Y * Mipmap.USize), Mipmap.USize * sizeof(FColor));
 +	}
  	else if(SourceFormat == TEXF_P8 && DestFormat == TEXF_RGBA8)
  	{
  		// Expand palettized texture to 32-bit RGBA.
-@@ -2441,19 +2450,20 @@ UCubemap::UCubemap()
+@@ -1371,19 +1370,20 @@ UCubemap::UCubemap()
  : UTexture()
  {
  	guard(UCubemap::UCubemap);

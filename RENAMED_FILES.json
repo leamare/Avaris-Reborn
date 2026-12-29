@@ -136,14 +136,6 @@
     "to": "src/Core/Inc/UnMWerks.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnMsg.h",
-    "to": "src/Core/Inc/UnMsg.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnNames.h",
-    "to": "src/Core/Inc/UnNames.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnObjVer.h",
     "to": "src/Core/Inc/UnObjVer.h"
   },
@@ -158,10 +150,6 @@
   {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
     "to": "src/UnrealEd/Src/res/afxres.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/wordwrap.h",
-    "to": "src/Core/Inc/wordwrap.h"
   },
   {
     "from": "Avaris-UC2004/Core/Src/CorePrivate.h",
@@ -2176,20 +2164,12 @@
     "to": "src/Engine/Inc/AZoneInfo.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AxWeatherEffectHelper.h",
-    "to": "src/Engine/Inc/AxWeatherEffectHelper.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/Bezier.h",
     "to": "src/Engine/Inc/Bezier.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/FContentManager.h",
     "to": "src/Engine/Inc/FContentManager.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/LIPSincSupport.h",
-    "to": "src/Engine/Inc/LIPSincSupport.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/LinLoadDLOs.h",
@@ -2348,6 +2328,10 @@
     "to": "src/Engine/Inc/UnEngineGnuG.h"
   },
   {
+    "from": "Avaris-UC2004/Engine/Inc/UnEngineWin.h",
+    "to": "src/Engine/Inc/UnEngineWin.h"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Inc/UnForceFeedbackWaveform.h",
     "to": "src/Engine/Inc/UnForceFeedbackWaveform.h"
   },
@@ -2420,6 +2404,10 @@
     "to": "src/Engine/Inc/UnScriptPatcher.h"
   },
   {
+    "from": "Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h",
+    "to": "src/Engine/Inc/UnSkeletalMesh.h"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Inc/UnStatGraph.h",
     "to": "src/Engine/Inc/UnStatGraph.h"
   },
@@ -2456,20 +2444,8 @@
     "to": "src/Engine/Src/AUCComboSceneManager.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/AxWeatherEffect.cpp",
-    "to": "src/Engine/Src/AxWeatherEffect.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/Engine.cpp",
     "to": "src/Engine/Src/Engine.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/EnginePrivate.h",
-    "to": "src/Engine/Src/EnginePrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/LIPSincSupport.cpp",
-    "to": "src/Engine/Src/LIPSincSupport.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/NullDrv.cpp",
@@ -2492,6 +2468,10 @@
     "to": "src/Engine/Src/UnBunch.cpp"
   },
   {
+    "from": "Avaris-UC2004/Engine/Src/UnCanvas.cpp",
+    "to": "src/Engine/Src/UnCanvas.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Src/UnChan.cpp",
     "to": "src/Engine/Src/UnChan.cpp"
   },
@@ -2510,6 +2490,10 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnDemoRec.cpp",
     "to": "src/Engine/Src/UnDemoRec.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnEngine.cpp",
+    "to": "src/Engine/Src/UnEngine.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnErrorChecking.cpp",
@@ -2534,10 +2518,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnLevAct.cpp",
     "to": "src/Engine/Src/UnLevAct.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnLevel.cpp",
-    "to": "src/Engine/Src/UnLevel.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnLodMesh.cpp",
@@ -2582,10 +2562,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnPath.cpp",
     "to": "src/Engine/Src/UnPath.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnPawn.cpp",
-    "to": "src/Engine/Src/UnPawn.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnPenLev.cpp",
@@ -2644,6 +2620,10 @@
     "to": "src/Engine/Src/UnRenderResource.cpp"
   },
   {
+    "from": "Avaris-UC2004/Engine/Src/UnRenderUtil.cpp",
+    "to": "src/Engine/Src/UnRenderUtil.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Src/UnRoute.cpp",
     "to": "src/Engine/Src/UnRoute.cpp"
   },
@@ -2654,6 +2634,10 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnShadowProjector.cpp",
     "to": "src/Engine/Src/UnShadowProjector.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp",
+    "to": "src/Engine/Src/UnSkeletalMesh.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnSkeletalMeshCollision.cpp",
@@ -2670,6 +2654,10 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnStaticMeshCollision.cpp",
     "to": "src/Engine/Src/UnStaticMeshCollision.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnStats.cpp",
+    "to": "src/Engine/Src/UnStats.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnTerrainTools.cpp",

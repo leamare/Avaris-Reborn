@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/Un
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 rename to src/Engine/Src/UnRenderVisibility.cpp
-index e758265879382885d06beb8b102021ffe4c86bfc..f32f4b7a29869bd75a611ab73f22d576e96af82e 100644
+index e758265879382885d06beb8b102021ffe4c86bfc..570d75a9371044256a4efff7438ba97efb330e8b 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
 @@ -429,7 +429,9 @@ class FOcclusionQueryManager
@@ -69,7 +69,18 @@ index e758265879382885d06beb8b102021ffe4c86bfc..f32f4b7a29869bd75a611ab73f22d576
  						{
  							FLightMap*	LightMap = &RenderState.Model->LightMaps(Node.iLightMap);
  
-@@ -2180,7 +2196,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+@@ -2137,10 +2153,6 @@ static FProjectorRenderInfo**	RootDynamicProjectors = NULL;
+ static INT						RootNumDynamicLights,
+ 								RootNumDynamicProjectors;
+ 
+-#ifdef WITH_LIPSINC
+-	// The 'Talker' list.
+-	extern TLIPSincTalkerList GLIPSincTalkerList;
+-#endif
+ 
+ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ {
+@@ -2180,7 +2192,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  			AActor*	Actor = Level->Actors(ActorIndex);
  
  			if(Actor && Actor->ActorRenderData)
@@ -78,3 +89,15 @@ index e758265879382885d06beb8b102021ffe4c86bfc..f32f4b7a29869bd75a611ab73f22d576
  		}
  	}
  
+@@ -2215,11 +2227,6 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 							NumDynamicProjectors = 0;
+ 	GProjectorBatchList = NULL;
+ 
+-#ifdef WITH_LIPSINC	
+-	// Force an update on all currently 'talking' skeletal mesh instances, even if they are not
+-	// currently visible.
+-	GLIPSincTalkerList.ForceUpdate();
+-#endif
+ 
+ 	if(!RootRenderState)
+ 	{

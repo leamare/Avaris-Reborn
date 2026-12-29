@@ -1,11 +1,21 @@
 diff --git a/Avaris-UC2004/Engine/Inc/AActor.h b/src/Engine/Inc/AActor.h
-similarity index 97%
+similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/AActor.h
 rename to src/Engine/Inc/AActor.h
-index be20111b217f94db0ef78f9ef12f511281f2feef..37b819c5c58ccb88e3166243944c9cb6a335f7e2 100644
+index be20111b217f94db0ef78f9ef12f511281f2feef..13ed5aa2b5a949e3787c302cd1985cf9958b94b2 100644
 --- a/Avaris-UC2004/Engine/Inc/AActor.h
 +++ b/src/Engine/Inc/AActor.h
-@@ -248,7 +248,7 @@
+@@ -189,9 +189,6 @@
+ 	FRotator GetViewRotation();
+ 	virtual void NotifyAnimEnd( int Channel );
+ 
+-#ifdef WITH_LIPSINC
+-	virtual void NotifyLIPSincAnimEnd();
+-#endif
+ 
+ 	virtual void UpdateAnimation(FLOAT DeltaSeconds);
+ 	virtual void StartAnimPoll();
+@@ -248,7 +245,7 @@
  	virtual FLOAT GetMaxSpeed();
  
  	//scion superville: Gravity accessor function

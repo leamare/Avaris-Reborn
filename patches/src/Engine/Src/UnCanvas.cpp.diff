@@ -1,10 +1,16 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-similarity index 88%
-rename from Avaris-UC2004/Engine/Src/UnCanvas.cpp
-rename to src/Engine/Src/UnCanvas.cpp
-index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbbabdf9342f 100644
---- a/Avaris-UC2004/Engine/Src/UnCanvas.cpp
+diff --git a/src/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
+index 67512909c4bf08db82bb69596a9c84235a54d064..a8ae343971633a8a91391a3bd04f9493edb8f621 100644
+--- a/src/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
+@@ -9,7 +9,7 @@ Revision history:
+ 
+ 
+ #include "EnginePrivate.h"
+-#include "wordwrap.h"
++#include "LineBreaking.h"
+ 
+ #ifdef _XBOX
+ #define DEFAULT_FONT TEXT("T_Fonts2.SuiGeneris_12pt")
 @@ -23,6 +23,35 @@ static UFont* FallbackFont=NULL;
  	UCanvas scaled sprites.
  -----------------------------------------------------------------------------*/
@@ -84,16 +90,109 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  		// Handle ampersand underlining.
  		if( bHandleApersand )
  		{
-@@ -380,7 +424,7 @@ void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, F
- 	const WCHAR *pNextLine	= NULL;
+@@ -285,53 +329,66 @@ static FLOAT DrawString
+ 	unguardSlow;
+ }
  
- 	INT wLength = 2 * (appStrlen(Text)+1);
--	const WCHAR* Temp = appToUnicode(Text, (WCHAR*)appAlloca(wLength));
-+	const WCHAR* Temp = (const WCHAR*)appToUnicode(Text, (UNICHAR*)appAlloca(wLength));
- 
- 	do
+-//scion superville
+-//scion bcl -- added the kerning value to the width of all characters
+-UFont* pCurrentFont = NULL;
+-static FLOAT StaticWrapScale = 1.f;			// Scaling to apply to the text begin wrapped
+-static FLOAT StaticXboxFontRatio = 1.f;		// scaling to apply to Xbox font character widths, if xbox font and normal font heights differ
+-static UFont* StaticWrapButtonFont = NULL;	// Xbox button font - set in WrapStringToArray
+-static bool bStaticUseButtonFont=false;		// Next character should use the XBox button controller font.
+-
+-FLOAT GetCharWidthW( WCHAR C, UBOOL bIncludeKerning )
++// The font and the sizes for the width of a character, which is asked for while a text is broken into lines.
++static struct
+ {
+-	FLOAT Width, Height;
+-	pCurrentFont->GetCharSize( C, Width, Height );
+-	if ( bIncludeKerning )
+-		Width += pCurrentFont->Kerning;
+-	return (Width * StaticWrapScale);
+-}
+-
+-FLOAT GetCharWidthXBox( WCHAR C, UBOOL bIncludeKerning )
++	UFont*	Font;
++	UFont*	ButtonFont;
++	FLOAT	Scale;
++	FLOAT	ButtonScale;
++	UBOOL	ButtonFollows;
++} GWrap;
++
++static FLOAT WrapCharacterWidth( UNICHAR Character, UBOOL bFollowed )
+ {
+ 	FLOAT Width, Height;
+-
+-	if ( C == 2 )
+-	{
+-		bStaticUseButtonFont = true;
+-		return 0;
+-	}
+-
+-	if ( bStaticUseButtonFont )
++	if( GWrap.ButtonFont )
  	{
-@@ -666,18 +710,33 @@ void UCanvas::Init( UViewport* InViewport )
+-		bStaticUseButtonFont = false;
+-		StaticWrapButtonFont->GetCharSize(C,Width,Height);
+-		return Width * StaticXboxFontRatio * StaticWrapScale;
++		// This code says that the next character is a picture of a button.
++		if( Character==2 )
++		{
++			GWrap.ButtonFollows = 1;
++			return 0.f;
++		}
++		if( GWrap.ButtonFollows )
++		{
++			GWrap.ButtonFollows = 0;
++			GWrap.ButtonFont->GetCharSize( Character, Width, Height );
++			return Width * GWrap.ButtonScale;
++		}
+ 	}
+-
+-	pCurrentFont->GetCharSize( C, Width, Height );
+-	if ( bIncludeKerning )
+-		Width += pCurrentFont->Kerning;
+-	return Width * StaticWrapScale;
++	GWrap.Font->GetCharSize( Character, Width, Height );
++	return (Width + (bFollowed ? GWrap.Font->Kerning : 0)) * GWrap.Scale;
+ }
+ 
+-// Notice: This will actually append to the array for continous wrapping, does not support tabs yet
+-void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, FLOAT Width, UFont* MainFont, FLOAT ScaleX, TCHAR EOL)
++// Adds the lines of the text to the array.
++void UCanvas::WrapStringToArray( const TCHAR *Text, TArray<FString>* OutArray, FLOAT Width, UFont* MainFont, FLOAT ScaleX, TCHAR EOL )
+ {
+ 	guardSlow(UCanvas::WrapStringToArray);
++	check(Text);
++	check(OutArray);
++
++	GWrap.Font			= MainFont ? MainFont : Font;
++	GWrap.Scale			= ScaleX;
++	GWrap.ButtonFont	= appStrchr(Text,2) ? XBoxButtonFont : NULL;
++	GWrap.ButtonScale	= ScaleX;
++	GWrap.ButtonFollows	= 0;
++	if( GWrap.ButtonFont )
+ 	{
++		// The pictures are as high as the text.
++		FLOAT Ignored, Height, ButtonHeight;
++		GWrap.Font->GetCharSize( 'A', Ignored, Height );
++		GWrap.ButtonFont->GetCharSize( 'A', Ignored, ButtonHeight );
++		if( Height>0.f && ButtonHeight>0.f )
++			GWrap.ButtonScale *= Height / ButtonHeight;
+ 	}
+ 
++	TArray<UNICHAR> Unicode( appStrlen(Text) + 1 );
++	appToUnicode( Text, &Unicode(0) );
++	TArray<FTextLine> Lines;
++	BreakIntoLines( &Unicode(0), (INT)Width, (BYTE)EOL, WrapCharacterWidth, Lines );
++	for( INT i=0; i<Lines.Num(); i++ )
++		new(*OutArray)FString( FString(Text).Mid( Lines(i).Start, Lines(i).Length ) );
+ 	unguardSlow;
+ }
+ 
+@@ -569,18 +626,33 @@ void UCanvas::Init( UViewport* InViewport )
  
  		XBoxButtonFont = Cast<UFont>(StaticLoadObject(UFont::StaticClass(),NULL,*XBoxButtonFontName,NULL,LOAD_NoWarn,NULL));
  		checkSlow(XBoxButtonFont);
@@ -128,7 +227,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
  	// Copy size parameters from viewport.
  	ClipX = Viewport->SizeX;
-@@ -686,16 +745,16 @@ void UCanvas::Update()
+@@ -589,16 +661,16 @@ void UCanvas::Update()
  	SizeY = appTrunc( ClipY );
  
  	// offset top left corner to center of viewport (0,0)
@@ -149,7 +248,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
  	unguard;
  }
-@@ -802,11 +861,14 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
+@@ -705,11 +777,14 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
  	}
  //	unclock(GScriptCycles);
  //	clock(GStats.DWORDStats(GEngineStats.STATS_Game_CanvasCycles));
@@ -166,7 +265,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  		}
  		else
  		{
-@@ -886,7 +948,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
+@@ -789,7 +864,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
  		return;
  
  	// draw any pending canvas primitives
@@ -175,7 +274,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
  	// save viewport state
  	FVector		SavedLocation = Viewport->Actor->Location;
-@@ -950,7 +1012,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
+@@ -853,7 +928,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
      guard(UCanvas::DrawActor)
  
      if ( pCanvasUtil )
@@ -184,7 +283,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
      if (!Actor || Actor->bDeleteMe)
  	{
-@@ -1179,7 +1241,13 @@ void UCanvas::execDrawTileStretched( FFrame& Stack, RESULT_DECL )
+@@ -1082,7 +1157,13 @@ void UCanvas::execDrawTileStretched( FFrame& Stack, RESULT_DECL )
  	P_GET_FLOAT(AHeight);
  	P_FINISH;
  
@@ -199,7 +298,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
  	unguard;
  
-@@ -1766,11 +1834,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
+@@ -1669,11 +1750,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
  	// just rebuild the util matrices
  	if (pCanvasUtil != NULL)
  	{
@@ -215,7 +314,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  	}
  	else
  	{
-@@ -1785,7 +1853,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
+@@ -1688,7 +1769,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
  	P_FINISH;
  	if (pCanvasUtil != NULL)
  	{
@@ -224,7 +323,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  	}
  }
  IMPLEMENT_FUNCTION(UCanvas,-1,execForceFlush);
-@@ -1795,7 +1863,7 @@ void UCanvas::Flush()
+@@ -1698,7 +1779,7 @@ void UCanvas::Flush()
  {
  	if (pCanvasUtil != NULL)
  	{
@@ -233,7 +332,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  	}
  }
  
-@@ -1840,7 +1908,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1743,7 +1824,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		return;
  
  	// draw any pending canvas primitives
@@ -242,7 +341,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
  	// z buffer clear of entire viewport to the closest z value possible (z=0)
  	const FLOAT CLOSEST_Z = 0.f;
-@@ -1856,7 +1924,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1759,7 +1840,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  
  	// draw tile to clear z values
  	// z writes are enabled for STY_AlphaZ and color writes are disabled
@@ -251,7 +350,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  		X1, Y1,
  		X2, Y2,
  		0,0,1,1,
-@@ -1865,14 +1933,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1768,14 +1849,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		ConstantColor->Color,
  		STY_AlphaZ
  	);
@@ -268,7 +367,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
  	unguard;
  }
-@@ -1910,10 +1978,10 @@ void UCanvas::ClearCanvasMask()
+@@ -1813,10 +1894,10 @@ void UCanvas::ClearCanvasMask()
  		return;
  
  	// draw any pending canvas primitives in masked region
@@ -281,7 +380,7 @@ index 853a3e0f59b3a09de31185e49afc28800ceb3ed2..984d8c127079ef2c2e409fe56a79dbba
  
  	// clear depth values again
  	Viewport->RI->Clear(0,FColor(0,0,0),1,1.f,0);
-@@ -1976,6 +2044,28 @@ void UCanvas::execDrawTextDualFont(FFrame& Stack, RESULT_DECL)
+@@ -1879,6 +1960,28 @@ void UCanvas::execDrawTextDualFont(FFrame& Stack, RESULT_DECL)
  		FLOAT EdgeX = CurX + XL; // right edge of each line
  		UFont* PrimaryFont = Font; // remember primary font for switching between it and secondary font
  

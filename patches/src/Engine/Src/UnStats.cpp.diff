@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnStats.cpp b/src/Engine/Src/UnStats.cpp
-similarity index 97%
-rename from Avaris-UC2004/Engine/Src/UnStats.cpp
-rename to src/Engine/Src/UnStats.cpp
-index 559fdcfa414347201f733fb00297bf8af94496f9..c39ef5dbb304ce518775e7fb02e3cbed8dc3b078 100644
---- a/Avaris-UC2004/Engine/Src/UnStats.cpp
+diff --git a/src/Engine/Src/UnStats.cpp b/src/Engine/Src/UnStats.cpp
+index 58282a639d6a254dab3e3b6ed74eb1eb05078358..669e60b9c97f0565504ea403a606abf09ee7f883 100644
+--- a/src/Engine/Src/UnStats.cpp
 +++ b/src/Engine/Src/UnStats.cpp
 @@ -41,16 +41,16 @@
  #endif
@@ -41,7 +38,7 @@ index 559fdcfa414347201f733fb00297bf8af94496f9..c39ef5dbb304ce518775e7fb02e3cbed
  	switch( StatsInfo->StatsUnit )	\
  	{	\
  		case STATSUNIT_Default:	\
-@@ -875,7 +875,7 @@ void FStats::Render(class UViewport* Viewport, class UEngine* Engine)
+@@ -861,7 +861,7 @@ void FStats::Render(class UViewport* Viewport, class UEngine* Engine)
  FEngineStats::FEngineStats()
  {
  	guard(FEngineStats::FEngineStats);
@@ -50,3 +47,10 @@ index 559fdcfa414347201f733fb00297bf8af94496f9..c39ef5dbb304ce518775e7fb02e3cbed
  #ifdef _XBOX
  	//scion jg -- Init push buffer memory stats to zero not -1
  	STATS_Cached_PushBuffer_Runnable = 0;
+@@ -1228,4 +1228,4 @@ void FStats::RenderUnitType( class UViewport* Viewport, class UEngine* Engine, E
+ 	unguard;
+ }
+ 
+-#endif
+\ No newline at end of file
++#endif

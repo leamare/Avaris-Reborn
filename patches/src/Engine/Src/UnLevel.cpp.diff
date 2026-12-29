@@ -1,0 +1,33 @@
+diff --git a/Avaris-UC2004/Engine/Src/UnLevel.cpp b/src/Engine/Src/UnLevel.cpp
+similarity index 96%
+rename from Avaris-UC2004/Engine/Src/UnLevel.cpp
+rename to src/Engine/Src/UnLevel.cpp
+index 4822e415f0f51a4991f195984383b709e5249a25..e0a28fe9d60f4a5c324a5492a8eb470295ce4126 100644
+--- a/Avaris-UC2004/Engine/Src/UnLevel.cpp
++++ b/src/Engine/Src/UnLevel.cpp
+@@ -215,15 +215,6 @@ void ULevel::PostLoad()
+ 	}
+ #endif
+ 
+-#ifdef WITH_LIPSINC
+-	// HACK!  replace with something like the above karma stuff at some point...
+-	static int LIPSincLevelCount = 0;
+-	if(LIPSincLevelCount > 0)
+-	{
+-		GLIPSincInitLevel(this);
+-	}
+-	LIPSincLevelCount++;
+-#endif
+ 
+ #if !defined(_XBOX) && !defined(XBOX_ASSET_FORMAT)
+ 	//scion jg -- Don't rebuild these on the xbox or during asset conversion
+@@ -452,9 +443,6 @@ void ULevel::Destroy()
+     KTermLevelKarma(this);
+ #endif
+ 
+-#ifdef WITH_LIPSINC
+-	GLIPSincShutdownLevel();
+-#endif
+ 
+     GCoronaRender.Reset();
+ 	Super::Destroy();

@@ -1,0 +1,19 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnMsg.h b/src/Core/Inc/UnMsg.h
+similarity index 92%
+rename from Avaris-UC2004/Core/Inc/UnMsg.h
+rename to src/Core/Inc/UnMsg.h
+index bcf93fba143d2534152315957c7598c7385e15b0..ef73ac6b18fd2ae31dae4164ee17591a9f0e64ff 100644
+--- a/Avaris-UC2004/Core/Inc/UnMsg.h
++++ b/src/Core/Inc/UnMsg.h
+@@ -58,11 +58,6 @@
+ #define WM_POSITIONCHILDCONTROLS				(WM_APP + 53)
+ #define WM_MC_HIDE								(WM_APP + 54)
+ 
+-#ifdef WITH_LIPSINC
+-#define WM_EDC_LIPSINCANIMLISTRTCLICK			(WM_APP + 55)
+-#define WM_EDC_LIPSINC_CANPASTE					(WM_APP + 56)
+-#define WM_EDC_LIPSINC_NOPASTE					(WM_APP + 57)
+-#endif
+ 
+ // gam ---
+ #define WM_APPLY_DRAW_SCALE    				    (WM_APP + 200)

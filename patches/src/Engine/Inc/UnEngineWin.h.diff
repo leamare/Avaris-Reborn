@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Inc/UnEngineWin.h b/src/Engine/Inc/UnEngineWin.h
-similarity index 96%
-rename from Avaris-UC2004/Engine/Inc/UnEngineWin.h
-rename to src/Engine/Inc/UnEngineWin.h
-index 952ba8593226b5afc03fe7a9feb7b1e7956b64e8..16233e1ae908078a9e2a289360a766def5c24e76 100644
---- a/Avaris-UC2004/Engine/Inc/UnEngineWin.h
+diff --git a/src/Engine/Inc/UnEngineWin.h b/src/Engine/Inc/UnEngineWin.h
+index ce539a869ab62ee7c9ddeab039e7946fc61b42c2..4b6b7c2013460d399a92eaeb37a56924bfc8a363 100644
+--- a/src/Engine/Inc/UnEngineWin.h
 +++ b/src/Engine/Inc/UnEngineWin.h
 @@ -172,9 +172,9 @@ class WConfigPageSafeMode : public WWizardPage
  	WCoolButton RunButton, SafeModeButton, WebButton;

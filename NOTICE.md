@@ -35,6 +35,13 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 
 `files/src/ThirdParty/zlib` has the unmodified files of zlib 1.4 that the engine needs. Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler, zlib License, the text is in `files/src/ThirdParty/zlib/LICENSE`.
 
+Unmodified files of these libraries are in `files/src/ThirdParty`, each with its license in `LICENSE` and its version in `README.md`:
+
+- [bcdec](https://github.com/iOrange/bcdec), Copyright (c) 2022 Sergii Kudlai, MIT License
+- [stb_dxt](https://github.com/nothings/stb), Copyright (c) 2017 Sean Barrett, MIT License
+- [libunibreak](https://github.com/adah1972/libunibreak), Copyright (C) Wu Yongwei, Tom Hacohen, Petr Filipsky and Andreas Röver, zlib License
+- [meshoptimizer](https://github.com/zeux/meshoptimizer), Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License
+
 The font of the installation window, `files/src/SDLLaunch/Res/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `files/src/SDLLaunch/Res/SetupFont-OFL.txt`.
 
 The logo of the game (`files/src/SDLLaunch/Res/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`files/src/Help/Avaris.png`, `files/src/SDLLaunch/Res/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.

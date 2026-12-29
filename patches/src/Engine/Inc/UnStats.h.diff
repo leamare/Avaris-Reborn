@@ -1,0 +1,11 @@
+diff --git a/src/Engine/Inc/UnStats.h b/src/Engine/Inc/UnStats.h
+index a7bd14a8c14a193de8857145ba62e9194dee49f8..713b0e5835a0bbf040c63c6c8f3b780af39610f6 100644
+--- a/src/Engine/Inc/UnStats.h
++++ b/src/Engine/Inc/UnStats.h
+@@ -379,4 +379,4 @@ public:
+ 		debugf( TEXT("CURRENTMEM: NOT IMPLEMENTED") );
+ 	}
+ };
+-#endif
+\ No newline at end of file
++#endif

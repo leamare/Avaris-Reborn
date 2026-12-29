@@ -1,11 +1,23 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnAudio.h b/src/Engine/Inc/UnAudio.h
-similarity index 94%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/UnAudio.h
 rename to src/Engine/Inc/UnAudio.h
-index 0661df5e20b71dae7410e2af74ed5ca12c3007e4..bf907b55d2144b65808844973a9da5a827006634 100644
+index 0661df5e20b71dae7410e2af74ed5ca12c3007e4..6b34eefea7f2b33f56bcb7a760d0f2f8a4cb22b7 100644
 --- a/Avaris-UC2004/Engine/Inc/UnAudio.h
 +++ b/src/Engine/Inc/UnAudio.h
-@@ -108,6 +108,10 @@ class ENGINE_API UAudioSubsystem : public USubsystem
+@@ -86,11 +86,6 @@ class ENGINE_API UAudioSubsystem : public USubsystem
+ 	virtual FLOAT GetCategoryVolume(EVolumeCategory category) {return 0.f;}
+ 	virtual void  SetCategoryVolume(EVolumeCategory category, FLOAT newVolume) {}
+ 
+-#ifdef WITH_LIPSINC
+-	virtual DOUBLE OffsetInSound( AActor* Actor, USound* Sound )=0;
+-	virtual UBOOL PauseSound( AActor* Actor, USound* Sound )=0;
+-	virtual UBOOL ResumeSound( AActor* Actor, USound* Sound )=0;
+-#endif
+ 
+ 	virtual INT PlayMusic( FString Song, FLOAT FadeInTime )=0;
+ 	virtual UBOOL StopMusic( INT SongHandle, FLOAT FadeOutTime )=0;
+@@ -108,6 +103,10 @@ class ENGINE_API UAudioSubsystem : public USubsystem
  
  	//epic moelfke: notify when game is paused/unpaused
  	virtual void NotifyPauseChange(UBOOL bNowPaused) {}
@@ -16,3 +28,15 @@ index 0661df5e20b71dae7410e2af74ed5ca12c3007e4..bf907b55d2144b65808844973a9da5a8
  };
  
  
+@@ -327,11 +326,6 @@ class ENGINE_API UNullAudioDevice : public UAudioSubsystem
+ 	virtual UBOOL Exec( const TCHAR* Cmd, FOutputDevice& Ar=*GLog ) { return 0; }
+ 	virtual void Update() {}
+ 
+-#ifdef WITH_LIPSINC
+-	virtual DOUBLE OffsetInSound( AActor* Actor, USound* Sound ) { return 0; }
+-	virtual UBOOL PauseSound( AActor* Actor, USound* Sound ) { return 0; }
+-	virtual UBOOL ResumeSound( AActor* Actor, USound* Sound ) { return 0; }
+-#endif
+ 
+ 	virtual INT PlayMusic( FString Song, FLOAT FadeInTime ) { return 0; }
+ 	virtual UBOOL StopMusic( INT SongHandle, FLOAT FadeOutTime ) { return 0; }

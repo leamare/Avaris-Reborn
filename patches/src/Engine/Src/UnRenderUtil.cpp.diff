@@ -1,11 +1,8 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
-similarity index 89%
-rename from Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
-rename to src/Engine/Src/UnRenderUtil.cpp
-index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664e52c4dec 100644
---- a/Avaris-UC2004/Engine/Src/UnRenderUtil.cpp
+diff --git a/src/Engine/Src/UnRenderUtil.cpp b/src/Engine/Src/UnRenderUtil.cpp
+index b70c0822c6f23772f8dc435e29ecfd08ac194bc5..2abca2b2ab9be65defc780f942f5f1009806efb8 100644
+--- a/src/Engine/Src/UnRenderUtil.cpp
 +++ b/src/Engine/Src/UnRenderUtil.cpp
-@@ -4,6 +4,8 @@
+@@ -4,13 +4,14 @@
  
  	Revision history:
  		* Created by Andrew Scheidecker
@@ -14,7 +11,14 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664
  =============================================================================*/
  
  #include "EnginePrivate.h"
-@@ -38,6 +40,7 @@ FConvexVolume::FConvexVolume()
+ 
+ //jg -- Header for xbox tristriping
+ #ifndef _XBOX
+-	#include "xbstrip.h"
+ #endif
+ 
+ //WD: added fvec.h and CONST_INT32_PS for F32vec4 classes and masking convenience respectively.
+@@ -38,6 +39,7 @@ FConvexVolume::FConvexVolume()
  
  //scion jg -- Pass by ref not value
  BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
@@ -22,7 +26,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -139,8 +142,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+@@ -139,8 +141,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
  
  	return ClippingFlags;
  }
@@ -32,7 +36,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -174,6 +176,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
+@@ -174,6 +175,7 @@ BYTE FConvexVolume::SphereCheck(const FSphere& Sphere)
  
  //scion jg -- Pass by ref not value
  BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
@@ -40,7 +44,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664
  {
  	// scion sz - box check stats
  	FUNC_CLOCK(BoxTestCycles,GStats.DWORDStats( GEngineStats.STATS_Visibility_BoxTestCycles ));
-@@ -302,8 +305,7 @@ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
+@@ -302,8 +304,7 @@ BYTE FConvexVolume::BoxCheck(const FVector& Origin,const FVector& Extent)
  
  	return ClippingFlags;
  }
@@ -50,7 +54,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664
  {
  	BYTE ClippingFlags	= CF_Inside;
  
-@@ -779,7 +781,15 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
+@@ -779,7 +780,15 @@ void FLineBatcher::GetRawStreamData(void ** Dest, INT FirstVertex )
  //
  
  FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
@@ -67,7 +71,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664
  {
  	RI = InRI;
  
-@@ -789,9 +799,158 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
+@@ -789,9 +798,158 @@ FCanvasUtil::FCanvasUtil(FRenderTarget* RenderTarget,FRenderInterface* InRI) :
  	if( GIsOpenGL )
  		CanvasToScreen = FTranslationMatrix(FVector(-SizeX / 2.0f,-SizeY / 2.0f,0.0f)) * FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f));
  	else
@@ -227,7 +231,7 @@ index 61f9d17e63cb01c254116b163b9c1aa3b9c99773..021f7af7907cbad8a83cf23837c49664
  }
  
  //
-@@ -1715,6 +1874,11 @@ FRawColorStream::FRawColorStream()
+@@ -1668,6 +1826,11 @@ FRawColorStream::FRawColorStream()
  
  FArchive& operator<<(FArchive& Ar,FRawColorStream& ColorStream)
  {

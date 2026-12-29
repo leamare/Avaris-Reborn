@@ -1,0 +1,1 @@
+stb_dxt, unmodified file of <https://github.com/nothings/stb> (commit `21866938dc8288aec83f31bb02e655a0d3847cd7`). Compresses textures. Left out: the other libraries of the collection. License: `LICENSE`.

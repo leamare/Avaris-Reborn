@@ -540,7 +540,10 @@ def main():
         print("PASS: Core.dll")
         engine = str(system / "Engine.lib")
         core = str(system / "Core.lib")
-        engine_objects = compile_sources("Engine", cmake_sources(root, "Engine"), includes + msvc_includes)
+        breaking, meshes = root / "src/ThirdParty/libunibreak", root / "src/ThirdParty/meshoptimizer"
+        engine_objects = compile_sources("Engine", cmake_sources(root, "Engine"), includes + [breaking, meshes] + msvc_includes)
+        engine_objects += compile_sources("libunibreak", cmake_sources(root, "avaris_unibreak", "STATIC"), msvc_includes, package="Engine", c_sources=True)
+        engine_objects += compile_sources("meshoptimizer", cmake_sources(root, "avaris_meshoptimizer", "STATIC"), msvc_includes, package="Engine")
         engine_runtime = ["msvcrt.lib", "libcmt.lib", "libvcruntime.lib", "libcpmt.lib", "oldnames.lib",
                           "clang_rt.builtins-i386.lib", "ucrt.lib", "kernel32.lib", "user32.lib", "advapi32.lib",
                           "winmm.lib", "ws2_32.lib", "shell32.lib", "ole32.lib"]
