@@ -24,10 +24,6 @@
     "to": "src/Core/Core.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FCodec.h",
-    "to": "src/Core/Inc/FCodec.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FFeedbackContextAnsi.h",
     "to": "src/Core/Inc/FFeedbackContextAnsi.h"
   },
@@ -1806,18 +1802,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnDDraw.h",
     "to": "src/Engine/Inc/UnDDraw.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnDemoPenLev.h",
-    "to": "src/Engine/Inc/UnDemoPenLev.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnDemoRec.h",
-    "to": "src/Engine/Inc/UnDemoRec.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnDownload.h",
-    "to": "src/Engine/Inc/UnDownload.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnEngine.h",

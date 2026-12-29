@@ -16,11 +16,10 @@ class FOutBunch;
 #include "NetProtocol.h"
 #include "NetBunch.h"
 #include "NetworkDriver.h"
-#include "UnDownload.h"
+#include "NetDownload.h"
 #include "NetConnection.h"
 #include "NetChannel.h"
 #include "NetJoin.h"
-#include "UnDemoPenLev.h"
-#include "UnDemoRec.h"
+#include "NetDemo.h"
 
 #endif

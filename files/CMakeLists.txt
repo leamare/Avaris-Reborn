@@ -276,14 +276,13 @@ add_library(Engine SHARED
   Original/Engine/Src/UnVertexShaderConfigs.cpp
   Original/Engine/Src/UnVertMesh.cpp
   Original/Engine/Src/UnViewportMgr.cpp
-  Original/Engine/Src/UnDemoPenLev.cpp
-  Original/Engine/Src/UnDemoRec.cpp
-  Original/Engine/Src/UnDownload.cpp
   src/Engine/Net/Src/ActorChannel.cpp
   src/Engine/Net/Src/FileChannel.cpp
   src/Engine/Net/Src/NetBunch.cpp
   src/Engine/Net/Src/NetChannel.cpp
   src/Engine/Net/Src/NetConnection.cpp
+  src/Engine/Net/Src/NetDemo.cpp
+  src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
 target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/World/Inc Original/Engine/Inc
