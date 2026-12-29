@@ -276,15 +276,17 @@ add_library(Engine SHARED
   Original/Engine/Src/UnVertexShaderConfigs.cpp
   Original/Engine/Src/UnVertMesh.cpp
   Original/Engine/Src/UnViewportMgr.cpp
-  Original/Engine/Src/UnBunch.cpp
-  Original/Engine/Src/UnChan.cpp
-  Original/Engine/Src/UnConn.cpp
   Original/Engine/Src/UnDemoPenLev.cpp
   Original/Engine/Src/UnDemoRec.cpp
   Original/Engine/Src/UnDownload.cpp
-  Original/Engine/Src/UnNetDrv.cpp
-  Original/Engine/Src/UnPenLev.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/World/Inc Original/Engine/Inc
+  src/Engine/Net/Src/ActorChannel.cpp
+  src/Engine/Net/Src/FileChannel.cpp
+  src/Engine/Net/Src/NetBunch.cpp
+  src/Engine/Net/Src/NetChannel.cpp
+  src/Engine/Net/Src/NetConnection.cpp
+  src/Engine/Net/Src/NetJoin.cpp
+  src/Engine/Net/Src/NetworkDriver.cpp)
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/World/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -513,6 +515,11 @@ if(BUILD_TESTING)
   target_include_directories(NetworkTests PRIVATE Original/Core/Src src/Drivers/Network/IpDrv/Inc)
   target_link_libraries(NetworkTests PRIVATE avaris_build_flags IpDrv avaris_zlib)
   add_test(NAME NetworkTests COMMAND NetworkTests)
+
+  add_executable(ConnectionTests tests/ConnectionTests.cpp)
+  target_include_directories(ConnectionTests PRIVATE Original/Core/Src)
+  target_link_libraries(ConnectionTests PRIVATE avaris_build_flags Engine avaris_zlib)
+  add_test(NAME ConnectionTests COMMAND ConnectionTests)
 
   set(content ${CMAKE_CURRENT_SOURCE_DIR}/assets/content)
   if(NOT EXISTS ${content}/System/Engine.u)

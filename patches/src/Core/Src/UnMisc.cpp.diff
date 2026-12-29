@@ -1,5 +1,5 @@
 diff --git a/src/Core/Src/UnMisc.cpp b/src/Core/Src/UnMisc.cpp
-index 4f808eb43a45d18562b909d40be59b562be824f9..09eba5199d884ca91bf7d6395152d2fc85c05fcb 100644
+index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb5955fae13e 100644
 --- a/src/Core/Src/UnMisc.cpp
 +++ b/src/Core/Src/UnMisc.cpp
 @@ -368,8 +368,9 @@ CORE_API TCHAR* appItoa( const INT Num )
@@ -14,7 +14,30 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..09eba5199d884ca91bf7d6395152d2fc
  #endif
  }
  
-@@ -1550,6 +1551,76 @@ CORE_API UBOOL appSaveStringToFile( const FString& String, const TCHAR* Filename
+@@ -539,17 +540,14 @@ DWORD appStrCrcCaps( const TCHAR* Data )
+ }
+ 
+ //
+-// Returns smallest N such that (1<<N)>=Arg.
+-// Note: appCeilLogTwo(0)=0 because (1<<0)=1 >= 0.
+-//superville: ie. used to compute the number of bits needed to store Arg
++// Bits that are needed for the numbers below Arg, so the smallest N with (1<<N)>=Arg.
+ //
+-static BYTE GLogs[257];
+ CORE_API BYTE appCeilLogTwo( DWORD Arg )
+ {
+-	if( --Arg == MAXDWORD )
+-		return 0;
+-	BYTE Shift = Arg<=0x10000 ? (Arg<=0x100?0:8) : (Arg<=0x1000000?16:24);
+-	return Shift + GLogs[Arg>>Shift];
++	BYTE Bits = 0;
++	for( DWORD Last = Arg ? Arg-1 : 0; Last; Last >>= 1 )
++		++Bits;
++	return Bits;
+ }
+ 
+ /*-----------------------------------------------------------------------------
+@@ -1550,6 +1548,76 @@ CORE_API UBOOL appSaveStringToFile( const FString& String, const TCHAR* Filename
  	unguard;
  }
  
@@ -91,7 +114,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..09eba5199d884ca91bf7d6395152d2fc
  static INT BitmapIndex = -1;
  UBOOL appCreateBitmap( const TCHAR* Pattern, INT Width, INT Height, DWORD* Data, FFileManager* FileManager )
  {
-@@ -1671,13 +1742,6 @@ UBOOL appFindPackageFile( const TCHAR* InIn, const FGuid* Guid, TCHAR* Out )
+@@ -1671,13 +1739,6 @@ UBOOL appFindPackageFile( const TCHAR* InIn, const FGuid* Guid, TCHAR* Out )
  	// If using non-default language, search for internationalized version.
  	UBOOL International = (appStricmp(UObject::GetLanguage(),TEXT("int"))!=0);
  
@@ -105,7 +128,22 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..09eba5199d884ca91bf7d6395152d2fc
  	// Try checking the TOC version first
  	if (GFileManager->FindPackageFile(In,Out) != 0)
  	{
-@@ -2056,6 +2120,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+@@ -1967,14 +2028,6 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+ 		for( DWORD c=iCRC<<24, j=8; j!=0; j-- )
+ 			GCRCTable[iCRC] = c = c & 0x80000000 ? (c << 1) ^ CRC32_POLY : (c << 1);
+ 
+-	// Init log table.
+-	{for( INT i=0,e=-1,c=0; i<=256; i++ )
+-	{
+-		GLogs[i] = e+1;
+-		if( !i || ++c>=(1<<e) )
+-			c=0, e++;
+-	}}
+-
+ 	// Command line.
+ 	appStrcpy( GCmdLine, InCmdLine );
+ 
+@@ -2056,6 +2109,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
  		appSaveStringToFile( S, GUserIni );
  	}
  
@@ -115,7 +153,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..09eba5199d884ca91bf7d6395152d2fc
  	debugf( NAME_Init, TEXT("Ini:%s   UserIni:%s"), GIni, GUserIni );
  
   	// Init config.
-@@ -2133,6 +2200,9 @@ void appExit()
+@@ -2133,6 +2189,9 @@ void appExit()
  
  	delete gethostbyname_mutex;
  

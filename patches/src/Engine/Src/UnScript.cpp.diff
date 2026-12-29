@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
-index 05376aebb35fa2f706c88aea1a36a14036389f51..512c9f88ed165259528f3bae7ab9b43141b3ff55 100644
+index 05376aebb35fa2f706c88aea1a36a14036389f51..25134e2f8a3eb604b2b9021fd995da507419b0c3 100644
 --- a/src/Engine/Src/UnScript.cpp
 +++ b/src/Engine/Src/UnScript.cpp
 @@ -9,7 +9,7 @@ Revision history:
@@ -11,6 +11,15 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..512c9f88ed165259528f3bae7ab9b431
  #include "UnRender.h"
  #include "UnNet.h"
  
+@@ -3350,7 +3350,7 @@ static inline void InternalProcessRemoteFunction
+ 	}
+ 
+ 	// Make sure initial channel-opening replication has taken place.
+-	if( Ch->OpenPacketId==MAXWORD )
++	if( Ch->OpenPacketId==INDEX_NONE )
+ 	{
+ 		if( !IsServer )
+ 			return;
 @@ -4280,17 +4280,23 @@ void AActor::AttachProjector( AProjector* Projector )
  	// Remove old projectors.
  

@@ -1,0 +1,27 @@
+diff --git a/Avaris-UC2004/Core/Inc/UnCoreNet.h b/src/Core/Inc/UnCoreNet.h
+similarity index 91%
+rename from Avaris-UC2004/Core/Inc/UnCoreNet.h
+rename to src/Core/Inc/UnCoreNet.h
+index 54d676d93214e5fb29cd7ca0805b630d7113d8ac..ec6379166efef5bccaaf3302234108dfea288c82 100644
+--- a/Avaris-UC2004/Core/Inc/UnCoreNet.h
++++ b/src/Core/Inc/UnCoreNet.h
+@@ -152,14 +152,13 @@ inline FArchive& operator<<( FArchive& Ar, FClassNetCache* )
+ //
+ struct FPropertyRetirement
+ {
+-	//superville: Converted from INTs to _WORDs since MAX_PACKETID is 16384
+-	// Zero reserved for invalid id
+-	_WORD		InPacketId;		// Packet received on, MAXWORD==none.
+-	_WORD		OutPacketId;	// Packet sent on, MAXWORD==none.
++	INT			InPacketId;		// Packet received on, INDEX_NONE==none.
++	INT			OutPacketId;	// Packet sent on, INDEX_NONE==none.
+ 	BYTE		Reliable;		// Whether it was sent reliably.
+ 	FPropertyRetirement()
+-	:	OutPacketId	( MAXWORD )
+-	,	InPacketId	( MAXWORD )
++	:	InPacketId	( INDEX_NONE )
++	,	OutPacketId	( INDEX_NONE )
++	,	Reliable	( 0 )
+ 	{}
+ };
+ 

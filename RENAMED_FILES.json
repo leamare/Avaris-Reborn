@@ -124,10 +124,6 @@
     "to": "src/Core/Inc/UnCoreNative.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnCoreNet.h",
-    "to": "src/Core/Inc/UnCoreNet.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnGCNEmu.h",
     "to": "src/Core/Inc/UnGCNEmu.h"
   },
@@ -1804,10 +1800,6 @@
     "to": "src/Engine/Inc/UnComponents.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnConn.h",
-    "to": "src/Engine/Inc/UnConn.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnConvexVolume.h",
     "to": "src/Engine/Inc/UnConvexVolume.h"
   },
@@ -1864,14 +1856,6 @@
     "to": "src/Engine/Inc/UnMesh.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnNet.h",
-    "to": "src/Engine/Inc/UnNet.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnNetDrv.h",
-    "to": "src/Engine/Inc/UnNetDrv.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnObj.h",
     "to": "src/Engine/Inc/UnObj.h"
   },
@@ -1882,10 +1866,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnPath.h",
     "to": "src/Engine/Inc/UnPath.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnPenLev.h",
-    "to": "src/Engine/Inc/UnPenLev.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnPhysic.h",
