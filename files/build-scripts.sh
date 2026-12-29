@@ -60,7 +60,7 @@ fi
 rm -rf -- "$stage"
 mkdir -p "$stage/System"
 ln -s "$root/src/$package" "$stage/$package"
-python3 "$root/src/$glyphs/prepare.py" "$glyph_config" "$stage/$glyphs"
+python3 "$root/src/$glyphs/prepare.py" "$stage/$glyphs"
 for directory in Animations Maps Music Sounds StaticMeshes Textures; do
 	[[ ! -d "$assets_dir/$directory" ]] || ln -s "$assets_dir/$directory" "$stage/$directory"
 done

@@ -152,7 +152,12 @@ UBOOL UGUIPage::NativeKeyEvent(BYTE& Key, BYTE& State, FLOAT Delta)
 	if (Super::NativeKeyEvent(Key, State, Delta))
 		return 1;
 	if (State != IST_Release)
+	{
+		// Lists turn their pages with these keys. Texts next to a list scroll with the right stick.
+		if (Key == IK_PageUp || Key == IK_PageDown)
+			Menus->Distribute(Key == IK_PageUp ? XC_AltUp : XC_AltDown);
 		return 1;
+	}
 
 	if (Key == IK_Escape && delegateOnCanClose(this, 1))
 		Menus->eventCloseMenu(1, 0);

@@ -74,13 +74,6 @@ static UTexture* FindPicture( const TCHAR* Style, const TCHAR* Name )
 	unguard;
 }
 
-static UBOOL UseKeyPictures()
-{
-	UBOOL Enabled = 0;
-	GConfig->GetBool( TEXT("Keyboard"), TEXT("Pictures"), Enabled, GlyphConfig );
-	return Enabled;
-}
-
 static UFont* GetLabelFont()
 {
 	static UFont* Font = NULL;
@@ -117,7 +110,11 @@ static void FindKeys( UViewport* Viewport, UBOOL InMenu, const FPromptButton& Bu
 		if( Button.Button == IK_Joy15 )
 			Glyph.Character = '9';
 		else if( Button.Button == IK_Joy16 )
-			Glyph.Label = TEXT("NUM 8 / 2");
+		{
+			Glyph.Picture = Viewport->GetOuterUClient()->KeyPictures ? FindPicture( TEXT("Keyboard"), TEXT("PageUpDown") ) : NULL;
+			if( !Glyph.Picture )
+				Glyph.Label = Input->GetKeyLabel( IK_PageUp ) + TEXT(" / ") + Input->GetKeyLabel( IK_PageDown );
+		}
 	}
 	else if( Button.Command )
 		Key = Input->FindCommandKey( Button.Command );
@@ -139,7 +136,7 @@ static void FindKeys( UViewport* Viewport, UBOOL InMenu, const FPromptButton& Bu
 			Glyph.Label = TEXT("MOUSE");
 	}
 
-	const UBOOL Pictures = UseKeyPictures();
+	const UBOOL Pictures = Viewport->GetOuterUClient()->KeyPictures;
 	if( Key != IK_None )
 	{
 		if( Pictures )
@@ -207,6 +204,8 @@ const FButtonGlyph* FButtonGlyph::Find( UFont* Font, TCHAR Character )
 			GetLabelFont()->StrLen( *Glyph.Label, W, H, Scale, Scale );
 			Glyph.Width = appCeil( ::Max<FLOAT>( W + 2 * LABEL_MARGIN, Glyph.Height - 2 * KEY_TOP ) + 2 * KEY_SIDE );
 		}
+		else if( Glyph.Picture && !Viewport->UsingGamepad && Button->Button == IK_Joy16 )
+			Glyph.Width = Glyph.Height * Glyph.Picture->USize / Glyph.Picture->VSize;		// Two keys next to each other.
 	}
 	return Glyph.Picture || Glyph.Label.Len() || Glyph.Character != Character ? &Glyph : NULL;
 

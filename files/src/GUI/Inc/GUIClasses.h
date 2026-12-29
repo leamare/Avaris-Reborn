@@ -1142,6 +1142,8 @@ public:
 	UBOOL PointerHasMoved() const			{ return MouseX != LastMouseX || MouseY != LastMouseY; }
 	// Whether the player points at things with the mouse at present, instead of choosing them with keys.
 	UBOOL IsPointing() const;
+	// Gives a button of the controller to the pages. Returns whether one of them had a use for it.
+	UBOOL Distribute(BYTE Code);
 
 private:
 	UViewport* Window() const				{ return Cast<UViewport>(ViewportOwner); }
@@ -1154,7 +1156,6 @@ private:
 	UBOOL MayControl(BYTE Id);
 	UBOOL TurnIntoPress(BYTE Key, BYTE& State, UBOOL bMoved);
 	UBOOL ControllerButton(BYTE Key, BYTE State, UBOOL bIsEnter);
-	UBOOL Distribute(BYTE Code);
 
 	// The pointer.
 	UBOOL IsPointerInside();
