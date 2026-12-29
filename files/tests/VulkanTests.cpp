@@ -1905,27 +1905,27 @@ int main()
 		Distort.Texture = NegativeDistortion;
 		Distort.MaskTexture = GlassSpecular;
 		Distort.ShaderType = 13;
-		Distort.DistortionAmount = float(Context.GetWidth() / 4 + 32);
+		Distort.DistortionAmount = float(Context.GetWidth() / 4 + 32) * DISTORTION_HEIGHT / Context.GetHeight();
 		Distort.AlphaTest = true;
 		Distort.AlphaRef = 0.f;
 		Distort.DepthTest = 0;
 		Distort.DepthWrite = 0;
-		const size_t OffsetSample = ((Context.GetHeight() / 2) * Context.GetWidth() + Context.GetWidth() * 3 / 4) * 4;
+		const size_t OffsetSample = ((Context.GetHeight() / 2) * Context.GetWidth() + Context.GetWidth() / 4) * 4;
 		FVulkanFrame Source = Distortion;
 		Source.DrawCalls.resize(1);
 		Context.RequestReadback();
 		const bool SourceRead = Context.Render(Source) && Context.ReadPixels(Pixels);
-		if (!SourceRead || !SameByte(Pixels[OffsetSample], 32) || !SameByte(Pixels[OffsetSample + 1], 128) || !SameByte(Pixels[OffsetSample + 2], 255))
+		if (!SourceRead || !SameByte(Pixels[OffsetSample], 64) || !SameByte(Pixels[OffsetSample + 1], 0) || !SameByte(Pixels[OffsetSample + 2], 0))
 		{
-			fprintf(stderr, "Distortion mode %d source scene is invalid: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
+			fprintf(stderr, "Distortion mode %d source scene is invalid: BGR=%u,%u,%u; expected 64,0,0\n", Mode,
 				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
 			DistortionPassed = false;
 		}
 		Context.RequestReadback();
 		const bool OffsetRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
-		if (!OffsetRead || !SameByte(Pixels[OffsetSample], 64) || !SameByte(Pixels[OffsetSample + 1], 0) || !SameByte(Pixels[OffsetSample + 2], 0))
+		if (!OffsetRead || !SameByte(Pixels[OffsetSample], 32) || !SameByte(Pixels[OffsetSample + 1], 128) || !SameByte(Pixels[OffsetSample + 2], 255))
 		{
-			fprintf(stderr, "Distortion mode %d did not sample the scene at its signed offset: BGR=%u,%u,%u; expected 64,0,0\n", Mode,
+			fprintf(stderr, "Distortion mode %d did not sample the scene at its offset: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
 				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
 			DistortionPassed = false;
 		}
@@ -1933,21 +1933,21 @@ int main()
 		Distort.MaskTexture = GlassSpecular;
 		Context.RequestReadback();
 		const bool NeutralRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
-		if (!NeutralRead || !SameByte(Pixels[OffsetSample], 32) || !SameByte(Pixels[OffsetSample + 1], 128) || !SameByte(Pixels[OffsetSample + 2], 255))
+		if (!NeutralRead || !SameByte(Pixels[OffsetSample], 64) || !SameByte(Pixels[OffsetSample + 1], 0) || !SameByte(Pixels[OffsetSample + 2], 0))
 		{
-			fprintf(stderr, "Distortion mode %d zero-offset scene sample differs: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
+			fprintf(stderr, "Distortion mode %d zero-offset scene sample differs: BGR=%u,%u,%u; expected 64,0,0\n", Mode,
 				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
 			DistortionPassed = false;
 		}
 		std::vector<uint8_t> Snapshot;
 		const uint32_t SnapshotWidth = Context.GetWidth() * (Mode == 2 ? 2 : 1);
 		const uint32_t SnapshotHeight = Context.GetHeight() * (Mode == 2 ? 2 : 1);
-		const size_t SnapshotSample = ((SnapshotHeight / 2) * SnapshotWidth + SnapshotWidth * 3 / 4) * 4;
+		const size_t SnapshotSample = ((SnapshotHeight / 2) * SnapshotWidth + SnapshotWidth / 4) * 4;
 		if (!Context.ReadSceneSnapshot(Snapshot) || Snapshot.size() != size_t(SnapshotWidth) * SnapshotHeight * 4 ||
 			!VULKAN_ONLY(Context.SceneSnapshot->Usage & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) ||
-			!SameByte(Snapshot[SnapshotSample], 32) || !SameByte(Snapshot[SnapshotSample + 1], 128) || !SameByte(Snapshot[SnapshotSample + 2], 255))
+			!SameByte(Snapshot[SnapshotSample], 64) || !SameByte(Snapshot[SnapshotSample + 1], 0) || !SameByte(Snapshot[SnapshotSample + 2], 0))
 		{
-			fprintf(stderr, "Distortion mode %d snapshot is incorrect: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
+			fprintf(stderr, "Distortion mode %d snapshot is incorrect: BGR=%u,%u,%u; expected 64,0,0\n", Mode,
 				Snapshot[SnapshotSample], Snapshot[SnapshotSample + 1], Snapshot[SnapshotSample + 2]);
 			DistortionPassed = false;
 		}
@@ -1955,9 +1955,9 @@ int main()
 		Distort.MaskTexture = RejectMask;
 		Context.RequestReadback();
 		const bool MaskRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
-		if (!MaskRead || !SameByte(Pixels[OffsetSample], 32) || !SameByte(Pixels[OffsetSample + 1], 128) || !SameByte(Pixels[OffsetSample + 2], 255))
+		if (!MaskRead || !SameByte(Pixels[OffsetSample], 64) || !SameByte(Pixels[OffsetSample + 1], 0) || !SameByte(Pixels[OffsetSample + 2], 0))
 		{
-			fprintf(stderr, "Distortion mode %d replaced masked-out scene pixels: BGR=%u,%u,%u; expected 32,128,255\n", Mode,
+			fprintf(stderr, "Distortion mode %d replaced masked-out scene pixels: BGR=%u,%u,%u; expected 64,0,0\n", Mode,
 				Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
 			DistortionPassed = false;
 		}
@@ -1968,9 +1968,9 @@ int main()
 			Distort.MaskTexture = GlassSpecular;
 			Context.RequestReadback();
 			const bool OverlayRead = Context.Render(Distortion) && Context.ReadPixels(Pixels);
-			if (!OverlayRead || !SameByte(Pixels[OffsetSample], 32) || !SameByte(Pixels[OffsetSample + 1], 128) || !SameByte(Pixels[OffsetSample + 2], 255))
+			if (!OverlayRead || !SameByte(Pixels[OffsetSample], 64) || !SameByte(Pixels[OffsetSample + 1], 0) || !SameByte(Pixels[OffsetSample + 2], 0))
 			{
-				fprintf(stderr, "SSAA overlay distortion continuation failed: BGR=%u,%u,%u; expected 32,128,255\n",
+				fprintf(stderr, "SSAA overlay distortion continuation failed: BGR=%u,%u,%u; expected 64,0,0\n",
 					Pixels[OffsetSample], Pixels[OffsetSample + 1], Pixels[OffsetSample + 2]);
 				DistortionPassed = false;
 			}

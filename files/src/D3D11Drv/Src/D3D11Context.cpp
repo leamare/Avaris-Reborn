@@ -817,7 +817,7 @@ void FD3D11Context::SetMaterial(const FD3D11DrawCall& Call, bool Lit, int Reacti
 		Call.LightmapTexture ? 1.f : 0.f, Call.LightmapScale, Call.LightingOnly ? 1.f : 0.f, float(Call.ShaderType),
 		Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
 		float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
-		Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), Fog ? Call.FogStart : 0.f,
+		Call.OpacityShifted ? 3.f : Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), Fog ? Call.FogStart : 0.f,
 		Fog ? Call.FogEnd : Call.DistortionAmount * Height / DISTORTION_HEIGHT, 1.f / Width, 1.f / Height, float(Call.TerrainLayerCount)}, Call.FogColor};
 	if (Call.MaterialFlags & DMF_Combiner)
 		std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Material.Values[16]);

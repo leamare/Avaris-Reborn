@@ -2024,7 +2024,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			Call.LightmapTexture ? 1.f : 0.f, Call.LightmapScale, Call.LightingOnly ? 1.f : 0.f, float(Call.ShaderType),
 			Call.ShaderColor[0], Call.ShaderColor[1], Call.ShaderColor[2], Call.ShaderColor[3],
 			float(Call.MaterialFlags), Call.Specularity, float(Call.ProjectionCount), float(Call.ProjectorMode),
-			Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), 0.f,
+			Call.OpacityShifted ? 3.f : Call.OpacityTexture ? 1.f : Call.OpacityScale != 1.f ? 2.f : 0.f, Call.OpacityScale, float(Call.DetailEnabled), 0.f,
 			0.f, 1.f / TargetExtent.width, 1.f / TargetExtent.height, float(Call.TerrainLayerCount)};
 		const bool ApplyFog = Call.FogEnabled && !ReadsScene(Call.ShaderType);
 		memcpy(&Constants[9], &Call.FogColor, sizeof(Constants[9]));

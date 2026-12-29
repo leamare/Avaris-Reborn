@@ -370,10 +370,26 @@ void FOpenGLRenderInterface::SetLight(INT LightIndex, FDynamicLight* Light, FLOA
 		return;
 	if (State.LightingModulate2X)
 		Scale *= 0.5f;
-	State.Lights[LightIndex].Light = Light;
-	State.Lights[LightIndex].Scale = Scale;
-	if (Light)
-		State.NumLights = Max(State.NumLights, LightIndex + 1);
+	FOpenGLLight& Entry = State.Lights[LightIndex];
+	Entry = FOpenGLLight();
+	Entry.Light = Light;
+	Entry.Scale = Scale;
+	if (!Light)
+		return;
+	State.NumLights = Max(State.NumLights, LightIndex + 1);
+	if (Light->LightEffect == LE_Sunlight || Light->LightEffect == LE_Directional)
+	{
+		Entry.Directional = true;
+		Entry.Direction = Light->Direction;
+		if (Light->LightEffect == LE_Sunlight)
+			Entry.Scale *= 1.75f;
+	}
+	else if (State.LitSphere != GMath.ZeroSphere)
+	{
+		Entry.Directional = true;
+		Entry.Direction = (FVector(State.LitSphere) - Light->Position).SafeNormal();
+		Entry.Scale *= Light->SampleLightAtten(State.LitSphere);
+	}
 }
 
 void FOpenGLRenderInterface::EnableLighting(UBOOL UseDynamic, UBOOL UseStatic, UBOOL Modulate2X, FBaseTexture* Lightmap, UBOOL LightingOnly, const FSphere& LitSphere)
@@ -449,6 +465,250 @@ void FOpenGLRenderInterface::SetBlend(INT Blend)
 		Material.OverriddenFogColor = FColor(127, 127, 127, 0);
 		break;
 	}
+}
+
+// Where the coordinates of a texture come from: 0 its own, 1 the place in the world, 2 and 3 further sets of the mesh.
+static INT CoordinateSource(BYTE Source)
+{
+	return Source == TCS_WorldCoords ? 1 : Source == TCS_Stream1 ? 2 : Source == TCS_Stream2 ? 3 : 0;
+}
+
+static bool ModifierColor(UMaterial* Input, FColor& Color)
+{
+	bool Found = false;
+	Color = FColor(255, 255, 255, 255);
+	for (UModifier* Modifier = Cast<UModifier>(Input); Modifier; Modifier = Cast<UModifier>(Modifier->Material))
+		if (UColorModifier* ColorModifier = Cast<UColorModifier>(Modifier))
+		{
+			const FColor Other = ColorModifier->Color;
+			Color = FColor(Color.R * Other.R / 255, Color.G * Other.G / 255, Color.B * Other.B / 255, Color.A * Other.A / 255);
+			Found = true;
+		}
+	return Found;
+}
+
+static UMaterial* WithoutModifiers(UMaterial* Input)
+{
+	while (UModifier* Modifier = Cast<UModifier>(Input))
+		Input = Modifier->Material;
+	return Input;
+}
+
+void FOpenGLRenderInterface::ApplyFinalBlend(UFinalBlend* FinalBlend)
+{
+	Material.TwoSided = FinalBlend->TwoSided;
+	Material.HasFinalBlend = true;
+	SetBlend(FinalBlend->FrameBufferBlending);
+	Material.ColorWriteEnable = FinalBlend->ColorWriteEnable ? (FinalBlend->AlphaWriteEnable ? 1 : 2) : (FinalBlend->AlphaWriteEnable ? 3 : 0);
+	Material.Emissive |= FinalBlend->AlphaWriteEnable != 0;
+	Material.ZTest = FinalBlend->ZTest != 0;
+	Material.ZWrite = FinalBlend->ZWrite != 0;
+	Material.AlphaTest = FinalBlend->AlphaTest != 0;
+	Material.AlphaRef = FinalBlend->AlphaRef / 255.f;
+}
+
+// A bitmap scales the alpha so far. A constant replaces it, a color modifier around the bitmap moves the alpha of the
+// bitmap up or down: that is how things dissolve.
+void FOpenGLRenderInterface::ApplyOpacity(UMaterial* Opacity, FLOAT Time, const FTerrainLayerOverride* TerrainLayer)
+{
+	UMaterial* Base = WithoutModifiers(Opacity);
+	if (Cast<UVertexColor>(Base))
+	{
+		Material.MaterialFlags |= OMF_VertexOpacity;
+		return;
+	}
+	if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Base))
+	{
+		Material.OpacityTexture = nullptr;
+		Material.OpacityShifted = true;
+		Material.OpacityScale = Constant->GetColor(Time).A / 255.f - 1.f;
+		return;
+	}
+	ApplyMaterialTexture(Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform, nullptr, &Material.OpacityWorldPosition, TerrainLayer);
+	FColor Color;
+	if (ModifierColor(Opacity, Color))
+	{
+		Material.OpacityShifted = true;
+		Material.OpacityScale = (Color.A - 127) / 255.f;
+	}
+}
+
+// Turns a skin that has been applied into the one that dissolves.
+void FOpenGLRenderInterface::ApplySkinOpacity(UPSSkinShader* Skin, UMaterial* Opacity, FLOAT Time)
+{
+	const bool Team = Cast<UPSTeamSkinShader>(Skin) || Cast<UPSTeamSkinShaderOpacity>(Skin);
+	Material.ShaderType = (Team ? PS_TeamSkinShaderOpacity : PS_SkinShaderOpacity) + (Skin->bUseLightingForSpecular ? 1 : 0);
+	ApplyMaterialTexture(Opacity, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap, &Material.MaskWorldPosition);
+	FColor Color;
+	if (ModifierColor(Opacity, Color))
+	{
+		FColor& Shader = Material.ShaderColor;
+		Shader = FColor(Shader.R * Color.R / 255, Shader.G * Color.G / 255, Shader.B * Color.B / 255, Shader.A * Color.A / 255);
+	}
+	Material.ColorWriteEnable = 1;
+	SetBlend(FB_Overwrite);
+	Material.AlphaTest = true;
+	Material.AlphaRef = 127.f / 255.f;
+	Material.ZTest = Material.ZWrite = 1;
+}
+
+void FOpenGLRenderInterface::AddPass(const FMaterialState& Pass)
+{
+	std::vector<FMaterialState> Passes;
+	if (Material.NextPasses)
+		Passes = *Material.NextPasses;
+	Passes.push_back(Pass);
+	Passes.back().NextPasses.reset();
+	Passes.back().Pass = Passes.size();
+	if (Pass.NextPasses)
+		for (const FMaterialState& Next : *Pass.NextPasses)
+		{
+			Passes.push_back(Next);
+			Passes.back().Pass = Passes.size();
+		}
+	Material.NextPasses = std::make_shared<const std::vector<FMaterialState>>(std::move(Passes));
+}
+
+// What a shader adds to its first pass: unlit, over the same triangles.
+void FOpenGLRenderInterface::StartShaderPass(UShader* Shader)
+{
+	const FMaterialState Outer = Material;
+	Material = FMaterialState();
+	Material.TextureTransform = Outer.TextureTransform;
+	Material.TextureWorldPosition = Outer.TextureWorldPosition;
+	Material.TextureEnvMap = Outer.TextureEnvMap;
+	Material.TwoSided = Shader->TwoSided;
+	Material.ZWrite = 0;
+	Material.ColorWriteEnable = 2;
+	Material.MaterialFlags = OMF_Unlit | OMF_IgnoreVertexColor | OMF_CombinerLit;
+	Material.BlendExplicit = true;
+}
+
+void FOpenGLRenderInterface::AddSelfIlluminationPass(UShader* Shader, FLOAT Time)
+{
+	FMaterialState Base = Material;
+	StartShaderPass(Shader);
+	ApplyMaterial(Shader->SelfIllumination, Time);
+	ApplyMaterialTexture(Shader->SelfIlluminationMask, Time, Material.OpacityTexture, Material.OpacityTextureTransform, nullptr, &Material.OpacityWorldPosition);
+	Material.OpacityShifted = true;
+	Material.OpacityScale = 0.f;
+	Material.MaterialFlags |= OMF_AlphaMask;
+	ApplyMaterialTexture(Shader->Opacity, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform, &Material.SpecularMaskEnvMap, &Material.SpecularMaskWorldPosition);
+	SetBlend(FB_AlphaBlend);
+	std::swap(Base, Material);
+	AddPass(Base);
+}
+
+void FOpenGLRenderInterface::AddSpecularPass(UShader* Shader, FLOAT Time)
+{
+	FMaterialState Base = Material;
+	StartShaderPass(Shader);
+	UConstantMaterial* ConstantMask = Cast<UConstantMaterial>(WithoutModifiers(Shader->SpecularityMask));
+	UTexEnvMap* Environment = Cast<UTexEnvMap>(Shader->Specular);
+	UTexture* Source = Environment ? Cast<UTexture>(Environment->Material) : nullptr;
+	FBaseTexture* Resource = Source ? Source->GetRenderInterface() : nullptr;
+	if (Resource && Resource->GetCubemapInterface())
+	{
+		// Black, on which the reflection is added.
+		Material.MaterialColor = FColor(0, 0, 0, 255);
+		Material.MaterialFlags |= OMF_Specular | OMF_CubeSpecular;
+		Material.ReflectionCubeTexture = GetTexture(Resource);
+		Material.SpecularEnvMap = Environment->EnvMapType;
+		if (FMatrix* Matrix = Environment->GetMatrix(Time))
+			Material.SpecularTextureTransform = *Matrix;
+		if (ConstantMask)
+		{
+			Material.MaterialFlags |= OMF_SpecularMaskConstant;
+			Material.Specularity = ConstantMask->GetColor(Time).A / 255.f;
+		}
+		else if (Shader->SpecularityMask)
+		{
+			Material.MaterialFlags |= OMF_SpecularMaskTexture;
+			ApplyMaterialTexture(Shader->SpecularityMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform, &Material.SpecularMaskEnvMap, &Material.SpecularMaskWorldPosition);
+		}
+		else
+			Material.MaterialFlags |= OMF_SpecularUnmasked;
+		SetBlend(FB_Translucent);
+	}
+	else
+	{
+		ApplyMaterial(Shader->Specular, Time);
+		if (Shader->SpecularityMask)
+		{
+			ApplyOpacity(Shader->SpecularityMask, Time);
+			if (!Material.OpacityShifted)
+			{
+				Material.OpacityShifted = true;
+				Material.OpacityScale = 0.f;
+			}
+		}
+		SetBlend(Shader->SpecularityMask ? FB_ShadowBlend : FB_Translucent);
+	}
+	std::swap(Base, Material);
+	AddPass(Base);
+}
+
+// Each entry is a pass of its own with its own blending.
+void FOpenGLRenderInterface::ApplyMultiPass(UMultiPassMaterial* MultiPass, FLOAT Time)
+{
+	const FMaterialState Outer = Material;
+	std::vector<FMaterialState> Passes;
+	for (INT Index = 0; Index < MultiPass->MaterialPasses.Num(); ++Index)
+	{
+		const FMaterialPassItem Entry = MultiPass->MaterialPasses(Index);
+		UMaterial* Base = WithoutModifiers(Entry.Material);
+		if (!Base)
+			continue;
+		Material = Outer;
+		if (Cast<UPixelShaderMaterial>(Base))
+		{
+			Material.MaterialColor = FColor(255, 255, 255, 255);
+			Material.HasColorModifier = false;
+			ApplyMaterial(Entry.Material, Time);
+			if (UPSSkinShader* Skin = Cast<UPSSkinShader>(Base); Skin && Entry.Opacity)
+				ApplySkinOpacity(Skin, Entry.Opacity, Time);
+		}
+		else if (UShader* Shader = Cast<UShader>(Entry.Material))
+		{
+			UMaterial* const Specular = Shader->Specular;
+			UMaterial* const Opacity = Shader->Opacity;
+			const BYTE OutputBlending = Shader->OutputBlending;
+			Shader->Specular = nullptr;
+			Shader->Opacity = Entry.Opacity;
+			Shader->OutputBlending = Entry.ShaderOutputBlending;
+			ApplyMaterial(Shader, Time);
+			Shader->Specular = Specular;
+			Shader->Opacity = Opacity;
+			Shader->OutputBlending = OutputBlending;
+		}
+		else
+		{
+			Material.PlainBitmap = Cast<UBitmapMaterial>(Entry.Material) != nullptr;
+			Material.WrappedBitmap = !Material.PlainBitmap && Cast<UBitmapMaterial>(Base) != nullptr;
+			Material.MaterialFlags |= OMF_CombinerLit;
+			if (!State.UseStaticLighting && !State.UseDynamicLighting)
+				Material.MaterialFlags |= OMF_IgnoreVertexColor;
+			else if (State.LightingModulate2X)
+				Material.MaterialFlags |= OMF_DiffuseLighting2X;
+			Material.BlendExplicit = true;
+			ApplyMaterial(Entry.Material, Time);
+			if (Entry.Opacity)
+				ApplyOpacity(Entry.Opacity, Time);
+			SetBlend(FB_Overwrite);
+			Material.AlphaTest = false;
+		}
+		if (Entry.FinalBlend)
+			ApplyFinalBlend(Entry.FinalBlend);
+		else if (Passes.size())
+			Material.ZTest = 0;
+		Passes.push_back(Material);
+	}
+	Material = Outer;
+	if (Passes.empty())
+		return;
+	Material = Passes[0];
+	for (size_t Index = 1; Index < Passes.size(); ++Index)
+		AddPass(Passes[Index]);
 }
 
 static UMaterial* ProjectorOpacity(UMaterial* Current)
@@ -527,15 +787,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UFinalBlend* FinalBlend = Cast<UFinalBlend>(Current))
 		{
-			Material.TwoSided = FinalBlend->TwoSided;
-			Material.HasFinalBlend = true;
-			SetBlend(FinalBlend->FrameBufferBlending);
-			Material.ColorWriteEnable = FinalBlend->ColorWriteEnable ? (FinalBlend->AlphaWriteEnable ? 1 : 2) : (FinalBlend->AlphaWriteEnable ? 3 : 0);
-			Material.Emissive |= FinalBlend->AlphaWriteEnable != 0;
-			Material.ZTest = FinalBlend->ZTest != 0;
-			Material.ZWrite = FinalBlend->ZWrite != 0;
-			Material.AlphaTest = FinalBlend->AlphaTest != 0;
-			Material.AlphaRef = FinalBlend->AlphaRef / 255.f;
+			ApplyFinalBlend(FinalBlend);
 			Current = FinalBlend->Material;
 			continue;
 		}
@@ -543,6 +795,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		{
 			Material.TwoSided |= ColorModifier->RenderTwoSided;
 			Material.ModifierAlphaBlend |= ColorModifier->AlphaBlend;
+			Material.HasColorModifier = true;
 			ApplyTint(ColorModifier->Color);
 			Current = ColorModifier->Material;
 			continue;
@@ -563,7 +816,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (SelectSource)
 				{
 					NeedTexCoordSource = false;
-					Material.TextureWorldPosition = TexModifier->TexCoordSource == TCS_WorldCoords;
+					Material.TextureWorldPosition = CoordinateSource(TexModifier->TexCoordSource);
 					if (Environment)
 						Material.TextureEnvMap = Environment->EnvMapType;
 				}
@@ -716,6 +969,29 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Material.ZWrite = Remap->bUseZ;
 					return;
 				}
+				if (UPSPlayerCamMaterial* Camera = Cast<UPSPlayerCamMaterial>(Current))
+				{
+					// What a camera sees with noise over it. It shows the present view, like on the Xbox.
+					Material.ShaderType = !Camera->NoiseMask ? PS_PlayerCam : !Camera->Noise2 ? PS_PlayerCamNoise : PS_PlayerCamTwoNoise;
+					ApplyMaterialTexture(Camera->NoiseMask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+					ApplyMaterialTexture(Camera->Noise1, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+					ApplyMaterialTexture(Camera->Noise2, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
+					Material.TextureTransform = SceneFromView();
+					Material.TwoSided |= Camera->bIsTwoSided;
+					SetBlend(FB_Overwrite);
+					Material.AlphaTest = false;
+					Material.ZTest = Material.ZWrite = 1;
+					return;
+				}
+				if (UPSBackBufferEffect* Effect = Cast<UPSBackBufferEffect>(Current))
+				{
+					Material.ShaderType = PS_MaskedLuminance;
+					ApplyMaterialTexture(Effect->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+					Material.TwoSided = Effect->bIsTwoSided;
+					SetBlend(FB_AlphaBlend);
+					Material.ZTest = Material.ZWrite = 1;
+					return;
+				}
 				if (UPSDiffuseOpacitySpecularMask* Glass = Cast<UPSDiffuseOpacitySpecularMask>(Current))
 				{
 					ApplyMaterialTexture(Glass->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
@@ -740,57 +1016,48 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				{
 					Material.ShaderType = Team->PixelShaderType;
 					Material.ShaderColor = Team->Color;
+					if (Material.HasColorModifier)
+					{
+						Material.ShaderColor = Material.MaterialColor;
+						Material.MaterialColor = FColor(255, 255, 255, 255);
+					}
 					ApplyMaterialTexture(Team->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
 					ApplyMaterialTexture(Team->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
 					ApplyMaterialTexture(Team->TeamMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
 					if (!ExplicitBlend)
-						SetBlend(Team->bIsTranslucent ? FB_AlphaBlend : FB_Overwrite);
+						SetBlend(Material.ShaderColor.A != 255 || Team->bIsTranslucent ? FB_AlphaBlend : FB_Overwrite);
 				}
 				if (UPSSkinShader* Skin = Cast<UPSSkinShader>(Current))
 				{
 					FColor EffectiveSkinColor = Skin->Color;
-					const bool ColorModified = Material.MaterialColor != FColor(255, 255, 255, 255);
+					const bool ColorModified = Material.HasColorModifier;
 					if (ColorModified)
 					{
 						EffectiveSkinColor = Material.MaterialColor;
 						Material.MaterialColor = FColor(255, 255, 255, 255);
 					}
-					if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current); Team && EffectiveSkinColor.A != 255)
+					Material.TwoSided |= Skin->bIsTwoSided;
+					if (Cast<UPSTeamSkinShader>(Current) && !(ColorModified && EffectiveSkinColor.A == 255))
 						Skin->PixelShaderType = PS_TeamSkinShaderSpecLightAlpha;
 					else if (Cast<UPSEmissiveSkinShader>(Current) && ColorModified && EffectiveSkinColor.A != 255)
 						Skin->PixelShaderType = PS_EmissiveSkinShaderSpecLightAlpha;
 					else if (Cast<UPSEmissiveSkinShader>(Current))
 						Skin->PixelShaderType = PS_EmissiveSkinShader + (Skin->bUseLightingForSpecular ? 1 : 0);
-					else if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
-						Skin->PixelShaderType = PS_TeamSkinShaderOpacity + (Skin->bUseLightingForSpecular ? 1 : 0);
-					else if (Cast<UPSSkinShaderOpacity>(Current))
-						Skin->PixelShaderType = PS_SkinShaderOpacity + (Skin->bUseLightingForSpecular ? 1 : 0);
 					else
 						Skin->PixelShaderType = Skin->BaseShaderType + (Skin->bUseLightingForSpecular ? 1 : 0);
 					Material.ShaderType = Skin->PixelShaderType;
 					Material.ShaderColor = EffectiveSkinColor;
 					ApplyMaterialTexture(Skin->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					if (UPSSkinShaderOpacity* Opacity = Cast<UPSSkinShaderOpacity>(Current))
-					{
-						ApplyMaterialTexture(Opacity->Opacity, Time, Material.MaskTexture, Material.MaskTextureTransform);
-						ApplyMaterialTexture(Skin->RimLight, Time, Material.OpacityTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
-						SetBlend(FB_Overwrite);
-					}
-					else
-						ApplyMaterialTexture(Skin->RimLight, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
+					ApplyMaterialTexture(Skin->RimLight, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
 					if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
 						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
 					else if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current))
 						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
 					if (UPSSkinShaderOpacity* Opacity = Cast<UPSSkinShaderOpacity>(Current))
-					{
-						if (!ExplicitBlend)
-						{
-							Material.AlphaTest = true;
-							Material.AlphaRef = 127.f / 255.f;
-						}
-					}
-					if (!Cast<UPSSkinShaderOpacity>(Current))
+						ApplySkinOpacity(Skin, Opacity->Opacity, Time);
+					else if (Cast<UPSTeamSkinShader>(Current))
+						SetBlend(Material.ShaderType == PS_TeamSkinShaderSpecLightAlpha ? FB_AlphaBlend : FB_Overwrite);
+					else
 						SetBlend(EffectiveSkinColor.A == 255 || (Cast<UPSEmissiveSkinShader>(Current) && !ColorModified) ? FB_Overwrite : FB_AlphaBlend);
 					// These two take no blending from outside: "Don't change my render states on me damnit!" in D3DPSMaterialState.cpp.
 					const bool OwnBlend = Cast<UPSEmissiveSkinShader>(Current) ||
@@ -799,7 +1066,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					{
 						Material.AlphaTest = false;
 						Material.ZTest = Material.ZWrite = 1;
-						if (Material.ShaderType == PS_EmissiveSkinShaderSpecLightAlpha)
+						if (Material.ShaderType == PS_EmissiveSkinShaderSpecLightAlpha || Material.ShaderType == PS_TeamSkinShaderSpecLightAlpha)
 							Material.ColorWriteEnable = 2;
 					}
 					else if (ExplicitBlend)
@@ -816,6 +1083,11 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (UPSEmissiveShader* Emissive = Cast<UPSEmissiveShader>(Current))
 				{
 					Material.ShaderColor = Emissive->EmissiveColor;
+					if (Material.HasColorModifier)
+					{
+						Material.ShaderColor = Material.MaterialColor;
+						Material.MaterialColor = FColor(255, 255, 255, 255);
+					}
 					ApplyMaterialTexture(Emissive->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
 					ApplyMaterialTexture(Emissive->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
 					if (Emissive->Specular)
@@ -878,15 +1150,25 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				Material.AlphaRef = Shader->OutputBlending == OB_Masked ? 127.f / 255.f : 0.f;
 				Material.ZWrite = Shader->OutputBlending == OB_Normal ? !Opacity : Shader->OutputBlending == OB_Masked;
 			}
-			if (Opacity && Opacity != Diffuse && !Cast<UVertexColor>(Opacity))
+			if (Opacity && Opacity != Diffuse)
+				ApplyOpacity(Opacity, Time, OpacityLayer);
+			// Both cannot share the pass of a transparent surface: they would fade with it, and the frame would shine through.
+			UMaterial* SelfIllumination = Shader->SelfIllumination;
+			UMaterial* Specular = Shader->Specular;
+			if (!TerrainLayer && !Material.SingleTexture)
 			{
-				INT WorldPosition = 0;
-				ApplyMaterialTexture(Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform, nullptr, &WorldPosition, OpacityLayer);
-				Material.OpacityWorldPosition = WorldPosition;
-				if (UConstantMaterial* Constant = Cast<UConstantMaterial>(Opacity))
-					Material.OpacityScale = Constant->GetColor(Time).A / 255.f;
+				if (Opacity && SelfIllumination && Shader->SelfIlluminationMask)
+				{
+					AddSelfIlluminationPass(Shader, Time);
+					SelfIllumination = nullptr;
+				}
+				if (Specular && (Opacity || Cast<UCombiner>(WithoutModifiers(Specular))))
+				{
+					AddSpecularPass(Shader, Time);
+					Specular = nullptr;
+				}
 			}
-			if (!TerrainLayer && !Shader->SelfIllumination && Material.ShaderType < 0 &&
+			if (!TerrainLayer && !SelfIllumination && Material.ShaderType < 0 &&
 				State.LightingModulate2X && (State.UseStaticLighting || State.UseDynamicLighting))
 			{
 				UMaterial* DiffuseBase = Diffuse;
@@ -895,7 +1177,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				if (Cast<UBitmapMaterial>(DiffuseBase))
 					Material.MaterialFlags |= OMF_DiffuseLighting2X;
 			}
-			if (!TerrainLayer && !Opacity && !Shader->SelfIllumination && !Shader->Specular && !Shader->Detail &&
+			if (!TerrainLayer && !Opacity && !SelfIllumination && !Specular && !Shader->Detail &&
 				!State.LightmapTexture && Material.ShaderType < 0)
 			{
 				UMaterial* DiffuseBase = Diffuse;
@@ -921,10 +1203,10 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					}
 				}
 			}
-			if (Shader->SelfIllumination && !Shader->SelfIlluminationMask)
+			if (SelfIllumination && !Shader->SelfIlluminationMask)
 			{
 				Material.MaterialFlags |= OMF_Unlit;
-				Diffuse = Shader->SelfIllumination;
+				Diffuse = SelfIllumination;
 			}
 			if (!TerrainLayer && !(Material.MaterialFlags & OMF_MaskedAdd))
 			{
@@ -941,23 +1223,23 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 						Material.MaterialFlags |= OMF_DiffuseLighting2X;
 				}
 			}
-			if (Shader->SelfIllumination && Shader->SelfIlluminationMask)
+			if (SelfIllumination && Shader->SelfIlluminationMask)
 			{
 				Material.MaterialFlags |= OMF_SelfIlluminationMask;
 				INT SelfIlluminationWorld = 0, MaskWorld = 0;
-				ApplyMaterialTexture(Shader->SelfIllumination, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap, &SelfIlluminationWorld, TerrainLayer);
+				ApplyMaterialTexture(SelfIllumination, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap, &SelfIlluminationWorld, TerrainLayer);
 				ApplyMaterialTexture(Shader->SelfIlluminationMask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap, &MaskWorld, TerrainLayer);
 				Material.SelfIlluminationWorldPosition = SelfIlluminationWorld;
 				Material.MaskWorldPosition = MaskWorld;
 			}
-			if (Shader->Specular)
+			if (Specular)
 			{
 				Material.MaterialFlags |= OMF_Specular;
 				INT SpecularWorld = 0;
 				bool CubeResolved = false;
 				if (!TerrainLayer)
 				{
-					UTexEnvMap* Environment = Cast<UTexEnvMap>(Shader->Specular);
+					UTexEnvMap* Environment = Cast<UTexEnvMap>(Specular);
 					UTexture* Source = Environment ? Cast<UTexture>(Environment->Material) : nullptr;
 					FBaseTexture* Resource = Source ? Source->GetRenderInterface() : nullptr;
 					if (Environment && Resource && Resource->GetCubemapInterface())
@@ -972,7 +1254,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					}
 				}
 				if (!CubeResolved)
-				ApplyMaterialTexture(Shader->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap, &SpecularWorld, TerrainLayer);
+				ApplyMaterialTexture(Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap, &SpecularWorld, TerrainLayer);
 				Material.SpecularWorldPosition = SpecularWorld;
 				if (Shader->SpecularityMask == Shader->Diffuse)
 					Material.MaterialFlags |= OMF_SpecularMaskDiffuse;
@@ -1015,7 +1297,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 					Scale.M[0][0] = DetailScale;
 					Scale.M[1][1] = DetailScale;
 					Material.Texture2Transform = Material.TextureTransform * Scale * DetailTransform;
-					Material.Texture2WorldPosition = TerrainLayer ? 1 : Material.TextureWorldPosition || DetailWorld;
+					Material.Texture2WorldPosition = TerrainLayer ? 1 : Material.TextureWorldPosition ? Material.TextureWorldPosition : DetailWorld;
 					if (!Cast<UCombiner>(DetailBase))
 						Material.DetailEnabled = Material.Texture2 != nullptr;
 					else
@@ -1052,8 +1334,17 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				else
 					ApplyMaterialTexture(Entry->Material, Time, Material.ProjectedTexture, Material.ProjectedTextureTransform);
 			}
+			for (UMaterial* Base = Projector->BaseMaterial; Base; Base = Cast<UModifier>(Base) ? ((UModifier*)Base)->Material : nullptr)
+				if (UShader* BaseShader = Cast<UShader>(Base))
+					Material.TwoSided |= BaseShader->TwoSided;
+				else if (UColorModifier* Modifier = Cast<UColorModifier>(Base))
+					Material.TwoSided |= Modifier->RenderTwoSided;
+				else if (UFinalBlend* FinalBlend = Cast<UFinalBlend>(Base))
+					Material.TwoSided |= FinalBlend->TwoSided;
 			Material.ZWrite = 0;
-			SetBlend(Projector->FrameBufferBlending == PB_Add ? FB_Brighten : Projector->FrameBufferBlending == PB_AlphaBlend ? FB_AlphaBlend : Projector->FrameBufferBlending == PB_Modulate ? FB_Modulate : FB_Overwrite);
+			Material.AlphaTest = true;
+			Material.AlphaRef = 0.f;
+			SetBlend(Projector->FrameBufferBlending == PB_Add ? FB_Translucent : Projector->FrameBufferBlending == PB_AlphaBlend ? FB_AlphaBlend : FB_Modulate);
 			return;
 		}
 		if (UProjectorMaterial* Projector = Cast<UProjectorMaterial>(Current))
@@ -1119,6 +1410,15 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UParticleMaterial* Particle = Cast<UParticleMaterial>(Current))
 		{
+			if (Cast<UPixelShaderMaterial>(WithoutModifiers(Particle->BitmapMaterial)))
+			{
+				// Such a material blends by itself.
+				ApplyMaterial(Particle->BitmapMaterial, Time);
+				Material.ZTest = Particle->ZTest != 0;
+				Material.ZWrite = Particle->ZWrite != 0;
+				Material.TwoSided = Material.OptimizedShaderTwoSided = Particle->RenderTwoSided;
+				return;
+			}
 			Material.TwoSided |= Particle->RenderTwoSided;
 			switch (Particle->ParticleBlending)
 			{
@@ -1139,6 +1439,8 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			const bool BlendSubdivisions = Particle->BlendBetweenSubdivisions && Cast<UBitmapMaterial>(Bitmap);
 			if (BlendSubdivisions)
 				Material.MaterialFlags |= OMF_ParticleSubdivisionBlend;
+			else if (Particle->ParticleBlending == PTDS_Modulated && Cast<UBitmapMaterial>(Bitmap))
+				Material.MaterialFlags |= OMF_BlendByVertexAlpha;
 			Material.ParticleUseTFactor = !BlendSubdivisions && Particle->UseTFactor ? 1 : 0;
 			Material.UsesGlobalColor |= Material.ParticleUseTFactor == 1;
 			Material.AlphaTest = Particle->AlphaTest != 0;
@@ -1148,6 +1450,11 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 		}
 		if (UMultiPassMaterial* MultiPass = Cast<UMultiPassMaterial>(Current))
 		{
+			if (!Material.SingleTexture)
+			{
+				ApplyMultiPass(MultiPass, Time);
+				return;
+			}
 			Current = MultiPass->MaterialPasses.Num() ? MultiPass->MaterialPasses(0).Material : nullptr;
 			continue;
 		}
@@ -1235,6 +1542,8 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			if (Bitmap)
 			{
 				Material.Texture = GetTexture(Bitmap->GetRenderInterface(), nullptr, CurrentTextureLodBias);
+				if (UTexture* Texture = Cast<UTexture>(Bitmap); Texture && (Material.PlainBitmap || Material.WrappedBitmap) && !Material.HasFinalBlend)
+					Material.TwoSided |= Texture->bTwoSided;
 				if (UTexture* Texture = Cast<UTexture>(Bitmap); Texture && !Material.BlendExplicit)
 				{
 					if (Texture->bMasked)
@@ -1466,7 +1775,7 @@ INT FOpenGLRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 	}
 	if (Material.ModifierAlphaBlend && Material.BlendMode == FB_Overwrite)
 		SetBlend(FB_AlphaBlend);
-	const INT Result = Material.Invalid ? 0 : 1 + Material.SpecularMultiPass;
+	const INT Result = Material.Invalid ? 0 : 1 + Material.SpecularMultiPass + (Material.NextPasses ? (INT)Material.NextPasses->size() : 0);
 	if (NumPasses)
 		*NumPasses = Result;
 	return Result;
@@ -1508,6 +1817,13 @@ void FOpenGLRenderInterface::FMaterialState::ClearTexture(const FOpenGLTexture* 
 	for (auto& TerrainTexture : TerrainTextures)
 		if (TerrainTexture == Candidate)
 			TerrainTexture = nullptr;
+	if (NextPasses)
+	{
+		std::vector<FMaterialState> Passes = *NextPasses;
+		for (FMaterialState& Pass : Passes)
+			Pass.ClearTexture(Candidate);
+		NextPasses = std::make_shared<const std::vector<FMaterialState>>(std::move(Passes));
+	}
 }
 
 void FOpenGLRenderInterface::ReleaseBoundTexture(const FOpenGLTexture* Texture)
@@ -2256,9 +2572,14 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		OutputUV[0] = Transformed.X;
 		OutputUV[1] = Transformed.Y;
 	};
-	auto TransformWorldTexture = [&](const FMatrix& Matrix, bool IsIdentity, bool UseWorld, const FVector& WorldPosition, FLOAT InU, FLOAT InV, FLOAT* OutputUV)
+	const FDecodedVertex* CurrentVertex = nullptr;
+	auto TransformWorldTexture = [&](const FMatrix& Matrix, bool IsIdentity, INT Source, const FVector& WorldPosition, FLOAT InU, FLOAT InV, FLOAT* OutputUV)
 	{
-		if (UseWorld)
+		if (Source == 2)
+			TransformTexture(Matrix, IsIdentity, CurrentVertex->LightmapU, CurrentVertex->LightmapV, OutputUV);
+		else if (Source == 3)
+			TransformTexture(Matrix, IsIdentity, CurrentVertex->U3, CurrentVertex->V3, OutputUV);
+		else if (Source)
 		{
 			const FPlane Transformed = Matrix.TransformFPlane(FPlane(WorldPosition, 1.f));
 			OutputUV[0] = Transformed.X;
@@ -2316,6 +2637,11 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 						Decoded.LightmapU = Values[0];
 						Decoded.LightmapV = Values[1];
 					}
+					else if (Component.Function == FVF_TexCoord2)
+					{
+						Decoded.U3 = Values[0];
+						Decoded.V3 = Values[1];
+					}
 					else if (Component.Function == FVF_Diffuse)
 					{
 						Decoded.Color = FColor(FPlane(Values[0], Values[1], Values[2], Values[3])).DWColor();
@@ -2353,6 +2679,7 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 	for (INT Vertex = 0; Vertex < NumVertices; ++Vertex)
 	{
 		const FDecodedVertex& Decoded = VertexData[Vertex];
+		CurrentVertex = &Decoded;
 		const FVector& Position = Decoded.Position;
 		const FVector& Normal = Decoded.Normal;
 		const FLOAT U = Decoded.U, V = Decoded.V;
@@ -2373,11 +2700,8 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 				FDynamicLight* Light = LightState.Light;
 				if (!Light)
 					continue;
-				FLOAT Intensity;
-				if (Light->LightEffect == LE_Sunlight || Light->LightEffect == LE_Directional)
-					Intensity = Max(0.f, -(Light->Direction | WorldNormal)) * (Light->LightEffect == LE_Sunlight ? 1.75f : 1.f);
-				else
-					Intensity = Light->SampleIntensity(WorldPosition, WorldNormal);
+				const FLOAT Intensity = LightState.Directional ? Max(0.f, -(LightState.Direction | WorldNormal))
+					: Light->SampleIntensity(WorldPosition, WorldNormal);
 				Lighting += Light->Color * (Light->Alpha * LightState.Scale * Intensity);
 			}
 			const FColor VertexColor = (State.UseStaticLighting || (CurrentVertexShaderEnum & VS_StaticMeshVertexColor))
@@ -2422,7 +2746,7 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		{
 			const FLOAT BaseU = Material.SingleProjectorStatic && Material.SingleProjectorHasBase ? LightmapU : U;
 			const FLOAT BaseV = Material.SingleProjectorStatic && Material.SingleProjectorHasBase ? LightmapV : V;
-			TransformWorldTexture(Material.TextureTransform, IdentityTexture, Material.TextureWorldPosition != 0, WorldPosition, BaseU, BaseV, Output.UV);
+			TransformWorldTexture(Material.TextureTransform, IdentityTexture, Material.TextureWorldPosition, WorldPosition, BaseU, BaseV, Output.UV);
 		}
 		if (Material.ShaderType == 90)
 		{
@@ -2445,11 +2769,11 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 				{
 					AProjector* Projector = Entry->Projector;
 					const FVector Direction = FVector(Entry->FrustumPlanes[0]).SafeNormal();
-					const FLOAT Distance = Max(0.f, (WorldPosition - Projector->Location) | Direction);
+					const FLOAT Distance = (WorldPosition - Projector->Location) | Direction;
 					const FLOAT MaxDistance = Max(0.1f, Projector->MaxTraceDistance * Projector->DistanceAttenScale);
-					FLOAT Attenuation = Clamp(1.f - Distance / MaxDistance, 0.f, 1.f);
-					if (!Projector->bProjectOnBackfaces && (WorldNormal | Direction) > 0.f)
-						Attenuation = 0.f;
+					// The more a surface faces the projector the stronger, nothing behind the projector.
+					FLOAT Attenuation = Distance > 0.f ? Clamp(1.f - Distance / MaxDistance, 0.f, 1.f) : 0.f;
+					Attenuation *= Clamp(Max(-(WorldNormal | Direction), Projector->bProjectOnBackfaces ? 1.f : 0.f), 0.f, 1.f);
 					if (Entry->Expires > 0.0)
 						Attenuation *= Clamp<FLOAT>(Entry->Expires - Entry->LastRenderTime, 0.f, 1.f);
 					Output.ProjectorAttenuation[Index] = Attenuation;
@@ -2483,17 +2807,17 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 				Output.ProjectorAttenuation[2] = Facing.Z;
 			}
 			else if (Material.MaterialFlags & OMF_ParticleSubdivisionBlend)
-				TransformWorldTexture(Material.TextureTransform, IdentityTexture, false, WorldPosition, LightmapU, LightmapV, Output.UV2);
+				TransformWorldTexture(Material.TextureTransform, IdentityTexture, 0, WorldPosition, LightmapU, LightmapV, Output.UV2);
 			else
 			{
-				TransformWorldTexture(Material.Texture2Transform, IdentityTexture2, Material.Texture2WorldPosition != 0, WorldPosition, U, V, Output.UV2);
+				TransformWorldTexture(Material.Texture2Transform, IdentityTexture2, Material.Texture2WorldPosition, WorldPosition, U, V, Output.UV2);
 			}
-			TransformWorldTexture(Material.MaskTextureTransform, IdentityMask, Material.MaskWorldPosition != 0, WorldPosition, U, V, Output.UV3);
+			TransformWorldTexture(Material.MaskTextureTransform, IdentityMask, Material.MaskWorldPosition, WorldPosition, U, V, Output.UV3);
 			Output.UV4[0] = LightmapU;
 			Output.UV4[1] = LightmapV;
 		}
-		TransformWorldTexture(Material.SpecularTextureTransform, IdentitySpecular, Material.SpecularWorldPosition != 0, WorldPosition, U, V, Output.UV5);
-		TransformWorldTexture(Material.SelfIlluminationTextureTransform, IdentitySelfIllumination, Material.SelfIlluminationWorldPosition != 0, WorldPosition, U, V, Output.UV6);
+		TransformWorldTexture(Material.SpecularTextureTransform, IdentitySpecular, Material.SpecularWorldPosition, WorldPosition, U, V, Output.UV5);
+		TransformWorldTexture(Material.SelfIlluminationTextureTransform, IdentitySelfIllumination, Material.SelfIlluminationWorldPosition, WorldPosition, U, V, Output.UV6);
 		auto SphereMapUV = [&](const FMatrix& Matrix, FLOAT* OutputUV)
 		{
 			const FVector CameraNormal = CameraNormalTransform.TransformNormal(Normal).SafeNormal();
@@ -2527,13 +2851,13 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			else
 				SphereMapUV(Matrix, OutputUV);
 		};
-		TransformWorldTexture(Material.SpecularMaskTextureTransform, IdentitySpecularMask, Material.SpecularMaskWorldPosition != 0, WorldPosition, U, V, Output.UV7);
+		TransformWorldTexture(Material.SpecularMaskTextureTransform, IdentitySpecularMask, Material.SpecularMaskWorldPosition, WorldPosition, U, V, Output.UV7);
 		if (Material.TextureEnvMap >= 0)
 			EnvironmentUV(Material.TextureEnvMap, Material.TextureTransform, Output.UV);
 		if (Material.Texture2EnvMap >= 0)
 			EnvironmentUV(Material.Texture2EnvMap, Material.Texture2Transform, Output.UV2);
 		if (Material.CombinerTexture)
-			TransformWorldTexture(Material.CombinerTextureTransform, IdentityCombiner, Material.CombinerWorldPosition != 0, WorldPosition, U, V, Output.UV9);
+			TransformWorldTexture(Material.CombinerTextureTransform, IdentityCombiner, Material.CombinerWorldPosition, WorldPosition, U, V, Output.UV9);
 		if (Material.CombinerEnvMap >= 0)
 			EnvironmentUV(Material.CombinerEnvMap, Material.CombinerTextureTransform, Output.UV9);
 		if (Material.MaskEnvMap >= 0)
@@ -2559,7 +2883,7 @@ void FOpenGLRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 			EnvironmentUV(Material.SelfIllumEnvMap, Material.SelfIlluminationTextureTransform, Output.UV6);
 		if (Material.SpecularMaskEnvMap >= 0)
 			EnvironmentUV(Material.SpecularMaskEnvMap, Material.SpecularMaskTextureTransform, Output.UV7);
-		TransformWorldTexture(Material.OpacityTextureTransform, IdentityOpacity, Material.OpacityWorldPosition != 0, WorldPosition,
+		TransformWorldTexture(Material.OpacityTextureTransform, IdentityOpacity, Material.OpacityWorldPosition, WorldPosition,
 			Material.SingleProjectorStatic ? LightmapU : U, Material.SingleProjectorStatic ? LightmapV : V, Output.UV8);
 		if (Material.TerrainLayerCount)
 		{
@@ -2644,8 +2968,6 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 			Call.SpecularTexture = Device->GetContext()->GetBlackTexture();
 		if (!Call.SelfIlluminationTexture)
 			Call.SelfIlluminationTexture = Device->GetContext()->GetBlackTexture();
-		if (!Call.OpacityTexture && (Material.ShaderType == PS_SkinShaderOpacity || Material.ShaderType == PS_SkinShaderSpecLightOpacity))
-			Call.OpacityTexture = Device->GetContext()->GetBlackTexture();
 	}
 	for (INT Step = 0; Step < MAX_COMBINER_STEPS; ++Step)
 		Call.CombinerSteps[Step] = Material.CombinerSteps[Step];
@@ -2658,6 +2980,7 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 			Call.*TerrainBindings[Slot] = Material.TerrainTextures[Slot];
 	}
 	Call.OpacityScale = Material.OpacityScale;
+	Call.OpacityShifted = Material.OpacityShifted;
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.DetailEnabled = Material.DetailEnabled;
 	if (Material.SurfaceDetail && !FSkySceneNode::bDrawing && (State.UseStaticLighting || State.UseDynamicLighting || State.LightmapTexture) && State.Projection.M[2][3] != 0.f)
@@ -2953,6 +3276,16 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		DrawPrimitive(PrimitiveType, FirstIndex, NumPrimitives, MinIndex, MaxIndex);
 		State.GlobalColor = SavedGlobalColor;
 		State.LightmapTexture = SavedLightmap;
+		Material = SavedMaterial;
+	}
+	if (Material.NextPasses)
+	{
+		const FMaterialState SavedMaterial = Material;
+		for (const FMaterialState& Pass : *SavedMaterial.NextPasses)
+		{
+			Material = Pass;
+			DrawPrimitive(PrimitiveType, FirstIndex, NumPrimitives, MinIndex, MaxIndex);
+		}
 		Material = SavedMaterial;
 	}
 }

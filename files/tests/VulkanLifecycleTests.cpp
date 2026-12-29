@@ -215,16 +215,16 @@ int RunTests()
 		Distort.Texture = DistortionTexture;
 		Distort.MaskTexture = Mask;
 		Distort.ShaderType = PS_Distortion;
-		Distort.DistortionAmount = 1280.f / 4.f + 32.f;
+		Distort.DistortionAmount = (1280.f / 4.f + 32.f) * DISTORTION_HEIGHT / 720.f;
 		Distort.AlphaTest = true;
 		Distort.AlphaRef = 0.f;
 		Distort.DepthTest = 0;
 		Distort.DepthWrite = 0;
 		Gpu->RequestReadback();
 		std::vector<uint8_t> Output;
-		const size_t Sample = ((720 / 2) * 1280 + 960) * 4;
+		const size_t Sample = ((720 / 2) * 1280 + 320) * 4;
 		if (!DistortionTexture || !Gpu->Render(Frame) || !Gpu->ReadPixels(Output) ||
-			Output[Sample] != 64 || Output[Sample + 1] != 0 || Output[Sample + 2] != 0)
+			Output[Sample] != 32 || Output[Sample + 1] != 128 || Output[Sample + 2] != 255)
 		{
 			std::fprintf(stderr, "FAIL: real V8U8 texture did not displace the sampled scene: %s\n", Gpu->GetError());
 			++Failures;
@@ -946,7 +946,7 @@ int RunTests()
 	const FVulkanDrawCall& DistortionCall = RenderDevice->RenderInterface.Frame.DrawCalls.back();
 	if (DistortionCall.ShaderType != PS_Distortion || !DistortionCall.MaskTexture || !DistortionCall.AlphaTest ||
 		DistortionCall.AlphaRef != 0.f || !DistortionCall.DepthTest || DistortionCall.DepthWrite ||
-		DistortionCall.BlendMode != FB_Overwrite || DistortionCall.DistortionAmount != 20.f)
+		DistortionCall.BlendMode != FB_Overwrite || DistortionCall.DistortionAmount != 60.f)
 	{
 		std::fprintf(stderr, "FAIL: real distortion material lost its mask, depth, or amount state: shader=%d mask=%p alpha=%d ref=%f depth=%d,%d blend=%d amount=%f\n",
 			DistortionCall.ShaderType, DistortionCall.MaskTexture, DistortionCall.AlphaTest, DistortionCall.AlphaRef,

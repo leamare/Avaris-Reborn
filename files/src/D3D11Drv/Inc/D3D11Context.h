@@ -77,7 +77,7 @@ constexpr float DISTORTION_HEIGHT = 480.f;
 // Distortion, color remapping and screen effects sample what is drawn so far.
 inline bool ReadsScene(int ShaderType)
 {
-	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
+	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 88 || (ShaderType >= 91 && ShaderType <= 93) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
 }
 
 class FD3D11Context : private FD3D11Surface

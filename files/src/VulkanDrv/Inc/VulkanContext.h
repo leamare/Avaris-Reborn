@@ -88,6 +88,9 @@ enum EVulkanMaterialFlags
 	VMF_ProjectorAlphaBlend = 65536,
 	VMF_Combiner = 131072,
 	VMF_CombinerLit = 262144,
+	VMF_AlphaMask = 524288,				// the alpha of the specular mask scales the opacity
+	VMF_BlendByVertexAlpha = 1048576,	// from the color of the vertex to the texture
+	VMF_VertexOpacity = 2097152,
 };
 
 // Where the blend factor of a combiner step comes from.
@@ -145,6 +148,7 @@ struct FVulkanDrawCall
 	int CombinerSteps[MAX_COMBINER_STEPS] = {}; // outermost UCombiner first, 0 = unused
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
+	bool OpacityShifted = false; // the alpha is that of the opacity texture plus OpacityScale
 	float DistortionAmount = 0.f;
 	int DetailEnabled = 0;
 	float Specularity = 1.f;
@@ -226,7 +230,7 @@ constexpr float DISTORTION_HEIGHT = 480.f;
 // Distortion, color remapping and screen effects sample what is drawn so far.
 inline bool ReadsScene(int ShaderType)
 {
-	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
+	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 88 || (ShaderType >= 91 && ShaderType <= 93) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
 }
 
 class FVulkanContext

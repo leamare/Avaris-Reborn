@@ -182,6 +182,14 @@ void main()
         return;
     }
     int Flags = int(Options5.x + 0.5);
+    if ((Flags & 1048576) != 0)
+    {
+        vec4 Particle = mix(VertexColor, Sample(Texture, TextureUV), VertexColor.a);
+        if (Options.x >= 0.0 && Particle.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Particle);
+        return;
+    }
     if ((Flags & 16384) != 0)
     {
         vec4 Projected = Sample(Texture, TextureUV);
@@ -271,6 +279,33 @@ void main()
         OutputColor = vec4(ScreenEffect(SkinShader), 1.0);
         return;
     }
+    if (SkinShader >= 91 && SkinShader <= 93)
+    {
+        // PlayerCam*.psh: a monitor. The view is squeezed into it, hence the average.
+        vec2 AlongX = dFdx(TextureUV);
+        vec2 AlongY = dFdy(TextureUV);
+        vec3 Scene = vec3(0.0);
+        for (int Index = 0; Index < 16; ++Index)
+            Scene += textureLod(Texture2, clamp(TextureUV + AlongX * (float(Index % 4) - 1.5) / 4.0 + AlongY * (float(Index / 4) - 1.5) / 4.0, 0.0, 1.0), 0.0).rgb / 16.0;
+        if (SkinShader > 91)
+        {
+            vec3 Noise = Sample(SpecularTexture, TextureUV5).rgb;
+            if (SkinShader == 93)
+                Noise = clamp(Noise + Sample(SelfIlluminationTexture, TextureUV6).rgb, 0.0, 1.0);
+            Scene = mix(Scene, Noise, Sample(MaskTexture, TextureUV3).a);
+        }
+        OutputColor = vec4(Scene, 1.0);
+        return;
+    }
+    if (SkinShader == 88)
+    {
+        // MaskedLuminance.psh: takes the color out of what is behind it.
+        vec3 Scene = textureLod(Texture2, gl_FragCoord.xy * Options7.yz, 0.0).rgb;
+        float Amount = Sample(MaskTexture, TextureUV3).a;
+        float Brightness = dot(Scene, vec3(0.3, 0.59, 0.11));
+        OutputColor = vec4(mix(Scene, vec3(Brightness, Brightness, Brightness), Amount), Amount);
+        return;
+    }
     if (SkinShader == 95 || SkinShader == 96)
     {
         // ColorRemap.psh: the brightness of the scene looks up a ramp of colors. The whole view is usually
@@ -357,8 +392,7 @@ void main()
     {
         vec4 Diffuse = Sample(Texture, TextureUV);
         vec4 Specular = Sample(SpecularTexture, TextureUV5);
-        vec4 Rim = SkinShader == 23 || SkinShader == 24
-            ? Sample(OpacityTexture, TextureUV8) : Sample(SelfIlluminationTexture, TextureUV6);
+        vec4 Rim = Sample(SelfIlluminationTexture, TextureUV6);
         // The min() calls are the Xbox registers saturating between instructions.
         vec4 Shine = min(Specular * Diffuse.a + Rim, 1.0);
         if (SkinShader == 18 || SkinShader == 23)
@@ -570,13 +604,19 @@ void main()
         Alpha = Base.a + MaskAlpha;
     else if (AlphaOperation == 4)
         Alpha = Second.a;
-    if (Options6.x > 0.5)
+    if (Options6.x > 2.5)
+        Alpha = clamp(Sample(OpacityTexture, TextureUV8).a + Options6.y, 0.0, 1.0);
+    else if (Options6.x > 0.5)
     {
         float Opacity = Options6.y;
         if (Options6.x < 1.5)
             Opacity *= Sample(OpacityTexture, TextureUV8).a;
         Alpha *= Opacity;
     }
+    if ((Flags & 2097152) != 0)
+        Alpha = VertexColor.a;
+    if ((Flags & 524288) != 0)
+        Alpha *= Sample(SpecularMaskTexture, TextureUV7).a;
     if (Options.x >= 0.0 && Alpha <= Options.x)
         discard;
     OutputColor = ApplyFog(vec4(Color, Alpha));

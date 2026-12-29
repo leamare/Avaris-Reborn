@@ -180,12 +180,18 @@ private:
 		INT SpecularMaskWorldPosition = 0;
 		INT SpecularMultiPass = 0;
 		INT Pass = 0;
+		bool HasColorModifier = false;
+		bool OpacityShifted = false; // the alpha is that of the opacity texture plus OpacityScale
+		std::shared_ptr<const std::vector<FMaterialState>> NextPasses; // drawn over it with the same triangles
 		void ClearTexture(const FOpenGLTexture* Texture);
 	};
 	struct FOpenGLLight
 	{
 		FDynamicLight* Light = nullptr;
 		FLOAT Scale = 1.f;
+		// An object is lit by each of its lights from one direction and with one strength, like on the Xbox.
+		bool Directional = false;
+		FVector Direction = FVector(0.f, 0.f, 0.f);
 	};
 	struct FStencilState
 	{
@@ -238,6 +244,8 @@ private:
 		FLOAT ProjectedW = 1.f;
 		FLOAT LightmapU = 0.f;
 		FLOAT LightmapV = 0.f;
+		FLOAT U3 = 0.f;
+		FLOAT V3 = 0.f;
 		uint32_t Color = 0xffffffffU;
 		uint32_t Specular = 0xffffffffU;
 	};
@@ -350,6 +358,14 @@ private:
 	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FOpenGLTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr, INT* WorldPosition = nullptr, const FTerrainLayerOverride* TerrainLayer = nullptr, FLOAT LodBias = -1000.f);
 	FMatrix SphereMapTransform(const FMatrix& Modifier);
 	void SetBlend(INT Blend);
+	void ApplyFinalBlend(UFinalBlend* FinalBlend);
+	void ApplyOpacity(UMaterial* Opacity, FLOAT Time, const FTerrainLayerOverride* TerrainLayer = nullptr);
+	void ApplySkinOpacity(UPSSkinShader* Skin, UMaterial* Opacity, FLOAT Time);
+	void ApplyMultiPass(UMultiPassMaterial* MultiPass, FLOAT Time);
+	void AddPass(const FMaterialState& Pass);
+	void StartShaderPass(UShader* Shader);
+	void AddSelfIlluminationPass(UShader* Shader, FLOAT Time);
+	void AddSpecularPass(UShader* Shader, FLOAT Time);
 	FMatrix SceneFromView();
 	void AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase);
 	void AppendLineIndices(INT First, INT Count, INT Base);

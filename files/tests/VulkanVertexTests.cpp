@@ -551,7 +551,7 @@ int RunTests(int argc, char** argv)
 			std::fprintf(stderr, "FAIL: nested flush retained cache ownership or lost the parent raw binding\n");
 			return 1;
 		}
-		std::vector<FPositionNormal> BudgetData(54000, LifetimeB[0]);
+		std::vector<FPositionNormal> BudgetData(45000, LifetimeB[0]);
 		FTestVertexStream BudgetStream(BudgetData.data(), BudgetData.size() * sizeof(FPositionNormal), sizeof(FPositionNormal), PositionLayout, 2);
 		DrawStatic(BudgetStream);
 		Reuse.PushState();
@@ -1073,10 +1073,10 @@ int RunTests(int argc, char** argv)
 	const FVulkanDrawCall& OpacityCall = OpacityInterface.GetFrame().DrawCalls.back();
 	if (OpacityCall.ShaderType != PS_SkinShaderOpacity || OpacityCall.BlendMode != FB_Overwrite ||
 		!OpacityCall.MaskTexture || OpacityCall.MaskTexture->Pixels[3] != 4 ||
-		!OpacityCall.OpacityTexture || OpacityCall.OpacityTexture->Pixels[2] != 128)
+		!OpacityCall.SelfIlluminationTexture || OpacityCall.SelfIlluminationTexture->Pixels[2] != 128)
 	{
 		std::fprintf(stderr, "FAIL: opacity skin shader selection or stage-3 rim binding: shader=%d blend=%d rim=%p alpha=%u\n",
-			OpacityCall.ShaderType, OpacityCall.BlendMode, OpacityCall.OpacityTexture,
+			OpacityCall.ShaderType, OpacityCall.BlendMode, OpacityCall.SelfIlluminationTexture,
 			OpacityCall.MaskTexture && OpacityCall.MaskTexture->Pixels.size() == 4 ? OpacityCall.MaskTexture->Pixels[3] : 0);
 		return 1;
 	}
@@ -1389,9 +1389,17 @@ int RunTests(int argc, char** argv)
 		}
 	}
 	OrdinaryMaterial->Opacity = DiffuseMaterial;
+	const size_t OpacityPass = DiffuseLightingInterface.GetFrame().DrawCalls.size();
 	DiffuseLightingInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
 	DiffuseLightingInterface.DrawPrimitive(PT_TriangleList, 0, 1);
-	const INT OpacityLightingFlags = DiffuseLightingInterface.GetFrame().DrawCalls.back().MaterialFlags;
+	if (DiffuseLightingInterface.GetFrame().DrawCalls.size() != OpacityPass + 2 ||
+		DiffuseLightingInterface.GetFrame().DrawCalls.back().BlendMode != FB_ShadowBlend)
+	{
+		std::fprintf(stderr, "FAIL: the specular of a shader with an opacity is not added in a pass of its own (%d calls, blend=%d)\n",
+			INT(DiffuseLightingInterface.GetFrame().DrawCalls.size() - OpacityPass), DiffuseLightingInterface.GetFrame().DrawCalls.back().BlendMode);
+		return 1;
+	}
+	const INT OpacityLightingFlags = DiffuseLightingInterface.GetFrame().DrawCalls[OpacityPass].MaterialFlags;
 	OrdinaryMaterial->Opacity = nullptr;
 	OrdinaryMaterial->SelfIllumination = SelfMaterial;
 	DiffuseLightingInterface.SetMaterial(OrdinaryMaterial, nullptr, nullptr, nullptr);
@@ -1524,7 +1532,7 @@ int RunTests(int argc, char** argv)
 			return 1;
 		}
 
-		// A single texture stands for a whole combiner in the other inputs of a shader.
+		// A combiner as specular is a pass of its own, which keeps both operands.
 		UShader* CombinedSpecular = ConstructObject<UShader>(UShader::StaticClass());
 		CombinedSpecular->Diffuse = DiffuseMaterial;
 		CombinedSpecular->Specular = PannedCombiner;
@@ -1537,7 +1545,9 @@ int RunTests(int argc, char** argv)
 			PannedCombiner->Material1 = Operands[0];
 			PannedCombiner->Material2 = Operands[1];
 			CombinerInterface.SetMaterial(CombinedSpecular, nullptr, nullptr, nullptr);
-			if (!CombinedTexture || CombinerInterface.Material.SpecularTexture != CombinedTexture)
+			const auto Passes = CombinerInterface.Material.NextPasses;
+			if (!CombinedTexture || !Passes || Passes->size() != 1 ||
+				(Passes->front().Texture != CombinedTexture && Passes->front().Texture2 != CombinedTexture))
 			{
 				std::fprintf(stderr, "FAIL: specular combiner case %d lost its texture\n", INT(&Operands - SpecularOperands));
 				return 1;

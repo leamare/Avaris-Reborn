@@ -236,6 +236,14 @@ void Shade()
         return;
     }
     int Flags = int(Options5.x + 0.5);
+    if ((Flags & 1048576) != 0)
+    {
+        float4 Particle = lerp(VertexColor, SampleBaseTexture(TextureUV), VertexColor.a);
+        if (Options.x >= 0.0 && Particle.a <= Options.x)
+            discard;
+        OutputColor = ApplyFog(Particle);
+        return;
+    }
     if ((Flags & 16384) != 0)
     {
         float4 Projected = SampleBaseTexture(TextureUV);
@@ -325,6 +333,33 @@ void Shade()
         OutputColor = float4(ScreenEffect(SkinShader), 1.0);
         return;
     }
+    if (SkinShader >= 91 && SkinShader <= 93)
+    {
+        // PlayerCam*.psh: a monitor. The view is squeezed into it, hence the average.
+        float2 AlongX = ddx(TextureUV);
+        float2 AlongY = ddy(TextureUV);
+        float3 Scene = (float3)0.0;
+        for (int Index = 0; Index < 16; ++Index)
+            Scene += Texture2.SampleLevel(Texture2Sampler, clamp(TextureUV + AlongX * (float(Index % 4) - 1.5) / 4.0 + AlongY * (float(Index / 4) - 1.5) / 4.0, 0.0, 1.0), 0.0).rgb / 16.0;
+        if (SkinShader > 91)
+        {
+            float3 Noise = SampleSpecularTexture(TextureUV5).rgb;
+            if (SkinShader == 93)
+                Noise = clamp(Noise + SampleSelfIlluminationTexture(TextureUV6).rgb, 0.0, 1.0);
+            Scene = lerp(Scene, Noise, SampleMaskTexture(TextureUV3).a);
+        }
+        OutputColor = float4(Scene, 1.0);
+        return;
+    }
+    if (SkinShader == 88)
+    {
+        // MaskedLuminance.psh: takes the color out of what is behind it.
+        float3 Scene = Texture2.SampleLevel(Texture2Sampler, Pixel.xy * Options7.yz, 0.0).rgb;
+        float Amount = SampleMaskTexture(TextureUV3).a;
+        float Brightness = dot(Scene, float3(0.3, 0.59, 0.11));
+        OutputColor = float4(lerp(Scene, float3(Brightness, Brightness, Brightness), Amount), Amount);
+        return;
+    }
     if (SkinShader == 95 || SkinShader == 96)
     {
         // ColorRemap.psh: the brightness of the scene looks up a ramp of colors. The whole view is usually
@@ -411,8 +446,7 @@ void Shade()
     {
         float4 Diffuse = SampleBaseTexture(TextureUV);
         float4 Specular = SampleSpecularTexture(TextureUV5);
-        float4 Rim = SkinShader == 23 || SkinShader == 24
-            ? SampleOpacityTexture(TextureUV8) : SampleSelfIlluminationTexture(TextureUV6);
+        float4 Rim = SampleSelfIlluminationTexture(TextureUV6);
         // The min() calls are the Xbox registers saturating between instructions.
         float4 Shine = min(Specular * Diffuse.a + Rim, 1.0);
         if (SkinShader == 18 || SkinShader == 23)
@@ -624,13 +658,19 @@ void Shade()
         Alpha = Base.a + MaskAlpha;
     else if (AlphaOperation == 4)
         Alpha = Second.a;
-    if (Options6.x > 0.5)
+    if (Options6.x > 2.5)
+        Alpha = clamp(SampleOpacityTexture(TextureUV8).a + Options6.y, 0.0, 1.0);
+    else if (Options6.x > 0.5)
     {
         float Opacity = Options6.y;
         if (Options6.x < 1.5)
             Opacity *= SampleOpacityTexture(TextureUV8).a;
         Alpha *= Opacity;
     }
+    if ((Flags & 2097152) != 0)
+        Alpha = VertexColor.a;
+    if ((Flags & 524288) != 0)
+        Alpha *= SampleSpecularMaskTexture(TextureUV7).a;
     if (Options.x >= 0.0 && Alpha <= Options.x)
         discard;
     OutputColor = ApplyFog(float4(Color, Alpha));

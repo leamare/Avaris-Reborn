@@ -67,6 +67,9 @@ enum ED3D11MaterialFlags
 	DMF_ProjectorAlphaBlend = 65536,
 	DMF_Combiner = 131072,
 	DMF_CombinerLit = 262144,
+	DMF_AlphaMask = 524288,				// the alpha of the specular mask scales the opacity
+	DMF_BlendByVertexAlpha = 1048576,	// from the color of the vertex to the texture
+	DMF_VertexOpacity = 2097152,
 };
 
 // Where the blend factor of a combiner step comes from.
@@ -124,6 +127,7 @@ struct FD3D11DrawCall
 	int CombinerSteps[MAX_COMBINER_STEPS] = {}; // outermost UCombiner first, 0 = unused
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
+	bool OpacityShifted = false; // the alpha is that of the opacity texture plus OpacityScale
 	float DistortionAmount = 0.f;
 	int DetailEnabled = 0;
 	float Specularity = 1.f;

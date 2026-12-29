@@ -66,6 +66,9 @@ enum EOpenGLMaterialFlags
 	OMF_ProjectorAlphaBlend = 65536,
 	OMF_Combiner = 131072,
 	OMF_CombinerLit = 262144,
+	OMF_AlphaMask = 524288,				// the alpha of the specular mask scales the opacity
+	OMF_BlendByVertexAlpha = 1048576,	// from the color of the vertex to the texture
+	OMF_VertexOpacity = 2097152,
 };
 
 // Where the blend factor of a combiner step comes from.
@@ -123,6 +126,7 @@ struct FOpenGLDrawCall
 	int CombinerSteps[MAX_COMBINER_STEPS] = {}; // outermost UCombiner first, 0 = unused
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
+	bool OpacityShifted = false; // the alpha is that of the opacity texture plus OpacityScale
 	float DistortionAmount = 0.f;
 	int DetailEnabled = 0;
 	float Specularity = 1.f;
