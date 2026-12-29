@@ -405,6 +405,7 @@ static bool IsCombinerBitmap(UMaterial* Input)
 
 void FOpenGLRenderInterface::ApplyTint(FColor Color)
 {
+	Material.UsesGlobalColor = true;
 	Material.MaterialColor.R = Clamp<INT>(Material.MaterialColor.R * Color.R / 255, 0, 255);
 	Material.MaterialColor.G = Clamp<INT>(Material.MaterialColor.G * Color.G / 255, 0, 255);
 	Material.MaterialColor.B = Clamp<INT>(Material.MaterialColor.B * Color.B / 255, 0, 255);
@@ -1126,6 +1127,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			if (BlendSubdivisions)
 				Material.MaterialFlags |= OMF_ParticleSubdivisionBlend;
 			Material.ParticleUseTFactor = !BlendSubdivisions && Particle->UseTFactor ? 1 : 0;
+			Material.UsesGlobalColor |= Material.ParticleUseTFactor == 1;
 			Material.AlphaTest = Particle->AlphaTest != 0;
 			Material.AlphaRef = Particle->AlphaRef / 255.f;
 			Current = Particle->BitmapMaterial;
@@ -1306,6 +1308,7 @@ void FOpenGLRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, 
 INT FOpenGLRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, INT* NumPasses)
 {
 	Material = FMaterialState();
+	State.GlobalColor = FColor(255, 255, 255, 255);
 	Material.PlainBitmap = Cast<UBitmapMaterial>(Input) != nullptr;
 	UMaterial* BitmapCandidate = Input;
 	for (INT Depth = 0; Depth < 12; ++Depth)
@@ -2615,10 +2618,12 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.DepthWrite = Material.ZWrite;
 	Call.AlphaTest = Material.AlphaTest;
 	Call.AlphaRef = Material.AlphaRef;
-	Call.Tint[0] = (State.GlobalColor.R * Material.MaterialColor.R / 255) / 255.f;
-	Call.Tint[1] = (State.GlobalColor.G * Material.MaterialColor.G / 255) / 255.f;
-	Call.Tint[2] = (State.GlobalColor.B * Material.MaterialColor.B / 255) / 255.f;
-	Call.Tint[3] = (State.GlobalColor.A * Material.MaterialColor.A / 255) / 255.f;
+	// As with the texture factor of Direct3D 8, only a material that asks for a color takes it.
+	const FColor GlobalColor = Material.UsesGlobalColor ? State.GlobalColor : FColor(255, 255, 255, 255);
+	Call.Tint[0] = (GlobalColor.R * Material.MaterialColor.R / 255) / 255.f;
+	Call.Tint[1] = (GlobalColor.G * Material.MaterialColor.G / 255) / 255.f;
+	Call.Tint[2] = (GlobalColor.B * Material.MaterialColor.B / 255) / 255.f;
+	Call.Tint[3] = (GlobalColor.A * Material.MaterialColor.A / 255) / 255.f;
 	Call.FogEnabled = State.DistanceFogEnabled && !ReadsScene(Material.ShaderType);
 	Call.FogStart = State.DistanceFogStart;
 	Call.FogEnd = State.DistanceFogEnd;

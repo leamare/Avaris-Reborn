@@ -142,6 +142,7 @@ private:
 		INT ProjectionCount = 0;
 		INT ProjectorMode = 0;
 		INT ParticleUseTFactor = -1;
+		bool UsesGlobalColor = false;
 		FColor ShaderColor = FColor(255, 255, 255, 255);
 		INT CombineOperation = -1;
 		INT AlphaOperation = 0;
