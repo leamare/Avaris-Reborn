@@ -1,40 +1,53 @@
 #!/usr/bin/env python3
-"""Draws the mask of reward announcements such as KILLING SPREE: Textures/HUD/AnnounceMask.png.
+"""Draws the pictures behind reward announcements such as KILLING SPREE in Textures/HUD:
+AnnounceGlow.png, a light that comes from the right, and AnnounceWisps.png, the smoke that moves in it.
 
-RevivedAnnouncement shows the glow and the moving wisps of the original with it. The colors dim the wisps
-with the curve of HUD_Overlay_ZapMask, but without the steps of its compression; alpha dims the glow, so that
-the banner ends softly at the left. Needs NumPy and Pillow; only for changing the look, prepare.py takes the
-finished file."""
+Both are gray, RevivedAnnouncement gives them the color of the event. Needs NumPy and Pillow; only for
+changing the look, prepare.py takes the finished files."""
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-# As wide as HUD_Overlay_Ann_Wispy: the HUD places the banner by the widest picture.
-width, height = 256, 16
-u = (np.arange(width) + 0.5) / width
 random = np.random.default_rng(2)
 
 
-def shades(strength):
-    # Noise in place of steps, the picture is shown wider than its 256 shades.
-    gray = np.clip(np.floor(strength * 255 + random.random((height, width))), 0, 255).astype(np.uint8)
-    gray[:, 0] = 0
-    return gray
+def smooth(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
 
 
-# Read from the original without the drop in its last columns, and rounded at the corners.
-position = np.linspace(-0.1, 1.1, 1024)
-curve = np.interp(
-    position,
-    (0.05, 0.10, 0.19, 0.26, 0.375, 0.5, 0.72, 0.88, 0.97),
-    (0, 0.045, 0.165, 0.275, 0.475, 0.665, 0.905, 0.97, 1),
-)
-bell = np.exp(-np.linspace(-2.5, 2.5, 121) ** 2 / 2)
-mask = shades(np.interp(u, position, np.convolve(np.pad(curve, 60, "edge"), bell / bell.sum(), "valid")))
+def clouds(height, width, cells):
+    """Noise from 0 to 1 that repeats without a seam. cells: columns and rows of the coarsest layer."""
+    total = np.zeros((height, width))
+    for octave in range(4):
+        columns, rows = cells[0] << octave, cells[1] << octave
+        grid = random.random((rows, columns))
+        x, y = np.arange(width) * columns / width, np.arange(height) * rows / height
+        left, top = x.astype(int), y.astype(int)
+        fx, fy = smooth(x - left), smooth(y - top)[:, None]
+        pick = lambda row, column: grid[np.ix_((top + row) % rows, (left + column) % columns)]
+        upper = pick(0, 0) * (1 - fx) + pick(0, 1) * fx
+        lower = pick(1, 0) * (1 - fx) + pick(1, 1) * fx
+        total += (upper * (1 - fy) + lower * fy) / 2**octave
+    return (total - total.min()) / (total.max() - total.min())
 
-rise = np.clip(u / 0.07, 0, 1)
-fade = shades(rise * rise * (3 - 2 * rise))
-Image.fromarray(np.dstack([mask, mask, mask, fade]), "RGBA").save(
-    Path(__file__).resolve().parent / "Textures/HUD/AnnounceMask.png", optimize=True
-)
+
+def save(name, strength):
+    # Noise in place of steps: the picture is shown much larger than its 256 shades.
+    gray = np.clip(np.floor(strength * 255 + random.random(strength.shape)), 0, 255).astype(np.uint8)
+    # Nothing at the edges, or they would show as lines.
+    if name == "AnnounceGlow":
+        gray[0], gray[:, 0] = 0, 0
+    Image.fromarray(np.dstack([gray, gray, gray, np.full_like(gray, 255)]), "RGBA").save(
+        Path(__file__).resolve().parent / f"Textures/HUD/{name}.png", optimize=True
+    )
+
+
+width, height = 256, 64
+u = (np.arange(width) + 0.5) / width
+v = ((np.arange(height) + 0.5) / height)[:, None]
+# Strongest at the right end and a little below the middle, where the text stands.
+glow = smooth(u / 0.9) ** 1.3 * np.exp(-(((v - 0.62) / 0.27) ** 2)) * smooth(v / 0.25) * smooth((1.02 - v) / 0.2)
+save("AnnounceGlow", glow)
+save("AnnounceWisps", clouds(64, 256, (4, 2)) ** 1.6)

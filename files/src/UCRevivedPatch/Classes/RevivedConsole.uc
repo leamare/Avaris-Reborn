@@ -31,6 +31,7 @@ const CHAT_WIDTH = 532;
 const CHAT_BOTTOM = 404;
 const CHAT_HEIGHT = 128;
 
+var class<RevivedAnnouncement>	Announcements;	// Loads it for the native HUD.
 var globalconfig int	ChatSize;		// 0 to NUM_SIZES - 1.
 var globalconfig int	ChatMessages;	// How many the HUD shows, up to 8.
 
@@ -295,7 +296,6 @@ function PostRender( Canvas C )
 	if ( PC == None || PC.myHUD == None )
 		return;
 
-	class'RevivedAnnouncement'.static.Install(UCHUD(PC.myHUD));
 	ReadColors(PC.myHUD);
 	bTeamGame = PC.GameReplicationInfo != None && PC.GameReplicationInfo.bTeamGame;
 
@@ -530,6 +530,7 @@ state Typing
 
 defaultproperties
 {
+	Announcements=class'RevivedAnnouncement'
 	bVisible=True
 
 	ChatSize=1

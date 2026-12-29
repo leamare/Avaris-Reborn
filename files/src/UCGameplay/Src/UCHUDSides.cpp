@@ -56,6 +56,18 @@ namespace
 			if (!(It->FunctionFlags & FUNC_Native) && FindDrawFunction(*It))
 				It->Func = (Native)&AUCHUD::execDrawAtSide;
 	}
+
+	// The scripts of this project have their own look for announcements. Without them the original one stays.
+	UBOOL DrawOwnAnnouncement(UCanvas* Canvas, AUCHUD* Display)
+	{
+		UClass* const Class = FindObject<UClass>(ANY_PACKAGE, TEXT("RevivedAnnouncement"));
+		UFunction* const Function = Class ? Class->GetDefaultObject()->FindFunction(FName(TEXT("Draw"))) : NULL;
+		if (!Function)
+			return 0;
+		struct { UCanvas* Canvas; AUCHUD* Display; } Parameters = { Canvas, Display };
+		Class->GetDefaultObject()->ProcessEvent(Function, &Parameters);
+		return 1;
+	}
 }
 
 INT AUCHUD::GetCompassSide() const
@@ -77,7 +89,7 @@ UBOOL AUCHUD::IsSplit() const
 void AUCHUD::execDrawAtSide(FFrame& Stack, RESULT_DECL)
 {
 	const FDrawFunction* const Entry = FindDrawFunction(Stack.Node);
-	const AUCHUD* const Display = Cast<AUCHUD>((UObject*)this);
+	AUCHUD* const Display = Cast<AUCHUD>((UObject*)this);
 	INT Side = HUD_Middle;
 	switch (Entry ? Entry->Place : PLACE_Middle)
 	{
@@ -88,8 +100,10 @@ void AUCHUD::execDrawAtSide(FFrame& Stack, RESULT_DECL)
 		case PLACE_Compass:		Side = Display ? Display->GetCompassSide() : HUD_Middle; break;
 		default:				break;
 	}
-	const FHudSide Move(*(UCanvas**)Stack.Locals, Side);
-	ProcessInternal(Stack, Result);
+	UCanvas* const Canvas = *(UCanvas**)Stack.Locals;
+	const FHudSide Move(Canvas, Side);
+	if (!(Entry && Entry->Place == PLACE_Announcement && Display && !Display->IsSplit() && DrawOwnAnnouncement(Canvas, Display)))
+		ProcessInternal(Stack, Result);
 }
 
 void AUCHUD::Spawned()
