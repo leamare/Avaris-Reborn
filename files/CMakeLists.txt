@@ -505,6 +505,7 @@ if(BUILD_TESTING)
 
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   add_test(NAME AssetInstallTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/asset_install.py $<TARGET_FILE:AssetInstallProbe> ${CMAKE_CURRENT_BINARY_DIR}/AssetInstallTests)
+  add_test(NAME ScriptHeaderTests COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/script_header.py --check)
   add_test(NAME RenderTraceCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_render_traces.py --self-test)
   add_test(NAME FramebufferCompareTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_framebuffers.py --self-test)
   add_test(NAME D3DCompileTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_d3d_reference.py ${CMAKE_CURRENT_BINARY_DIR}/d3d-reference-smoke)

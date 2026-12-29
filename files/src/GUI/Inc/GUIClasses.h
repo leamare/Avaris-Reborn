@@ -3,6 +3,7 @@
 
 // What the scripts of GUI and the native code have in common: classes with their members in the order of the
 // scripts, events that the native code calls, and functions that the scripts call.
+// tools/script_header.py writes the declarations. Only what follows DECLARE_CLASS in a class is written by hand.
 #if SUPPORTS_PRAGMA_PACK
 #pragma pack(push, 4)
 #endif
@@ -345,8 +346,8 @@ public:
 	{ Script::Event<void, INT, BITFIELD>(this, GUI_KillAnimation, TypeMask, bForceArrival); }
 	void eventPulseB(BYTE R, BYTE G, BYTE B, BYTE A, FLOAT Time, BITFIELD bDontFlag, FLOAT Delay)
 	{ Script::Event<void, BYTE, BYTE, BYTE, BYTE, FLOAT, BITFIELD, FLOAT>(this, GUI_PulseB, R, G, B, A, Time, bDontFlag, Delay); }
-	void eventPulse(FColor NewColor, FLOAT Time, BITFIELD bDontFlag, FLOAT Delay)
-	{ Script::Event<void, FColor, FLOAT, BITFIELD, FLOAT>(this, GUI_Pulse, NewColor, Time, bDontFlag, Delay); }
+	void eventPulse(FColor newColor, FLOAT Time, BITFIELD bDontFlag, FLOAT Delay)
+	{ Script::Event<void, FColor, FLOAT, BITFIELD, FLOAT>(this, GUI_Pulse, newColor, Time, bDontFlag, Delay); }
 	void eventEndAnimation(class UGUIComponent* Animating, BYTE Type)
 	{ Script::Event<void, class UGUIComponent*, BYTE>(this, GUI_EndAnimation, Animating, Type); }
 	BITFIELD eventPrevPage()
@@ -367,8 +368,8 @@ public:
 	{ return Script::Event<class UGUIComponent*>(this, GUI_GetFocusedControl); }
 	void eventSetFocus(class UGUIComponent* Sender)
 	{ Script::Event<void, class UGUIComponent*>(this, GUI_SetFocus, Sender); }
-	void eventMenuStateChange(BYTE NewState)
-	{ Script::Event<void, BYTE>(this, GUI_MenuStateChange, NewState); }
+	void eventMenuStateChange(BYTE Newstate)
+	{ Script::Event<void, BYTE>(this, GUI_MenuStateChange, Newstate); }
 	class UGUIPage* eventGetOwnerPage()
 	{ return Script::Event<class UGUIPage*>(this, GUI_GetOwnerPage); }
 	void eventlayoutChanged(class UCanvas* C)
@@ -381,12 +382,12 @@ public:
 	{ Script::Event<void, class UGUIController*, class UGUIComponent*>(this, GUI_InitComponent, MyController, MyOwner); }
 	void delegateOnArrival(class UGUIComponent* Sender, BYTE Type)
 	{ Script::Delegate<void, class UGUIComponent*, BYTE>(this, GUI_OnArrival, __OnArrival__Delegate, Sender, Type); }
-	BITFIELD delegateOnXControllerEvent(class UGUIComponent* Sender, BYTE ID, BYTE iCode)
-	{ return Script::Delegate<BITFIELD, class UGUIComponent*, BYTE, BYTE>(this, GUI_OnXControllerEvent, __OnXControllerEvent__Delegate, Sender, ID, iCode); }
-	BITFIELD delegateOnRawXController(class UGUIComponent* Sender, BYTE ID, BYTE& Key, BYTE& State, FLOAT& Axis)
-	{ return Script::Delegate<BITFIELD, class UGUIComponent*, BYTE, BYTE&, BYTE&, FLOAT&>(this, GUI_OnRawXController, __OnRawXController__Delegate, Sender, ID, Key, State, Axis); }
-	BITFIELD delegateOnKeyEvent(BYTE& Key, BYTE& State, FLOAT Delta)
-	{ return Script::Delegate<BITFIELD, BYTE&, BYTE&, FLOAT>(this, GUI_OnKeyEvent, __OnKeyEvent__Delegate, Key, State, Delta); }
+	BITFIELD delegateOnXControllerEvent(class UGUIComponent* Sender, BYTE Id, BYTE iCode)
+	{ return Script::Delegate<BITFIELD, class UGUIComponent*, BYTE, BYTE>(this, GUI_OnXControllerEvent, __OnXControllerEvent__Delegate, Sender, Id, iCode); }
+	BITFIELD delegateOnRawXController(class UGUIComponent* Sender, BYTE Id, BYTE& Key, BYTE& State, FLOAT& Axis)
+	{ return Script::Delegate<BITFIELD, class UGUIComponent*, BYTE, BYTE&, BYTE&, FLOAT&>(this, GUI_OnRawXController, __OnRawXController__Delegate, Sender, Id, Key, State, Axis); }
+	BITFIELD delegateOnKeyEvent(BYTE& Key, BYTE& State, FLOAT delta)
+	{ return Script::Delegate<BITFIELD, BYTE&, BYTE&, FLOAT>(this, GUI_OnKeyEvent, __OnKeyEvent__Delegate, Key, State, delta); }
 	BITFIELD delegateOnKeyType(BYTE& Key, const FString& Unicode)
 	{ return Script::Delegate<BITFIELD, BYTE&, FString>(this, GUI_OnKeyType, __OnKeyType__Delegate, Key, Unicode); }
 	void delegateOnMousePressed(class UGUIComponent* Sender, BITFIELD bRepeat)
@@ -583,14 +584,14 @@ public:
 	BYTE	TextAlign;
 	FScriptDelegate	__CompareItem__Delegate GCC_PACK(4), __OnDrawItem__Delegate, __OnAdjustTop__Delegate;
 	DECLARE_FUNCTION(execSortList);
-	void eventSetTopItem(INT Item, BITFIELD bForce)
-	{ Script::Event<void, INT, BITFIELD>(this, GUI_SetTopItem, Item, bForce); }
+	void eventSetTopItem(INT item, BITFIELD bForce)
+	{ Script::Event<void, INT, BITFIELD>(this, GUI_SetTopItem, item, bForce); }
 	INT eventSetIndex(INT NewIndex, BITFIELD bForce)
 	{ return Script::Event<INT, INT, BITFIELD>(this, GUI_SetIndex, NewIndex, bForce); }
 	INT eventItemCount()
 	{ return Script::Event<INT>(this, GUI_ItemCount); }
-	BITFIELD delegateOnDrawItem(class UCanvas* Canvas, INT Item, FLOAT X, FLOAT Y, FLOAT W, FLOAT H, BITFIELD bSelected)
-	{ return Script::Delegate<BITFIELD, class UCanvas*, INT, FLOAT, FLOAT, FLOAT, FLOAT, BITFIELD>(this, GUI_OnDrawItem, __OnDrawItem__Delegate, Canvas, Item, X, Y, W, H, bSelected); }
+	BITFIELD delegateOnDrawItem(class UCanvas* Canvas, INT item, FLOAT X, FLOAT Y, FLOAT W, FLOAT H, BITFIELD bSelected)
+	{ return Script::Delegate<BITFIELD, class UCanvas*, INT, FLOAT, FLOAT, FLOAT, FLOAT, BITFIELD>(this, GUI_OnDrawItem, __OnDrawItem__Delegate, Canvas, item, X, Y, W, H, bSelected); }
 	INT delegateCompareItem(FGUIListElem ElemA, FGUIListElem ElemB)
 	{ return Script::Delegate<INT, FGUIListElem, FGUIListElem>(this, GUI_CompareItem, __CompareItem__Delegate, ElemA, ElemB); }
 	DECLARE_CLASS(UGUIListBase, UGUIComponent, CLASS_Config, GUI)
@@ -970,10 +971,10 @@ public:
 	DECLARE_FUNCTION(execTextSize);
 	DECLARE_FUNCTION(execDrawText);
 	DECLARE_FUNCTION(execDraw);
-	BITFIELD delegateOnDrawText(class UCanvas* Canvas, BYTE MenuState, FLOAT Left, FLOAT Top, FLOAT Width, FLOAT Height, BYTE Align, const FString& Text)
-	{ return Script::Delegate<BITFIELD, class UCanvas*, BYTE, FLOAT, FLOAT, FLOAT, FLOAT, BYTE, FString>(this, GUI_OnDrawText, __OnDrawText__Delegate, Canvas, MenuState, Left, Top, Width, Height, Align, Text); }
-	BITFIELD delegateOnDraw(class UCanvas* Canvas, BYTE MenuState, FLOAT Left, FLOAT Top, FLOAT Width, FLOAT Height)
-	{ return Script::Delegate<BITFIELD, class UCanvas*, BYTE, FLOAT, FLOAT, FLOAT, FLOAT>(this, GUI_OnDraw, __OnDraw__Delegate, Canvas, MenuState, Left, Top, Width, Height); }
+	BITFIELD delegateOnDrawText(class UCanvas* Canvas, BYTE MenuState, FLOAT left, FLOAT top, FLOAT width, FLOAT height, BYTE Align, const FString& Text)
+	{ return Script::Delegate<BITFIELD, class UCanvas*, BYTE, FLOAT, FLOAT, FLOAT, FLOAT, BYTE, FString>(this, GUI_OnDrawText, __OnDrawText__Delegate, Canvas, MenuState, left, top, width, height, Align, Text); }
+	BITFIELD delegateOnDraw(class UCanvas* Canvas, BYTE MenuState, FLOAT left, FLOAT top, FLOAT width, FLOAT height)
+	{ return Script::Delegate<BITFIELD, class UCanvas*, BYTE, FLOAT, FLOAT, FLOAT, FLOAT>(this, GUI_OnDraw, __OnDraw__Delegate, Canvas, MenuState, left, top, width, height); }
 	DECLARE_CLASS(UGUIStyles, UGUI, 0, GUI)
 
 	void Draw(UCanvas* Canvas, BYTE MenuState, FLOAT Left, FLOAT Top, FLOAT Width, FLOAT Height);
