@@ -29,19 +29,14 @@ UDemoRecConnection::UDemoRecConnection(UNetDriver* InDriver, const FURL& InURL)
 	MaxPacket = DemoPacketSize;
 	bInternalAck = true;		// Nothing gets lost in a file.
 	CurrentNetSpeed = DemoNetSpeed;
+	InitOut();
 }
 
+// While a demo plays there is nobody to send to.
 void UDemoRecConnection::LowLevelSend(void* Data, INT Count)
 {
 	if (!GetDriver()->ServerConnection)
 		GetDriver()->WritePacket(Data, Count);
-}
-
-// While a demo plays there is nobody to send to.
-void UDemoRecConnection::FlushNet()
-{
-	if (!GetDriver()->ServerConnection)
-		Super::FlushNet();
 }
 
 void UDemoRecConnection::HandleClientPlayer(APlayerController* PC)
@@ -147,7 +142,6 @@ UBOOL UDemoRecDriver::InitListen(FNetworkNotify* InNotify, FURL& ListenURL, FStr
 
 	UDemoRecConnection* Connection = new UDemoRecConnection(this, ListenURL);
 	Connection->State = USOCK_Open;
-	Connection->InitOut();
 	ClientConnections.AddItem(Connection);
 
 	// The packages: those of the server, if this is a player on one.

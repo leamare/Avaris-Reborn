@@ -1,8 +1,27 @@
 diff --git a/src/Core/Src/UnMisc.cpp b/src/Core/Src/UnMisc.cpp
-index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb5955fae13e 100644
+index 4f808eb43a45d18562b909d40be59b562be824f9..08eee499b04829f7c260432998a2d78e7af8e555 100644
 --- a/src/Core/Src/UnMisc.cpp
 +++ b/src/Core/Src/UnMisc.cpp
-@@ -368,8 +368,9 @@ CORE_API TCHAR* appItoa( const INT Num )
+@@ -213,7 +213,7 @@ CORE_API FArchive& operator<<( FArchive& Ar, FString& A )
+ 	if( Ar.IsLoading() )
+ 	{
+ 		// Protect against network packets allocating too much memory
+-		if( Ar.ArMaxSerializeSize && Abs(SaveNum) > Ar.ArMaxSerializeSize )
++		if( SaveNum == (INT)0x80000000 || (Ar.ArMaxSerializeSize && Abs(SaveNum) > Ar.ArMaxSerializeSize) )
+ 		{
+ 			Ar.ArIsError = 1;
+ 			Ar.ArIsCriticalError = 1;
+@@ -246,6 +246,9 @@ CORE_API FArchive& operator<<( FArchive& Ar, FString& A )
+ 				A(i) = FromUnicode(UCh);
+ 			}
+ 		}
++		// Whoever sent it may have left out the end.
++		if( A.Num() )
++			A(A.Num()-1) = 0;
+ 		if( Ar.IsLoading() && A.Num()==1 )
+ 		{
+ 			A.Empty();
+@@ -368,8 +371,9 @@ CORE_API TCHAR* appItoa( const INT Num )
  	return _itoa( Num, Buffer, 10 );
  #endif
  #else
@@ -14,7 +33,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb59
  #endif
  }
  
-@@ -539,17 +540,14 @@ DWORD appStrCrcCaps( const TCHAR* Data )
+@@ -539,17 +543,14 @@ DWORD appStrCrcCaps( const TCHAR* Data )
  }
  
  //
@@ -37,7 +56,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb59
  }
  
  /*-----------------------------------------------------------------------------
-@@ -1550,6 +1548,76 @@ CORE_API UBOOL appSaveStringToFile( const FString& String, const TCHAR* Filename
+@@ -1550,6 +1551,76 @@ CORE_API UBOOL appSaveStringToFile( const FString& String, const TCHAR* Filename
  	unguard;
  }
  
@@ -114,7 +133,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb59
  static INT BitmapIndex = -1;
  UBOOL appCreateBitmap( const TCHAR* Pattern, INT Width, INT Height, DWORD* Data, FFileManager* FileManager )
  {
-@@ -1671,13 +1739,6 @@ UBOOL appFindPackageFile( const TCHAR* InIn, const FGuid* Guid, TCHAR* Out )
+@@ -1671,13 +1742,6 @@ UBOOL appFindPackageFile( const TCHAR* InIn, const FGuid* Guid, TCHAR* Out )
  	// If using non-default language, search for internationalized version.
  	UBOOL International = (appStricmp(UObject::GetLanguage(),TEXT("int"))!=0);
  
@@ -128,7 +147,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb59
  	// Try checking the TOC version first
  	if (GFileManager->FindPackageFile(In,Out) != 0)
  	{
-@@ -1967,14 +2028,6 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+@@ -1967,14 +2031,6 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
  		for( DWORD c=iCRC<<24, j=8; j!=0; j-- )
  			GCRCTable[iCRC] = c = c & 0x80000000 ? (c << 1) ^ CRC32_POLY : (c << 1);
  
@@ -143,7 +162,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb59
  	// Command line.
  	appStrcpy( GCmdLine, InCmdLine );
  
-@@ -2056,6 +2109,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+@@ -2056,6 +2112,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
  		appSaveStringToFile( S, GUserIni );
  	}
  
@@ -153,7 +172,7 @@ index 4f808eb43a45d18562b909d40be59b562be824f9..c50bc9d3b78351193904267ce8dbeb59
  	debugf( NAME_Init, TEXT("Ini:%s   UserIni:%s"), GIni, GUserIni );
  
   	// Init config.
-@@ -2133,6 +2189,9 @@ void appExit()
+@@ -2133,6 +2192,9 @@ void appExit()
  
  	delete gethostbyname_mutex;
  

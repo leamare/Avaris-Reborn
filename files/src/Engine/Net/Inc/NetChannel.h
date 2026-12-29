@@ -139,7 +139,9 @@ class ENGINE_API UFileChannel : public UChannel
 	UChannelDownload*	Download;			// Receiving.
 	FArchive*			SendFileAr;			// Sending.
 	TCHAR				SrcFilename[256];
-	INT					PackageIndex;
+	INT					PackageIndex;		// Receiving. The list of a server can change meanwhile, so sending has its own:
+	FGuid				SentPackage;
+	INT					SentFileSize;
 	INT					SentData;
 
 	UFileChannel() {}

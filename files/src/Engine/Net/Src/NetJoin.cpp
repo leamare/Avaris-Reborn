@@ -247,7 +247,7 @@ void UNetPendingLevel::ReceivedDownloadManager(UNetConnection* Connection, const
 	Parse(Text, TEXT("PARAMS="), Info.Params);
 	ParseUBOOL(Text, TEXT("COMPRESSION="), Info.Compression);
 	Info.Class = StaticLoadClass(UDownload::StaticClass(), NULL, *Info.ClassName, NULL, LOAD_NoWarn | LOAD_Quiet, NULL);
-	if (!Info.Class)
+	if (!Info.Class || (Info.Class->ClassFlags & CLASS_Abstract))
 		Connection->DownloadInfo.Remove(Index);
 }
 

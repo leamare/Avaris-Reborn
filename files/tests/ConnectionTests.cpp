@@ -1,6 +1,7 @@
 // Two sides of a network game in one program: what arrives when packets get lost, come twice or in another order.
 #include "Engine.h"
 #include "UnNet.h"
+#include "UnLinker.h"
 #include "FMallocAnsi.h"
 #include "FConfigCacheIni.h"
 #include "FFeedbackContextAnsi.h"
@@ -30,6 +31,17 @@ static void Expect(bool Condition, const ANSICHAR* What)
 		++Failures;
 	}
 }
+
+// What would end the game ends the test.
+class FTestError : public FOutputDeviceError
+{
+	void Serialize(const TCHAR* Text, EName)
+	{
+		fprintf(stderr, "FAIL: the game stops: %s\n", Text);
+		_Exit(1);
+	}
+	void HandleError() {}
+};
 
 // The same numbers in every run and on every system.
 static DWORD RandomState = 1;
@@ -111,7 +123,7 @@ struct FSide : public FNetworkNotify
 	void NotifyAcceptedConnection(UNetConnection*)		{}
 	UBOOL NotifyAcceptingChannel(UChannel*)				{ return 1; }
 	ULevel* NotifyGetLevel()							{ return NULL; }
-	UBOOL NotifySendingFile(UNetConnection*, FGuid)		{ return 0; }
+	UBOOL NotifySendingFile(UNetConnection*, FGuid)		{ return 1; }
 	void NotifyReceivedFile(UNetConnection*, INT, const TCHAR*, UBOOL) {}
 	void NotifyProgress(const TCHAR*, const TCHAR*, FLOAT) {}
 	void NotifyStandbyHack(UBOOL)						{}
@@ -375,6 +387,108 @@ static void TestGarbage()
 	Expect(true, "a server survives broken packets");
 }
 
+// Texts with a length that nobody writes. The scripts and the files send them.
+static void TestBrokenTexts()
+{
+	static BYTE Longest[] = { 0, 0, 0, 0x80, 'a' };				// 0x80000000, its negative is the same.
+	static BYTE Negative[] = { 0xfd, 0xff, 0xff, 0xff, 'a', 0, 'b', 0, 'c', 0 };	// Three characters of 16 bits.
+	static BYTE Endless[] = { 3, 0, 0, 0, 'a', 'b', 'c' };				// Without a zero at the end.
+	FBitReader First(Longest, sizeof(Longest) * 8);
+	FString Text;
+	First << Text;
+	Expect(First.IsError() && Text.Len() == 0, "a text of an impossible length is an error");
+	Text += TEXT("still usable");
+	Expect(Text == TEXT("still usable"), "and leaves nothing behind");
+
+	for (FBitReader Reader : { FBitReader(Negative, sizeof(Negative) * 8), FBitReader(Endless, sizeof(Endless) * 8) })
+	{
+		FString Short;
+		Reader << Short;
+		Expect(!Reader.IsError() && strlen(*Short) == 2 && Short.Len() == 2, "a text ends where its length says");
+	}
+}
+
+static ULinkerLoad* MakePackage(const TCHAR* Name)
+{
+	const FString File = FString::Printf(TEXT("ConnectionTests-%s.u"), Name);
+	UPackage* Package = UObject::CreatePackage(NULL, Name);
+	const std::string Text(100000, 'x');
+	new(Package, FName(*FString::Printf(TEXT("%sText"), Name)), RF_Public | RF_Standalone) UTextBuffer(Text.c_str());
+	UObject::SavePackage(Package, NULL, RF_Standalone, *File);
+	UObject::BeginLoad();
+	ULinkerLoad* Linker = UObject::GetPackageLinker(Package, *File, LOAD_NoWarn, NULL, NULL);
+	UObject::EndLoad();
+	return Linker;
+}
+
+// A player skips a file that is on the way. That is no reason to take it from the others.
+static void TestSkip(INT NetSpeed, bool bOnTheWay)
+{
+	ULinkerLoad* Linkers[2] = { MakePackage(TEXT("SkipFirst")), MakePackage(TEXT("SkipSecond")) };
+	{
+		FPair Game;
+		Pair = &Game;
+		UPackageMap* Master = Game.Server.Driver->MasterMap;
+		Game.Server.Driver->AllowDownloads = 1;
+		Game.Server.Connection->CurrentNetSpeed = NetSpeed;
+		Game.Server.OnText = [&](const std::string& Text)
+		{
+			FGuid Guid(0, 0, 0, 0);
+			if (Text.compare(0, 5, "SKIP ") == 0 && Parse(Text.c_str(), TEXT("GUID="), Guid))	// As a level does it.
+				Game.Server.Connection->PackageMap->RemovePackage(Guid);
+		};
+		for (ULinkerLoad* Linker : Linkers)
+		{
+			Master->AddLinker(Linker);
+			FPackageInfo& Info = *new(*Game.Client.Connection->PackageMap->List) FPackageInfo(NULL);
+			Info.Parent = Linker->LinkerRoot;
+			Info.Guid = Linker->Summary.Guid;
+			Info.FileSize = Info.DownloadSize = Linker->Loader->TotalSize();
+			Info.PackageFlags = PKG_AllowDownload | PKG_ClientOptional;
+		}
+		Master->Compute();
+		Game.Server.Connection->PackageMap->Copy(Master);
+		const INT Objects = Master->GetMaxObjectIndex();
+
+		Game.Client.Connection->Logf(TEXT("HELLO"));
+		Game.Client.Connection->FlushNet();
+		for (INT Frame = 0; Frame < 5; ++Frame)
+			Game.Tick();
+		Game.Client.Connection->ReceiveFile(0);
+		for (INT Frame = 0; Frame < 3; ++Frame)
+			Game.Tick();
+		if (bOnTheWay)
+			for (INT Frame = 0; Frame < 5; ++Frame)
+				Game.Tick();
+		UDownload* Download = Game.Client.Connection->Download;
+		Expect(Download && Download->Transfered > 0 && Download->Transfered < (*Master->List)(0).FileSize, "a file is on the way");
+		Expect(Download && Download->TrySkipFile() != 0, "it can be skipped");
+		for (INT Frame = 0; Frame < 20; ++Frame)
+			Game.Tick();
+		Expect(Master->List->Num() == 2 && Master->GetMaxObjectIndex() == Objects, "a file that one player skips stays in the list of the server");
+		UPackageMap* Own = Game.Server.Connection->PackageMap;
+		Expect(Own->List->Num() == 1 && Own->GetMaxObjectIndex() == Linkers[1]->ExportMap.Num(), "and leaves the list of the player");
+	}
+	UObject::ResetLoaders(NULL, 0, 1);
+	GFileManager->Delete(TEXT("ConnectionTests-SkipFirst.u"));
+	GFileManager->Delete(TEXT("ConnectionTests-SkipSecond.u"));
+}
+
+// While a demo plays there is nobody to answer, however much there is to say.
+static void TestDemoAnswers()
+{
+	UDemoRecDriver* Driver = new UDemoRecDriver;
+	FSide Side;
+	Driver->Notify = &Side;
+	Driver->ServerConnection = new UDemoRecConnection(Driver, FURL(NULL));
+	Driver->ServerConnection->State = USOCK_Open;
+	Driver->ServerConnection->CreateChannel(CHTYPE_Control, 1, 0);
+	for (INT i = 0; i < 100; ++i)
+		Driver->ServerConnection->Logf(TEXT("HAVE GUID=00000000000000000000000000000000 GEN=%i"), i);
+	Expect(true, "a demo with many other versions of packages plays");
+	delete Driver;
+}
+
 // A game goes on in which some packets are damaged on the way. Nothing has to arrive, but nobody may crash.
 static void TestDamage(DWORD Seed)
 {
@@ -450,12 +564,16 @@ int main(int Count, char** Arguments)
 	GMalloc = &Malloc;
 	GFileManager = &FileManager;
 	GWarn = &Warn;
+	static FTestError Error;
+	GError = &Error;
 	GLog = GNull;
 	FName::StaticInit();
 	GConfig = new FConfigCacheIni;
 	GConfig->Init(TEXT("Default.ini"), TEXT("User.ini"), 0);
 	GMem.Init(65536);
+	GIsClient = GIsServer = GIsEditor = 1;		// Objects for either are loaded.
 	UObject::StaticInit();
+	GSys = new USystem;
 	GEngineStats.Init();
 	AddRole(TEXT("Role"));
 	AddRole(TEXT("RemoteRole"));
@@ -480,6 +598,15 @@ int main(int Count, char** Arguments)
 		TestLong(70000, 100000, "messages arrive after more than 65536 of them");
 	if (Wanted("garbage"))
 		TestGarbage();
+	if (Wanted("texts"))
+		TestBrokenTexts();
+	if (Wanted("skip"))
+	{
+		TestSkip(100000, true);
+		TestSkip(1000000, false);		// The server has sent everything already when it hears of it.
+	}
+	if (Wanted("demo"))
+		TestDemoAnswers();
 	if (Wanted("damage"))
 		for (DWORD Seed = 1; Seed <= 5; ++Seed)
 			TestDamage(Seed);

@@ -27,7 +27,7 @@ void UFileChannel::Destroy()
 FString UFileChannel::Describe()
 {
 	const TArray<FPackageInfo>& Packages = *Connection->PackageMap->List;
-	const INT Size = Packages.IsValidIndex(PackageIndex) ? Packages(PackageIndex).FileSize : 0;
+	const INT Size = !bOpenedLocally ? SentFileSize : Packages.IsValidIndex(PackageIndex) ? Packages(PackageIndex).FileSize : 0;
 	const TCHAR* Name = bOpenedLocally ? (Download ? Download->TempFilename : TEXT("")) : SrcFilename;
 	const INT Done = bOpenedLocally ? (Download ? Download->Transfered : 0) : SentData;
 	return FString::Printf(TEXT("File='%s', %s=%i/%i "), Name, bOpenedLocally ? TEXT("Received") : TEXT("Sent"), Done, Size)
@@ -60,8 +60,7 @@ void UFileChannel::ReceivedBunch(FInBunch& Bunch)
 			debugf(TEXT("The player skipped the download of '%s'"), SrcFilename);
 			delete SendFileAr;
 			SendFileAr = NULL;
-			if (Connection->PackageMap->List->IsValidIndex(PackageIndex))
-				Connection->PackageMap->List->Remove(PackageIndex);
+			Connection->PackageMap->RemovePackage(SentPackage);
 			return;
 		}
 	}
@@ -96,7 +95,8 @@ bool UFileChannel::StartSending(FInBunch& Bunch)
 		if (SendFileAr)
 		{
 			debugf(NAME_DevNet, LocalizeProgress(TEXT("NetSend"), TEXT("Engine")), SrcFilename);
-			PackageIndex = i;
+			SentPackage = Guid;
+			SentFileSize = Info.FileSize;
 			return true;
 		}
 	}
@@ -112,15 +112,10 @@ void UFileChannel::Tick()
 	static const UBOOL bLan = ParseParam(appCmdLine(), TEXT("lanplay"));
 	while (SendFileAr && !bClosing && IsNetReady(bLan))
 	{
-		if (!Connection->PackageMap->List->IsValidIndex(PackageIndex))
-		{
-			CloseReliably();		// Skipping another file has taken it from the list.
-			break;
-		}
 		const INT Room = MaxSendBytes();
 		if (!Room)
 			break;
-		const INT Remaining = ::Max(0, (*Connection->PackageMap->List)(PackageIndex).FileSize - SentData);
+		const INT Remaining = ::Max(0, SentFileSize - SentData);
 		INT Size = ::Min(Room, Remaining);
 
 		BYTE Buffer[2048];

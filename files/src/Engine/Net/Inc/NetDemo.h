@@ -18,7 +18,6 @@ class ENGINE_API UDemoRecConnection : public UNetConnection
 	FString LowLevelDescribe()				{ return TEXT("Demo recording driver connection"); }
 	void LowLevelSend(void* Data, INT Count);
 	INT IsNetReady(UBOOL Saturate)			{ return 1; }
-	void FlushNet();
 	void HandleClientPlayer(APlayerController* PC);
 
 	UDemoRecDriver* GetDriver()				{ return (UDemoRecDriver*)Driver; }

@@ -234,5 +234,8 @@ UBOOL UChannelDownload::TrySkipFile()
 	FString Command = TEXT("SKIP");
 	Request << Command;
 	Ch->SendBunch(&Request, 0);
+
+	// A server that has sent everything already does not listen to the channel any more.
+	Connection->Logf(TEXT("SKIP GUID=%s"), Info->Guid.String());
 	return 1;
 }
