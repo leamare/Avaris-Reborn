@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp b/src/Engine/Src/UnP
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 rename to src/Engine/Src/UnParticleEmitter.cpp
-index 72642242415c9680050748cb661a5d2adb71afac..0cf81c8cb5677a875d5241ca1f44118d8390a7eb 100644
+index 72642242415c9680050748cb661a5d2adb71afac..c44205eda795036e378b3dedcc48acf523e22347 100644
 --- a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 +++ b/src/Engine/Src/UnParticleEmitter.cpp
 @@ -16,7 +16,7 @@
@@ -14,6 +14,15 @@ index 72642242415c9680050748cb661a5d2adb71afac..0cf81c8cb5677a875d5241ca1f44118d
  
  //
  // UnrealScript interface.
+@@ -113,7 +113,7 @@ void UParticleEmitter::PostLoad()
+ 	// use the correct draw style of AlphaBlend
+ 	if( DrawStyle == PTDS_Translucent &&
+ 		Texture && 
+-		Texture->IsPostProcess() )
++		(Texture->IsPostProcess() || Texture->IsA(UPSDistortionBaseMaterial::StaticClass())) )	// the material only counts as a post process on the Xbox
+ 	{
+         DrawStyle = PTDS_AlphaBlend;
+ 	}
 @@ -259,7 +259,7 @@ void UParticleEmitter::SetDynamicAtten( FLOAT AttenFactor )
  		return;
  
