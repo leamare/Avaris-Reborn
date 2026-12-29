@@ -435,11 +435,12 @@ void main()
         // EmissiveSkinShader*.psh: the diffuse alpha masks the specular, a rim light comes on top.
         vec4 Diffuse = Sample(Texture, TextureUV);
         vec3 Shine = min(Sample(SpecularTexture, TextureUV5).rgb * Diffuse.a + Sample(SelfIlluminationTexture, TextureUV6).rgb, 1.0);
-        float Blend = clamp(Sample(SpecularMaskTexture, TextureUV7).a * 128.0, 0.0, 1.0) * Options4.a;
+        float EmissiveMask = Sample(SpecularMaskTexture, TextureUV7).a;
+        float Blend = clamp(EmissiveMask * 8.0, 0.0, 1.0) * Options4.a;
         if (SkinShader != 68)
             Shine *= Base.rgb * 2.0;
         Base.rgb = min(mix(min(Diffuse.rgb * Base.rgb * 2.0, 1.0), Diffuse.rgb * Options4.rgb, Blend) + Shine, 1.0);
-        Base.a = SkinShader == 70 ? Options4.a : 1.0;
+        Base.a = SkinShader == 70 ? Options4.a : SkinShader == 69 ? EmissiveMask : Blend;
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
         OutputColor = ApplyFog(Base);

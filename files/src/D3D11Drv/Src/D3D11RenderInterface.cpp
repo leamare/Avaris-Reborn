@@ -760,6 +760,8 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 						Skin->PixelShaderType = PS_TeamSkinShaderSpecLightAlpha;
 					else if (Cast<UPSEmissiveSkinShader>(Current) && ColorModified && EffectiveSkinColor.A != 255)
 						Skin->PixelShaderType = PS_EmissiveSkinShaderSpecLightAlpha;
+					else if (Cast<UPSEmissiveSkinShader>(Current))
+						Skin->PixelShaderType = PS_EmissiveSkinShader + (Skin->bUseLightingForSpecular ? 1 : 0);
 					else if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
 						Skin->PixelShaderType = PS_TeamSkinShaderOpacity + (Skin->bUseLightingForSpecular ? 1 : 0);
 					else if (Cast<UPSSkinShaderOpacity>(Current))
@@ -798,6 +800,8 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 					{
 						Material.AlphaTest = false;
 						Material.ZTest = Material.ZWrite = 1;
+						if (Material.ShaderType == PS_EmissiveSkinShaderSpecLightAlpha)
+							Material.ColorWriteEnable = 2;
 					}
 					else if (ExplicitBlend)
 					{
