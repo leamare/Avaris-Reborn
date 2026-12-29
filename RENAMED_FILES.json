@@ -1,129 +1,5 @@
 [
   {
-    "from": "Avaris-UC2004/Benchmark/Stuff/botmatchexec.txt",
-    "to": "src/Benchmark/Stuff/botmatchexec.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Benchmark/Stuff/flybyexec.txt",
-    "to": "src/Benchmark/Stuff/flybyexec.txt"
-  },
-  {
-    "from": "Avaris-UC2004/BuildFileList.txt",
-    "to": "src/BuildFileList.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/PushBuffer.cpp",
-    "to": "src/Bundler/PushBuffer.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/PushBuffer.h",
-    "to": "src/Bundler/PushBuffer.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/TUmaArray.cpp",
-    "to": "src/Bundler/TUmaArray.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/TUmaArray.h",
-    "to": "src/Bundler/TUmaArray.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/basetexture.cpp",
-    "to": "src/Bundler/basetexture.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/basetexture.h",
-    "to": "src/Bundler/basetexture.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/bundler.cpp",
-    "to": "src/Bundler/bundler.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/bundler.h",
-    "to": "src/Bundler/bundler.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/cd3dxblt.cpp",
-    "to": "src/Bundler/cd3dxblt.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/cd3dxblt.h",
-    "to": "src/Bundler/cd3dxblt.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/cd3dxcodec.cpp",
-    "to": "src/Bundler/cd3dxcodec.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/cd3dxcodec.h",
-    "to": "src/Bundler/cd3dxcodec.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/cubemap.cpp",
-    "to": "src/Bundler/cubemap.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/cubemap.h",
-    "to": "src/Bundler/cubemap.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/indexbuffer.cpp",
-    "to": "src/Bundler/indexbuffer.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/indexbuffer.h",
-    "to": "src/Bundler/indexbuffer.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/loadimage.cpp",
-    "to": "src/Bundler/loadimage.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/loadimage.h",
-    "to": "src/Bundler/loadimage.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/readme.txt",
-    "to": "src/Bundler/readme.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/texture.cpp",
-    "to": "src/Bundler/texture.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/texture.h",
-    "to": "src/Bundler/texture.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/token.cpp",
-    "to": "src/Bundler/token.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/userdata.cpp",
-    "to": "src/Bundler/userdata.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/userdata.h",
-    "to": "src/Bundler/userdata.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/vb.cpp",
-    "to": "src/Bundler/vb.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/vb.h",
-    "to": "src/Bundler/vb.h"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/volumetexture.cpp",
-    "to": "src/Bundler/volumetexture.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Bundler/volumetexture.h",
-    "to": "src/Bundler/volumetexture.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Classes/Avaris.huc",
     "to": "src/Core/Classes/Avaris.huc"
   },
@@ -152,14 +28,6 @@
     "to": "src/Core/Inc/FCodec.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FContiguousMalloc.h",
-    "to": "src/Core/Inc/FContiguousMalloc.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FContiguousMallocDebug.h",
-    "to": "src/Core/Inc/FContiguousMallocDebug.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FFeedbackContextAnsi.h",
     "to": "src/Core/Inc/FFeedbackContextAnsi.h"
   },
@@ -172,24 +40,8 @@
     "to": "src/Core/Inc/FFileCacheManager.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerAnsi.h",
-    "to": "src/Core/Inc/FFileManagerAnsi.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FFileManagerArc.h",
     "to": "src/Core/Inc/FFileManagerArc.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerGCN.h",
-    "to": "src/Core/Inc/FFileManagerGCN.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerLinear.h",
-    "to": "src/Core/Inc/FFileManagerLinear.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerPSX2.h",
-    "to": "src/Core/Inc/FFileManagerPSX2.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/FFileManagerWindows.h",
@@ -204,20 +56,8 @@
     "to": "src/Core/Inc/FMallocAnsi.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FMallocDL.h",
-    "to": "src/Core/Inc/FMallocDL.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FMallocDebug.h",
     "to": "src/Core/Inc/FMallocDebug.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FMallocGCN.h",
-    "to": "src/Core/Inc/FMallocGCN.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FMallocPSX2.h",
-    "to": "src/Core/Inc/FMallocPSX2.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/FMallocWindows.h",
@@ -232,24 +72,8 @@
     "to": "src/Core/Inc/FOutputDeviceAnsiError.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FOutputDeviceDebug.h",
-    "to": "src/Core/Inc/FOutputDeviceDebug.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FOutputDeviceNull.h",
-    "to": "src/Core/Inc/FOutputDeviceNull.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FOutputDeviceStdout.h",
-    "to": "src/Core/Inc/FOutputDeviceStdout.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FOutputDeviceWindowsError.h",
     "to": "src/Core/Inc/FOutputDeviceWindowsError.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FRiffChunk.h",
-    "to": "src/Core/Inc/FRiffChunk.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/OpCode.h",
@@ -304,10 +128,6 @@
     "to": "src/Core/Inc/UnCoreNet.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnGCN.h",
-    "to": "src/Core/Inc/UnGCN.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnGCNEmu.h",
     "to": "src/Core/Inc/UnGCNEmu.h"
   },
@@ -328,10 +148,6 @@
     "to": "src/Core/Inc/UnObjVer.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnPSX2.h",
-    "to": "src/Core/Inc/UnPSX2.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnThreadingWindows.h",
     "to": "src/Core/Inc/UnThreadingWindows.h"
   },
@@ -340,12 +156,8 @@
     "to": "src/Core/Inc/UnType.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnVcWn32SSE.h",
-    "to": "src/Core/Inc/UnVcWn32SSE.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
-    "to": "src/Core/Inc/afxres.h"
+    "to": "src/UnrealEd/Src/res/afxres.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/wordwrap.h",
@@ -354,18 +166,6 @@
   {
     "from": "Avaris-UC2004/Core/Src/CorePrivate.h",
     "to": "src/Core/Src/CorePrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/FContiguousMalloc.cpp",
-    "to": "src/Core/Src/FContiguousMalloc.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/FContiguousMallocDebug.cpp",
-    "to": "src/Core/Src/FContiguousMallocDebug.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/FNameDebug.cpp",
-    "to": "src/Core/Src/FNameDebug.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UExporter.cpp",
@@ -392,10 +192,6 @@
     "to": "src/Core/Src/UnCoreNet.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/UnGCN.cpp",
-    "to": "src/Core/Src/UnGCN.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UnMath.cpp",
     "to": "src/Core/Src/UnMath.cpp"
   },
@@ -410,10 +206,6 @@
   {
     "from": "Avaris-UC2004/Core/Src/UnName.cpp",
     "to": "src/Core/Src/UnName.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnPSX2.cpp",
-    "to": "src/Core/Src/UnPSX2.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnUnix.cpp",
@@ -2312,10 +2104,6 @@
     "to": "src/Engine/Inc/ALineOfSightTrigger.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AMatSubAction.h",
-    "to": "src/Engine/Inc/AMatSubAction.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/AMover.h",
     "to": "src/Engine/Inc/AMover.h"
   },
@@ -2348,10 +2136,6 @@
     "to": "src/Engine/Inc/APlayerStart.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/APowerups.h",
-    "to": "src/Engine/Inc/APowerups.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/AProjectile.h",
     "to": "src/Engine/Inc/AProjectile.h"
   },
@@ -2362,10 +2146,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/AScout.h",
     "to": "src/Engine/Inc/AScout.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AStationaryWeapons.h",
-    "to": "src/Engine/Inc/AStationaryWeapons.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/ATeamInfo.h",
@@ -2416,16 +2196,8 @@
     "to": "src/Engine/Inc/LinLoadDLOs.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/Palette.h",
-    "to": "src/Engine/Inc/Palette.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/PushBuffer.h",
     "to": "src/Engine/Inc/PushBuffer.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/S3tc.h",
-    "to": "src/Engine/Inc/S3tc.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/ScriptPatches.h",
@@ -2474,10 +2246,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UModifier.h",
     "to": "src/Engine/Inc/UModifier.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UPausedCameraControl.h",
-    "to": "src/Engine/Inc/UPausedCameraControl.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UShader.h",
@@ -2688,10 +2456,6 @@
     "to": "src/Engine/Src/AUCComboSceneManager.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/Amd3d.h",
-    "to": "src/Engine/Src/Amd3d.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/AxWeatherEffect.cpp",
     "to": "src/Engine/Src/AxWeatherEffect.cpp"
   },
@@ -2710,10 +2474,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/NullDrv.cpp",
     "to": "src/Engine/Src/NullDrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/NvTriStrip.h",
-    "to": "src/Engine/Src/NvTriStrip.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/ULoadSaveManager.cpp",
@@ -2888,10 +2648,6 @@
     "to": "src/Engine/Src/UnRoute.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnSVehicle.cpp",
-    "to": "src/Engine/Src/UnSVehicle.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnScriptedTexture.cpp",
     "to": "src/Engine/Src/UnScriptedTexture.cpp"
   },
@@ -2920,6 +2676,10 @@
     "to": "src/Engine/Src/UnTerrainTools.cpp"
   },
   {
+    "from": "Avaris-UC2004/Engine/Src/UnTex.cpp",
+    "to": "src/Engine/Src/UnTex.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Src/UnTrace.cpp",
     "to": "src/Engine/Src/UnTrace.cpp"
   },
@@ -2938,30 +2698,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnViewportMgr.cpp",
     "to": "src/Engine/Src/UnViewportMgr.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/palette.cpp",
-    "to": "src/Engine/Src/palette.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Fonts/GUIFonts.exec.txt",
-    "to": "src/Fonts/GUIFonts.exec.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Fonts/T_Fonts2.chi.exec.txt",
-    "to": "src/Fonts/T_Fonts2.chi.exec.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Fonts/T_Fonts2.exec.txt",
-    "to": "src/Fonts/T_Fonts2.exec.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Fonts/T_Fonts2.jpn.exec.txt",
-    "to": "src/Fonts/T_Fonts2.jpn.exec.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Fonts/T_Fonts2.kor.exec.txt",
-    "to": "src/Fonts/T_Fonts2.kor.exec.txt"
   },
   {
     "from": "Avaris-UC2004/GUI/Classes/ControllerButton.uc",
@@ -3752,146 +3488,6 @@
     "to": "src/Gameplay/Gameplay.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Help/Design/PlayerStats.txt",
-    "to": "src/Help/Design/PlayerStats.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/Design/Server cmd line.txt",
-    "to": "src/Help/Design/Server cmd line.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/Design/TestFile.txt",
-    "to": "src/Help/Design/TestFile.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/Design/Tutorials/tut-advcombat.txt",
-    "to": "src/Help/Design/Tutorials/tut-advcombat.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/Design/Tutorials/tutorial-combat.txt",
-    "to": "src/Help/Design/Tutorials/tutorial-combat.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/Design/Tutorials/tutorial-mvmt.txt",
-    "to": "src/Help/Design/Tutorials/tutorial-mvmt.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/MacroLanguage.txt",
-    "to": "src/Help/MacroLanguage.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/ReadMe.txt",
-    "to": "src/Help/ReadMe.txt"
-  },
-  {
-    "from": "Avaris-UC2004/Help/XMV_Compression.txt",
-    "to": "src/Help/XMV_Compression.txt"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/FeelitAPI.h",
-    "to": "src/IFC/Inc/FeelitAPI.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/IFC.h",
-    "to": "src/IFC/Inc/IFC.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/IFCErrors.h",
-    "to": "src/IFC/Inc/IFCErrors.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmBaseTypes.h",
-    "to": "src/IFC/Inc/ImmBaseTypes.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmBox.h",
-    "to": "src/IFC/Inc/ImmBox.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmCompoundEffect.h",
-    "to": "src/IFC/Inc/ImmCompoundEffect.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmCondition.h",
-    "to": "src/IFC/Inc/ImmCondition.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmConstant.h",
-    "to": "src/IFC/Inc/ImmConstant.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmDXDevice.h",
-    "to": "src/IFC/Inc/ImmDXDevice.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmDamper.h",
-    "to": "src/IFC/Inc/ImmDamper.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmDevice.h",
-    "to": "src/IFC/Inc/ImmDevice.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmDevices.h",
-    "to": "src/IFC/Inc/ImmDevices.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmEffect.h",
-    "to": "src/IFC/Inc/ImmEffect.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmEffectSuite.h",
-    "to": "src/IFC/Inc/ImmEffectSuite.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmEllipse.h",
-    "to": "src/IFC/Inc/ImmEllipse.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmEnclosure.h",
-    "to": "src/IFC/Inc/ImmEnclosure.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmFriction.h",
-    "to": "src/IFC/Inc/ImmFriction.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmGrid.h",
-    "to": "src/IFC/Inc/ImmGrid.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmIFR.h",
-    "to": "src/IFC/Inc/ImmIFR.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmInertia.h",
-    "to": "src/IFC/Inc/ImmInertia.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmMouse.h",
-    "to": "src/IFC/Inc/ImmMouse.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmPeriodic.h",
-    "to": "src/IFC/Inc/ImmPeriodic.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmProjects.h",
-    "to": "src/IFC/Inc/ImmProjects.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmRamp.h",
-    "to": "src/IFC/Inc/ImmRamp.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmSpring.h",
-    "to": "src/IFC/Inc/ImmSpring.h"
-  },
-  {
-    "from": "Avaris-UC2004/IFC/Inc/ImmTexture.h",
-    "to": "src/IFC/Inc/ImmTexture.h"
-  },
-  {
     "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",
     "to": "src/ImpersonatorLib/include/ImpersonatorLib.h"
   },
@@ -3924,220 +3520,8 @@
     "to": "src/IpDrv/IpDrv.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Launch/Src/Launch.cpp",
-    "to": "src/Launch/Src/Launch.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Launch/Src/LaunchPrivate.h",
-    "to": "src/Launch/Src/LaunchPrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/Launch/Src/Res/LaunchRes.h",
-    "to": "src/Launch/Src/Res/LaunchRes.h"
-  },
-  {
     "from": "Avaris-UC2004/Launch/Src/Res/afxres.h",
-    "to": "src/Launch/Src/Res/afxres.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/config-win.h",
-    "to": "src/MySQL/Win32/include/config-win.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/dbug.h",
-    "to": "src/MySQL/Win32/include/dbug.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/errmsg.h",
-    "to": "src/MySQL/Win32/include/errmsg.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/m_ctype.h",
-    "to": "src/MySQL/Win32/include/m_ctype.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/m_string.h",
-    "to": "src/MySQL/Win32/include/m_string.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/my_global.h",
-    "to": "src/MySQL/Win32/include/my_global.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/my_list.h",
-    "to": "src/MySQL/Win32/include/my_list.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/my_pthread.h",
-    "to": "src/MySQL/Win32/include/my_pthread.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/my_sys.h",
-    "to": "src/MySQL/Win32/include/my_sys.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/mysql.h",
-    "to": "src/MySQL/Win32/include/mysql.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/mysql_com.h",
-    "to": "src/MySQL/Win32/include/mysql_com.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/mysql_version.h",
-    "to": "src/MySQL/Win32/include/mysql_version.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/mysqld_error.h",
-    "to": "src/MySQL/Win32/include/mysqld_error.h"
-  },
-  {
-    "from": "Avaris-UC2004/MySQL/Win32/include/raid.h",
-    "to": "src/MySQL/Win32/include/raid.h"
-  },
-  {
-    "from": "Avaris-UC2004/OpenAL/Inc/al.h",
-    "to": "src/OpenAL/Inc/al.h"
-  },
-  {
-    "from": "Avaris-UC2004/OpenAL/Inc/alc.h",
-    "to": "src/OpenAL/Inc/alc.h"
-  },
-  {
-    "from": "Avaris-UC2004/OpenAL/Inc/alctypes.h",
-    "to": "src/OpenAL/Inc/alctypes.h"
-  },
-  {
-    "from": "Avaris-UC2004/OpenAL/Inc/altypes.h",
-    "to": "src/OpenAL/Inc/altypes.h"
-  },
-  {
-    "from": "Avaris-UC2004/OpenAL/Inc/alu.h",
-    "to": "src/OpenAL/Inc/alu.h"
-  },
-  {
-    "from": "Avaris-UC2004/OpenAL/Inc/eax.h",
-    "to": "src/OpenAL/Inc/eax.h"
-  },
-  {
-    "from": "Avaris-UC2004/OpenAL/Inc/eaxac3.h",
-    "to": "src/OpenAL/Inc/eaxac3.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL.h",
-    "to": "src/SDL12/include/SDL.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_active.h",
-    "to": "src/SDL12/include/SDL_active.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_audio.h",
-    "to": "src/SDL12/include/SDL_audio.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_byteorder.h",
-    "to": "src/SDL12/include/SDL_byteorder.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_cdrom.h",
-    "to": "src/SDL12/include/SDL_cdrom.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_copying.h",
-    "to": "src/SDL12/include/SDL_copying.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_endian.h",
-    "to": "src/SDL12/include/SDL_endian.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_error.h",
-    "to": "src/SDL12/include/SDL_error.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_events.h",
-    "to": "src/SDL12/include/SDL_events.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_getenv.h",
-    "to": "src/SDL12/include/SDL_getenv.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_joystick.h",
-    "to": "src/SDL12/include/SDL_joystick.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_keyboard.h",
-    "to": "src/SDL12/include/SDL_keyboard.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_keysym.h",
-    "to": "src/SDL12/include/SDL_keysym.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_main.h",
-    "to": "src/SDL12/include/SDL_main.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_mouse.h",
-    "to": "src/SDL12/include/SDL_mouse.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_mutex.h",
-    "to": "src/SDL12/include/SDL_mutex.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_name.h",
-    "to": "src/SDL12/include/SDL_name.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_opengl.h",
-    "to": "src/SDL12/include/SDL_opengl.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_quit.h",
-    "to": "src/SDL12/include/SDL_quit.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_rwops.h",
-    "to": "src/SDL12/include/SDL_rwops.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_syswm.h",
-    "to": "src/SDL12/include/SDL_syswm.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_thread.h",
-    "to": "src/SDL12/include/SDL_thread.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_timer.h",
-    "to": "src/SDL12/include/SDL_timer.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_types.h",
-    "to": "src/SDL12/include/SDL_types.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_version.h",
-    "to": "src/SDL12/include/SDL_version.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/SDL_video.h",
-    "to": "src/SDL12/include/SDL_video.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/begin_code.h",
-    "to": "src/SDL12/include/begin_code.h"
-  },
-  {
-    "from": "Avaris-UC2004/SDL12/include/close_code.h",
-    "to": "src/SDL12/include/close_code.h"
-  },
-  {
-    "from": "Avaris-UC2004/ScriptFileList.txt",
-    "to": "src/ScriptFileList.txt"
+    "to": "src/WinDrv/Src/Res/afxres.h"
   },
   {
     "from": "Avaris-UC2004/Setup/Classes/SetupDefinition.uc",
@@ -4164,36 +3548,8 @@
     "to": "src/Setup/Inc/Setup.h"
   },
   {
-    "from": "Avaris-UC2004/Setup/Inc/USetupDefinitionWindows.h",
-    "to": "src/Setup/Inc/USetupDefinitionWindows.h"
-  },
-  {
-    "from": "Avaris-UC2004/Setup/Src/FFileManagerArc.cpp",
-    "to": "src/Setup/Src/FFileManagerArc.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Setup/Src/Res/afxres.h",
-    "to": "src/Setup/Src/Res/afxres.h"
-  },
-  {
-    "from": "Avaris-UC2004/Setup/Src/Res/resource.h",
-    "to": "src/Setup/Src/Res/resource.h"
-  },
-  {
-    "from": "Avaris-UC2004/Setup/Src/Setup.cpp",
-    "to": "src/Setup/Src/Setup.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Setup/Src/SetupPrivate.h",
-    "to": "src/Setup/Src/SetupPrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/Setup/Src/USetupDefinition.cpp",
-    "to": "src/Setup/Src/USetupDefinition.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Setup/Src/USetupDefinitionWindows.cpp",
-    "to": "src/Setup/Src/USetupDefinitionWindows.cpp"
+    "to": "src/Window/Src/Res/afxres.h"
   },
   {
     "from": "Avaris-UC2004/ShaderData/PixelShaders/AdditiveDistortion.h",
@@ -4860,10 +4216,6 @@
     "to": "src/ShaderData/VertexShaders/XboxVertexShaders.h"
   },
   {
-    "from": "Avaris-UC2004/SoundData/A_DeathRace/tmp.txt",
-    "to": "src/SoundData/A_DeathRace/tmp.txt"
-  },
-  {
     "from": "Avaris-UC2004/System/AI.ini",
     "to": "src/System/AI.ini"
   },
@@ -4876,10 +4228,6 @@
     "to": "src/System/Characters.ini"
   },
   {
-    "from": "Avaris-UC2004/System/CleanMe.txt",
-    "to": "src/System/CleanMe.txt"
-  },
-  {
     "from": "Avaris-UC2004/System/Combos.ini",
     "to": "src/System/Combos.ini"
   },
@@ -4890,14 +4238,6 @@
   {
     "from": "Avaris-UC2004/System/DefUnrealEd.ini",
     "to": "src/System/DefUnrealEd.ini"
-  },
-  {
-    "from": "Avaris-UC2004/System/DefUserXbox.ini",
-    "to": "src/System/DefUserXbox.ini"
-  },
-  {
-    "from": "Avaris-UC2004/System/DefaultXbox.ini",
-    "to": "src/System/DefaultXbox.ini"
   },
   {
     "from": "Avaris-UC2004/System/DemoMaplists.ini",
@@ -5324,10 +4664,6 @@
     "to": "src/System/PlayerProfile.ini"
   },
   {
-    "from": "Avaris-UC2004/System/Script.lin",
-    "to": "src/System/Script.lin"
-  },
-  {
     "from": "Avaris-UC2004/System/ServerRules.ini",
     "to": "src/System/ServerRules.ini"
   },
@@ -5344,10 +4680,6 @@
     "to": "src/System/UDNHelpTopics.ini"
   },
   {
-    "from": "Avaris-UC2004/System/UncompressedTextures.txt",
-    "to": "src/System/UncompressedTextures.txt"
-  },
-  {
     "from": "Avaris-UC2004/System/UnrealEdTips.ini",
     "to": "src/System/UnrealEdTips.ini"
   },
@@ -5360,24 +4692,8 @@
     "to": "src/System/Weapons.ini"
   },
   {
-    "from": "Avaris-UC2004/System/ambient.pl",
-    "to": "src/System/ambient.pl"
-  },
-  {
     "from": "Avaris-UC2004/System/credits.ini",
     "to": "src/System/credits.ini"
-  },
-  {
-    "from": "Avaris-UC2004/System/dumpint-maps.pl",
-    "to": "src/System/dumpint-maps.pl"
-  },
-  {
-    "from": "Avaris-UC2004/System/mergevsconfigs.pl",
-    "to": "src/System/mergevsconfigs.pl"
-  },
-  {
-    "from": "Avaris-UC2004/System/uccdepend.pl",
-    "to": "src/System/uccdepend.pl"
   },
   {
     "from": "Avaris-UC2004/UCAnnouncements/Classes/Ann_BallAvailable_Gold.uc",
@@ -12148,10 +11464,6 @@
     "to": "src/UCMutators/Classes/WeaponMasterReplicationInfo.uc"
   },
   {
-    "from": "Avaris-UC2004/UIX/Fonts/chars.txt",
-    "to": "src/UIX/Fonts/chars.txt"
-  },
-  {
     "from": "Avaris-UC2004/UWeb/Classes/HelloWeb.uc",
     "to": "src/UWeb/Classes/HelloWeb.uc"
   },
@@ -12182,10 +11494,6 @@
   {
     "from": "Avaris-UC2004/UWeb/UWeb.ucproject",
     "to": "src/UWeb/UWeb.ucproject"
-  },
-  {
-    "from": "Avaris-UC2004/UccDepend/Source/UccDepend.cpp",
-    "to": "src/UccDepend/Source/UccDepend.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Classes/AnimBrowserMesh.uc",
@@ -12420,10 +11728,6 @@
     "to": "src/UnrealEd/Src/UnrealEdSrv.cpp"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Src/res/afxres.h",
-    "to": "src/UnrealEd/Src/res/afxres.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Src/res/resource.h",
     "to": "src/UnrealEd/Src/res/resource.h"
   },
@@ -12512,34 +11816,6 @@
     "to": "src/UnrealGame/Classes/WeaponDamageType.uc"
   },
   {
-    "from": "Avaris-UC2004/UnrealUtil/Inc/UnPatchCommandlets.h",
-    "to": "src/UnrealUtil/Inc/UnPatchCommandlets.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealUtil/Inc/UnrealUtil.h",
-    "to": "src/UnrealUtil/Inc/UnrealUtil.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealUtil/Src/UnContentExportCommandlets.cpp",
-    "to": "src/UnrealUtil/Src/UnContentExportCommandlets.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealUtil/Src/UnGUIUtils.cpp",
-    "to": "src/UnrealUtil/Src/UnGUIUtils.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealUtil/Src/UnPatchCommandlets.cpp",
-    "to": "src/UnrealUtil/Src/UnPatchCommandlets.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealUtil/Src/UnRenameSectionCommandlet.cpp",
-    "to": "src/UnrealUtil/Src/UnRenameSectionCommandlet.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealUtil/Src/UnrealUtil.cpp",
-    "to": "src/UnrealUtil/Src/UnrealUtil.cpp"
-  },
-  {
     "from": "Avaris-UC2004/WinDrv/Inc/UnDebuggerCore.h",
     "to": "src/WinDrv/Inc/UnDebuggerCore.h"
   },
@@ -12554,10 +11830,6 @@
   {
     "from": "Avaris-UC2004/WinDrv/Src/Res/WinDrvRes.h",
     "to": "src/WinDrv/Src/Res/WinDrvRes.h"
-  },
-  {
-    "from": "Avaris-UC2004/WinDrv/Src/Res/afxres.h",
-    "to": "src/WinDrv/Src/Res/afxres.h"
   },
   {
     "from": "Avaris-UC2004/WinDrv/Src/UnDebuggerCore.cpp",
@@ -12576,215 +11848,7 @@
     "to": "src/Window/Src/Res/WindowRes.h"
   },
   {
-    "from": "Avaris-UC2004/Window/Src/Res/afxres.h",
-    "to": "src/Window/Src/Res/afxres.h"
-  },
-  {
     "from": "Avaris-UC2004/Window/Src/Utils.cpp",
     "to": "src/Window/Src/Utils.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAssetConversion/Src/Launch.cpp",
-    "to": "src/XboxAssetConversion/Src/Launch.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Inc/XACTAudioSubsystem.h",
-    "to": "src/XboxAudio/Inc/XACTAudioSubsystem.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Inc/XHVVoiceSubsystem.h",
-    "to": "src/XboxAudio/Inc/XHVVoiceSubsystem.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Inc/XboxAudio.h",
-    "to": "src/XboxAudio/Inc/XboxAudio.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Inc/dspimage.h",
-    "to": "src/XboxAudio/Inc/dspimage.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Src/XACTAudioSubsystem.cpp",
-    "to": "src/XboxAudio/Src/XACTAudioSubsystem.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Src/XHVVoiceSubsystem.cpp",
-    "to": "src/XboxAudio/Src/XHVVoiceSubsystem.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Src/XboxAudio.cpp",
-    "to": "src/XboxAudio/Src/XboxAudio.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxAudio/Src/XboxAudioPrivate.h",
-    "to": "src/XboxAudio/Src/XboxAudioPrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/FFileCacheManagerXbox.h",
-    "to": "src/XboxDrv/Inc/FFileCacheManagerXbox.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/FXPRManager.h",
-    "to": "src/XboxDrv/Inc/FXPRManager.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XBFont.h",
-    "to": "src/XboxDrv/Inc/XBFont.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XBResource.h",
-    "to": "src/XboxDrv/Inc/XBResource.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XBUtil.h",
-    "to": "src/XboxDrv/Inc/XBUtil.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XMVHelper.h",
-    "to": "src/XboxDrv/Inc/XMVHelper.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XboxDrv.h",
-    "to": "src/XboxDrv/Inc/XboxDrv.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XboxFileSizes.h",
-    "to": "src/XboxDrv/Inc/XboxFileSizes.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XboxFileSizesPost.h",
-    "to": "src/XboxDrv/Inc/XboxFileSizesPost.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XboxFileSizesPre.h",
-    "to": "src/XboxDrv/Inc/XboxFileSizesPre.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XboxLevelMemStat.h",
-    "to": "src/XboxDrv/Inc/XboxLevelMemStat.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XboxLoadSaveManager.h",
-    "to": "src/XboxDrv/Inc/XboxLoadSaveManager.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Inc/XboxMovieThread.h",
-    "to": "src/XboxDrv/Inc/XboxMovieThread.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/FFileCacheManagerXbox.cpp",
-    "to": "src/XboxDrv/Src/FFileCacheManagerXbox.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/FMallocContig.cpp",
-    "to": "src/XboxDrv/Src/FMallocContig.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/FXPRManager.cpp",
-    "to": "src/XboxDrv/Src/FXPRManager.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XBFont.cpp",
-    "to": "src/XboxDrv/Src/XBFont.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XBResource.cpp",
-    "to": "src/XboxDrv/Src/XBResource.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XBUtil.cpp",
-    "to": "src/XboxDrv/Src/XBUtil.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XBoxMemMalloc.cpp",
-    "to": "src/XboxDrv/Src/XBoxMemMalloc.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XMVHelper.cpp",
-    "to": "src/XboxDrv/Src/XMVHelper.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XboxClient.cpp",
-    "to": "src/XboxDrv/Src/XboxClient.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XboxDrv.cpp",
-    "to": "src/XboxDrv/Src/XboxDrv.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XboxLevelMemStat.cpp",
-    "to": "src/XboxDrv/Src/XboxLevelMemStat.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XboxLoadSaveManager.cpp",
-    "to": "src/XboxDrv/Src/XboxLoadSaveManager.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XboxMemAllocOverrides.cpp",
-    "to": "src/XboxDrv/Src/XboxMemAllocOverrides.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XboxMovieThread.cpp",
-    "to": "src/XboxDrv/Src/XboxMovieThread.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxDrv/Src/XboxViewport.cpp",
-    "to": "src/XboxDrv/Src/XboxViewport.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxLaunch/Src/Launch.cpp",
-    "to": "src/XboxLaunch/Src/Launch.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/XboxLive/DLC/PublisherIDs.txt",
-    "to": "src/XboxLive/DLC/PublisherIDs.txt"
-  },
-  {
-    "from": "Avaris-UC2004/XboxLive/Inc/XboxLive.h",
-    "to": "src/XboxLive/Inc/XboxLive.h"
-  },
-  {
-    "from": "Avaris-UC2004/XboxLive/Src/XboxLiveMatchMaking.cpp",
-    "to": "src/XboxLive/Src/XboxLiveMatchMaking.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/fixit",
-    "to": "src/fixit"
-  },
-  {
-    "from": "Avaris-UC2004/nvDXT/Inc/dxtlib.h",
-    "to": "src/nvDXT/Inc/dxtlib.h"
-  },
-  {
-    "from": "Avaris-UC2004/nvDXT/Inc/nvdxt_options.h",
-    "to": "src/nvDXT/Inc/nvdxt_options.h"
-  },
-  {
-    "from": "Avaris-UC2004/nvTriStrip/Inc/NvTriStrip.h",
-    "to": "src/nvTriStrip/Inc/NvTriStrip.h"
-  },
-  {
-    "from": "Avaris-UC2004/nvTriStrip/Src/NvTriStrip.cpp",
-    "to": "src/nvTriStrip/Src/NvTriStrip.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/nvTriStrip/Src/NvTriStrip.h",
-    "to": "src/nvTriStrip/Src/NvTriStrip.h"
-  },
-  {
-    "from": "Avaris-UC2004/nvTriStrip/Src/NvTriStripObjects.cpp",
-    "to": "src/nvTriStrip/Src/NvTriStripObjects.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/nvTriStrip/Src/NvTriStripObjects.h",
-    "to": "src/nvTriStrip/Src/NvTriStripObjects.h"
-  },
-  {
-    "from": "Avaris-UC2004/nvTriStrip/Src/README.txt",
-    "to": "src/nvTriStrip/Src/README.txt"
-  },
-  {
-    "from": "Avaris-UC2004/nvTriStrip/Src/VertexCache.h",
-    "to": "src/nvTriStrip/Src/VertexCache.h"
   }
 ]

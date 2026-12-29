@@ -13,6 +13,8 @@
   {"path": "src/Engine/Src/UnShadowProjector.cpp", "first": 239, "count": 20},
   {"path": "src/Engine/Src/UnShadowProjector.cpp", "first": 498, "count": 12},
   {"path": "src/Engine/Src/UnShadowProjector.cpp", "first": 717, "count": 16},
+  {"path": "src/Engine/Src/UnTex.cpp", "first": 1256, "count": 23},
+  {"path": "src/Engine/Src/UnTex.cpp", "first": 1282, "count": 87},
   {"path": "src/UnrealEd/Inc/TerrainEditSheet.h", "first": 1366, "count": 16},
   {"path": "src/UnrealEd/Src/BuildPropSheet.cpp", "first": 128, "count": 22},
   {"path": "src/UnrealEd/Src/SurfacePropSheet.cpp", "first": 345, "count": 16}

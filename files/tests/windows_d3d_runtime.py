@@ -422,7 +422,7 @@ def main():
     msvc_includes = [dx8_lib, msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
     common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/EHsc", "/GR-",
               "/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=",
-              "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200", "/DAVARIS_NO_NVDXT=1",
+              "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
               f"/clang:-fmacro-prefix-map={root}/="]
     libpaths = [f"/libpath:{crt}", f"/libpath:{ucrt}", f"/libpath:{um}"]
     runtime = ["msvcrt.lib", "msvcprt.lib", "vcruntime.lib", "legacy_stdio_definitions.lib", "oldnames.lib",
@@ -439,7 +439,7 @@ def main():
             object_file = directory / f"{source.stem}.obj"
             command = [*common, *definitions]
             if core:
-                command = [item for item in command if item not in ("/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=", "/DAVARIS_NO_NVDXT=1")]
+                command = [item for item in command if item not in ("/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=")]
             if c_sources:
                 command.append("/TC")
             command.extend(f"/I{path}" for path in extra_includes)
