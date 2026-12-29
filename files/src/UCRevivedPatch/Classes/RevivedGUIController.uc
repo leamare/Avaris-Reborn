@@ -136,15 +136,13 @@ final function bool PlayPageMovie( Canvas C, GUIComponent Sender )
 	if ( Page != ActivePage )
 		return true;
 
-	if ( PageMovie == None )
+	// A page that has not played its movie yet still has it as the background.
+	if ( MovieMaterial(Page.Background) != None )
 	{
 		PageMovie = MovieMaterial(Page.Background);
 		Page.Background = None;
-		if ( PageMovie != None )
-		{
-			ConsoleCommand("PLAYMOVIE" @ PageMovie.MovieFileName);
-			return true;
-		}
+		ConsoleCommand("PLAYMOVIE" @ PageMovie.MovieFileName);
+		return true;
 	}
 
 	// It is over. The page cleans up its movie itself.

@@ -126,7 +126,11 @@ void KeepColorBlocks( TArray<BYTE>& Blocks )
 	{
 		BYTE Color[8];
 		appMemcpy( Color, &Blocks(i*16 + 8), 8 );
-		if( (Color[0] | Color[1]<<8) < (Color[2] | Color[3]<<8) )
+		const INT First = Color[0] | Color[1]<<8, Second = Color[2] | Color[3]<<8;
+		// With equal colors the last index would be transparent.
+		if( First==Second )
+			appMemzero( Color + 4, 4 );
+		if( First<Second )
 		{
 			Exchange( Color[0], Color[2] );
 			Exchange( Color[1], Color[3] );

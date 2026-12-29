@@ -231,7 +231,12 @@ static void ReplaceOldRenderer()
 {
 	if (appStricmp(GConfig->GetStr(TEXT("Engine.Engine"), TEXT("RenderDevice")), TEXT("D3DDrv.D3DRenderDevice")))
 		return;
-	GConfig->SetString(TEXT("Engine.Engine"), TEXT("RenderDevice"), TEXT("D3D11Drv.D3D11RenderDevice"));
+#ifdef _WIN32
+	const TCHAR* Class = TEXT("D3D11Drv.D3D11RenderDevice");
+#else
+	const TCHAR* Class = TEXT("OpenGLDrv.OpenGLRenderDevice");
+#endif
+	GConfig->SetString(TEXT("Engine.Engine"), TEXT("RenderDevice"), Class);
 	GConfig->Flush(0);
 }
 
