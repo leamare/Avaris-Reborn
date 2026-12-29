@@ -194,17 +194,21 @@ void AUCHUD::DrawVitals(UCanvas* Canvas, APawn* Pawn)
 {
 	if (!Canvas || !Pawn)
 		return;
-	const FHudSide Move(Canvas, HUD_Left);
-	DrawFrames(Canvas, Pawn);
-	DrawHealth(Canvas, Pawn);
-	if (Pawn->bDrawAdrenalineOnHUD)
-		DrawAdrenaline(Canvas, Pawn);
+	AUCPawn* const Fighter = Cast<AUCPawn>(Pawn);
+	{
+		const FHudSide Move(Canvas, HUD_Left);
+		DrawFrames(Canvas, Pawn);
+		DrawHealth(Canvas, Pawn);
+		if (Pawn->bDrawAdrenalineOnHUD)
+			DrawAdrenaline(Canvas, Pawn);
 #ifndef FINAL_RELEASE
-	if (bDebugNumbers)
-		DrawNumbers(Canvas, Pawn);
+		if (bDebugNumbers)
+			DrawNumbers(Canvas, Pawn);
 #endif
-	if (AUCPawn* const Fighter = Cast<AUCPawn>(Pawn))
-		DrawActiveCombos(Canvas, Fighter);
+		if (Fighter)
+			DrawActiveCombos(Canvas, Fighter);
+	}
+	DrawComboMenu(Canvas, Fighter);
 }
 SCRIPT_BODY(AUCHUD, DrawVitals)
 
@@ -436,7 +440,6 @@ void AUCHUD::DrawActiveCombos(UCanvas* Canvas, AUCPawn* Pawn)
 		}
 		Active->eventDrawCombo(Canvas, this);
 	}
-	DrawComboMenu(Canvas, Pawn);
 }
 
 // The button for a combo and, if the player has the screen alone, the name of the combo. The three of a row are for the
@@ -494,7 +497,8 @@ void AUCHUD::DrawComboMenu(UCanvas* Canvas, AUCPawn* Pawn)
 	if (!bDebugComboHUD && (Row == 0 || Pawn->bIsStunned))
 		return;
 
-	const FLOAT CenterX = Canvas->SizeX * 0.503f, CenterY = Canvas->SizeY * 0.504f;
+	// The places are a little off the middle themselves.
+	const FLOAT CenterX = Canvas->SizeX * 0.5f + 1.f, CenterY = Canvas->SizeY * 0.5f - 4.f;
 	for (INT Slot = 0; Slot < UCONST_COMBO_INDEX_AWAKEN; ++Slot)
 	{
 		UClass* const Class = Pawn->ComboList(Slot);

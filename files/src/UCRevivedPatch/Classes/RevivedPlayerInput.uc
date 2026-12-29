@@ -1,6 +1,7 @@
 //==============================================================================
 // Dodges with the keyboard: by tapping a movement key twice or with a key of
 // their own. The game itself only knows them from the stick of a controller.
+// Also keeps the menu of the combos open until one is chosen.
 //==============================================================================
 class RevivedPlayerInput extends UCPlayerInput
 	config(User);
@@ -15,6 +16,9 @@ var int		LastForward, LastStrafe;	// The movement keys that were held before, as
 var int		TapForward, TapStrafe;		// The one that was pressed last.
 var float	TapTime;					// Seconds left to press it again.
 var float	SentForward, SentStrafe;	// The direction of the last dodge.
+
+var byte	LastComboLevel;	// The row of the menu of the combos that was open before, or 0.
+var bool	bComboFire, bComboAltFire;	// The buttons that were held to choose a combo.
 
 // What the game has set for the player.
 var array<string>	Settings;
@@ -33,6 +37,46 @@ static final function Install( UCPlayerController PC )
 		NewInput.SetPropertyText(NewInput.Settings[i], OldInput.GetPropertyText(NewInput.Settings[i]));
 	PC.PlayerInput = NewInput;
 	PC.delete(OldInput);
+}
+
+event PlayerInput( float DeltaTime )
+{
+	Super.PlayerInput(DeltaTime);
+
+	// The third press closes the menu instead of starting over with the first row.
+	if ( ComboLevel == 1 && LastComboLevel == 2 )
+		ResetComboLevel(true);
+	LastComboLevel = ComboLevel;
+
+	// The game closes it soon after the key for it was released.
+	if ( ComboLevel != 0 )
+		ComboPressTime = Level.TimeSeconds;
+
+	// It looks at the buttons 0.1 seconds after one was pressed, which a short click does not reach.
+	if ( ComboLevel == 0 || !FuncTimerIsActive('DelayedTryCombo') )
+	{
+		bComboFire = false;
+		bComboAltFire = false;
+	}
+	else if ( bFire != 0 || bAltFire != 0 )
+	{
+		bComboFire = bFire != 0;
+		bComboAltFire = bAltFire != 0;
+	}
+	else if ( bComboFire || bComboAltFire )
+	{
+		DisableFuncTimer('DelayedTryCombo');
+		if ( bComboFire && ComboLevel == 2 )
+			TryCombo(COMBO_INDEX_ATTACK);
+		else if ( bComboFire )
+			TryCombo(COMBO_INDEX_RACIAL_OFFENSE);
+		else if ( ComboLevel == 2 )
+			TryCombo(COMBO_INDEX_ARMOR);
+		else
+			TryCombo(COMBO_INDEX_RACIAL_DEFENSE);
+		bComboFire = false;
+		bComboAltFire = false;
+	}
 }
 
 final static function int GetSign( float Value )
