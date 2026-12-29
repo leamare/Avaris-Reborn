@@ -10,7 +10,7 @@ import subprocess
 import sys
 import zipfile
 
-from compile_windows_core import SOURCES as CORE_SOURCES
+from compile_windows_core import SOURCES as CORE_SOURCES, core_includes, core_source
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
 from fetch_bullet import ensure_bullet
@@ -27,7 +27,7 @@ def cmake_sources(root, name, kind="SHARED"):
     match = re.search(r"add_library\(" + re.escape(name) + r" " + kind + r"\s*(.*?)\)\s*target_include_directories", text, re.S)
     if not match:
         raise RuntimeError(f"Cannot find the {name} source list")
-    return [root / source for source in re.findall(r"src/\S+\.(?:cpp|c)", match.group(1))]
+    return [root / source for source in re.findall(r"(?:src|Original)/\S+\.(?:cpp|c)", match.group(1))]
 
 
 FFMPEG_VERSION = "9.1"
@@ -433,7 +433,8 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     system = output / "System"
     system.mkdir(exist_ok=True)
-    includes = [path for kind in ("Inc", "Src") for path in sorted((root / "src").glob(f"*/{kind}")) if path.is_dir()]
+    includes = [path for kind in ("Inc", "Src") for base in ("src", "Original")
+                for path in sorted((root / base).glob(f"*/{kind}")) if path.is_dir()]
     msvc_includes = [msvc / "crt/include", msvc / "sdk/include/ucrt", msvc / "sdk/include/um", msvc / "sdk/include/shared"]
     common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/EHsc", "/GR-",
               "/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=",
@@ -508,7 +509,7 @@ def main():
     def compile_resources(module, relative):
         directory = output / "objects" / module
         directory.mkdir(parents=True, exist_ok=True)
-        source, headers = resources / relative, (root / "src" / relative).parent
+        source, headers = resources / relative, (root / "Original" / relative).parent
         script = directory / source.name
         resource_script(source, headers, script)
         result = run_logged(["llvm-rc", "/nologo", "/C", "1252", f"/I{headers}", *(f"/I{path}" for path in msvc_includes),
@@ -522,7 +523,7 @@ def main():
         library = lambda name: str(system / f"{name}.lib")
         base = [library("Engine"), library("Core")]
         def sources(module):
-            return sorted((root / "src" / module / "Src").glob("*.cpp"))
+            return sorted((root / "Original" / module / "Src").glob("*.cpp"))
         window = compile_sources("Window", sources("Window"), includes + msvc_includes)
         window.append(compile_resources("Window", "Window/Src/Res/WindowRes.rc"))
         link_dll("Window", window, [*base, "comctl32.lib", "comdlg32.lib"], ["/nodefaultlib:libcpmt"])
@@ -540,9 +541,8 @@ def main():
         link_exe("UCC", ucc + zlib_objects, base, "console")
 
     try:
-        core_includes = [root / "src/Core/Inc", root / "src/Core/Src",
-                         Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
-        core_objects = compile_sources("Core", [root / "src/Core/Src" / source for source in CORE_SOURCES], core_includes, core=True)
+        core_paths = [*core_includes(root), Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
+        core_objects = compile_sources("Core", [core_source(root, source) for source in CORE_SOURCES], core_paths, core=True)
         core_link = ["lld-link", "/dll", "/machine:x86", "/safeseh:no", *libpaths,
                      f"/out:{system / 'Core.dll'}", f"/map:{system / 'Core.map'}",
                      *(str(path) for path in core_objects), "msvcrt.lib", "libcpmt.lib", "oldnames.lib",

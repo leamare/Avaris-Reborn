@@ -15,6 +15,16 @@ SOURCES = (
 )
 
 
+def core_source(root, name):
+    """The file of the Core module: replaced ones are in src/Core, the others still in Original/Core."""
+    replaced = root / "src/Core/Src" / name
+    return replaced if replaced.is_file() else root / "Original/Core/Src" / name
+
+
+def core_includes(root):
+    return [root / base / kind for base in ("src/Core", "Original/Core") for kind in ("Inc", "Src")]
+
+
 def main():
     parser = argparse.ArgumentParser(description="Compile the Windows Core sources with clang-cl")
     parser.add_argument("output", type=Path, help="ignored object/log output directory")
@@ -24,7 +34,7 @@ def main():
     if not compiler:
         print("SKIP: clang-cl is unavailable")
         return 77
-    includes = [root / "src/Core/Inc", root / "src/Core/Src"]
+    includes = core_includes(root)
     if os.name != "nt":
         wine_includes = [Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
         if not all(path.is_dir() for path in wine_includes):
@@ -34,7 +44,7 @@ def main():
     arguments.output.mkdir(parents=True, exist_ok=True)
     failed = False
     for name in SOURCES:
-        source = root / "src/Core/Src" / name
+        source = core_source(root, name)
         object_file = arguments.output / f"{source.stem}.obj"
         log_file = arguments.output / f"{source.stem}.log"
         command = [

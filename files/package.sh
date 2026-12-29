@@ -87,7 +87,7 @@ package_linux_in_container() {
 	fi
 	"$engine" build --network host -t "$image" -f "$root/packaging/linux.Dockerfile" "$root/packaging"
 	"$engine" run --rm --network host "${user[@]}" -e HOME=/tmp -e AVARIS_PACKAGE_BUILD=linux-package \
-		-v "$root:$root" -v "$assets_dir:$assets_dir:ro" -v "$output:$output" \
+		-v "$root:$root" -v "$(realpath -- "$root/Original"):$(realpath -- "$root/Original"):ro" -v "$assets_dir:$assets_dir:ro" -v "$output:$output" \
 		"$image" "$root/package.sh" --here --assets "$assets_dir" --output "$output" linux
 }
 

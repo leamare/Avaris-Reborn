@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from compile_windows_core import SOURCES
+from compile_windows_core import SOURCES, core_includes, core_source
 
 
 def run_logged(command, log, cwd):
@@ -39,10 +39,10 @@ def main():
         print("SKIP: Wine headers/import libraries are unavailable")
         return 77
     output.mkdir(parents=True, exist_ok=True)
-    include_paths = [root / "src/Core/Inc", root / "src/Core/Src", *wine_includes]
+    include_paths = [*core_includes(root), *wine_includes]
     objects = []
     for name in SOURCES:
-        source = root / "src/Core/Src" / name
+        source = core_source(root, name)
         object_file = output / f"{source.stem}.obj"
         command = [
             tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/MD", "/EHsc", "/GR-",

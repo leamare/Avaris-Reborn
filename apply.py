@@ -84,6 +84,10 @@ def main():
             raise RuntimeError("CUT_LINES.json entries must contain only path/first/count")
         cuts.setdefault(validate_path(entry["path"]), []).append((entry["first"], entry["count"]))
 
+    originals = [validate_path(value) for value in read_manifest(root, "ORIGINAL_FILES.json")]
+    if any(path.parts[0] != "src" for path in originals):
+        raise RuntimeError("ORIGINAL_FILES.json must contain only paths in src")
+
     source = arguments.source.resolve(strict=True)
     if git(source, "rev-parse", "HEAD") != baseline:
         raise RuntimeError(f"source HEAD must be the pristine baseline {baseline}")
@@ -140,10 +144,24 @@ def main():
     if actual_tree != expected_tree:
         raise RuntimeError(f"patched tree {actual_tree} does not match Avaris-Modern {expected_tree}")
 
+    # What is not replaced yet does not belong to the new sources. The build takes it from Original/.
+    for path in originals:
+        destination = target / "Original" / path.relative_to("src")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        (target / path).rename(destination)
+    if originals:
+        run(
+            ["git", "-C", str(target), "rm", "--quiet", "--cached", "--pathspec-from-file=-"],
+            input="\n".join(f":(literal){path.as_posix()}" for path in originals),
+        )
+        for directory in sorted({target / parent for path in originals for parent in path.parents}, reverse=True):
+            if directory != target and directory.is_dir() and not any(directory.iterdir()):
+                directory.rmdir()
+
     print(f"Patched source: {target}")
     print(
         f"Applied {len(patches)} independent diffs, {len(complete_files)} complete files, "
-        f"and {len(renames)} pure renames"
+        f"and {len(renames)} pure renames; {len(originals)} files are still original"
     )
     print(f"Verified Avaris-Modern tree: {actual_tree}")
 

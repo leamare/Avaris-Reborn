@@ -102,10 +102,10 @@ runtime = Path(sys.argv[2])
 editor = sys.argv[3] == "1"
 sys.path.insert(0, str(root / "tests"))
 from windows_d3d_runtime import cmake_sources, AUDIO_SOURCES, FFMPEG_DLLS, MOVIE_SOURCES, SDL_MOVIE_SOURCES
-from compile_windows_core import SOURCES as CORE_SOURCES
+from compile_windows_core import SOURCES as CORE_SOURCES, core_source
 
 modules = [
-    ("Core", [root / "src/Core/Src" / name for name in CORE_SOURCES]),
+    ("Core", [core_source(root, name) for name in CORE_SOURCES]),
     ("Engine", cmake_sources(root, "Engine")),
     ("IpDrv", cmake_sources(root, "IpDrv")),
     ("UnrealGame", cmake_sources(root, "UnrealGame")),
@@ -129,7 +129,7 @@ modules = [
 names = ["Avaris.exe", "Core.dll", "Engine.dll", "IpDrv.dll", "UnrealGame.dll",
          "UCGameplay.dll", "UCElements.dll", "GUI.dll", "SDLDrv.dll", "VulkanDrv.dll", "OpenGLDrv.dll", "D3D11Drv.dll", "ALAudio.dll", "OpenAL32.dll", "SDL3.dll", *FFMPEG_DLLS]
 if editor:
-    modules += [(name, sorted((root / "src" / name / "Src").glob("*.cpp"))) for name in ("Window", "WinDrv", "UnrealEd")]
+    modules += [(name, sorted((root / "Original" / name / "Src").glob("*.cpp"))) for name in ("Window", "WinDrv", "UnrealEd")]
     modules += [("UWeb", cmake_sources(root, "UWeb")), ("Editor", cmake_sources(root, "Editor")),
                 ("UCC", [root / "src/UCC/Src/UCC.cpp"])]
     names += ["Window.dll", "WinDrv.dll", "UWeb.dll", "Editor.dll", "UnrealEd.exe", "UCC.exe"]
@@ -142,7 +142,7 @@ for module, sources in modules:
             missing.append(path)
         else:
             objects.append(path)
-headers = [path for pattern in ("src/*/Inc/*.h", "src/*/Src/*.h", "src/*/Src/*.inc", "src/*/Shaders/*", "cmake/*.cmake") for path in root.glob(pattern)]
+headers = [path for pattern in ("src/*/Inc/*.h", "src/*/Src/*.h", "src/*/Src/*.inc", "Original/*/Inc/*.h", "Original/*/Src/*.h", "src/*/Shaders/*", "cmake/*.cmake") for path in root.glob(pattern)]
 newest_header = max((path.stat().st_mtime for path in headers), default=0)
 if objects and min(path.stat().st_mtime for path in objects) < newest_header:
     missing.append(runtime / "objects")

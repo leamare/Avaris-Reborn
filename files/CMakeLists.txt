@@ -4,6 +4,10 @@ project(Avaris LANGUAGES C CXX)
 option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
 option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" OFF)
 
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Engine/Src/Engine.cpp)
+  message(FATAL_ERROR "Original/ is missing: the folder with the original files that are not replaced yet, or a link to it")
+endif()
+
 set(AVARIS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(AVARIS_SYSTEM_DIR ${CMAKE_BINARY_DIR}/System)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -82,7 +86,7 @@ target_link_libraries(ALAudio PRIVATE avaris_build_flags PUBLIC Engine avaris_xa
 set_target_properties(ALAudio PROPERTIES PREFIX "")
 
 add_library(VulkanDrv SHARED src/VulkanDrv/Src/VulkanDrv.cpp src/VulkanDrv/Src/VulkanRenderInterface.cpp src/Movie/Src/MoviePlayback.cpp)
-target_include_directories(VulkanDrv PUBLIC src/VulkanDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
+target_include_directories(VulkanDrv PUBLIC src/VulkanDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src Original/Engine/Src)
 target_compile_definitions(VulkanDrv PRIVATE GPackage=GPackageVulkanDrv ThisPackage=VulkanDrv)
 target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_upscale avaris_movie SDL3::SDL3 Vulkan::Vulkan)
 set_target_properties(VulkanDrv PROPERTIES PREFIX "")
@@ -94,7 +98,7 @@ target_include_directories(avaris_opengl PUBLIC src/OpenGLDrv/Inc src/Engine/Inc
 target_link_libraries(avaris_opengl PUBLIC SDL3::SDL3 ${GLESV2_LIBRARY} PRIVATE avaris_build_flags)
 
 add_library(OpenGLDrv SHARED src/OpenGLDrv/Src/OpenGLDrv.cpp src/OpenGLDrv/Src/OpenGLRenderInterface.cpp src/Movie/Src/MoviePlayback.cpp)
-target_include_directories(OpenGLDrv PUBLIC src/OpenGLDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src)
+target_include_directories(OpenGLDrv PUBLIC src/OpenGLDrv/Inc src/SDLDrv/Inc PRIVATE src/Engine/Src Original/Engine/Src)
 target_compile_definitions(OpenGLDrv PRIVATE GPackage=GPackageOpenGLDrv ThisPackage=OpenGLDrv)
 target_link_libraries(OpenGLDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_opengl avaris_upscale avaris_movie SDL3::SDL3)
 set_target_properties(OpenGLDrv PROPERTIES PREFIX "")
@@ -141,145 +145,145 @@ add_library(avaris_meshoptimizer STATIC
 target_include_directories(avaris_meshoptimizer PUBLIC src/ThirdParty/meshoptimizer)
 
 add_library(Core SHARED
-  src/Core/Src/Core.cpp
+  Original/Core/Src/Core.cpp
   src/Core/Src/Guid.cpp
-  src/Core/Src/UExporter.cpp
-  src/Core/Src/UFactory.cpp
-  src/Core/Src/UnAnsi.cpp
-  src/Core/Src/UnBits.cpp
-  src/Core/Src/UnCache.cpp
-  src/Core/Src/UnClass.cpp
-  src/Core/Src/UnCoreNative.cpp
-  src/Core/Src/UnCoreNet.cpp
-  src/Core/Src/UnCorSc.cpp
-  src/Core/Src/UnLinker.cpp
-  src/Core/Src/UnMath.cpp
-  src/Core/Src/UnMem.cpp
-  src/Core/Src/UnMisc.cpp
+  Original/Core/Src/UExporter.cpp
+  Original/Core/Src/UFactory.cpp
+  Original/Core/Src/UnAnsi.cpp
+  Original/Core/Src/UnBits.cpp
+  Original/Core/Src/UnCache.cpp
+  Original/Core/Src/UnClass.cpp
+  Original/Core/Src/UnCoreNative.cpp
+  Original/Core/Src/UnCoreNet.cpp
+  Original/Core/Src/UnCorSc.cpp
+  Original/Core/Src/UnLinker.cpp
+  Original/Core/Src/UnMath.cpp
+  Original/Core/Src/UnMem.cpp
+  Original/Core/Src/UnMisc.cpp
   src/Core/Src/UnMods.cpp
-  src/Core/Src/UnName.cpp
-  src/Core/Src/UnObj.cpp
-  src/Core/Src/UnProp.cpp
-  src/Core/Src/UnUnix.cpp
+  Original/Core/Src/UnName.cpp
+  Original/Core/Src/UnObj.cpp
+  Original/Core/Src/UnProp.cpp
+  Original/Core/Src/UnUnix.cpp
   src/Core/Src/UnThreadingUnix.cpp)
-target_include_directories(Core PUBLIC src/Core/Inc)
+target_include_directories(Core PUBLIC src/Core/Inc Original/Core/Inc PRIVATE Original/Core/Src)
 target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
 target_link_libraries(Core PRIVATE avaris_build_flags avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
 set_target_properties(Core PROPERTIES PREFIX "")
 
 add_library(Engine SHARED
-  src/Engine/Src/AFileLog.cpp
+  Original/Engine/Src/AFileLog.cpp
   src/Engine/Src/RenderTrace.cpp
-  src/Engine/Src/AUCComboSceneManager.cpp
+  Original/Engine/Src/AUCComboSceneManager.cpp
   src/Engine/Src/AxWeatherEffect.cpp
-  src/Engine/Src/Engine.cpp
-  src/Engine/Src/FContentManager.cpp
+  Original/Engine/Src/Engine.cpp
+  Original/Engine/Src/FContentManager.cpp
   src/Engine/Src/LineBreaking.cpp
   src/Engine/Src/MeshIndices.cpp
-  src/Engine/Src/NullDrv.cpp
+  Original/Engine/Src/NullDrv.cpp
   src/Engine/Src/TextureBlocks.cpp
-  src/Engine/Src/ULoadSaveManager.cpp
-  src/Engine/Src/ULodMesh.cpp
-  src/Engine/Src/UnActCol.cpp
-  src/Engine/Src/UnActor.cpp
-  src/Engine/Src/UnAudio.cpp
-  src/Engine/Src/UnBeamEmitter.cpp
+  Original/Engine/Src/ULoadSaveManager.cpp
+  Original/Engine/Src/ULodMesh.cpp
+  Original/Engine/Src/UnActCol.cpp
+  Original/Engine/Src/UnActor.cpp
+  Original/Engine/Src/UnAudio.cpp
+  Original/Engine/Src/UnBeamEmitter.cpp
   src/Engine/Src/UnButtonGlyphs.cpp
-  src/Engine/Src/UnCamera.cpp
-  src/Engine/Src/UnCameraEffects.cpp
-  src/Engine/Src/UnCamMgr.cpp
-  src/Engine/Src/UnCanvas.cpp
-  src/Engine/Src/UnController.cpp
-  src/Engine/Src/UnConvexVolume.cpp
-  src/Engine/Src/UnEngine.cpp
-  src/Engine/Src/UnErrorChecking.cpp
-  src/Engine/Src/UnFluidSurface.cpp
-  src/Engine/Src/UnFont.cpp
-  src/Engine/Src/UnForceFeedbackWaveform.cpp
-  src/Engine/Src/UnFPoly.cpp
-  src/Engine/Src/UnGame.cpp
-  src/Engine/Src/UnGameUtilities.cpp
-  src/Engine/Src/UnIn.cpp
-  src/Engine/Src/UnInteraction.cpp
-  src/Engine/Src/UnInteractionMaster.cpp
-  src/Engine/Src/UnkDOP.cpp
-  src/Engine/Src/UnLevAct.cpp
-  src/Engine/Src/UnLevel.cpp
-  src/Engine/Src/UnLevTic.cpp
-  src/Engine/Src/UnLodMesh.cpp
-  src/Engine/Src/UnMaterial.cpp
-  src/Engine/Src/UnMatineeTools.cpp
-  src/Engine/Src/UnMesh.cpp
-  src/Engine/Src/UnMeshEmitter.cpp
+  Original/Engine/Src/UnCamera.cpp
+  Original/Engine/Src/UnCameraEffects.cpp
+  Original/Engine/Src/UnCamMgr.cpp
+  Original/Engine/Src/UnCanvas.cpp
+  Original/Engine/Src/UnController.cpp
+  Original/Engine/Src/UnConvexVolume.cpp
+  Original/Engine/Src/UnEngine.cpp
+  Original/Engine/Src/UnErrorChecking.cpp
+  Original/Engine/Src/UnFluidSurface.cpp
+  Original/Engine/Src/UnFont.cpp
+  Original/Engine/Src/UnForceFeedbackWaveform.cpp
+  Original/Engine/Src/UnFPoly.cpp
+  Original/Engine/Src/UnGame.cpp
+  Original/Engine/Src/UnGameUtilities.cpp
+  Original/Engine/Src/UnIn.cpp
+  Original/Engine/Src/UnInteraction.cpp
+  Original/Engine/Src/UnInteractionMaster.cpp
+  Original/Engine/Src/UnkDOP.cpp
+  Original/Engine/Src/UnLevAct.cpp
+  Original/Engine/Src/UnLevel.cpp
+  Original/Engine/Src/UnLevTic.cpp
+  Original/Engine/Src/UnLodMesh.cpp
+  Original/Engine/Src/UnMaterial.cpp
+  Original/Engine/Src/UnMatineeTools.cpp
+  Original/Engine/Src/UnMesh.cpp
+  Original/Engine/Src/UnMeshEmitter.cpp
   src/Engine/Src/UnMovieScreen.cpp
   src/Engine/Src/UnScreenEffect.cpp
-  src/Engine/Src/UnModel.cpp
-  src/Engine/Src/UnModelLight.cpp
-  src/Engine/Src/UnMover.cpp
-  src/Engine/Src/UnNavigationPoint.cpp
-  src/Engine/Src/UnOctree.cpp
-  src/Engine/Src/UnParams.cpp
-  src/Engine/Src/UnParticleEmitter.cpp
-  src/Engine/Src/UnParticleSystem.cpp
-  src/Engine/Src/UnPath.cpp
-  src/Engine/Src/UnPawn.cpp
-  src/Engine/Src/UnPhysic.cpp
-  src/Engine/Src/UnPixelShaderMaterial.cpp
-  src/Engine/Src/UnPlayer.cpp
-  src/Engine/Src/UnPlayerProfile.cpp
-  src/Engine/Src/UnPlayerStats.cpp
-  src/Engine/Src/UnPrim.cpp
-  src/Engine/Src/UnProjector.cpp
-  src/Engine/Src/UnReach.cpp
-  src/Engine/Src/UnRebuildTools.cpp
-  src/Engine/Src/UnRender.cpp
-  src/Engine/Src/UnRenderActorLighting.cpp
-  src/Engine/Src/UnRenderBatch.cpp
-  src/Engine/Src/UnRenderBSP.cpp
-  src/Engine/Src/UnRenderEditorActor.cpp
-  src/Engine/Src/UnRenderLight.cpp
-  src/Engine/Src/UnRenderPool.cpp
-  src/Engine/Src/UnRenderResource.cpp
-  src/Engine/Src/UnRenderStaticMesh.cpp
-  src/Engine/Src/UnRenderUtil.cpp
-  src/Engine/Src/UnRenderVisibility.cpp
-  src/Engine/Src/UnRoute.cpp
-  src/Engine/Src/UnSceneManager.cpp
-  src/Engine/Src/UnScript.cpp
-  src/Engine/Src/UnScriptPatcher.cpp
-  src/Engine/Src/UnScriptedTexture.cpp
-  src/Engine/Src/UnShadowProjector.cpp
-  src/Engine/Src/UnSkeletalMesh.cpp
-  src/Engine/Src/UnSkeletalMeshCollision.cpp
-  src/Engine/Src/UnSkeletalTools.cpp
-  src/Engine/Src/UnSparkEmitter.cpp
-  src/Engine/Src/UnSplitScreenMgr.cpp
-  src/Engine/Src/UnSpriteEmitter.cpp
-  src/Engine/Src/UnStatGraph.cpp
-  src/Engine/Src/UnStaticMesh.cpp
-  src/Engine/Src/UnStaticMeshBuild.cpp
-  src/Engine/Src/UnStaticMeshCollision.cpp
-  src/Engine/Src/UnStats.cpp
-  src/Engine/Src/UnTerrain.cpp
-  src/Engine/Src/UnTerrainTools.cpp
-  src/Engine/Src/UnTex.cpp
+  Original/Engine/Src/UnModel.cpp
+  Original/Engine/Src/UnModelLight.cpp
+  Original/Engine/Src/UnMover.cpp
+  Original/Engine/Src/UnNavigationPoint.cpp
+  Original/Engine/Src/UnOctree.cpp
+  Original/Engine/Src/UnParams.cpp
+  Original/Engine/Src/UnParticleEmitter.cpp
+  Original/Engine/Src/UnParticleSystem.cpp
+  Original/Engine/Src/UnPath.cpp
+  Original/Engine/Src/UnPawn.cpp
+  Original/Engine/Src/UnPhysic.cpp
+  Original/Engine/Src/UnPixelShaderMaterial.cpp
+  Original/Engine/Src/UnPlayer.cpp
+  Original/Engine/Src/UnPlayerProfile.cpp
+  Original/Engine/Src/UnPlayerStats.cpp
+  Original/Engine/Src/UnPrim.cpp
+  Original/Engine/Src/UnProjector.cpp
+  Original/Engine/Src/UnReach.cpp
+  Original/Engine/Src/UnRebuildTools.cpp
+  Original/Engine/Src/UnRender.cpp
+  Original/Engine/Src/UnRenderActorLighting.cpp
+  Original/Engine/Src/UnRenderBatch.cpp
+  Original/Engine/Src/UnRenderBSP.cpp
+  Original/Engine/Src/UnRenderEditorActor.cpp
+  Original/Engine/Src/UnRenderLight.cpp
+  Original/Engine/Src/UnRenderPool.cpp
+  Original/Engine/Src/UnRenderResource.cpp
+  Original/Engine/Src/UnRenderStaticMesh.cpp
+  Original/Engine/Src/UnRenderUtil.cpp
+  Original/Engine/Src/UnRenderVisibility.cpp
+  Original/Engine/Src/UnRoute.cpp
+  Original/Engine/Src/UnSceneManager.cpp
+  Original/Engine/Src/UnScript.cpp
+  Original/Engine/Src/UnScriptPatcher.cpp
+  Original/Engine/Src/UnScriptedTexture.cpp
+  Original/Engine/Src/UnShadowProjector.cpp
+  Original/Engine/Src/UnSkeletalMesh.cpp
+  Original/Engine/Src/UnSkeletalMeshCollision.cpp
+  Original/Engine/Src/UnSkeletalTools.cpp
+  Original/Engine/Src/UnSparkEmitter.cpp
+  Original/Engine/Src/UnSplitScreenMgr.cpp
+  Original/Engine/Src/UnSpriteEmitter.cpp
+  Original/Engine/Src/UnStatGraph.cpp
+  Original/Engine/Src/UnStaticMesh.cpp
+  Original/Engine/Src/UnStaticMeshBuild.cpp
+  Original/Engine/Src/UnStaticMeshCollision.cpp
+  Original/Engine/Src/UnStats.cpp
+  Original/Engine/Src/UnTerrain.cpp
+  Original/Engine/Src/UnTerrainTools.cpp
+  Original/Engine/Src/UnTex.cpp
   src/Engine/Src/UnXboxData.cpp
-  src/Engine/Src/UnTrace.cpp
-  src/Engine/Src/UnUCRibbonEmitter.cpp
-  src/Engine/Src/UnUCTrailEmitter.cpp
-  src/Engine/Src/UnURL.cpp
-  src/Engine/Src/UnVertexShaderConfigs.cpp
-  src/Engine/Src/UnVertMesh.cpp
-  src/Engine/Src/UnViewportMgr.cpp
-  src/Engine/Src/UnBunch.cpp
-  src/Engine/Src/UnChan.cpp
-  src/Engine/Src/UnConn.cpp
-  src/Engine/Src/UnDemoPenLev.cpp
-  src/Engine/Src/UnDemoRec.cpp
-  src/Engine/Src/UnDownload.cpp
-  src/Engine/Src/UnNetDrv.cpp
-  src/Engine/Src/UnPenLev.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Inc PRIVATE src/Engine/Src)
+  Original/Engine/Src/UnTrace.cpp
+  Original/Engine/Src/UnUCRibbonEmitter.cpp
+  Original/Engine/Src/UnUCTrailEmitter.cpp
+  Original/Engine/Src/UnURL.cpp
+  Original/Engine/Src/UnVertexShaderConfigs.cpp
+  Original/Engine/Src/UnVertMesh.cpp
+  Original/Engine/Src/UnViewportMgr.cpp
+  Original/Engine/Src/UnBunch.cpp
+  Original/Engine/Src/UnChan.cpp
+  Original/Engine/Src/UnConn.cpp
+  Original/Engine/Src/UnDemoPenLev.cpp
+  Original/Engine/Src/UnDemoRec.cpp
+  Original/Engine/Src/UnDownload.cpp
+  Original/Engine/Src/UnNetDrv.cpp
+  Original/Engine/Src/UnPenLev.cpp)
+target_include_directories(Engine PUBLIC src/Engine/Inc Original/Engine/Inc PRIVATE src/Engine/Src Original/Engine/Src)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
 set_target_properties(Engine PROPERTIES PREFIX "")
@@ -390,76 +394,76 @@ add_executable(AvarisUnpack src/SDLLaunch/Src/Unpack.cpp)
 target_link_libraries(AvarisUnpack PRIVATE avaris_build_flags avaris_setup)
 
 add_library(UWeb SHARED src/UWeb/Src/WebServer.cpp)
-target_include_directories(UWeb PUBLIC src/UWeb/Inc PRIVATE src/Engine/Src)
+target_include_directories(UWeb PUBLIC src/UWeb/Inc PRIVATE src/Engine/Src Original/Engine/Src)
 target_compile_definitions(UWeb PRIVATE GPackage=GPackageUWeb ThisPackage=UWeb)
 target_link_libraries(UWeb PRIVATE avaris_build_flags PUBLIC Engine IpDrv)
 set_target_properties(UWeb PROPERTIES PREFIX "")
 
 # Editor holds the UnrealScript compiler and the content commandlets of UCC.
 add_library(Editor SHARED
-  src/Editor/Src/Editor.cpp
-  src/Editor/Src/FTextFilter.cpp
-  src/Editor/Src/TTFontImport.cpp
-  src/Editor/Src/UAnalyzeContentCommandlet.cpp
-  src/Editor/Src/UAnalyzeMeshesCommandlet.cpp
-  src/Editor/Src/UAnalyzeScriptCommandlet.cpp
-  src/Editor/Src/UBatchExportCommandlet.cpp
-  src/Editor/Src/UBrushBuilder.cpp
-  src/Editor/Src/UCheckLODActorsCommandlet.cpp
-  src/Editor/Src/UCompileWeaponsCommandlet.cpp
-  src/Editor/Src/UConformCommandlet.cpp
-  src/Editor/Src/UContentCommandlets.cpp
-  src/Editor/Src/UConvertMaterialCommandlet.cpp
-  src/Editor/Src/UCutdownContentCommandlet.cpp
-  src/Editor/Src/UDXTConvertCommandlet.cpp
-  src/Editor/Src/UDumpIntCommandlet.cpp
-  src/Editor/Src/UFindInstancesCommandlet.cpp
-  src/Editor/Src/UFindRefCommandlet.cpp
-  src/Editor/Src/UFontKerningCommandlet.cpp
-  src/Editor/Src/UFontUpdateCommandlet.cpp
-  src/Editor/Src/UInvalidMaterialsCommandlet.cpp
-  src/Editor/Src/UListAmbientSoundsCommandlet.cpp
-  src/Editor/Src/UListBrokenDistortionCommandlet.cpp
-  src/Editor/Src/UListDuplicateEmittersCommandlet.cpp
-  src/Editor/Src/UMakeCommandlet.cpp
-  src/Editor/Src/UMapConvertCommandlet.cpp
-  src/Editor/Src/UMasterCommandlet.cpp
-  src/Editor/Src/UPkgCommandlet.cpp
-  src/Editor/Src/URebuildPathsCommandlet.cpp
-  src/Editor/Src/URedigestAnimationsCommandlet.cpp
-  src/Editor/Src/UReferenceCountCommandlet.cpp
-  src/Editor/Src/URemoveDuplicatesCommandlet.cpp
-  src/Editor/Src/URemoveTwoSidedCommandlet.cpp
-  src/Editor/Src/UResavePackageCommandlet.cpp
-  src/Editor/Src/UStaticMeshCacheEfficiency.cpp
-  src/Editor/Src/UStripSourceCommandlet.cpp
-  src/Editor/Src/UnBsp.cpp
-  src/Editor/Src/UnEdCnst.cpp
-  src/Editor/Src/UnEdCsg.cpp
-  src/Editor/Src/UnEdExp.cpp
-  src/Editor/Src/UnEdFact.cpp
-  src/Editor/Src/UnEdLevelStat.cpp
-  src/Editor/Src/UnEdSrv.cpp
-  src/Editor/Src/UnEdTran.cpp
-  src/Editor/Src/UnEditor.cpp
-  src/Editor/Src/UnLightwaveImporter.cpp
-  src/Editor/Src/UnMeshEd.cpp
-  src/Editor/Src/UnMeshLP.cpp
-  src/Editor/Src/UnParams.cpp
-  src/Editor/Src/UnPrefab.cpp
-  src/Editor/Src/UnScrCom.cpp
-  src/Editor/Src/UnShadow.cpp
-  src/Editor/Src/UnStaticMesh.cpp
-  src/Editor/Src/UnTopics.cpp
-  src/Editor/Src/UnVisi.cpp
-  src/Editor/Src/xObjExporters.cpp)
-target_include_directories(Editor PUBLIC src/Editor/Inc PRIVATE src/Editor/Src src/Engine/Src)
+  Original/Editor/Src/Editor.cpp
+  Original/Editor/Src/FTextFilter.cpp
+  Original/Editor/Src/TTFontImport.cpp
+  Original/Editor/Src/UAnalyzeContentCommandlet.cpp
+  Original/Editor/Src/UAnalyzeMeshesCommandlet.cpp
+  Original/Editor/Src/UAnalyzeScriptCommandlet.cpp
+  Original/Editor/Src/UBatchExportCommandlet.cpp
+  Original/Editor/Src/UBrushBuilder.cpp
+  Original/Editor/Src/UCheckLODActorsCommandlet.cpp
+  Original/Editor/Src/UCompileWeaponsCommandlet.cpp
+  Original/Editor/Src/UConformCommandlet.cpp
+  Original/Editor/Src/UContentCommandlets.cpp
+  Original/Editor/Src/UConvertMaterialCommandlet.cpp
+  Original/Editor/Src/UCutdownContentCommandlet.cpp
+  Original/Editor/Src/UDXTConvertCommandlet.cpp
+  Original/Editor/Src/UDumpIntCommandlet.cpp
+  Original/Editor/Src/UFindInstancesCommandlet.cpp
+  Original/Editor/Src/UFindRefCommandlet.cpp
+  Original/Editor/Src/UFontKerningCommandlet.cpp
+  Original/Editor/Src/UFontUpdateCommandlet.cpp
+  Original/Editor/Src/UInvalidMaterialsCommandlet.cpp
+  Original/Editor/Src/UListAmbientSoundsCommandlet.cpp
+  Original/Editor/Src/UListBrokenDistortionCommandlet.cpp
+  Original/Editor/Src/UListDuplicateEmittersCommandlet.cpp
+  Original/Editor/Src/UMakeCommandlet.cpp
+  Original/Editor/Src/UMapConvertCommandlet.cpp
+  Original/Editor/Src/UMasterCommandlet.cpp
+  Original/Editor/Src/UPkgCommandlet.cpp
+  Original/Editor/Src/URebuildPathsCommandlet.cpp
+  Original/Editor/Src/URedigestAnimationsCommandlet.cpp
+  Original/Editor/Src/UReferenceCountCommandlet.cpp
+  Original/Editor/Src/URemoveDuplicatesCommandlet.cpp
+  Original/Editor/Src/URemoveTwoSidedCommandlet.cpp
+  Original/Editor/Src/UResavePackageCommandlet.cpp
+  Original/Editor/Src/UStaticMeshCacheEfficiency.cpp
+  Original/Editor/Src/UStripSourceCommandlet.cpp
+  Original/Editor/Src/UnBsp.cpp
+  Original/Editor/Src/UnEdCnst.cpp
+  Original/Editor/Src/UnEdCsg.cpp
+  Original/Editor/Src/UnEdExp.cpp
+  Original/Editor/Src/UnEdFact.cpp
+  Original/Editor/Src/UnEdLevelStat.cpp
+  Original/Editor/Src/UnEdSrv.cpp
+  Original/Editor/Src/UnEdTran.cpp
+  Original/Editor/Src/UnEditor.cpp
+  Original/Editor/Src/UnLightwaveImporter.cpp
+  Original/Editor/Src/UnMeshEd.cpp
+  Original/Editor/Src/UnMeshLP.cpp
+  Original/Editor/Src/UnParams.cpp
+  Original/Editor/Src/UnPrefab.cpp
+  Original/Editor/Src/UnScrCom.cpp
+  Original/Editor/Src/UnShadow.cpp
+  Original/Editor/Src/UnStaticMesh.cpp
+  Original/Editor/Src/UnTopics.cpp
+  Original/Editor/Src/UnVisi.cpp
+  Original/Editor/Src/xObjExporters.cpp)
+target_include_directories(Editor PUBLIC Original/Editor/Inc PRIVATE Original/Editor/Src src/Engine/Src Original/Engine/Src)
 target_compile_definitions(Editor PRIVATE GPackage=GPackageEditor ThisPackage=Editor)
 target_link_libraries(Editor PRIVATE avaris_build_flags PUBLIC Engine)
 set_target_properties(Editor PROPERTIES PREFIX "")
 
 add_executable(UCC src/UCC/Src/UCC.cpp)
-target_include_directories(UCC PRIVATE src/Core/Src)
+target_include_directories(UCC PRIVATE src/Core/Src Original/Core/Src)
 target_link_libraries(UCC PRIVATE avaris_build_flags avaris_zlib Engine)
 set_target_properties(UCC PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 
@@ -476,17 +480,17 @@ if(BUILD_TESTING)
   endif()
 
   add_executable(GuidTests tests/GuidTests.cpp)
-  target_include_directories(GuidTests PRIVATE src/Core/Src)
+  target_include_directories(GuidTests PRIVATE src/Core/Src Original/Core/Src)
   target_link_libraries(GuidTests PRIVATE avaris_build_flags Core)
   add_test(NAME GuidTests COMMAND GuidTests)
 
   add_executable(NativeBindingTests tests/NativeBindingTests.cpp)
-  target_include_directories(NativeBindingTests PRIVATE src/Core/Src)
+  target_include_directories(NativeBindingTests PRIVATE src/Core/Src Original/Core/Src)
   target_link_libraries(NativeBindingTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME NativeBindingTests COMMAND NativeBindingTests)
 
   add_executable(FileManagerTests tests/FileManagerTests.cpp)
-  target_include_directories(FileManagerTests PRIVATE src/Core/Src)
+  target_include_directories(FileManagerTests PRIVATE src/Core/Src Original/Core/Src)
   target_link_libraries(FileManagerTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME FileManagerTests COMMAND FileManagerTests)
 
@@ -494,17 +498,17 @@ if(BUILD_TESTING)
   target_link_libraries(AssetInstallProbe PRIVATE avaris_build_flags avaris_setup)
 
   add_executable(ModTests tests/ModTests.cpp)
-  target_include_directories(ModTests PRIVATE src/Core/Src)
+  target_include_directories(ModTests PRIVATE src/Core/Src Original/Core/Src)
   target_link_libraries(ModTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME ModTests COMMAND ModTests)
 
   add_executable(GameSpyTests tests/GameSpyTests.cpp)
-  target_include_directories(GameSpyTests PRIVATE src/Core/Src src/IpDrv/Inc)
+  target_include_directories(GameSpyTests PRIVATE src/Core/Src Original/Core/Src src/IpDrv/Inc)
   target_link_libraries(GameSpyTests PRIVATE avaris_build_flags IpDrv)
   add_test(NAME GameSpyTests COMMAND GameSpyTests)
 
   add_executable(NetworkTests tests/NetworkTests.cpp)
-  target_include_directories(NetworkTests PRIVATE src/Core/Src src/IpDrv/Inc)
+  target_include_directories(NetworkTests PRIVATE src/Core/Src Original/Core/Src src/IpDrv/Inc)
   target_link_libraries(NetworkTests PRIVATE avaris_build_flags IpDrv avaris_zlib)
   add_test(NAME NetworkTests COMMAND NetworkTests)
 
@@ -523,22 +527,22 @@ if(BUILD_TESTING)
   add_test(NAME BitmapTests COMMAND BitmapTests ${CMAKE_CURRENT_BINARY_DIR}/BitmapTest.bmp)
 
   add_executable(ThreadingTests tests/ThreadingTests.cpp)
-  target_include_directories(ThreadingTests PRIVATE src/Core/Src)
+  target_include_directories(ThreadingTests PRIVATE src/Core/Src Original/Core/Src)
   target_link_libraries(ThreadingTests PRIVATE avaris_build_flags Core)
   add_test(NAME ThreadingTests COMMAND ThreadingTests)
 
   add_executable(ThreadRaceTests tests/ThreadRaceTests.cpp)
-  target_include_directories(ThreadRaceTests PRIVATE src/Core/Src)
+  target_include_directories(ThreadRaceTests PRIVATE src/Core/Src Original/Core/Src)
   target_link_libraries(ThreadRaceTests PRIVATE avaris_build_flags Core)
   add_test(NAME ThreadRaceTests COMMAND ThreadRaceTests)
 
   add_executable(LayoutTests tests/LayoutTests.cpp)
-  target_include_directories(LayoutTests PRIVATE src/Engine/Src)
+  target_include_directories(LayoutTests PRIVATE src/Engine/Src Original/Engine/Src)
   target_link_libraries(LayoutTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
   add_test(NAME LayoutTests COMMAND LayoutTests)
 
   add_executable(RenderTraceTests tests/RenderTraceTests.cpp)
-  target_include_directories(RenderTraceTests PRIVATE src/Engine/Src)
+  target_include_directories(RenderTraceTests PRIVATE src/Engine/Src Original/Engine/Src)
   target_link_libraries(RenderTraceTests PRIVATE avaris_build_flags Engine)
   add_test(NAME RenderTraceTests COMMAND RenderTraceTests ${CMAKE_CURRENT_BINARY_DIR}/RenderTraceTest.jsonl)
 
@@ -561,13 +565,13 @@ if(BUILD_TESTING)
   add_test(NAME AudioAttenuationTests COMMAND AudioAttenuationTests)
 
   add_executable(InputTests tests/InputTests.cpp)
-  target_include_directories(InputTests PRIVATE src/Engine/Src)
+  target_include_directories(InputTests PRIVATE src/Engine/Src Original/Engine/Src)
   target_link_libraries(InputTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
   add_test(NAME InputTests COMMAND InputTests)
   set_tests_properties(InputTests PROPERTIES SKIP_RETURN_CODE 77)
 
   add_executable(ALAudioTests tests/ALAudioTests.cpp)
-  target_include_directories(ALAudioTests PRIVATE src/Engine/Src src/ALAudio/Inc)
+  target_include_directories(ALAudioTests PRIVATE src/Engine/Src Original/Engine/Src src/ALAudio/Inc)
   target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib avaris_xact)
   add_dependencies(ALAudioTests ALAudio)
   add_test(NAME ALAudioTests COMMAND ALAudioTests $<TARGET_FILE:ALAudio> ${CMAKE_CURRENT_BINARY_DIR}/ALAudioFixture)
@@ -608,11 +612,11 @@ if(BUILD_TESTING)
   endforeach()
 
   add_executable(VulkanLifecycleTests tests/VulkanLifecycleTests.cpp)
-  target_include_directories(VulkanLifecycleTests PRIVATE src/Engine/Src)
+  target_include_directories(VulkanLifecycleTests PRIVATE src/Engine/Src Original/Engine/Src)
   target_link_libraries(VulkanLifecycleTests PRIVATE avaris_build_flags SDLDrv VulkanDrv avaris_vulkan)
 
   add_executable(VulkanVertexTests tests/VulkanVertexTests.cpp)
-  target_include_directories(VulkanVertexTests PRIVATE src/Engine/Src)
+  target_include_directories(VulkanVertexTests PRIVATE src/Engine/Src Original/Engine/Src)
   target_link_libraries(VulkanVertexTests PRIVATE avaris_build_flags VulkanDrv)
   add_test(NAME VulkanVertexTests COMMAND VulkanVertexTests)
 
@@ -628,7 +632,7 @@ if(BUILD_TESTING)
     set_tests_properties(MovieFixtureGenerate PROPERTIES FIXTURES_SETUP MovieFixture)
     set_tests_properties(MovieTests PROPERTIES FIXTURES_REQUIRED MovieFixture)
     add_executable(MovieLifecycleTests tests/MovieLifecycleTests.cpp)
-    target_include_directories(MovieLifecycleTests PRIVATE src/Engine/Src src/VulkanDrv/Inc)
+    target_include_directories(MovieLifecycleTests PRIVATE src/Engine/Src Original/Engine/Src src/VulkanDrv/Inc)
     target_link_libraries(MovieLifecycleTests PRIVATE avaris_build_flags Engine VulkanDrv avaris_vulkan avaris_movie avaris_zlib SDL3::SDL3)
     add_test(NAME MovieLifecycleTests COMMAND MovieLifecycleTests ${CMAKE_CURRENT_BINARY_DIR}/MovieTest.avi)
     set_tests_properties(MovieLifecycleTests PROPERTIES FIXTURES_REQUIRED MovieFixture)

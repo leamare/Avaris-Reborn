@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -15,6 +16,46 @@ def git(repository, *arguments):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     ).stdout
+
+
+def with_originals(modern, original, directory):
+    """Checks out a commit of Avaris-Modern together with the files that are still original.
+
+    Those lie outside of Avaris-Modern, in a repository of their own. They come back to src/<module> here, so that
+    each of them can be compared with the file that it was. Returns their paths too.
+    """
+    if git(original, "status", "--porcelain"):
+        raise RuntimeError(f"{original} has uncommitted changes")
+    ours = set(git(modern, "ls-tree", "-r", "-z", "--name-only", "HEAD").decode("utf-8").split("\0"))
+    environment = {**os.environ, "GIT_INDEX_FILE": str(Path(directory, "index"))}
+    entries, paths = [], []
+    for record in git(original, "ls-files", "-s", "-z").decode("utf-8").split("\0"):
+        if not record or record.endswith(("\tREADME.md", "\t.gitattributes")):
+            continue
+        mode, value = record.split()[0], record.split("\t", 1)[1]
+        path = "src/" + relative_path(value).as_posix()
+        if path in ours:
+            raise RuntimeError(f"{path} is in Avaris-Modern and among the originals")
+        paths.append(path)
+        entries.append((mode, original / value, path))
+    blobs = subprocess.run(
+        ["git", "-C", str(modern), "hash-object", "-w", "--no-filters", "--stdin-paths"],
+        check=True, input="\n".join(str(source) for _, source, _ in entries), text=True, stdout=subprocess.PIPE,
+    ).stdout.split()
+    listing = "".join(f"{mode} {blob}\t{path}\0" for (mode, _, path), blob in zip(entries, blobs))
+
+    def run(*arguments, **options):
+        result = subprocess.run(
+            ["git", "-C", str(modern), *arguments], check=True, text=True, stdout=subprocess.PIPE, env=environment, **options
+        )
+        return result.stdout.strip()
+
+    run("read-tree", "HEAD")
+    run("update-index", "-z", "--index-info", input=listing)
+    commit = run("-c", "commit.gpgsign=false", "commit-tree", run("write-tree"), "-p", "HEAD", "-m", "with originals")
+    checkout = Path(directory, "checkout")
+    git(modern, "worktree", "add", "--quiet", "--detach", str(checkout), commit)
+    return checkout, sorted(paths)
 
 
 def relative_path(value):
@@ -115,9 +156,22 @@ def cut_lines(content, cuts):
 def main():
     parser = argparse.ArgumentParser(description="Export the Avaris-Modern patch set")
     parser.add_argument("--modern", required=True, type=Path)
+    parser.add_argument("--original", type=Path, help="Files that are still original (default: Original in --modern)")
     arguments = parser.parse_args()
-    root = Path(__file__).resolve().parent
     modern = arguments.modern.resolve(strict=True)
+    original = (arguments.original or modern / "Original").resolve(strict=True)
+    with tempfile.TemporaryDirectory(prefix="avaris-export-") as directory:
+        try:
+            export(modern, original, directory)
+        finally:
+            subprocess.run(
+                ["git", "-C", str(modern), "worktree", "remove", "--force", str(Path(directory, "checkout"))],
+                stderr=subprocess.DEVNULL,
+            )
+
+
+def export(modern, original_files, directory):
+    root = Path(__file__).resolve().parent
     baseline = (root / "BASE_COMMIT").read_text(encoding="ascii").strip()
     if git(modern, "status", "--porcelain", "--untracked-files=no"):
         raise RuntimeError("Avaris-Modern has uncommitted tracked changes")
@@ -125,6 +179,7 @@ def main():
         ["git", "-C", str(modern), "merge-base", "--is-ancestor", baseline, "HEAD"],
         check=True,
     )
+    modern, originals = with_originals(modern, original_files, directory)
 
     patches_root = root / "patches"
     files_root = root / "files"
@@ -157,8 +212,7 @@ def main():
     for status, _, new_value, _, _ in all_changes:
         if status != "A" or not new_value.startswith("src/"):
             continue
-        # The sources that are still original lie together in src/Original.
-        original = "Avaris-UC2004/" + new_value.removeprefix("src/").removeprefix("Original/")
+        original = "Avaris-UC2004/" + new_value.removeprefix("src/")
         if original in deleted_originals:
             moved_originals[new_value] = original
     def write_diff(old_value, new_value):
@@ -278,6 +332,10 @@ def main():
     (root / "DELETED_FILES.json").write_text(
         json.dumps(deleted, ensure_ascii=True, indent=2) + "\n", encoding="utf-8"
     )
+    # These leave the tree again at the end: what is not replaced yet lies in Original/, next to it.
+    (root / "ORIGINAL_FILES.json").write_text(
+        json.dumps(originals, ensure_ascii=True, indent=2) + "\n", encoding="utf-8"
+    )
     entries = ",\n".join("  " + json.dumps(entry) for entry in cut)
     (root / "CUT_LINES.json").write_text(f"[\n{entries}\n]\n" if cut else "[]\n", encoding="utf-8")
     tree = git(modern, "rev-parse", "HEAD^{tree}").decode("ascii").strip()
@@ -285,7 +343,7 @@ def main():
     print(
         f"Exported {tree}: {patch_count} per-file diffs, {added_count} complete files, "
         f"{rewritten_count} rewritten files, "
-        f"{len(renamed)} pure renames, {len(deleted)} deleted paths"
+        f"{len(renamed)} pure renames, {len(deleted)} deleted paths, {len(originals)} originals"
     )
 
 
