@@ -29,11 +29,16 @@ vec3 Glow(vec3 Scene, vec2 ViewToScene, float Aspect, float Height)
     {
         vec2 Offset = vec2(float(Index % 4), float(Index / 4)) - 1.5;
         float Weight = (abs(Offset.x) < 1.0 ? 1.0 : 0.5) * (abs(Offset.y) < 1.0 ? 1.0 : 0.5) / 9.0;
-        vec4 Near = SceneCopy(TextureUV + Offset * 1.5 * Texel, Level);
-        vec4 Far = SceneCopy(TextureUV + Offset * 5.0 * Texel, Level + 2.0);
-        Bright += Weight * clamp(Near.rgb - Options4.x, 0.0, 1.0);
-        Marked += Weight * (Near.rgb * Near.a + Far.rgb * Far.a);
+        Bright += Weight * clamp(SceneCopy(TextureUV + Offset * 1.5 * Texel, Level).rgb - Options4.x, 0.0, 1.0);
     }
+    // Wider, but from small texels: in large ones the color and the mark of a small light mix with the dark around it.
+    for (int Index = 0; Index < 64; ++Index)
+    {
+        vec2 Offset = vec2(float(Index % 8), float(Index / 8)) - 3.5;
+        vec4 Place = SceneCopy(TextureUV + Offset * 1.6 * Texel, Level);
+        Marked += exp(dot(Offset, Offset) * -0.1756) * Place.rgb * Place.a;
+    }
+    Marked *= 0.1155;
     return Scene + Bright * Options4.y * Options4.w + Marked * Options4.z;
 }
 vec3 ScreenEffect(int Effect)
