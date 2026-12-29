@@ -1,6 +1,6 @@
 # Licensing
 
-This repository contains patches to the original source and newly written systems, each under its own terms. The original source itself, Xbox executables and the content of the game are not included, except for the lines a patch quotes.
+This repository contains patches to the original source and newly written systems, each under its own terms. The original source itself, Xbox executables and the content of the game are not included. Exceptions are the lines a patch quotes, the default settings in `Default.ini` and `DefUser.ini`, and declarations in headers whose names and order the scripts of the game require.
 
 ## Epic Games
 
