@@ -84,6 +84,17 @@ namespace
 		return true;
 	}
 
+	// The sound chip of the Xbox leaves 6 dB below full scale for the sum of all voices.
+	const float Headroom = 0.5011872f;
+
+	float ReadFloat(const uint8_t* Data)
+	{
+		const uint32_t Bits = Read32(Data);
+		float Value;
+		std::memcpy(&Value, &Bits, sizeof(Value));
+		return Value;
+	}
+
 	bool ResolveCueEntry(const std::vector<uint8_t>& Data, int Entry, FXactCue& Cue)
 	{
 		const int SimpleCount = Read16(Data.data() + 0x1e);
@@ -91,10 +102,26 @@ namespace
 			return false;
 		const size_t Offset = 0x38 + size_t(SimpleCount) * 20 + Entry * 20;
 		const uint8_t Flags = Data[Offset + 11];
-		Cue.AuthoredGain = std::pow(10.f, -float(ReadS16(Data.data() + Offset + 4) + 512) * (16.f / 2000.f));
+		// Nine bits are the attenuation in steps of 0.16 dB, the others the send to the subwoofer.
+		Cue.AuthoredGain = std::pow(10.f, -float(Read16(Data.data() + Offset + 4) & 0x1ff) * (16.f / 2000.f));
 		Cue.AuthoredPitch = std::exp2(ReadS16(Data.data() + Offset + 6) / 4096.f);
-		Cue.MinDistance = Data[Offset + 14];
-		Cue.Rolloff = Data[Offset + 15] ? Data[Offset + 15] : 1.f;
+		if (!(Flags & 0x02))
+			Cue.AuthoredGain *= Headroom;
+		Cue.Category = Data[Offset + 10] <= 2 ? Data[Offset + 10] : 1;
+		Cue.Positional = false;
+		// Distance and rolloff are in a table that sounds share, records of 40 bytes.
+		const size_t Place = size_t(Read32(Data.data() + 0x10)) + size_t(Read16(Data.data() + Offset + 12)) * 40;
+		if ((Flags & 0x01) && Range(Place, 40, Data.size()))
+		{
+			const float MinDistance = ReadFloat(Data.data() + Place + 8);
+			const float Rolloff = ReadFloat(Data.data() + Place + 20);
+			if (MinDistance >= 1.f && MinDistance <= 100000.f && Rolloff > 0.f && Rolloff <= 1000.f)
+			{
+				Cue.Positional = true;
+				Cue.MinDistance = MinDistance;
+				Cue.Rolloff = Rolloff;
+			}
+		}
 		if (Flags & 0x10)
 			return ReadWaveTable(Data, Read32(Data.data() + Offset), Cue);
 		if (Flags & 0x08)

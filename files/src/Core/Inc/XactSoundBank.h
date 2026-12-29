@@ -16,6 +16,8 @@ struct FXactCue
 	std::string Name;
 	int WaveBank = 0;
 	int Wave = 0;
+	int Category = 1;		// Music, effects, voices.
+	bool Positional = true;	// Others are heard the same everywhere.
 	float MinDistance = 100.f;
 	float Rolloff = 1.f;
 	float AuthoredGain = 1.f;

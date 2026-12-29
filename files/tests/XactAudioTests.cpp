@@ -239,11 +239,11 @@ int main(int argc, char** argv)
 		if (LockOff == Cues.end() || !LoadXactWaveBank(WaveFilename.c_str(), Bank, Error) ||
 			!DecodeXactEffect(Bank, LockOff->Wave, Effect, Error) || Effect.Channels != 1 || Effect.SampleRate != 22050 || Effect.Samples.empty() ||
 			LockOff->MinDistance != 100.f || LockOff->Rolloff != 1.f ||
-			std::fabs(LockOff->AuthoredGain - 0.3981071705534972f) > 0.000001f)
+			std::fabs(LockOff->AuthoredGain - 0.1995262314968880f) > 0.000001f)
 		{
 			fprintf(stderr, "Real LockOff cue failed: %s min=%f rolloff=%f wave=%d gain=%f expected=%f channels=%d rate=%d samples=%llu\n", Error.c_str(),
 				LockOff == Cues.end() ? -1.f : LockOff->MinDistance, LockOff == Cues.end() ? -1.f : LockOff->Rolloff,
-				LockOff == Cues.end() ? -1 : LockOff->Wave, LockOff == Cues.end() ? -1.f : LockOff->AuthoredGain, 0.3981071705534972, Effect.Channels, Effect.SampleRate, (unsigned long long)Effect.Samples.size());
+				LockOff == Cues.end() ? -1 : LockOff->Wave, LockOff == Cues.end() ? -1.f : LockOff->AuthoredGain, 0.1995262314968880, Effect.Channels, Effect.SampleRate, (unsigned long long)Effect.Samples.size());
 			return 1;
 		}
 		if ((Bank.Waves[LockOff->Wave].Format & 3) != 1 || Effect.Samples.size() != 4672)
@@ -269,7 +269,7 @@ int main(int argc, char** argv)
 			fprintf(stderr, "Weapon cue parsing failed: %s\n", Error.c_str());
 			return 1;
 		}
-		const float ExpectedGain = std::pow(10.f, -496.f / 2000.f);
+		const float ExpectedGain = std::pow(10.f, -1096.f / 2000.f);
 		for (const char* Name : {"A_Weapon\\ST_FireLoop", "A_Weapon\\SR_Fire"})
 		{
 			const auto Cue = std::find_if(Cues.begin(), Cues.end(), [Name](const FXactCue& Candidate) { return Candidate.Name == Name; });

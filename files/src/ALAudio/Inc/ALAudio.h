@@ -31,6 +31,9 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	UBOOL MusicPaused = 0;
 	UBOOL GamePaused = 0;
 	std::vector<ALshort> MusicPCM;
+	std::vector<FXactCue> MusicCues;
+	FLOAT MusicGain = 1.f;
+	FLOAT GetMusicGain(const FString& Song);
 	struct FCueBank
 	{
 		std::vector<FXactCue> Cues;
@@ -48,10 +51,18 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 		FLOAT Gain = 1.f;
 		FLOAT Volume = 1.f;
 		FXactCue Distance;
+		FVector Location = FVector(0.f, 0.f, 0.f);
 	};
+	enum { MaxEffects = 96 };
 	std::map<std::string, FCueBank> Banks;
 	std::vector<FEffect> Effects;
-	size_t NextEffectEviction = 0;
+	std::vector<AActor*> StaticAmbients;
+	UBOOL StaticAmbientsListed = 0;
+	FLOAT LastAmbientUpdate = -1.f;
+	FLOAT CategoryGain(INT Category) const;
+	FLOAT ListenerDistance(const FVector& Location) const;
+	void PlaceEffect(FEffect& Effect);
+	void UpdateStaticAmbients();
 	std::minstd_rand CueRandom;
 	FCueBank* GetBank(const std::string& Name);
 

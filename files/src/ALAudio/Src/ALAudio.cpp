@@ -23,7 +23,9 @@ UBOOL UALAudioSubsystem::Init()
 		GLog->Logf(TEXT("OpenAL could not open the default audio device"));
 		return 0;
 	}
-	Context = alcCreateContext(Device, nullptr);
+	// Without the limiter many sounds at once go far beyond full scale on devices with float output.
+	const ALCint Attributes[] = {ALC_OUTPUT_LIMITER_SOFT, ALC_TRUE, 0};
+	Context = alcCreateContext(Device, alcIsExtensionPresent(Device, "ALC_SOFT_output_limiter") ? Attributes : nullptr);
 	if (!Context || !alcMakeContextCurrent(Context))
 	{
 		GLog->Logf(TEXT("OpenAL could not create an audio context"));
@@ -44,6 +46,10 @@ UBOOL UALAudioSubsystem::Init()
 		return 0;
 	}
 	CueRandom.seed(appCycles());
+	const UPlayerProfile* Profile = UPlayerProfile::StaticClass()->GetDefaultObject<UPlayerProfile>();
+	SetCategoryVolume(VOLUME_Music, Profile->MusicVolume);
+	SetCategoryVolume(VOLUME_FX, Profile->SoundFXVolume);
+	SetCategoryVolume(VOLUME_Voice, Profile->VoiceVolume);
 	// The level of the menu starts its music while the startup screens are still to come, it waits for the first update.
 	if (alcIsExtensionPresent(Device, "ALC_SOFT_pause_device"))
 	{
@@ -118,14 +124,7 @@ void UALAudioSubsystem::Update()
 			Effects.erase(Effects.begin() + Index);
 			continue;
 		}
-		if (Effects[Index].Positional && Effects[Index].Actor)
-		{
-			const FVector& Location = Effects[Index].Actor->Location;
-			const FVector ALPosition = UnrealToOpenAL(Location);
-			alSource3f(Effects[Index].Source, AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
-			if (Viewport && Viewport->Actor && Viewport->Actor->ViewTarget)
-				alSourcef(Effects[Index].Source, AL_GAIN, Effects[Index].Gain * CueAttenuation(Effects[Index].Distance, (Location - Viewport->Actor->ViewTarget->Location).Size()));
-		}
+		PlaceEffect(Effects[Index]);
 		++Index;
 	}
 	if (Viewport && Viewport->Actor)
@@ -133,11 +132,96 @@ void UALAudioSubsystem::Update()
 		AActor* Listener = Viewport->Actor->ViewTarget ? Viewport->Actor->ViewTarget : Viewport->Actor;
 		const FVector& Location = Listener->Location;
 		const FVector ALPosition = UnrealToOpenAL(Location);
-		const FVector Forward = UnrealToOpenAL(Listener->Rotation.Vector());
-		const ALfloat Orientation[] = {Forward.X, Forward.Y, Forward.Z, 0.f, 1.f, 0.f};
+		// Seen from the target of the view, but in the direction of the player.
+		const FCoords Axes = GMath.UnitCoords / Viewport->Actor->Rotation;
+		const FVector Forward = UnrealToOpenAL(Axes.XAxis);
+		const FVector Up = UnrealToOpenAL(Axes.ZAxis);
+		const ALfloat Orientation[] = {Forward.X, Forward.Y, Forward.Z, Up.X, Up.Y, Up.Z};
 		alListener3f(AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
 		alListenerfv(AL_ORIENTATION, Orientation);
+		const ALevelInfo* const Level = Viewport->Actor->Level;
+		const FLOAT Now = Level ? Level->TimeSeconds : LastAmbientUpdate;
+		if (Abs(Now - LastAmbientUpdate) > 1.f)
+		{
+			LastAmbientUpdate = Now;
+			UpdateStaticAmbients();
+		}
 	}
+}
+
+// How far the player is from it. Too far for everything while the player has no view yet.
+FLOAT UALAudioSubsystem::ListenerDistance(const FVector& Location) const
+{
+	const AActor* Listener = Viewport && Viewport->Actor ? Viewport->Actor->ViewTarget : nullptr;
+	return Listener ? (Location - Listener->Location).Size() : 1000000.f;
+}
+
+// Follows the actor. The sound of an actor that is gone ends where it was.
+void UALAudioSubsystem::PlaceEffect(FEffect& Effect)
+{
+	if (!Effect.Positional)
+	{
+		alSource3f(Effect.Source, AL_POSITION, 0.f, 0.f, 0.f);
+		alSourcef(Effect.Source, AL_GAIN, Effect.Gain);
+		return;
+	}
+	if (Effect.Actor)
+		Effect.Location = Effect.Actor->Location;
+	const FVector ALPosition = UnrealToOpenAL(Effect.Location);
+	alSource3f(Effect.Source, AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
+	alSourcef(Effect.Source, AL_GAIN, Effect.Gain * CueAttenuation(Effect.Distance, ListenerDistance(Effect.Location)));
+}
+
+// The sounds that belong to places of the map: the nearest ones that can be heard.
+void UALAudioSubsystem::UpdateStaticAmbients()
+{
+	static const size_t MaxStaticAmbients = 5;
+	if (!StaticAmbientsListed)
+	{
+		StaticAmbientsListed = 1;
+		const TTransArray<AActor*>& Actors = Viewport->Actor->GetLevel()->Actors;
+		for (INT Index = 0; Index < Actors.Num(); ++Index)
+			if (AAmbientSound* Ambient = Actors(Index) && Actors(Index)->bStatic ? Cast<AAmbientSound>(Actors(Index)) : nullptr)
+				if (Ambient->AmbientSoundCue != NAME_None)
+					StaticAmbients.push_back(Ambient);
+	}
+	const AActor* Listener = Viewport->Actor->Pawn ? static_cast<AActor*>(Viewport->Actor->Pawn) : Viewport->Actor;
+	std::vector<std::pair<FLOAT, AActor*>> Nearest;
+	for (AActor* Ambient : StaticAmbients)
+	{
+		const FLOAT Share = (Ambient->Location - Listener->Location).Size() / GetSoundCueRadius(Ambient->AmbientSoundCue);
+		if (Share <= 1.f)
+			Nearest.emplace_back(Share, Ambient);
+	}
+	std::sort(Nearest.begin(), Nearest.end());
+	if (Nearest.size() > MaxStaticAmbients)
+		Nearest.resize(MaxStaticAmbients);
+	auto Wanted = [&Nearest](const AActor* Actor)
+	{
+		return std::any_of(Nearest.begin(), Nearest.end(), [Actor](const std::pair<FLOAT, AActor*>& Entry) { return Entry.second == Actor; });
+	};
+	for (AActor* Ambient : StaticAmbients)
+	{
+		const UBOOL Playing = std::any_of(Effects.begin(), Effects.end(), [Ambient](const FEffect& Effect) { return Effect.Actor == Ambient && Effect.Ambient; });
+		if (Playing != UBOOL(Wanted(Ambient)))
+			PlaySoundCue(Ambient, Playing ? FName(NAME_None) : Ambient->AmbientSoundCue, 1);
+	}
+}
+
+// The bank of the songs says how loud each one is, about 9 dB below its waves.
+FLOAT UALAudioSubsystem::GetMusicGain(const FString& Song)
+{
+	if (MusicCues.empty())
+	{
+		std::string Error;
+		const FString Filename = GFileManager->ResolvePath(TEXT("../Sounds/A_Music.xsb"));
+		if (!LoadXactSoundCues(TCHAR_TO_ANSI(*Filename), MusicCues, Error))
+			GLog->Logf(TEXT("Unable to load %s: %s"), *Filename, appFromAnsi(Error.c_str()));
+	}
+	for (const FXactCue& Cue : MusicCues)
+		if (appStricmp(appFromAnsi(Cue.Name.c_str()), *Song) == 0)
+			return Cue.AuthoredGain;
+	return 0.178f;
 }
 
 INT UALAudioSubsystem::PlayMusic(FString Song, FLOAT FadeInTime)
@@ -168,7 +252,8 @@ INT UALAudioSubsystem::PlayMusic(FString Song, FLOAT FadeInTime)
 	alBufferData(MusicBuffer, Format, MusicPCM.data(), ALsizei(MusicPCM.size() * sizeof(ALshort)), Music.SampleRate);
 	alSourcei(MusicSource, AL_BUFFER, MusicBuffer);
 	alSourcei(MusicSource, AL_LOOPING, AL_TRUE);
-	alSourcef(MusicSource, AL_GAIN, CategoryVolumes[VOLUME_Music]);
+	MusicGain = GetMusicGain(Song);
+	alSourcef(MusicSource, AL_GAIN, CategoryGain(VOLUME_Music) * MusicGain);
 	alSourcePlay(MusicSource);
 	MusicPaused = 0;
 	if (alGetError() != AL_NO_ERROR)
@@ -233,18 +318,25 @@ FLOAT UALAudioSubsystem::GetCategoryVolume(EVolumeCategory Category)
 	return Category >= 0 && Category < VOLUME_Max ? CategoryVolumes[Category] : 0.f;
 }
 
+// The Xbox takes 10 dB off for a tenth of the volume, and nothing is left at the end of the slider.
+FLOAT UALAudioSubsystem::CategoryGain(INT Category) const
+{
+	const FLOAT Volume = CategoryVolumes[Category];
+	return Volume < KINDA_SMALL_NUMBER ? 0.f : appSqrt(Max(Volume, 0.1f));
+}
+
 void UALAudioSubsystem::SetCategoryVolume(EVolumeCategory Category, FLOAT NewVolume)
 {
 	if (Category < 0 || Category >= VOLUME_Max)
 		return;
 	CategoryVolumes[Category] = Clamp<FLOAT>(NewVolume, 0.f, 1.f);
 	if (Category == VOLUME_Music && MusicSource)
-		alSourcef(MusicSource, AL_GAIN, CategoryVolumes[Category]);
-	if (Category == VOLUME_FX)
-		for (FEffect& Effect : Effects)
+		alSourcef(MusicSource, AL_GAIN, CategoryGain(Category) * MusicGain);
+	for (FEffect& Effect : Effects)
+		if (Effect.Distance.Category == Category)
 		{
-			Effect.Gain = CategoryVolumes[VOLUME_FX] * Effect.Volume * Effect.Distance.AuthoredGain;
-			alSourcef(Effect.Source, AL_GAIN, Effect.Gain);
+			Effect.Gain = CategoryGain(Category) * Effect.Volume * Effect.Distance.AuthoredGain;
+			PlaceEffect(Effect);
 		}
 }
 
@@ -283,7 +375,8 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 			else
 				++Index;
 		}
-	if (SoundCue == NAME_None || (SrcActor && SrcActor->bDeleteMe))
+	// Silent while a map is loading, as on the Xbox: nobody has a place to hear from.
+	if (SoundCue == NAME_None || !Viewport || (SrcActor && SrcActor->bDeleteMe))
 		return;
 	FString BankName;
 	FString CueName;
@@ -333,9 +426,10 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	FEffect Effect;
 	Effect.Actor = SrcActor;
 	Effect.Cue = SoundCue;
-	Effect.Positional = SrcActor && Viewport && Viewport->Actor && SrcActor != Viewport->Actor &&
-		!SrcActor->IsOwnedBy(Viewport->Actor->ViewTarget);
+	Effect.Positional = Cue->Positional && SrcActor && !(Viewport->Actor &&
+		(SrcActor == Viewport->Actor || SrcActor->IsOwnedBy(Viewport->Actor->ViewTarget)));
 	Effect.Ambient = bAmbient;
+	Effect.Distance.Category = Cue->Category;
 	Effect.Distance.MinDistance = Cue->MinDistance;
 	Effect.Distance.Rolloff = Cue->Rolloff;
 	Effect.Distance.AuthoredGain = Cue->AuthoredGain;
@@ -345,19 +439,22 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	};
 	const int PitchOffset = SampleVariation(Cue->PitchLow, Cue->PitchHigh);
 	const int VolumeOffset = SampleVariation(Cue->VolumeLow, Cue->VolumeHigh);
-	Effect.Volume = (Volume > 0.f ? Volume : 1.f) * std::pow(10.f, VolumeOffset / 2000.f);
-	Effect.Gain = CategoryVolumes[VOLUME_FX] * Effect.Volume * Cue->AuthoredGain;
-	if (Effect.Positional && Viewport && Viewport->Actor && Viewport->Actor->ViewTarget && Volume <= 0.f &&
-		(SrcActor->Location - Viewport->Actor->ViewTarget->Location).Size() > Cue->MinDistance * (2.f + 2.f / Cue->Rolloff))
+	Effect.Volume = std::pow(10.f, VolumeOffset / 2000.f);
+	Effect.Gain = CategoryGain(Cue->Category) * Effect.Volume * Cue->AuthoredGain;
+	// The more is playing, the nearer a sound has to be.
+	if (Effect.Positional && !bAmbient && Volume <= 0.f &&
+		ListenerDistance(SrcActor->Location) * (1.f + Effects.size() / 15.f) > Cue->MinDistance * (2.f + 2.f / Cue->Rolloff))
 		return;
 	ALuint ReusedSource = 0;
-	size_t ReplaceIndex = Effects.size();
-	if (Effects.size() >= 32)
+	if (Effects.size() >= MaxEffects)
 	{
-		ReplaceIndex = NextEffectEviction % Effects.size();
-		NextEffectEviction = (NextEffectEviction + 1) % 32;
+		// The oldest one that would end by itself.
+		size_t ReplaceIndex = 0;
+		while (ReplaceIndex + 1 < Effects.size() && Effects[ReplaceIndex].Ambient)
+			++ReplaceIndex;
 		ReusedSource = Effects[ReplaceIndex].Source;
 		alSourceStop(ReusedSource);
+		Effects.erase(Effects.begin() + ReplaceIndex);
 	}
 	if (ReusedSource)
 		Effect.Source = ReusedSource;
@@ -367,29 +464,13 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 	alSourcei(Effect.Source, AL_LOOPING, bAmbient ? AL_TRUE : AL_FALSE);
 	alSourcei(Effect.Source, AL_SOURCE_RELATIVE, Effect.Positional ? AL_FALSE : AL_TRUE);
 	ApplyCueDistance(Effect.Source, *Cue);
-	alSourcef(Effect.Source, AL_GAIN, Effect.Gain);
 	alSourcef(Effect.Source, AL_PITCH, Cue->AuthoredPitch * std::exp2(PitchOffset / 4096.f));
-	if (Effect.Positional)
-	{
-		const FVector ALPosition = UnrealToOpenAL(SrcActor->Location);
-		alSource3f(Effect.Source, AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
-	}
-	else
-		alSource3f(Effect.Source, AL_POSITION, 0.f, 0.f, 0.f);
+	PlaceEffect(Effect);
 	alSourcePlay(Effect.Source);
 	if (alGetError() == AL_NO_ERROR)
-	{
-		if (ReplaceIndex < Effects.size())
-			Effects[ReplaceIndex] = Effect;
-		else
-			Effects.push_back(Effect);
-	}
+		Effects.push_back(Effect);
 	else
-	{
 		alDeleteSources(1, &Effect.Source);
-		if (ReplaceIndex < Effects.size())
-			Effects.erase(Effects.begin() + ReplaceIndex);
-	}
 }
 
 void UALAudioSubsystem::StopSoundCue(AActor* SrcActor, FName SoundCue)
@@ -422,9 +503,14 @@ void UALAudioSubsystem::StopSoundCues(AActor* SrcActor)
 	}
 }
 
+// What the actor started last, such as an explosion, may end. Only its loop stops.
 void UALAudioSubsystem::NoteDestroy(AActor* Actor)
 {
-	StopSoundCues(Actor);
+	PlaySoundCue(Actor, NAME_None, 1);
+	for (FEffect& Effect : Effects)
+		if (Effect.Actor == Actor)
+			Effect.Actor = nullptr;
+	StaticAmbients.erase(std::remove(StaticAmbients.begin(), StaticAmbients.end(), Actor), StaticAmbients.end());
 }
 
 void UALAudioSubsystem::CleanUp()
@@ -435,12 +521,16 @@ void UALAudioSubsystem::CleanUp()
 		alDeleteSources(1, &Effect.Source);
 	}
 	Effects.clear();
+	StaticAmbients.clear();
+	StaticAmbientsListed = 0;
+	LastAmbientUpdate = -1.f;
 }
 
 void UALAudioSubsystem::NotifyLevelChange()
 {
 	CleanUp();
 	StopAllMusic(0.f);
+	GamePaused = 0;
 	Viewport = nullptr;
 }
 

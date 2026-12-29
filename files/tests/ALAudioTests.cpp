@@ -83,6 +83,7 @@ static bool WriteSoundFixtures(const std::filesystem::path& Root)
 		std::memcpy(Sound.data() + NameOffset, CueNames[Index], std::strlen(CueNames[Index]) + 1);
 		Put16(Sound, Record + 4, uint16_t(-512));
 		Put16(Sound, Record + 6, uint16_t(Pitches[Index]));
+		Sound[Record + 10] = 1;
 		Sound[Record + 11] = 0x08;
 		Sound[Record + 14] = 100;
 		Sound[Record + 15] = 1;
@@ -156,6 +157,7 @@ static bool WriteSequenceFixtures(const std::filesystem::path& Root)
 	Sound[SequenceEvent + 4] = 20;
 	Sound[SequenceEvent + 5] = 4;
 	Put32(Sound, SequenceEvent + 8, VariationTable);
+	Sound[SequenceRecord + 10] = 1;
 	Sound[SequenceRecord + 11] = 0x10;
 	Sound[SoundStart + 14] = 100;
 	Sound[SoundStart + 15] = 1;
@@ -246,6 +248,8 @@ int main(int argc, char** argv)
 		FName::StaticExit();
 		return 1;
 	}
+	for (INT Category = 0; Category < UAudioSubsystem::VOLUME_Max; ++Category)
+		Base->SetCategoryVolume(UAudioSubsystem::EVolumeCategory(Category), 1.f);
 	ALshort Wave[64] = {};
 	BufferData(Audio->MusicBuffer, AL_FORMAT_MONO16, Wave, sizeof(Wave), 22050);
 	Sourcei(Audio->MusicSource, AL_BUFFER, Audio->MusicBuffer);
@@ -320,7 +324,7 @@ int main(int argc, char** argv)
 	Base->CleanUp();
 	const FName ExistingCue(TEXT("Existing"));
 	std::vector<ALuint> OriginalSources;
-	for (INT Index = 0; Index < 32; ++Index)
+	for (INT Index = 0; Index < INT(UALAudioSubsystem::MaxEffects); ++Index)
 	{
 		UALAudioSubsystem::FEffect Active;
 		GenSources(1, &Active.Source);
@@ -333,19 +337,19 @@ int main(int argc, char** argv)
 	const FName ProbeCue(TEXT("A_Probe.Ping"));
 	Base->PlaySoundCue(nullptr, ProbeCue, 0, 0.f);
 	float LowPitch = 0.f;
-	GetSourcef(Audio->Effects[0].Source, AL_PITCH, &LowPitch);
-	const bool VictimReplaced = Audio->Effects.size() == 32 && Audio->Effects.front().Cue == ProbeCue &&
-		Audio->Effects.front().Source == OriginalSources[0] && Audio->Effects[1].Source == OriginalSources[1];
+	GetSourcef(Audio->Effects.back().Source, AL_PITCH, &LowPitch);
+	const bool VictimReplaced = Audio->Effects.size() == UALAudioSubsystem::MaxEffects && Audio->Effects.back().Cue == ProbeCue &&
+		Audio->Effects.back().Source == OriginalSources[0] && Audio->Effects.front().Source == OriginalSources[1];
 	bool SequentialReplacement = true;
 	for (INT Index = 1; Index < 4; ++Index)
 	{
 		Base->PlaySoundCue(nullptr, ProbeCue, 0, 0.f);
-		SequentialReplacement = SequentialReplacement && Audio->Effects.size() == 32 &&
-			Audio->Effects[Index].Cue == ProbeCue && Audio->Effects[Index].Source == OriginalSources[Index];
+		SequentialReplacement = SequentialReplacement && Audio->Effects.size() == UALAudioSubsystem::MaxEffects &&
+			Audio->Effects.back().Cue == ProbeCue && Audio->Effects.back().Source == OriginalSources[Index];
 	}
 	const bool ConcurrencyMatches = VictimReplaced && SequentialReplacement;
 	if (!ConcurrencyMatches)
-		std::fprintf(stderr, "FAIL: overflow cues did not reuse fixed slots in order: count=%llu first=%d sequential=%d\n",
+		std::fprintf(stderr, "FAIL: overflow cues did not take the sources of the oldest effects in order: count=%llu first=%d sequential=%d\n",
 			(unsigned long long)Audio->Effects.size(), VictimReplaced, SequentialReplacement);
 	const FName SequenceCue(TEXT("A_Sequence.Order"));
 	bool SequencePlayed = true;
@@ -402,7 +406,7 @@ int main(int argc, char** argv)
 		Base->SetCategoryVolume(UAudioSubsystem::VOLUME_FX, Base->GetCategoryVolume(UAudioSubsystem::VOLUME_FX) * 0.5f);
 		GetSourcef(HighSource, AL_GAIN, &UpdatedGain);
 	}
-	const bool GainMatches = VariableGain >= 0.630956f && VariableGain <= 0.794329f && std::fabs(UpdatedGain - VariableGain * 0.5f) < 0.00001f;
+	const bool GainMatches = VariableGain >= 0.316227f && VariableGain <= 0.398108f && std::fabs(UpdatedGain - VariableGain * std::sqrt(0.5f)) < 0.00001f;
 	if (!GainMatches)
 		std::fprintf(stderr, "FAIL: authored track gain %.6f / %.6f after FX volume change\n", VariableGain, UpdatedGain);
 	Base->NotifyLevelChange();
@@ -413,10 +417,11 @@ int main(int argc, char** argv)
 	float FadeGain = -1.f;
 	if (FadeHandle)
 		GetSourcef(Audio->MusicSource, AL_GAIN, &FadeGain);
-	const bool FadeMatches = FadeHandle > 0 && std::fabs(FadeGain - Audio->CategoryVolumes[UAudioSubsystem::VOLUME_Music]) < 0.0001f;
+	const float UnlistedSongGain = 0.178f;
+	const bool FadeMatches = FadeHandle > 0 && std::fabs(FadeGain - UnlistedSongGain) < 0.0001f;
 	if (!FadeMatches)
 		std::fprintf(stderr, "FAIL: original ignored fade-in did not retain category gain: handle=%d gain=%f expected=%f\n",
-			FadeHandle, FadeGain, Audio->CategoryVolumes[UAudioSubsystem::VOLUME_Music]);
+			FadeHandle, FadeGain, UnlistedSongGain);
 	Base->StopAllMusic(0.f);
 	if (FixtureReady)
 		std::filesystem::current_path(OriginalDirectory);
