@@ -2581,7 +2581,7 @@ void FD3D11RenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Firs
 	Call.OpacityScale = Material.OpacityScale;
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.DetailEnabled = Material.DetailEnabled;
-	if (Material.SurfaceDetail && (State.UseStaticLighting || State.UseDynamicLighting || State.LightmapTexture) && State.Projection.M[2][3] != 0.f)
+	if (Material.SurfaceDetail && !FSkySceneNode::bDrawing && (State.UseStaticLighting || State.UseDynamicLighting || State.LightmapTexture) && State.Projection.M[2][3] != 0.f)
 	{
 		Call.Texture2 = Material.SurfaceDetail;
 		Call.DetailEnabled = 1;

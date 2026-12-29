@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
 similarity index 93%
 rename from Avaris-UC2004/Engine/Src/UnRender.cpp
 rename to src/Engine/Src/UnRender.cpp
-index c886fbe05499bb713735fc66dc37d78c55068c90..64831ef7ce3599a342ab4cf1dc486e2ef76c2c3b 100644
+index c886fbe05499bb713735fc66dc37d78c55068c90..049c32a303599e029fd4af3667cb88961cc38df0 100644
 --- a/Avaris-UC2004/Engine/Src/UnRender.cpp
 +++ b/src/Engine/Src/UnRender.cpp
 @@ -1243,7 +1243,7 @@ FLevelSceneNode::FLevelSceneNode(UViewport* InViewport,FRenderTarget* InRenderTa
@@ -184,7 +184,24 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..64831ef7ce3599a342ab4cf1dc486e2e
  	{
  		DrawLists[Type] = new(GSceneMem) TList<FDynamicActor*>( DynamicActor, DrawLists[Type] );
  	}
-@@ -2973,9 +3007,9 @@ FSceneMemStack	GSceneMem;
+@@ -2829,6 +2863,16 @@ FSkySceneNode::FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone) :
+ {
+ }
+ 
++UBOOL FSkySceneNode::bDrawing = 0;
++
++void FSkySceneNode::Render(FRenderInterface* RI)
++{
++	const UBOOL bBefore = bDrawing;
++	bDrawing = 1;
++	FLevelSceneNode::Render(RI);
++	bDrawing = bBefore;
++}
++
+ //
+ // MirrorMatrix
+ //
+@@ -2973,9 +3017,9 @@ FSceneMemStack	GSceneMem;
  //FSceneMemStack GSceneActorLightingMem;
  // scion sz -
  // the singleton pool of light lists
