@@ -19,6 +19,9 @@ struct TextReplacement
 
 var array<TextReplacement> HelpTexts;
 
+// A page that shows a movie: the engine plays it in the whole window, then the page closes.
+var transient MovieMaterial PageMovie;
+
 final function string GetReplacement( string MenuName )
 {
 	local int i;
@@ -124,6 +127,36 @@ final function HideReopenedHighlight( GUIMultiComponent Owner )
 			HideReopenedHighlight(GUIMultiComponent(Owner.Controls[i]));
 }
 
+// The page gets its movie after it has been opened, so this waits until it is drawn.
+final function bool PlayPageMovie( Canvas C, GUIComponent Sender )
+{
+	local GUIPage Page;
+
+	Page = GUIPage(Sender);
+	if ( Page != ActivePage )
+		return true;
+
+	if ( PageMovie == None )
+	{
+		PageMovie = MovieMaterial(Page.Background);
+		Page.Background = None;
+		if ( PageMovie != None )
+		{
+			ConsoleCommand("PLAYMOVIE" @ PageMovie.MovieFileName);
+			return true;
+		}
+	}
+
+	// It is over. The page cleans up its movie itself.
+	Page.OnPreRender = None;
+	Page.OnRender = None;
+	Page.Background = PageMovie;
+	PageMovie = None;
+	IdleSeconds = 0;
+	CloseMenu(false, true);
+	return true;
+}
+
 final function PageOpened( GUIPage Page )
 {
 	if ( UC2Keyboard(Page) != None )
@@ -136,6 +169,9 @@ final function PageOpened( GUIPage Page )
 	// The record on Xbox Live, which nobody can set any more.
 	else if ( UC2RungDone(Page) != None )
 		UC2RungDone(Page).pnl_RungDone.SetUIXState(false);
+
+	else if ( TeaserPage(Page) != None )
+		Page.OnPreRender = PlayPageMovie;
 
 	// These ask for the page they have opened by its original name, and do not find it.
 	else if ( UC2Settings_Main(Page) != None )

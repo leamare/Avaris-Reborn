@@ -1525,6 +1525,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			if (UpdateMovieMaterial(Movie, Time, TEXT("OpenGL ES")))
 			{
 				Material.Texture = GetTexture(Movie->GetRenderInterface(), Movie);
+				Material.Movie = true;
 				if (Movie->Mask)
 				{
 					ApplyMaterialTexture(Movie->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform);
@@ -2981,6 +2982,7 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	}
 	Call.OpacityScale = Material.OpacityScale;
 	Call.OpacityShifted = Material.OpacityShifted;
+	Call.Movie = Material.Movie;
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.DetailEnabled = Material.DetailEnabled;
 	if (Material.SurfaceDetail && !FSkySceneNode::bDrawing && (State.UseStaticLighting || State.UseDynamicLighting || State.LightmapTexture) && State.Projection.M[2][3] != 0.f)

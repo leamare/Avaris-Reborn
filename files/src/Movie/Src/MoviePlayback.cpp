@@ -24,6 +24,8 @@ static bool LoopsAsPreview(UMovieMaterial* Movie)
 
 FMoviePlayer* UpdateMovieMaterial(UMovieMaterial* Movie, FLOAT Time, const TCHAR* Backend)
 {
+	// Whoever plays the movie sees by this that it is over.
+	Movie->LastD3DTexture = 0;
 	FMoviePlayer* Player = Movie->MovieDecoder ? (FMoviePlayer*)appPointerFromIndex(Movie->MovieDecoder) : NULL;
 	if (Movie->bReset)
 	{
@@ -77,10 +79,11 @@ FMoviePlayer* UpdateMovieMaterial(UMovieMaterial* Movie, FLOAT Time, const TCHAR
 			Movie->bHasError = 1;
 		}
 	}
-	if (!Player || Movie->bHasError || !Player->HasFrame())
+	if (!Player || Movie->bHasError || (!Player->HasFrame() && !((FFMpegMoviePlayer*)Player)->KeepsLastFrame()))
 		return NULL;
 	Movie->USize = Player->GetWidth();
 	Movie->VSize = Player->GetHeight();
-	Movie->LastD3DTexture = Movie->MovieDecoder;
+	if (Player->HasFrame())
+		Movie->LastD3DTexture = Movie->MovieDecoder;
 	return Player;
 }

@@ -3,11 +3,12 @@
 
 // The cinematics are wide pictures inside of frames of 640x480. The subtitles are in the black part below.
 static const FLOAT FrameWidth = 640.f, FrameHeight = 480.f;
-static const FLOAT PictureTop = 96.f, PictureBottom = 384.f;
+static const FLOAT PictureTop = 96.f, PictureBottom = 384.f, SubtitleBottom = 456.f;
 
 static UMovieMaterial* LoadingMovie = NULL;
 static UFont* LoadingFont = NULL;
 static DOUBLE LoadingSince = 0.;
+static FString RequestedMovie;
 
 UMovieMaterial* FMovieScreen::CreateMovie( const TCHAR* Filename )
 {
@@ -66,7 +67,7 @@ void FMovieScreen::PlayCinematic( UViewport* Viewport, UAudioSubsystem* Audio, c
 {
 	guard(FMovieScreen::PlayCinematic);
 	const TCHAR* Name = URL.GetOption( Option, NULL );
-	if( !Name || !Viewport || !Viewport->Actor )
+	if( !Name )
 		return;
 	if( *Name == '=' )
 		Name++;
@@ -76,14 +77,41 @@ void FMovieScreen::PlayCinematic( UViewport* Viewport, UAudioSubsystem* Audio, c
 	FString Filename = FString::Printf( TEXT("../Movies/%s"), Name );
 	if( Filename.InStr( TEXT(".xmv") ) == INDEX_NONE )
 		Filename += TEXT(".xmv");
-	debugf( TEXT("Playing movie %s"), *Filename );
+	Play( Viewport, Audio, *Filename );
+	unguard;
+}
 
-	const UBOOL Subtitles = Filename.InStr( TEXT("UC2_Credits") ) != INDEX_NONE || !Viewport->Profile || Viewport->Profile->bCinematicCaptions;
-	const FLOAT Top = Subtitles ? 0.f : PictureTop, Bottom = Subtitles ? FrameHeight : PictureBottom;
+void FMovieScreen::Request( const TCHAR* Filename )
+{
+	RequestedMovie = Filename;
+}
+
+void FMovieScreen::PlayRequested( UViewport* Viewport, UAudioSubsystem* Audio )
+{
+	guard(FMovieScreen::PlayRequested);
+	if( !RequestedMovie.Len() )
+		return;
+	const FString Filename = RequestedMovie;
+	RequestedMovie = TEXT("");
+	Play( Viewport, Audio, *Filename );
+	unguard;
+}
+
+void FMovieScreen::Play( UViewport* Viewport, UAudioSubsystem* Audio, const TCHAR* Filename )
+{
+	guard(FMovieScreen::Play);
+	if( !Viewport || !Viewport->Actor )
+		return;
+	debugf( TEXT("Playing movie %s"), Filename );
+
+	// Credits, trailers and logos fill their frame.
+	const UBOOL Cinematic = FString(Filename).Caps().InStr( TEXT("_ASC") ) != INDEX_NONE;
+	const UBOOL Subtitles = !Viewport->Profile || Viewport->Profile->bCinematicCaptions;
+	const FLOAT Top = Cinematic ? PictureTop : 0.f, Bottom = !Cinematic ? FrameHeight : Subtitles ? SubtitleBottom : PictureBottom;
 
 	if( Audio )
 		Audio->NotifyPauseChange( 1 );
-	UMovieMaterial* Movie = CreateMovie( *Filename );
+	UMovieMaterial* Movie = CreateMovie( Filename );
 	Movie->bEnableAudio = 1;
 	// The first look opens the movie and starts its sound, the time counts from there.
 	UBOOL Shown = Draw( Viewport, Movie, 0.f, Top, Bottom, NULL );

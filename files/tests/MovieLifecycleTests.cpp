@@ -142,7 +142,7 @@ int main(int argc, char** argv)
 	std::printf("memory initial=%d reset=%d failed=%d failureReset=%d replay=%d cancelledReset=%d replayAfterCancel=%d\n",
 		(int)InitialMemoryPlayback, (int)ResetState, (int)FailedExpected, (int)FailureReset,
 		(int)MemoryReplay, (int)CancelledReset, (int)ReplayAfterCancel);
-	// Menu previews (Portrait_*) replay after their last frame; other non-looping movies finish.
+	// Menu previews (Portrait_*) replay after their last frame; other movies that do not loop end and keep their last picture.
 	bool PreviewLoops = false, OtherFinishes = false;
 	for (const char* Name : {"Portrait_Loop.avi", "Plain_Once.avi"})
 	{
@@ -153,16 +153,20 @@ int main(int argc, char** argv)
 		Clip->bNeedsFrameUpdate = 1;
 		FMoviePlayer* Start = UpdateMovieMaterial(Clip, 0.f, TEXT("Test"));
 		const std::vector<BYTE> First = Start ? std::vector<BYTE>((const BYTE*)Start->GetFrameData(), (const BYTE*)Start->GetFrameData() + Start->GetWidth() * Start->GetHeight() * 4) : std::vector<BYTE>();
-		const bool LastFrame = UpdateMovieMaterial(Clip, 10.f, TEXT("Test")) != nullptr;
+		const auto Pixels = [](FMoviePlayer* Player) { return std::vector<BYTE>((const BYTE*)Player->GetFrameData(), (const BYTE*)Player->GetFrameData() + Player->GetWidth() * Player->GetHeight() * 4); };
+		FMoviePlayer* End = UpdateMovieMaterial(Clip, 10.f, TEXT("Test"));
+		const bool LastFrame = End != nullptr;
+		const std::vector<BYTE> Last = End ? Pixels(End) : std::vector<BYTE>();
 		FMoviePlayer* After = UpdateMovieMaterial(Clip, 11.f, TEXT("Test"));
 		const bool Restarted = After && std::vector<BYTE>((const BYTE*)After->GetFrameData(), (const BYTE*)After->GetFrameData() + After->GetWidth() * After->GetHeight() * 4) == First;
+		const bool KeepsPicture = After && Clip->LastD3DTexture == 0 && Pixels(After) == Last;
 		const bool Second = UpdateMovieMaterial(Clip, 11.25f, TEXT("Test")) != nullptr;
 		std::printf("%s start=%d last=%d afterEnd=%d restarted=%d next=%d error=%d\n", Name, Start != nullptr, (int)LastFrame,
 			After != nullptr, (int)Restarted, (int)Second, (int)Clip->bHasError);
 		if (std::strncmp(Name, "Portrait_", 9) == 0)
 			PreviewLoops = Start && LastFrame && Restarted && Second && !Clip->bHasError;
 		else
-			OtherFinishes = Start && LastFrame && !After && !Clip->bHasError;
+			OtherFinishes = Start && LastFrame && KeepsPicture && !Restarted && !Clip->bHasError;
 		Clip->Dispose();
 		delete Clip;
 	}

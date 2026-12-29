@@ -179,6 +179,7 @@ private:
 		INT SpecularMultiPass = 0;
 		INT Pass = 0;
 		bool HasColorModifier = false;
+		bool Movie = false; // enlarged with the edge-adaptive filter
 		bool OpacityShifted = false; // the alpha is that of the opacity texture plus OpacityScale
 		std::shared_ptr<const std::vector<FMaterialState>> NextPasses; // drawn over it with the same triangles
 		void ClearTexture(const FVulkanTexture* Texture);

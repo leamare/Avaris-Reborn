@@ -27,9 +27,11 @@ public:
 	const char* GetError() const { return Error.c_str(); }
 	int GetWidth() const override { return Width; }
 	int GetHeight() const override { return Height; }
-	const void* GetFrameData() const override { return FrameReady ? Pixels.data() : nullptr; }
+	const void* GetFrameData() const override { return FrameReady || KeepsLastFrame() ? Pixels.data() : nullptr; }
 	int GetRevision() const override { return Revision; }
 	bool HasFrame() const override { return FrameReady; }
+	// The last picture stays when the movie is over.
+	bool KeepsLastFrame() const { return Ended && Error.empty() && Revision; }
 	bool AdvanceFrame(float TimeSeconds, bool ManualFramerate, bool& Finished) override;
 	bool Reset() override;
 

@@ -980,7 +980,7 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 			ID3D11PixelShader* Shader = nullptr;
 			if (Pass != PASS_Depth || Call.AlphaTest)
 			{
-				Shader = GetPrimitiveShader(!Call.Texture || Call.Texture->SamplerState.Nearest ? 0 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter);
+				Shader = GetPrimitiveShader(!Call.Texture || Call.Texture->SamplerState.Nearest ? 0 : Call.Movie ? 2 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter);
 				if (!Shader)
 				{
 					Result = false;

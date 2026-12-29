@@ -1988,7 +1988,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			continue;
 		}
 		VkPipeline Pipeline = GetPipeline(Call.BlendMode, Call.Topology, Call.ColorWriteEnable, Call.DepthTest, Call.DepthWrite, Pass, &Call, Call.CullMode, Call.DepthBias,
-			!Call.Texture || Call.Texture->SamplerState.Filter == VK_FILTER_NEAREST ? 0 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter,
+			!Call.Texture || Call.Texture->SamplerState.Filter == VK_FILTER_NEAREST ? 0 : Call.Movie ? 2 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter,
 			Occlude && Call.Occluded ? Scene.GetOcclusionStep() : 0, Reactive);
 		if (Pipeline == VK_NULL_HANDLE)
 			return false;

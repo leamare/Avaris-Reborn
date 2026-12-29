@@ -719,7 +719,7 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 		memcpy(State.LodBias, LodBias, sizeof(LodBias));
 		glUniform1fv(LodBiasLocation, NUM_TEXTURES, LodBias);
 	}
-	const int TextureFilter = !Call.Texture || Call.Texture->SamplerState.Filter == GL_NEAREST ? 0 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter;
+	const int TextureFilter = !Call.Texture || Call.Texture->SamplerState.Filter == GL_NEAREST ? 0 : Call.Movie ? 2 : Call.Layer == 0 ? (ReadsScene(Call.ShaderType) ? 0 : WorldFilter) : OverlayFilter;
 	if (State.TextureFilter != TextureFilter)
 	{
 		State.TextureFilter = TextureFilter;

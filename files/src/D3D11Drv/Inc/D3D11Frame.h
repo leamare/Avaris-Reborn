@@ -127,6 +127,7 @@ struct FD3D11DrawCall
 	int CombinerSteps[MAX_COMBINER_STEPS] = {}; // outermost UCombiner first, 0 = unused
 	int MaterialFlags = 0;
 	float OpacityScale = 1.f;
+	bool Movie = false; // enlarged with the edge-adaptive filter
 	bool OpacityShifted = false; // the alpha is that of the opacity texture plus OpacityScale
 	float DistortionAmount = 0.f;
 	int DetailEnabled = 0;

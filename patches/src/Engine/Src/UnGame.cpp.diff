@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
 similarity index 93%
 rename from Avaris-UC2004/Engine/Src/UnGame.cpp
 rename to src/Engine/Src/UnGame.cpp
-index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6a0da4db4 100644
+index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..a2668450672599bcb16e34e5804e9bcdbdf1323c 100644
 --- a/Avaris-UC2004/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -21,6 +21,7 @@
@@ -111,7 +111,19 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  
  	Super::Destroy();
  	unguard;
-@@ -1379,6 +1427,16 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
+@@ -425,6 +473,11 @@ UBOOL UGameEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 			Ar.Logf( TEXT("Open failed: %s"), *Error );
+ 		return 1;
+ 	}
++	else if( ParseCommand( &Str, TEXT("PLAYMOVIE") ) )
++	{
++		FMovieScreen::Request( Str );
++		return 1;
++	}
+ 	else if( ParseCommand( &Str, TEXT("START") ) )
+ 	{
+ 		FString Error;
+@@ -1379,6 +1432,16 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
  		if ( PrimaryViewport && PrimaryViewport->TravelType != TRAVEL_Absolute )
  			PrimaryViewport->InitializeURL(URL);
  
@@ -128,7 +140,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  		UBOOL MapRet = LoadMap(URL, NULL, TravelInfo, Error )!=NULL;
  		return MapRet;
  		unguard;
-@@ -1781,6 +1839,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1781,6 +1844,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	UBOOL bWasMenu = appStrnicmp(*LastURL.Map,TEXT("menu"),4) == 0;
  #endif
  
@@ -139,7 +151,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// Check to see if we have intro or outr movies to show
  	UBOOL bHasIntroMovie = URL.GetOption(TEXT("StartCinematic"),NULL) != NULL;
-@@ -1822,6 +1884,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1822,6 +1889,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	// Verify that we can load all packages we need.
  	UObject* MapParent = NULL;
  
@@ -150,7 +162,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  	// scion sz - unload the previous map (GLevel=GEntry)
  	UnloadMap();
  
-@@ -1872,7 +1938,8 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1872,7 +1943,8 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	{
  		GLevel->GetLevelInfo()->LevelAction = LEVACT_Loading;
  		GLevel->GetLevelInfo()->Pauser = NULL;
@@ -160,7 +172,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  		GLevel->GetLevelInfo()->LevelAction = LEVACT_None;
  	}
  	unguard;
-@@ -2432,12 +2499,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2432,12 +2504,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	Info->DetailMode = DM_SuperHigh;
  	if(Client && Client->Viewports.Num() && Client->Viewports(0)->RenDev)
  	{
@@ -174,7 +186,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  	}
  
  #ifndef FINAL_RELEASE
-@@ -2908,6 +2970,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2908,6 +2975,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	debugf(TEXT("Loading of %s took %f seconds"),*URL.Map,TotalTime);
  #endif
  
@@ -193,7 +205,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// If there was a specified cinematic, stop the loading movie
  	// and play it instead
-@@ -3226,8 +3300,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -3226,8 +3305,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  			MenuSceneNode.Render( Viewport->RI );
  		}
  		
@@ -204,7 +216,7 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  		
  		Viewport->Precaching = 1;
  
-@@ -3366,14 +3440,16 @@ FLOAT UGameEngine::GetMaxTickRate()
+@@ -3366,14 +3445,16 @@ FLOAT UGameEngine::GetMaxTickRate()
  		// We're a dedicated server, use the LAN or Net tick rate.
  		return Clamp( LanPlay ? GLevel->NetDriver->LanServerMaxTickRate : GLevel->NetDriver->NetServerMaxTickRate, 10, 120 );
  	}
@@ -225,3 +237,13 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..ab4161a0a1a41b1b636c21721d1f40c6
  	unguard;
  }
  
+@@ -3396,6 +3477,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+ 		return;
+ 	}
+ 
++	if( Client )
++		FMovieScreen::PlayRequested( Client->Viewports(0), Audio );
++
+ 	// If game is paused, release the cursor.
+ 	static UBOOL WasPaused=1;
+ 	if

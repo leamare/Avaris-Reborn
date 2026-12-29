@@ -1605,6 +1605,7 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 			if (UpdateMovieMaterial(Movie, Time, TEXT("D3D11")))
 			{
 				Material.Texture = GetTexture(Movie->GetRenderInterface(), Movie);
+				Material.Movie = true;
 				if (Movie->Mask)
 				{
 					ApplyMaterialTexture(Movie->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform);
@@ -3071,6 +3072,7 @@ void FD3D11RenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Firs
 	}
 	Call.OpacityScale = Material.OpacityScale;
 	Call.OpacityShifted = Material.OpacityShifted;
+	Call.Movie = Material.Movie;
 	Call.DistortionAmount = Material.DistortionAmount;
 	Call.DetailEnabled = Material.DetailEnabled;
 	if (Material.SurfaceDetail && !FSkySceneNode::bDrawing && (State.UseStaticLighting || State.UseDynamicLighting || State.LightmapTexture) && State.Projection.M[2][3] != 0.f)
