@@ -79,9 +79,9 @@ int main()
 	if (Loaded)
 		SDL_DestroySurface(Loaded);
 	remove(BMPPath.c_str());
-	if (!Read || R != 30 || G != 20 || B != 10 || A != 40)
+	if (!Read || R != 30 || G != 20 || B != 10 || A != 255)
 	{
-		fprintf(stderr, "Unexpected BMP round-trip pixel: RGBA=%u,%u,%u,%u; expected 30,20,10,40\n", R, G, B, A);
+		fprintf(stderr, "Unexpected BMP round-trip pixel: RGBA=%u,%u,%u,%u; expected 30,20,10 without alpha\n", R, G, B, A);
 		SDL_Quit();
 		return 1;
 	}
@@ -402,6 +402,7 @@ int main()
 	{
 		FVulkanFrame Culled;
 		Culled.ClearColor[0] = Culled.ClearColor[1] = Culled.ClearColor[2] = 0.f;
+		Culled.ClearColor[3] = 1.f;
 		Culled.Vertices = Geometry.Vertices;
 		Culled.Indices = Geometry.Indices;
 		const bool Reversed = CullCase >= 3;
@@ -731,6 +732,7 @@ int main()
 		return 1;
 	}
 	ShadowAccumulation.ClearColor[0] = ShadowAccumulation.ClearColor[1] = ShadowAccumulation.ClearColor[2] = 0.f;
+	ShadowAccumulation.ClearColor[3] = 1.f;
 	const float ShadowTap[] = {0.5f, 0.5f, 0.5f, 1.f / 9.f};
 	for (int Tap = 0; Tap < 9; ++Tap)
 	{
@@ -1162,6 +1164,7 @@ int main()
 	}
 	FVulkanFrame AtlasParticle = Textured;
 	AtlasParticle.ClearColor[0] = AtlasParticle.ClearColor[1] = AtlasParticle.ClearColor[2] = 0.f;
+	AtlasParticle.ClearColor[3] = 1.f;
 	FVulkanDrawCall& AtlasCall = AtlasParticle.DrawCalls.back();
 	const uint8_t AtlasPixels[] = {40, 80, 120, 32, 200, 160, 80, 160};
 	AtlasCall.Texture = AtlasCall.Texture2 = Context.CreateTexture(2, 1, AtlasPixels, sizeof(AtlasPixels), 0);
@@ -1894,6 +1897,7 @@ int main()
 			Vertex.UV3[1] = Vertex.UV[1];
 		}
 		Distortion.ClearColor[0] = Distortion.ClearColor[1] = Distortion.ClearColor[2] = 0.f;
+		Distortion.ClearColor[3] = 1.f;
 		Distortion.DrawCalls.back().Texture = Context.CreateTexture(2, 1, TwoColors, sizeof(TwoColors), 0, PointClamped);
 		Distortion.DrawCalls.back().CombineOperation = -1;
 		Distortion.DrawCalls.push_back(Distortion.DrawCalls.back());

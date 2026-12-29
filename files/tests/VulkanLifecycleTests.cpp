@@ -403,6 +403,7 @@ int RunTests()
 		AlphaProjector->bStaticProjector = 1;
 		BumpDevice->RenderInterface.Locked(nullptr, nullptr, nullptr);
 		BumpDevice->RenderInterface.SetMaterial(AlphaProjector, nullptr, nullptr, nullptr);
+		BumpDevice->RenderInterface.Material.Emissive = true;	// Else the screen does not get its alpha.
 		BumpDevice->RenderInterface.SetDynamicStream(VS_FixedFunction, &TerrainStream);
 		BumpDevice->RenderInterface.SetIndexBuffer(nullptr, 0);
 		BumpDevice->RenderInterface.DrawPrimitive(PT_TriangleStrip, 0, 2);
@@ -579,6 +580,7 @@ int RunTests()
 			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
 			const bool GenericQueued = GenericSet && RI.SetRenderTarget(nullptr);
 			RI.SetMaterial(TargetReader, nullptr, nullptr, nullptr);
+			RI.Material.Emissive = true;
 			RI.SetDynamicStream(VS_FixedFunction, &Stream);
 			RI.SetIndexBuffer(nullptr, 0);
 			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
@@ -650,6 +652,7 @@ int RunTests()
 			RI.PushState();
 			const bool BlurSet = RI.SetRenderTarget(&Shadow);
 			RI.SetMaterial(TargetReader, nullptr, nullptr, nullptr);
+			RI.Material.Emissive = true;
 			RI.SetDynamicStream(VS_FixedFunction, &ShadowStream);
 			RI.SetIndexBuffer(nullptr, 0);
 			RI.DrawPrimitive(PT_TriangleStrip, 0, 2);
@@ -661,6 +664,7 @@ int RunTests()
 			RI.DrawPrimitive(PT_TriangleStrip, 0, 1, 0, 2);
 			RI.SetMaterial(nullptr, nullptr, nullptr, nullptr);
 			RI.Material.Texture = RI.GetTexture(&Shadow);
+			RI.Material.Emissive = true;
 			RI.SetDynamicStream(VS_FixedFunction, &ShadowStream);
 			RI.SetIndexBuffer(nullptr, 0);
 			RI.SetViewport(0, 0, 640, 720);

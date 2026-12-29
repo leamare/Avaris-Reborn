@@ -210,6 +210,7 @@ float4 Combine(float4 Current)
         Current = CombineStep(Current, Steps.x);
     return Current;
 }
+#include "ScreenEffect.hlsl"
 void Shade()
 {
     if (TextureFilter != 0)
@@ -315,6 +316,11 @@ void Shade()
         if (Options.x >= 0.0 && Base.a <= Options.x)
             discard;
         OutputColor = Base;
+        return;
+    }
+    if (SkinShader >= 102 && SkinShader <= 106)
+    {
+        OutputColor = float4(ScreenEffect(SkinShader), 1.0);
         return;
     }
     if (SkinShader == 95 || SkinShader == 96)

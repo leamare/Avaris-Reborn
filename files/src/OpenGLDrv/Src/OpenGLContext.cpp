@@ -66,6 +66,7 @@ void FOpenGLContext::SetWindowAttributes()
 	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+	SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
 	// Main has the depth and stencil, the window only receives the final copy.
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
 	SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
@@ -516,7 +517,7 @@ void FOpenGLContext::BeginPass(GLuint Framebuffer, const float* ClearColor)
 }
 
 // Distortion samples what is drawn so far.
-bool FOpenGLContext::CaptureScene(int Width, int Height)
+bool FOpenGLContext::CaptureScene(int ShaderType, int Width, int Height)
 {
 	glActiveTexture(GL_TEXTURE1);
 	if (!Snapshot || SnapshotWidth != Width || SnapshotHeight != Height)
@@ -524,14 +525,72 @@ bool FOpenGLContext::CaptureScene(int Width, int Height)
 		glDeleteTextures(1, &Snapshot);
 		glGenTextures(1, &Snapshot);
 		glBindTexture(GL_TEXTURE_2D, Snapshot);
-		glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, Width, Height);
+		glTexStorage2D(GL_TEXTURE_2D, SceneSampleMip(Width, Height) + 1, GL_RGBA8, Width, Height);
 		SnapshotWidth = Width;
 		SnapshotHeight = Height;
 	}
 	glBindTexture(GL_TEXTURE_2D, Snapshot);
 	State.Textures[1] = Snapshot;
 	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, Width, Height);
+	if (NeedsSceneMips(ShaderType))
+		glGenerateMipmap(GL_TEXTURE_2D);
+	if (ShaderType == FIRST_SCREEN_EFFECT + SE_Levels && !RecordedSamples)
+		RecordSceneSamples();
 	return true;
+}
+
+// Copies the smallest level of the snapshot to where a later frame can read it.
+void FOpenGLContext::RecordSceneSamples()
+{
+	const int Level = SceneSampleMip(SnapshotWidth, SnapshotHeight);
+	const int Width = std::max(SnapshotWidth >> Level, 1), Height = std::max(SnapshotHeight >> Level, 1);
+	GLint Framebuffer = 0;
+	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &Framebuffer);
+	if (!SampleFramebuffer)
+	{
+		glGenFramebuffers(1, &SampleFramebuffer);
+		glGenBuffers(1, &SampleBuffer);
+		glBindBuffer(GL_PIXEL_PACK_BUFFER, SampleBuffer);
+		glBufferData(GL_PIXEL_PACK_BUFFER, SCENE_SAMPLES * SCENE_SAMPLES * 4, nullptr, GL_STREAM_READ);
+	}
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, SampleFramebuffer);
+	glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Snapshot, Level);
+	glBindBuffer(GL_PIXEL_PACK_BUFFER, SampleBuffer);
+	glReadPixels(0, 0, Width, Height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+	glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, Framebuffer);
+	SampleFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+	RecordedSamples = size_t(Width) * Height * 4;
+}
+
+// Takes them once they are there, without waiting.
+void FOpenGLContext::ReadSceneSamples()
+{
+	if (!RecordedSamples)
+		return;
+	const GLenum Status = glClientWaitSync(SampleFence, 0, 0);
+	if (Status == GL_TIMEOUT_EXPIRED)
+		return;
+	glDeleteSync(SampleFence);
+	SampleFence = nullptr;
+	glBindBuffer(GL_PIXEL_PACK_BUFFER, SampleBuffer);
+	if (const void* Mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, RecordedSamples, GL_MAP_READ_BIT))
+	{
+		SceneSamples.assign(static_cast<const uint8_t*>(Mapped), static_cast<const uint8_t*>(Mapped) + RecordedSamples);
+		glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+	}
+	glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+	RecordedSamples = 0;
+}
+
+// The levels are for the scene with the weapon in the hands, which is drawn between parts of the HUD.
+static std::vector<FOpenGLDrawCall> SceneFirst(const std::vector<FOpenGLDrawCall>& Calls)
+{
+	std::vector<FOpenGLDrawCall> Result = Calls;
+	const auto Last = std::find_if(Result.rbegin(), Result.rend(), [](const FOpenGLDrawCall& Call)
+		{ return Call.ShaderType == FIRST_SCREEN_EFFECT + SE_Levels; });
+	std::stable_partition(Result.begin(), Last.base(), [](const FOpenGLDrawCall& Call) { return Call.Layer == 0; });
+	return Result;
 }
 
 static void Enable(GLenum Capability, bool On)
@@ -606,6 +665,7 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 	static const FOpenGLSamplerState Nearest = [] {
 		FOpenGLSamplerState Result;
 		Result.Filter = GL_NEAREST;
+		Result.MaxLod = 0.f;
 		Result.AddressU = Result.AddressV = GL_CLAMP_TO_EDGE;
 		return Result;
 	}();
@@ -632,7 +692,7 @@ void FOpenGLContext::BindTextures(const FOpenGLDrawCall& Call)
 		if (Index == 1 && ReadsScene(Call.ShaderType))
 		{
 			Name = Snapshot;
-			Sampling = &Nearest;
+			Sampling = IsScreenEffect(Call.ShaderType) ? &Lightmap : &Nearest;
 			LodBias[Index] = 0.f;
 		}
 		else if (Index == 3 && Source && !Terrain)
@@ -712,7 +772,8 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 		glEndQuery(GL_ANY_SAMPLES_PASSED);
 		ActiveQuery = -1;
 	};
-	for (const FOpenGLDrawCall& Call : Frame.DrawCalls)
+	const std::vector<FOpenGLDrawCall> Sorted = Pass == PASS_All ? SceneFirst(Frame.DrawCalls) : std::vector<FOpenGLDrawCall>();
+	for (const FOpenGLDrawCall& Call : Pass == PASS_All ? Sorted : Frame.DrawCalls)
 	{
 		if (Pass != PASS_All && (Call.Layer == 0) != (Pass != PASS_Overlay))
 			continue;
@@ -723,7 +784,7 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 			if (!Call.DepthWrite && !Marks)
 				continue;
 		}
-		else if (ReadsScene(Call.ShaderType) && !CaptureScene(Width, Height))
+		else if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType, Width, Height))
 			return false;
 		if (Pass != PASS_Depth && ActiveQuery < 0 && (Call.OcclusionQueryStart >= 0 || Call.OcclusionQuery >= 0))
 			StartQuery(Call.OcclusionQueryStart >= 0 ? Call.OcclusionQueryStart : Call.OcclusionQuery);
@@ -942,6 +1003,7 @@ bool FOpenGLContext::Render(const FOpenGLFrame& Frame)
 {
 	if (!Context)
 		return Fail("OpenGL ES is not initialized");
+	ReadSceneSamples();
 	UploadTextures();
 	UploadGeometry(Frame);
 	RenderOcclusion(Frame);
@@ -979,6 +1041,11 @@ void FOpenGLContext::Present()
 	State.ColorWriteEnable = -1;
 	glBlitFramebuffer(0, 0, Main.Width, Main.Height, 0, Height, Width, 0, GL_COLOR_BUFFER_BIT,
 		Width == Main.Width && Height == Main.Height ? GL_NEAREST : GL_LINEAR);
+	// Where the window has an alpha after all, the one of the scene would let the desktop through.
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
+	glClearColor(0.f, 0.f, 0.f, 1.f);
+	glClear(GL_COLOR_BUFFER_BIT);
 	SDL_GL_SwapWindow(Window);
 	// Waiting for the previous frame keeps the driver from queueing more, each queued frame is input lag.
 	if (FrameFence)
@@ -1052,6 +1119,10 @@ void FOpenGLContext::Shutdown()
 			DestroyFramebuffer(*Buffer);
 		glDeleteTextures(1, &Snapshot);
 		glDeleteTextures(1, &WhiteCube);
+		glDeleteFramebuffers(1, &SampleFramebuffer);
+		glDeleteBuffers(1, &SampleBuffer);
+		if (SampleFence)
+			glDeleteSync(SampleFence);
 		for (const auto& Sampler : Samplers)
 			glDeleteSamplers(1, &Sampler.second);
 		for (const FQuery& Query : Queries)
@@ -1083,6 +1154,9 @@ void FOpenGLContext::Shutdown()
 	WhiteTexture = BlackTexture = nullptr;
 	Snapshot = WhiteCube = 0;
 	SnapshotWidth = SnapshotHeight = 0;
+	SampleFramebuffer = SampleBuffer = 0;
+	RecordedSamples = 0;
+	SampleFence = nullptr;
 	Main = Scene = Resolved = Upscaled = SceneDepth = OcclusionDistance = Occluded = FOpenGLFramebuffer();
 	OcclusionRendered = false;
 }
@@ -1091,7 +1165,7 @@ bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixe
 {
 	if (!Filename || Width <= 0 || Height <= 0 || !Pixels)
 		return false;
-	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRA32, const_cast<void*>(Pixels), Width * 4);
+	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRX32, const_cast<void*>(Pixels), Width * 4);
 	if (!Surface)
 		return false;
 	const bool Result = SDL_SaveBMP(Surface, Filename);

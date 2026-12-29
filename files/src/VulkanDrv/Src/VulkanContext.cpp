@@ -15,7 +15,7 @@ bool VulkanSaveBMP(const char* Filename, int Width, int Height, const void* Pixe
 {
 	if (!Filename || Width <= 0 || Height <= 0 || !Pixels)
 		return false;
-	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRA32, const_cast<void*>(Pixels), Width * 4);
+	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRX32, const_cast<void*>(Pixels), Width * 4);
 	if (!Surface)
 		return false;
 	const bool Result = SDL_SaveBMP(Surface, Filename);

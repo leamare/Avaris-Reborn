@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 
 #include "D3D11Frame.h"
+#include "ScreenEffect.h"
 
 // A color texture with depth and stencil.
 struct FD3D11Framebuffer
@@ -44,10 +45,10 @@ class FD3D11Upscaler;
 
 bool D3D11SaveBMP(const char* Filename, int Width, int Height, const void* Pixels);
 
-// Distortion and color remapping materials sample what is drawn so far.
+// Distortion, color remapping and screen effects sample what is drawn so far.
 inline bool ReadsScene(int ShaderType)
 {
-	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96;
+	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
 }
 
 class FD3D11Context
@@ -95,6 +96,8 @@ public:
 	// The texture stays alive until the next frame is done, frames under construction may use it.
 	void ReleaseTexture(const FD3D11Texture* Texture);
 	bool RenderToTexture(const FD3D11Texture* Target, const FD3D11Frame& Frame);
+	// The small copy of the last picture that SE_Levels was drawn over, four bytes for each pixel.
+	const std::vector<uint8_t>& GetSceneSamples() const { return SceneSamples; }
 	bool BeginOcclusionQuery(uint32_t Query);
 	bool GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels);
 
@@ -159,7 +162,9 @@ private:
 	void BindGeometry(const FGeometry& Geometry);
 	void SetTarget(ID3D11RenderTargetView* Target, ID3D11DepthStencilView* DepthStencil, ID3D11Texture2D* Texture);
 	void BeginPass(ID3D11RenderTargetView* Target, ID3D11DepthStencilView* DepthStencil, ID3D11Texture2D* Texture, const float* ClearColor);
-	bool CaptureScene();
+	bool CaptureScene(int ShaderType);
+	bool RecordSceneSamples();
+	void ReadSceneSamples();
 	void ClearDepth(const FD3D11DrawCall& Call, const D3D11_VIEWPORT& Viewport, int Width, int Height);
 	bool DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, int Height, float ScaleX = 1.f, float ScaleY = 1.f);
 	void SetDrawState(const FD3D11DrawCall& Call, bool Reactive);
@@ -256,6 +261,9 @@ private:
 	ComPtr<ID3D11ShaderResourceView> SnapshotView;
 	int SnapshotWidth = 0;
 	int SnapshotHeight = 0;
+	ComPtr<ID3D11Texture2D> SampleTexture;
+	bool SamplesRecorded = false;
+	std::vector<uint8_t> SceneSamples;
 	ID3D11RenderTargetView* ActiveTarget = nullptr;
 	ID3D11DepthStencilView* ActiveDepth = nullptr;
 	ID3D11Texture2D* ActiveTexture = nullptr;

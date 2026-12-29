@@ -144,6 +144,8 @@ void UOpenGLRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 	if (!Viewport || !Pixels || !GetContext()->ReadPixels(Data))
 		return;
 	appMemcpy(Pixels, Data.data(), Data.size());
+	for (size_t Index = 0; Index < Data.size() / 4; ++Index)
+		Pixels[Index].A = 255;
 	unguard;
 }
 

@@ -209,7 +209,7 @@ struct FVulkanFrame
 	std::vector<FVulkanDrawCall> DrawCalls;
 	std::vector<FVulkanView> Views;
 	float Jitter[2] = {};	// How far the scene is moved from its place, in pixels of the window to the right and down.
-	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 1.f};
+	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 0.f};	// The alpha is how much a place glows.
 };
 
 struct FVulkanGeometryBuffer

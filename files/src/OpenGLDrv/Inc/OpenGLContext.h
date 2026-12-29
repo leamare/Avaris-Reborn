@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 
 #include "OpenGLFrame.h"
+#include "ScreenEffect.h"
 
 // A color texture with depth and stencil.
 struct FOpenGLFramebuffer
@@ -40,10 +41,10 @@ struct FOpenGLSceneSettings
 
 bool OpenGLSaveBMP(const char* Filename, int Width, int Height, const void* Pixels);
 
-// Distortion and color remapping materials sample what is drawn so far.
+// Distortion, color remapping and screen effects sample what is drawn so far.
 inline bool ReadsScene(int ShaderType)
 {
-	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96;
+	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
 }
 
 class FOpenGLContext
@@ -88,6 +89,8 @@ public:
 	// The texture stays alive until the next frame is done, frames under construction may use it.
 	void ReleaseTexture(const FOpenGLTexture* Texture);
 	bool RenderToTexture(const FOpenGLTexture* Target, const FOpenGLFrame& Frame);
+	// The small copy of the last picture that SE_Levels was drawn over, four bytes for each pixel.
+	const std::vector<uint8_t>& GetSceneSamples() const { return SceneSamples; }
 	bool BeginOcclusionQuery(uint32_t Query);
 	bool GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels);
 
@@ -149,7 +152,9 @@ private:
 	void UploadGeometry(const FOpenGLFrame& Frame);
 	void SetAttributes(int BaseVertex);
 	void BeginPass(GLuint Framebuffer, const float* ClearColor);
-	bool CaptureScene(int Width, int Height);
+	bool CaptureScene(int ShaderType, int Width, int Height);
+	void RecordSceneSamples();
+	void ReadSceneSamples();
 	bool DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, float ScaleX = 1.f, float ScaleY = 1.f);
 	void SetDrawState(const FOpenGLDrawCall& Call);
 	void BindTextures(const FOpenGLDrawCall& Call);
@@ -220,6 +225,11 @@ private:
 	GLuint Snapshot = 0;
 	int SnapshotWidth = 0;
 	int SnapshotHeight = 0;
+	GLuint SampleFramebuffer = 0;
+	GLuint SampleBuffer = 0;
+	size_t RecordedSamples = 0;	// Bytes that are on their way into it.
+	GLsync SampleFence = nullptr;
+	std::vector<uint8_t> SceneSamples;
 	FState State;
 	std::vector<std::unique_ptr<FOpenGLTexture>> Released[2];
 };

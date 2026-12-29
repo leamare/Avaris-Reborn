@@ -191,5 +191,5 @@ struct FOpenGLFrame
 	std::vector<uint32_t> Indices;
 	std::vector<FOpenGLDrawCall> DrawCalls;
 	std::vector<FOpenGLView> Views;
-	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 1.f};
+	float ClearColor[4] = {0.025f, 0.035f, 0.065f, 0.f};	// The alpha is how much a place glows.
 };

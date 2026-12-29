@@ -296,7 +296,7 @@ void FOpenGLRenderInterface::Clear(UBOOL UseColor, FColor Color, UBOOL UseDepth,
 		Frame.ClearColor[0] = Color.R / 255.f;
 		Frame.ClearColor[1] = Color.G / 255.f;
 		Frame.ClearColor[2] = Color.B / 255.f;
-		Frame.ClearColor[3] = Color.A / 255.f;
+		Frame.ClearColor[3] = CurrentTarget ? Color.A / 255.f : 0.f;
 	}
 	if (UseDepth || UseStencil)
 	{
@@ -515,6 +515,7 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 			Material.HasFinalBlend = true;
 			SetBlend(FinalBlend->FrameBufferBlending);
 			Material.ColorWriteEnable = FinalBlend->ColorWriteEnable ? (FinalBlend->AlphaWriteEnable ? 1 : 2) : (FinalBlend->AlphaWriteEnable ? 3 : 0);
+			Material.Emissive |= FinalBlend->AlphaWriteEnable != 0;
 			Material.ZTest = FinalBlend->ZTest != 0;
 			Material.ZWrite = FinalBlend->ZWrite != 0;
 			Material.AlphaTest = FinalBlend->AlphaTest != 0;
@@ -688,20 +689,11 @@ void FOpenGLRenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const F
 				}
 				if (UPSColorRemapMaterial* Remap = Cast<UPSColorRemapMaterial>(Current); Remap && Remap->RemapTexture && !Remap->bGrayScaleOnly)
 				{
-					// The texture coordinates span the view, which is a part of the target on a split screen.
 					Material.ShaderType = Remap->Mask ? PS_ColorRemapMasked : PS_ColorRemap;
 					Material.ShaderColor = FColor(255, 255, 255, (BYTE)appRound(Clamp(Remap->BlendAmount, 0.f, 1.f) * 255.f));
 					ApplyMaterialTexture(Remap->RemapTexture, Time, Material.Texture, Material.TextureTransform);
 					ApplyMaterialTexture(Remap->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform);
-					Material.TextureTransform = FMatrix::Identity;
-					if (State.ViewportWidth > 0 && State.ViewportHeight > 0)
-					{
-						const FLOAT TargetWidth = Max(GetRenderTarget()->GetWidth(), 1), TargetHeight = Max(GetRenderTarget()->GetHeight(), 1);
-						Material.TextureTransform.M[0][0] = State.ViewportWidth / TargetWidth;
-						Material.TextureTransform.M[1][1] = State.ViewportHeight / TargetHeight;
-						Material.TextureTransform.M[2][0] = State.ViewportX / TargetWidth;
-						Material.TextureTransform.M[2][1] = State.ViewportY / TargetHeight;
-					}
+					Material.TextureTransform = SceneFromView();
 					SetBlend(FB_Overwrite);
 					Material.AlphaTest = false;
 					Material.ZTest = Remap->bUseZ;
@@ -1305,6 +1297,79 @@ void FOpenGLRenderInterface::ApplyMaterialTexture(UMaterial* Input, FLOAT Time, 
 	CurrentTextureLodBias = SavedLodBias;
 }
 
+// From coordinates that span the view to the target, of which it is a part on a split screen.
+FMatrix FOpenGLRenderInterface::SceneFromView()
+{
+	FMatrix Result = FMatrix::Identity;
+	if (State.ViewportWidth > 0 && State.ViewportHeight > 0)
+	{
+		const FLOAT TargetWidth = Max(GetRenderTarget()->GetWidth(), 1), TargetHeight = Max(GetRenderTarget()->GetHeight(), 1);
+		Result.M[0][0] = State.ViewportWidth / TargetWidth;
+		Result.M[1][1] = State.ViewportHeight / TargetHeight;
+		Result.M[2][0] = State.ViewportX / TargetWidth;
+		Result.M[2][1] = State.ViewportY / TargetHeight;
+	}
+	return Result;
+}
+
+UBOOL FOpenGLRenderInterface::SetScreenEffect(const FScreenEffect& Effect)
+{
+	if (CurrentTarget)
+		return 0;
+	const FLOAT Time = Viewport ? Viewport->GetMaterialTime() : 0.f;
+	Material = FMaterialState();
+	TraceMaterialName = "";
+	Material.ScreenEffect = true;
+	Material.ShaderType = FIRST_SCREEN_EFFECT + Effect.Kind;
+	Material.TextureTransform = SceneFromView();
+	Material.EffectValues[0] = Effect.X;
+	Material.EffectValues[1] = Effect.Y;
+	Material.EffectValues[2] = Effect.Z;
+	Material.EffectValues[3] = Effect.W;
+	Material.ColorWriteEnable = 2;
+	Material.ZTest = Material.ZWrite = 0;
+	FMatrix Ignored;
+	switch (Effect.Kind)
+	{
+	case SE_Remap:
+		Material.ShaderType = Effect.Textures[1] ? PS_ColorRemapMasked : PS_ColorRemap;
+		ApplyMaterialTexture(Effect.Textures[0], Time, Material.Texture, Ignored);
+		ApplyMaterialTexture(Effect.Textures[1], Time, Material.MaskTexture, Ignored);
+		return Material.Texture != nullptr;
+	case SE_RadialBlur:
+		ApplyMaterialTexture(Effect.Textures[1], Time, Material.MaskTexture, Ignored);
+		return Material.MaskTexture != nullptr;
+	case SE_Static:
+		ApplyMaterialTexture(Effect.Textures[0], Time, Material.MaskTexture, Material.MaskTextureTransform);
+		ApplyMaterialTexture(Effect.Textures[1], Time, Material.SpecularTexture, Material.SpecularTextureTransform);
+		ApplyMaterialTexture(Effect.Textures[2], Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
+		return Material.MaskTexture && Material.SpecularTexture && Material.SelfIlluminationTexture;
+	case SE_Blur:
+	{
+		FMatrix* Transforms[4] = {&Material.TextureTransform, &Material.Texture2Transform, &Material.MaskTextureTransform, &Material.SpecularTextureTransform};
+		for (INT Index = 0; Index < 4; ++Index)
+		{
+			UTexModifier* Offset = Cast<UTexModifier>(Effect.Textures[Index]);
+			FMatrix* Matrix = Offset ? Offset->GetMatrix(Time) : nullptr;
+			*Transforms[Index] = Matrix ? *Matrix * SceneFromView() : SceneFromView();
+		}
+		return 1;
+	}
+	default:
+		return 1;
+	}
+}
+
+const TArray<BYTE>& FOpenGLRenderInterface::GetSceneSamples()
+{
+	const std::vector<uint8_t>& Samples = Device->GetContext()->GetSceneSamples();
+	SceneSamples.Empty(Samples.size());
+	SceneSamples.Add(Samples.size());
+	if (Samples.size())
+		appMemcpy(&SceneSamples(0), Samples.data(), Samples.size());
+	return SceneSamples;
+}
+
 INT FOpenGLRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, INT* NumPasses)
 {
 	Material = FMaterialState();
@@ -1324,6 +1389,7 @@ INT FOpenGLRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 	TraceMaterialName = RenderTrace::Active() && Input ? appToAnsi(Input->GetFullName()) : "";
 	FLOAT Time = Viewport ? Viewport->GetMaterialTime() : 0.f;
 	ApplyMaterial(Input, Time);
+	Material.Emissive |= Input && Input->IsEmissive();
 	if (Material.Invalid)
 	{
 		UMaterial* Defaults = Cast<UMaterial>(UMaterial::StaticClass()->GetDefaultObject());
@@ -2602,6 +2668,8 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.ShaderColor[1] = Material.ShaderColor.G / 255.f;
 	Call.ShaderColor[2] = Material.ShaderColor.B / 255.f;
 	Call.ShaderColor[3] = Material.ShaderColor.A / 255.f;
+	if (Material.ScreenEffect)
+		std::copy(Material.EffectValues, Material.EffectValues + 4, Call.ShaderColor);
 	Call.CombineOperation = Material.CombineOperation;
 	Call.AlphaOperation = Material.AlphaOperation;
 	Call.InvertMask = Material.InvertMask;
@@ -2614,6 +2682,9 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.DepthBias = State.ZBias;
 	Call.BlendMode = Material.BlendMode;
 	Call.ColorWriteEnable = Material.ColorWriteEnable;
+	// The alpha of the scene tells what glows.
+	if (!CurrentTarget && !Material.Emissive && Call.ColorWriteEnable == 1)
+		Call.ColorWriteEnable = 2;
 	Call.DepthTest = Material.ZTest;
 	Call.DepthWrite = Material.ZWrite;
 	Call.AlphaTest = Material.AlphaTest;
@@ -2636,7 +2707,7 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.Viewport[1] = State.ViewportY;
 	Call.Viewport[2] = State.ViewportWidth;
 	Call.Viewport[3] = State.ViewportHeight;
-	Call.Layer = State.Projection.M[2][3] == 0.f && !(Call.BlendMode == FB_Invisible && Call.DepthWrite) ? 1 : 0;
+	Call.Layer = State.Projection.M[2][3] == 0.f && !(Call.BlendMode == FB_Invisible && Call.DepthWrite) && !Material.ScreenEffect ? 1 : 0;
 	Call.StencilTest = State.Stencil.Test;
 	Call.StencilCompare = OpenGLCompareFunction(State.Stencil.Compare);
 	Call.StencilFail = OpenGLStencilOperation(State.Stencil.FailOp);

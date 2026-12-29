@@ -177,7 +177,10 @@ void UVulkanRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 		return;
 	}
 	for (INT Index = 0; Index < GetContext()->GetWidth() * GetContext()->GetHeight(); ++Index)
+	{
 		Pixels[Index] = *(FColor*)&Data[Index * 4];
+		Pixels[Index].A = 255;
+	}
 	unguard;
 }
 

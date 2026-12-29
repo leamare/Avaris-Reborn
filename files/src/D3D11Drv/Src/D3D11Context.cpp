@@ -165,6 +165,7 @@ bool FD3D11Context::CreateShaders()
 	Clamp.AddressU = Clamp.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
 	FD3D11SamplerState Nearest = Clamp;
 	Nearest.Nearest = true;
+	Nearest.MaxLod = 0.f;
 	if (!Check(Device->CreateInputLayout(Elements.data(), UINT(Elements.size()), Code->GetBufferPointer(), Code->GetBufferSize(), InputLayout.Receive()), "CreateInputLayout") ||
 		!Check(Device->CreateRasterizerState(&Raster, PostRaster.Receive()), "CreateRasterizerState") ||
 		!Check(Device->CreateBuffer(&Buffer, nullptr, Constants.Receive()), "CreateBuffer constants") ||
@@ -624,7 +625,7 @@ void FD3D11Context::BeginPass(ID3D11RenderTargetView* Target, ID3D11DepthStencil
 }
 
 // Distortion samples what is drawn so far.
-bool FD3D11Context::CaptureScene()
+bool FD3D11Context::CaptureScene(int ShaderType)
 {
 	if (!ActiveTexture)
 		return Fail("No scene to distort");
@@ -632,7 +633,10 @@ bool FD3D11Context::CaptureScene()
 	ActiveTexture->GetDesc(&Info);
 	if (!Snapshot || SnapshotWidth != int(Info.Width) || SnapshotHeight != int(Info.Height))
 	{
-		const CD3D11_TEXTURE2D_DESC Copy(ColorFormat, Info.Width, Info.Height, 1, 1);
+		const CD3D11_TEXTURE2D_DESC Copy(ColorFormat, Info.Width, Info.Height, 1, SceneSampleMip(Info.Width, Info.Height) + 1,
+			D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET, D3D11_USAGE_DEFAULT, 0, 1, 0, D3D11_RESOURCE_MISC_GENERATE_MIPS);
+		SampleTexture.Reset();
+		SamplesRecorded = false;
 		if (!Check(Device->CreateTexture2D(&Copy, nullptr, Snapshot.Receive()), "CreateTexture2D snapshot") ||
 			!Check(Device->CreateShaderResourceView(Snapshot.Get(), nullptr, SnapshotView.Receive()), "CreateShaderResourceView snapshot"))
 			return false;
@@ -640,8 +644,54 @@ bool FD3D11Context::CaptureScene()
 		SnapshotHeight = Info.Height;
 		ResetStateCache();
 	}
-	Commands->CopyResource(Snapshot.Get(), ActiveTexture);
+	Commands->CopySubresourceRegion(Snapshot.Get(), 0, 0, 0, 0, ActiveTexture, 0, nullptr);
+	if (NeedsSceneMips(ShaderType))
+		Commands->GenerateMips(SnapshotView.Get());
+	return ShaderType != FIRST_SCREEN_EFFECT + SE_Levels || SamplesRecorded || RecordSceneSamples();
+}
+
+// Copies the smallest level of the snapshot to where a later frame can read it.
+bool FD3D11Context::RecordSceneSamples()
+{
+	const int Level = SceneSampleMip(SnapshotWidth, SnapshotHeight);
+	if (!SampleTexture)
+	{
+		const CD3D11_TEXTURE2D_DESC Info(ColorFormat, std::max(SnapshotWidth >> Level, 1), std::max(SnapshotHeight >> Level, 1), 1, 1, 0,
+			D3D11_USAGE_STAGING, D3D11_CPU_ACCESS_READ);
+		if (!Check(Device->CreateTexture2D(&Info, nullptr, SampleTexture.Receive()), "CreateTexture2D scene samples"))
+			return false;
+	}
+	Commands->CopySubresourceRegion(SampleTexture.Get(), 0, 0, 0, 0, Snapshot.Get(), Level, nullptr);
+	SamplesRecorded = true;
 	return true;
+}
+
+// Takes them once they are there, without waiting.
+void FD3D11Context::ReadSceneSamples()
+{
+	D3D11_MAPPED_SUBRESOURCE Mapped{};
+	if (!SamplesRecorded || Commands->Map(SampleTexture.Get(), 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &Mapped) != S_OK)
+		return;
+	D3D11_TEXTURE2D_DESC Info{};
+	SampleTexture->GetDesc(&Info);
+	SceneSamples.resize(size_t(Info.Width) * Info.Height * 4);
+	for (UINT Row = 0; Row < Info.Height; ++Row)
+		memcpy(SceneSamples.data() + size_t(Row) * Info.Width * 4, static_cast<const uint8_t*>(Mapped.pData) + size_t(Row) * Mapped.RowPitch, size_t(Info.Width) * 4);
+	Commands->Unmap(SampleTexture.Get(), 0);
+	if (ColorFormat == DXGI_FORMAT_B8G8R8A8_UNORM)
+		for (size_t Index = 0; Index < SceneSamples.size(); Index += 4)
+			std::swap(SceneSamples[Index], SceneSamples[Index + 2]);
+	SamplesRecorded = false;
+}
+
+// The levels are for the scene with the weapon in the hands, which is drawn between parts of the HUD.
+static std::vector<FD3D11DrawCall> SceneFirst(const std::vector<FD3D11DrawCall>& Calls)
+{
+	std::vector<FD3D11DrawCall> Result = Calls;
+	const auto Last = std::find_if(Result.rbegin(), Result.rend(), [](const FD3D11DrawCall& Call)
+		{ return Call.ShaderType == FIRST_SCREEN_EFFECT + SE_Levels; });
+	std::stable_partition(Result.begin(), Last.base(), [](const FD3D11DrawCall& Call) { return Call.Layer == 0; });
+	return Result;
 }
 
 void FD3D11Context::SetDrawState(const FD3D11DrawCall& Call, bool Reactive)
@@ -689,7 +739,7 @@ void FD3D11Context::BindTextures(const FD3D11DrawCall& Call)
 		if (Index == 1 && ReadsScene(Call.ShaderType))
 		{
 			View = SnapshotView.Get();
-			Sampler = NearestClamp.Get();
+			Sampler = (IsScreenEffect(Call.ShaderType) ? LinearClamp : NearestClamp).Get();
 		}
 		else if (Lightmap)
 		{
@@ -815,7 +865,8 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 		ActiveQuery = -1;
 	};
 	bool Result = true;
-	for (const FD3D11DrawCall& Call : Frame.DrawCalls)
+	const std::vector<FD3D11DrawCall> Sorted = Pass == PASS_All ? SceneFirst(Frame.DrawCalls) : std::vector<FD3D11DrawCall>();
+	for (const FD3D11DrawCall& Call : Pass == PASS_All ? Sorted : Frame.DrawCalls)
 	{
 		if (Pass != PASS_All && (Call.Layer == 0) != (Pass != PASS_Overlay))
 			continue;
@@ -835,7 +886,7 @@ bool FD3D11Context::DrawFrame(const FD3D11Frame& Frame, EPass Pass, int Width, i
 		}
 		else
 		{
-			if (ReadsScene(Call.ShaderType) && !CaptureScene())
+			if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType))
 			{
 				Result = false;
 				break;
@@ -1128,6 +1179,7 @@ bool FD3D11Context::Render(const FD3D11Frame& Frame)
 {
 	if (!Device)
 		return Fail("Direct3D 11 is not initialized");
+	ReadSceneSamples();
 	if (IsTemporal())
 		MainSlot = 1 - MainSlot;
 	bool Drawn = UploadTextures() && UploadGeometry(MainGeometry[MainSlot], Frame);
@@ -1242,6 +1294,8 @@ void FD3D11Context::Shutdown()
 		*Buffer = FD3D11Framebuffer();
 	Snapshot.Reset();
 	SnapshotView.Reset();
+	SampleTexture.Reset();
+	SamplesRecorded = false;
 	MainGeometry[0] = MainGeometry[1] = TargetGeometry = FGeometry();
 	PreviousGeometry = false;
 	OcclusionRendered = false;
@@ -1276,7 +1330,7 @@ bool D3D11SaveBMP(const char* Filename, int Width, int Height, const void* Pixel
 {
 	if (!Filename || Width <= 0 || Height <= 0 || !Pixels)
 		return false;
-	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRA32, const_cast<void*>(Pixels), Width * 4);
+	SDL_Surface* Surface = SDL_CreateSurfaceFrom(Width, Height, SDL_PIXELFORMAT_BGRX32, const_cast<void*>(Pixels), Width * 4);
 	if (!Surface)
 		return false;
 	const bool Result = SDL_SaveBMP(Surface, Filename);

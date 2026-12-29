@@ -1983,21 +1983,20 @@ int RunTests(int argc, char** argv)
 	TintInterface.SetIndexBuffer(nullptr, 0);
 	TintInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	const FVulkanDrawCall TintedCall = TintInterface.GetFrame().DrawCalls.back();
-	if (std::fabs(TintedCall.Tint[0] - 64.f / 255.f) > 0.00001f || std::fabs(TintedCall.Tint[1] - 64.f / 255.f) > 0.00001f ||
-		std::fabs(TintedCall.Tint[2] - 8.f / 255.f) > 0.00001f || std::fabs(TintedCall.Tint[3] - 128.f / 255.f) > 0.00001f)
+	if (std::fabs(TintedCall.Tint[0] - 128.f / 255.f) > 0.00001f || std::fabs(TintedCall.Tint[1] - 64.f / 255.f) > 0.00001f ||
+		std::fabs(TintedCall.Tint[2] - 32.f / 255.f) > 0.00001f || std::fabs(TintedCall.Tint[3] - 128.f / 255.f) > 0.00001f)
 	{
-		std::fprintf(stderr, "FAIL: material and global tint did not compose: %f,%f,%f,%f\n",
+		std::fprintf(stderr, "FAIL: the color of a material did not replace the global one: %f,%f,%f,%f\n",
 			TintedCall.Tint[0], TintedCall.Tint[1], TintedCall.Tint[2], TintedCall.Tint[3]);
 		return 1;
 	}
 	TintInterface.SetMaterial(UntintedMaterial, nullptr, nullptr, nullptr);
 	TintInterface.DrawPrimitive(PT_TriangleList, 0, 1);
 	const FVulkanDrawCall& UntintedCall = TintInterface.GetFrame().DrawCalls.back();
-	if (std::fabs(UntintedCall.Tint[0] - 128.f / 255.f) > 0.00001f || UntintedCall.Tint[1] != 1.f ||
-		std::fabs(UntintedCall.Tint[2] - 64.f / 255.f) > 0.00001f || UntintedCall.Tint[3] != 1.f)
+	if (UntintedCall.Tint[0] != 1.f || UntintedCall.Tint[1] != 1.f || UntintedCall.Tint[2] != 1.f || UntintedCall.Tint[3] != 1.f)
 	{
-		std::fprintf(stderr, "FAIL: material tint leaked into a later draw: tint=%f,%f,%f,%f; expected preserved global %f,1,%f,1\n",
-			UntintedCall.Tint[0], UntintedCall.Tint[1], UntintedCall.Tint[2], UntintedCall.Tint[3], 128.f / 255.f, 64.f / 255.f);
+		std::fprintf(stderr, "FAIL: material tint leaked into a later draw: tint=%f,%f,%f,%f; expected 1,1,1,1\n",
+			UntintedCall.Tint[0], UntintedCall.Tint[1], UntintedCall.Tint[2], UntintedCall.Tint[3]);
 		return 1;
 	}
 
