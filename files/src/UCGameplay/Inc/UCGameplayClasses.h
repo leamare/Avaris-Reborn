@@ -1,3 +1,6 @@
+// Related open source code: UScriptWorld.h of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // What the scripts of UCGameplay and the native code have in common: classes with their members in the order of the
 // scripts, events that the native code calls, and functions that the scripts call.
 #if SUPPORTS_PRAGMA_PACK

@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.h of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // The connection between the menus and the online service of the console. Without the service it only fetches statistics
 // and tells the menus that nobody is signed in.
 #pragma once

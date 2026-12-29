@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // The mouse in the menus. The menus know nothing of a mouse in most places: here clicks on the prompts for buttons and
 // on the controls that hold a value become the buttons of the controller that these wait for.
 #include "Menus.h"

@@ -1,3 +1,6 @@
+// Related open source code: ArenaHUDWidgets.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // Where the parts of the head-up display go in a window that is wider than a television. The scripts of the game place
 // everything on a picture of 640x480; here each of their drawing functions gets the side of the window it belongs to.
 // The scripts stay as they are: a native function is put around the ones that draw.

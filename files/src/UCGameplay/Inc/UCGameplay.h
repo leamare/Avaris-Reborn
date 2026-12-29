@@ -1,3 +1,6 @@
+// Related open source code: OpenUT2k4.h of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // The native part of the game rules: players, pawns, weapons and projectiles, the head-up display, camera effects.
 #pragma once
 

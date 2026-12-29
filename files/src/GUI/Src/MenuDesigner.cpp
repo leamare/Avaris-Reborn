@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // A tool for those who write menus. With bModAuthor in the configuration, Ctrl+Alt+D switches it on in any menu: it
 // shows what is under the pointer and what has the focus, and moves and resizes components. F1 lists its keys.
 #include "Menus.h"

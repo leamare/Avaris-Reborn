@@ -1,3 +1,6 @@
+// Related open source code: ArenaSPData.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // The rungs of the ladders of the single player game. Their settings are not in the file of the class, but in files of
 // their own in the directory Ladders.
 #include "UCGameplay.h"

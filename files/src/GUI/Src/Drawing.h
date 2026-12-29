@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.h of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // What the components of the menus have in common when they draw.
 #pragma once
 

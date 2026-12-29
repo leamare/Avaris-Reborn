@@ -1,3 +1,6 @@
+// Related open source code: ArenaViewShake.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // Camera effects. The passes over the screen are those of Engine/Inc/ScreenEffect.h. A renderer without them, Direct3D 8,
 // still gets the timing right, because the scripts wait for an effect to end.
 #include "UCGameplay.h"

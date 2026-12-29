@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // Lists of all kinds and the boxes that hold a list with its scroll bar.
 #include "Drawing.h"
 

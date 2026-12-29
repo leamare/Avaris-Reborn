@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // Which objects the components of the menus refer to. The scripts keep closed menus and use them again, and have to
 // know what belongs to one when they delete it.
 #include "GUI.h"

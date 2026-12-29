@@ -1,3 +1,6 @@
+// Related open source code: ArenaCharacter.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // The pawn of a player or bot: how it looks, how it moves on the machines of the others, its adrenaline.
 #include "UCGameplay.h"
 

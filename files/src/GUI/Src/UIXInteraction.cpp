@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // What is left of the connection to the online service of the console.
 #include "UnIpDrv.h"		// first: the sockets of Windows have to come before its other headers
 #include "UIXInteraction.h"

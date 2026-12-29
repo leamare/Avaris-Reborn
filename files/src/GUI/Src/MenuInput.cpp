@@ -1,3 +1,6 @@
+// Related open source code: UScriptGUI.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // The way of a key through the menus. The menus were made for a controller, so most keys stand for one of its buttons.
 #include "Menus.h"
 

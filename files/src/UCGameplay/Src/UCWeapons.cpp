@@ -1,3 +1,6 @@
+// Related open source code: ArenaWeapon.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // Weapons, what the other players see of them, and projectiles.
 #include "UCGameplay.h"
 

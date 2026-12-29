@@ -1,3 +1,6 @@
+// Related open source code: ArenaHUDUT.cpp of OpenUT2k4 by GloriousEggroll (https://github.com/GloriousEggroll/OpenUT2k4,
+// MIT License). This file was written for Avaris Reborn.
+
 // The parts of the head-up display that are drawn by the engine: health and adrenaline, combos, compass, leaderboard.
 #include "UCGameplay.h"
 
