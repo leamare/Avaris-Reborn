@@ -2,10 +2,21 @@ diff --git a/Avaris-UC2004/Engine/Src/UnProjector.cpp b/src/Engine/Src/UnProject
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnProjector.cpp
 rename to src/Engine/Src/UnProjector.cpp
-index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795c1fbbc96 100644
+index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..c09f7b9e6b8a969b51596c4302b09871e8029fd3 100644
 --- a/Avaris-UC2004/Engine/Src/UnProjector.cpp
 +++ b/src/Engine/Src/UnProjector.cpp
-@@ -508,7 +508,7 @@ void AProjector::execAbandonProjector( FFrame& Stack, RESULT_DECL )
+@@ -390,7 +390,9 @@ FProjectorRenderInfo::FProjectorRenderInfo( AProjector* InProjector, FLOAT InExp
+ 	Expires					= InExpires;
+ 	LastRenderTime			= 0;
+ 	Material				= InProjector->ProjTexture;
+-	MaterialBlendingOp		= (EProjectorBlending) InProjector->MaterialBlendingOp;
++	// The console draws every projector without the surface below it, whatever the map says here.
++	// OD-Prism asks for PB_Add, which has no meaning for a surface and turned its walls black.
++	MaterialBlendingOp		= PB_None;
+ 	FrameBufferBlendingOp	= (EProjectorBlending) InProjector->FrameBufferBlendingOp;
+ 	Matrix					= InProjector->Matrix;
+ 	InverseMatrix			= Matrix.Inverse();
+@@ -508,7 +510,7 @@ void AProjector::execAbandonProjector( FFrame& Stack, RESULT_DECL )
  	P_FINISH;
  	if( RenderInfo && Lifetime != 0.f )
      {
@@ -14,7 +25,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
      }
  
  //	Abandon();
-@@ -535,7 +535,10 @@ void AProjector::execAttachActor( FFrame& Stack, RESULT_DECL )
+@@ -535,7 +537,10 @@ void AProjector::execAttachActor( FFrame& Stack, RESULT_DECL )
  		// Add the new projector.
  
  		if( Actor->Projectors.FindItemIndex(RenderInfo) == INDEX_NONE )
@@ -26,7 +37,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
  	}
  	unguard;
  }
-@@ -554,7 +557,7 @@ void AProjector::execDetachActor( FFrame& Stack, RESULT_DECL )
+@@ -554,7 +559,7 @@ void AProjector::execDetachActor( FFrame& Stack, RESULT_DECL )
  		INT i = Actor->Projectors.FindItemIndex(RenderInfo);
  		if( i != INDEX_NONE )
  		{
@@ -35,7 +46,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
  			Actor->Projectors.Remove(i);
  		}
  	}
-@@ -716,8 +719,8 @@ void AProjector::CalcMatrix()
+@@ -716,8 +721,8 @@ void AProjector::CalcMatrix()
  
  	if( RenderInfo )
  	{
@@ -46,7 +57,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
  	}
  
  	unguard;
-@@ -1194,7 +1197,15 @@ void AProjector::Attach()
+@@ -1194,7 +1199,15 @@ void AProjector::Attach()
  	{
  		RenderInfo = NEW FProjectorRenderInfo(this);
  	}
@@ -63,7 +74,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
  
  	//jg -- If this is set it came from serialization so don't reclip
  	if (StaticPrims.Num() > 0)
-@@ -1204,7 +1215,7 @@ void AProjector::Attach()
+@@ -1204,7 +1217,7 @@ void AProjector::Attach()
  
  	if(bDynamicAttach)
  	{
@@ -72,7 +83,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
  	}
  	else
  	{
-@@ -1342,11 +1353,11 @@ void AProjector::Detach( UBOOL Force )
+@@ -1342,11 +1355,11 @@ void AProjector::Detach( UBOOL Force )
  	guard(AProjector::Detach);
  	if( RenderInfo )
  	{
@@ -88,7 +99,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
  		RenderInfo = NULL;
  	}
  	// scion sz - remove the batched static geometry
-@@ -1359,8 +1370,8 @@ void AProjector::Abandon()
+@@ -1359,8 +1372,8 @@ void AProjector::Abandon()
  	guard(AProjector::Abandon);
  	if( RenderInfo )
  	{
@@ -99,7 +110,7 @@ index 65abb4c51ac09a2849cf0f317c108220d7ae53ab..605493fa3089c20d4a6958ffe033a795
  		RenderInfo = NULL;
  	}
  	unguard;
-@@ -1455,6 +1466,29 @@ void UStaticProjectorClippedPrim::Serialize( FArchive& Ar )
+@@ -1455,6 +1468,29 @@ void UStaticProjectorClippedPrim::Serialize( FArchive& Ar )
  
  	Super::Serialize(Ar);
  
