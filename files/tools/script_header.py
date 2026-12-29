@@ -10,6 +10,8 @@ native code has to offer. What is written by hand stays: in the header everythin
 the end of a class, and everything before the first AUTOGENERATE_NAME. An event or delegate gets a function in C++ if
 the native code calls it.
 
+A class that is declared noexport has its members in another header, those are not checked here.
+
 Only the header of GUI is written by this script. Those of other packages have more parts by hand.
 """
 import argparse
@@ -116,8 +118,11 @@ class Script:
     def words(self):
         """Modifiers in front of a declaration, and the number of a native function."""
         found, index = [], -1
-        # After "var" the word Function is a type.
-        while self.peek() in MODIFIERS and not ("var" in found and self.peek() in FUNCTIONS):
+        # After "var" the word Function is a type, and a function may be named like a modifier: Init().
+        while self.peek() in MODIFIERS and not (
+            "var" in found and self.peek() in FUNCTIONS
+            or FUNCTIONS & set(found) and self.tokens[self.at + 1] == "("
+        ):
             found.append(self.next().lower())
             if self.peek() == "(" and found[-1] in ("native", "var", "config"):
                 content = self.skip_brackets()
@@ -511,6 +516,9 @@ class Header:
     def text(self):
         by_hand = self.by_hand()
         order = self.order()
+        lost = [name for name, part in by_hand.items() if part.strip() and name not in {self.scripts.class_name(script.name) for script in order}]
+        if lost:
+            raise RuntimeError(f"{self.path}: no script for {', '.join(lost)}, move or remove what is written by hand there")
         for script in order:
             if not script.tokens:
                 script.parse()
