@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
-similarity index 93%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Src/UnRender.cpp
 rename to src/Engine/Src/UnRender.cpp
-index c886fbe05499bb713735fc66dc37d78c55068c90..6914c0f3a8c9cc473804460086f98470a64c2d59 100644
+index c886fbe05499bb713735fc66dc37d78c55068c90..99b0a580f00e4971ddcaccaa1efae35112e74c4d 100644
 --- a/Avaris-UC2004/Engine/Src/UnRender.cpp
 +++ b/src/Engine/Src/UnRender.cpp
 @@ -1243,7 +1243,7 @@ FLevelSceneNode::FLevelSceneNode(UViewport* InViewport,FRenderTarget* InRenderTa
@@ -165,7 +165,41 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..6914c0f3a8c9cc473804460086f98470
  
  		// scion sz
  		// draw 3d hud items here so that they are affected by camera effects
-@@ -2236,12 +2272,16 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2194,6 +2230,33 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+ 			//scion jg -- Pop the viewport change
+ 			RI->ResetViewport();
+ 			UpdateMatrices();
++
++			// The level cleared the whole window with the color of its fog: only Direct3D 8 keeps to the viewport.
++			const FLOAT Height = Viewport->SizeY * GetCinematicHeight( Viewport );
++			const INT Top = appFloor( (Viewport->SizeY - Height) / 2 ), Bottom = Top + appFloor( Height );
++			if( Bottom - Top < Viewport->SizeY )
++			{
++				DECLARE_STATIC_UOBJECT(
++					UProxyBitmapMaterial,
++					BlackMaterial,
++					{
++						static FSolidColorTexture	BlackTexture(FColor(0,0,0));
++						BlackMaterial->SetTextureInterface(&BlackTexture);
++					}
++					);
++				DECLARE_STATIC_UOBJECT(
++					UFinalBlend,
++					BarBlend,
++					{
++						BarBlend->Material = BlackMaterial;
++						BarBlend->ZTest = 0;
++						BarBlend->ZWrite = 0;
++					}
++					);
++				FCanvasUtil Bars( &Viewport->RenderTarget, RI );
++				Bars.DrawTile( 0, 0, Viewport->SizeX, Top, 0, 0, 0, 0, 0, BarBlend, FColor(0,0,0) );
++				Bars.DrawTile( 0, Bottom, Viewport->SizeX, Viewport->SizeY, 0, 0, 0, 0, 0, BarBlend, FColor(0,0,0) );
++			}
+ 		}
+ 
+ 		// PostRender camera effects.
+@@ -2236,12 +2299,16 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  			if ( Viewport->Actor->myHUD )
  				Viewport->Actor->myHUD->eventPostRender(Viewport->Canvas);
  
@@ -184,7 +218,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..6914c0f3a8c9cc473804460086f98470
  		// Send along PostRenders to the Interactions
  
  		CLOCK(IntPostRen,GStats.DWORDStats(GEngineStats.STATS_Game_InteractionPostRender));
-@@ -2377,8 +2417,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2377,8 +2444,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		}
  #endif
  
@@ -195,7 +229,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..6914c0f3a8c9cc473804460086f98470
  
  	#ifndef FINAL_RELEASE
  		//scion jg -- Reset stencil state
-@@ -2442,7 +2482,7 @@ public:
+@@ -2442,7 +2509,7 @@ public:
  		appMemzero( DrawLists, sizeof(DrawLists) );
  	}
  
@@ -204,7 +238,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..6914c0f3a8c9cc473804460086f98470
  	{
  		DrawLists[Type] = new(GSceneMem) TList<FDynamicActor*>( DynamicActor, DrawLists[Type] );
  	}
-@@ -2829,6 +2869,16 @@ FSkySceneNode::FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone) :
+@@ -2829,6 +2896,16 @@ FSkySceneNode::FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone) :
  {
  }
  
@@ -221,7 +255,7 @@ index c886fbe05499bb713735fc66dc37d78c55068c90..6914c0f3a8c9cc473804460086f98470
  //
  // MirrorMatrix
  //
-@@ -2973,9 +3023,9 @@ FSceneMemStack	GSceneMem;
+@@ -2973,9 +3050,9 @@ FSceneMemStack	GSceneMem;
  //FSceneMemStack GSceneActorLightingMem;
  // scion sz -
  // the singleton pool of light lists
