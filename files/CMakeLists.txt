@@ -150,11 +150,11 @@ add_library(Core SHARED
   Original/Core/Src/UExporter.cpp
   Original/Core/Src/UFactory.cpp
   Original/Core/Src/UnAnsi.cpp
-  Original/Core/Src/UnBits.cpp
+  src/Engine/Core/Src/BitStream.cpp
   Original/Core/Src/UnCache.cpp
   Original/Core/Src/UnClass.cpp
   Original/Core/Src/UnCoreNative.cpp
-  Original/Core/Src/UnCoreNet.cpp
+  src/Engine/Core/Src/PackageMap.cpp
   Original/Core/Src/UnCorSc.cpp
   Original/Core/Src/UnLinker.cpp
   Original/Core/Src/UnMath.cpp
@@ -491,6 +491,11 @@ if(BUILD_TESTING)
   target_include_directories(NativeBindingTests PRIVATE Original/Core/Src)
   target_link_libraries(NativeBindingTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME NativeBindingTests COMMAND NativeBindingTests)
+
+  add_executable(PackageMapTests tests/PackageMapTests.cpp)
+  target_include_directories(PackageMapTests PRIVATE Original/Core/Src)
+  target_link_libraries(PackageMapTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME PackageMapTests COMMAND PackageMapTests)
 
   add_executable(FileManagerTests tests/FileManagerTests.cpp)
   target_include_directories(FileManagerTests PRIVATE Original/Core/Src)

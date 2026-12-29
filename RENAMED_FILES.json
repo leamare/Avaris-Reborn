@@ -88,10 +88,6 @@
     "to": "src/Core/Inc/UnArc.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnBits.h",
-    "to": "src/Core/Inc/UnBits.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnBuild.h",
     "to": "src/Core/Inc/UnBuild.h"
   },
@@ -160,20 +156,12 @@
     "to": "src/Core/Src/UFactory.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/UnBits.cpp",
-    "to": "src/Core/Src/UnBits.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UnCache.cpp",
     "to": "src/Core/Src/UnCache.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnCoreNative.cpp",
     "to": "src/Core/Src/UnCoreNative.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnCoreNet.cpp",
-    "to": "src/Core/Src/UnCoreNet.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnMath.cpp",
@@ -1922,6 +1910,10 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnIn.cpp",
     "to": "src/Engine/Src/UnIn.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnLevel.cpp",
+    "to": "src/Engine/Src/UnLevel.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnMaterial.cpp",

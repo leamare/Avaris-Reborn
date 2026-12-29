@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Inc/Core.h b/src/Core/Inc/Core.h
 similarity index 95%
 rename from Avaris-UC2004/Core/Inc/Core.h
 rename to src/Core/Inc/Core.h
-index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..112cb9dfe5aa0fab77f9c62b534170a51577572e 100644
+index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e7732825a14b56 100644
 --- a/Avaris-UC2004/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
 @@ -90,6 +90,8 @@ public:
@@ -44,6 +44,24 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..112cb9dfe5aa0fab77f9c62b534170a5
  #include "UnFile.h"			// Low level utility code.
  #include "UnObjVer.h"		// Object version info.
  #include "UnArc.h"			// Archive class.
+@@ -715,7 +720,7 @@ public:
+ #include "UnName.h"			// Global name subsystem.
+ #include "UnStack.h"		// Script stack definition.
+ #include "UnObjBas.h"		// Object base class.
+-#include "UnCoreNet.h"		// Core networking.
++#include "PackageMap.h"		// Core networking.
+ #include "UnCorObj.h"		// Core object class definitions.
+ #include "UnClass.h"		// Class definition.
+ #include "UnType.h"			// Base property type.
+@@ -725,7 +730,7 @@ public:
+ #include "UnCache.h"		// Cache based memory management.
+ #include "UnMem.h"			// Stack based memory management.
+ #include "UnCId.h"          // Cache ID's.
+-#include "UnBits.h"         // Bitstream archiver.
++#include "BitStream.h"         // Bitstream archiver.
+ #include "UnMath.h"         // Vector math functions.
+ 
+ //jg -- Non-platform specific multi-threaded support.
 @@ -846,6 +851,7 @@ public:
  };
  

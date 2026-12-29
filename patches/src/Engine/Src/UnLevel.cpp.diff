@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnLevel.cpp b/src/Engine/Src/UnLevel.cpp
-similarity index 96%
-rename from Avaris-UC2004/Engine/Src/UnLevel.cpp
-rename to src/Engine/Src/UnLevel.cpp
-index 4822e415f0f51a4991f195984383b709e5249a25..a13dbf98b28b523a9cd563629c4ee78744da0071 100644
---- a/Avaris-UC2004/Engine/Src/UnLevel.cpp
+diff --git a/src/Engine/Src/UnLevel.cpp b/src/Engine/Src/UnLevel.cpp
+index 7d93d27c8710bb2f687939d853ca24ed8cef09b3..bf8c37499f17a0cfb1ae5a6634f8de6e0c0eca16 100644
+--- a/src/Engine/Src/UnLevel.cpp
 +++ b/src/Engine/Src/UnLevel.cpp
 @@ -6,7 +6,10 @@
  		* Created by Tim Sweeney
@@ -50,3 +47,23 @@ index 4822e415f0f51a4991f195984383b709e5249a25..a13dbf98b28b523a9cd563629c4ee787
  
      GCoronaRender.Reset();
  	Super::Destroy();
+@@ -1173,14 +1167,16 @@ void ULevel::NotifyReceivedText( UNetConnection* Connection, const TCHAR* Text )
+ 			// Client specifying his generation.
+ 			FGuid Guid(0,0,0,0);
+ 			Parse( Text, TEXT("GUID=" ), Guid );
+-			for( TArray<FPackageInfo>::TIterator It(*Connection->PackageMap->List); It; ++It )
+-				if( It->Guid==Guid )
+-					Parse( Text, TEXT("GEN=" ), It->RemoteGeneration );
++			INT Generation = 0;
++			if( Parse( Text, TEXT("GEN=" ), Generation ) )
++				Connection->PackageMap->SetRemoteGeneration( Guid, Generation );
+ 		}
+ 		else if( ParseCommand( &Text, TEXT("SKIP") ) )
+ 		{
+ 			FGuid Guid(0,0,0,0);
+ 			Parse( Text, TEXT("GUID=" ), Guid );
++			debugf(TEXT("User skipped download of %s"), Guid.String());
++			Connection->PackageMap->RemovePackage( Guid );
+ 		}
+ 		else if( ParseCommand(&Text,TEXT("LOGIN")) )
+ 		{
