@@ -1,5 +1,5 @@
-// Camera effects that the scripts declare as "noexport": their members follow the scripts by hand. The effects need the
-// graphics hardware of the console and draw nothing here, but the scripts create them and set their members.
+// Camera effects that the scripts declare as "noexport": their members follow the scripts by hand. Those without a
+// PostRender draw nothing here, but the scripts create them and set their members.
 #pragma once
 
 class UCGAMEPLAY_API UUCScreenDOF : public UCameraEffect
@@ -61,6 +61,7 @@ public:
 	INT								NumRadialPolys;
 
 	UUCScreenRadialBlur() {}
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 };
 
 class UCGAMEPLAY_API UUCScreenEmissive : public UCameraEffect
@@ -100,4 +101,5 @@ public:
 
 	UUCScreenEmissiveWithBloom();
 	void Destroy();
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 };

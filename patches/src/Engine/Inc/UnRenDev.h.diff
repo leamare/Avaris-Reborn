@@ -1,11 +1,31 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnRenDev.h b/src/Engine/Inc/UnRenDev.h
-similarity index 96%
+similarity index 93%
 rename from Avaris-UC2004/Engine/Inc/UnRenDev.h
 rename to src/Engine/Inc/UnRenDev.h
-index eca33a88701d58727eacd7a8b9f088a2710ef890..da363569409182f384997a8eea3bbf64c5d574c3 100644
+index eca33a88701d58727eacd7a8b9f088a2710ef890..9b60d16a4706d36f96d43cbf3b1e1d0fbde3bbe1 100644
 --- a/Avaris-UC2004/Engine/Inc/UnRenDev.h
 +++ b/src/Engine/Inc/UnRenDev.h
-@@ -805,6 +805,9 @@ class ENGINE_API URenderDevice : public USubsystem
+@@ -576,6 +576,8 @@ struct FD3DEvent
+ 	#define END_D3D_EVENT }
+ #endif
+ 
++#include "ScreenEffect.h"
++
+ class ENGINE_API FRenderInterface
+ {
+ public:
+@@ -618,6 +620,10 @@ public:
+ 	virtual void SetGlobalColor(FColor Color) = 0;
+ 	virtual void SetTransform(ETransformType Type,const FMatrix& Matrix) = 0;
+ 	virtual INT SetMaterial(UMaterial* Material,FString* ErrorString=NULL, UMaterial** ErrorMaterial=NULL, INT* NumPasses=NULL) = 0;
++	// Instead of a material, for a pass over the whole view. 0 if there is nothing to draw it with.
++	virtual UBOOL SetScreenEffect(const FScreenEffect& Effect) { return 0; }
++	// A small copy of the last picture as SE_Levels found it: red, green, blue and alpha of each pixel.
++	virtual const TArray<BYTE>& GetSceneSamples() { static const TArray<BYTE> Nothing; return Nothing; }
+ 	// scion sz - material in current state
+ 	virtual UMaterial* GetLastMaterial() { return NULL; }
+ 
+@@ -805,6 +811,9 @@ class ENGINE_API URenderDevice : public USubsystem
  	// Constructors.
  	void StaticConstructor();
  
@@ -15,3 +35,27 @@ index eca33a88701d58727eacd7a8b9f088a2710ef890..da363569409182f384997a8eea3bbf64
  	// URenderDevice low-level functions that drivers must implement.
  	virtual UBOOL Init()=0;
  	virtual UBOOL SetRes( UViewport* Viewport, INT NewX, INT NewY, UBOOL Fullscreen, INT ColorBytes=0,UBOOL bSaveSize=true)=0;
+@@ -840,3 +849,23 @@ class ENGINE_API URenderDevice : public USubsystem
+ 	The End.
+ ------------------------------------------------------------------------------------*/
+ 
++// Over the current view. bSpareMarked: not over what has SPARED_BY_EFFECTS in the stencil.
++ENGINE_API UBOOL DrawScreenEffect(FRenderInterface* RI, const FScreenEffect& Effect, UBOOL bSpareMarked = 0);
++
++// Stretches the brightness of the scene over that of the screen, slowly, like an eye that gets used to a place.
++class ENGINE_API FSceneLevels
++{
++public:
++	void Draw(UViewport* Viewport, FRenderInterface* RI);
++	// From where on something is bright in this scene.
++	FLOAT GetGlowThreshold() const { return Clamp((bShown ? (White - Black) * 0.5f : 0.5f) + 0.05f, 0.2f, 0.8f); }
++
++private:
++	void Measure(const TArray<BYTE>& Samples, const class ALevelInfo* Level);
++
++	FLOAT Black = 0.f, White = 1.f, Average = 0.f;
++	FLOAT WantedBlack = 0.f, WantedWhite = 1.f, WantedAverage = 0.f;
++	DOUBLE LastTime = 0.0;
++	UBOOL bShown = 0;
++};
++extern ENGINE_API FSceneLevels GSceneLevels;

@@ -11,6 +11,7 @@
 #include <vector>
 #include <vulkan/vulkan.h>
 #include "VulkanScene.h"
+#include "ScreenEffect.h"
 
 struct SDL_Window;
 
@@ -219,10 +220,10 @@ struct FVulkanGeometryBuffer
 	void* Mapped = nullptr;
 };
 
-// Distortion and color remapping materials sample what is drawn so far.
+// Distortion, color remapping and screen effects sample what is drawn so far.
 inline bool ReadsScene(int ShaderType)
 {
-	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96;
+	return (ShaderType >= 13 && ShaderType <= 16) || ShaderType == 95 || ShaderType == 96 || IsScreenEffect(ShaderType);
 }
 
 class FVulkanContext
@@ -267,6 +268,8 @@ public:
 	bool ReadPixels(std::vector<uint8_t>& Output);
 	bool ReadTargetPixels(const FVulkanTexture* Target, std::vector<uint8_t>& Output);
 	bool ReadSceneSnapshot(std::vector<uint8_t>& Output) { return ReadTargetPixels(SceneSnapshot, Output); }
+	// The small copy of the last picture that SE_Levels was drawn over, four bytes for each pixel.
+	const std::vector<uint8_t>& GetSceneSamples() const { return SceneSamples; }
 	bool BeginOcclusionQuery(uint32_t Query);
 	bool GetOcclusionQueryResults(uint32_t Query, uint64_t& Pixels);
 	void Shutdown();
@@ -319,9 +322,11 @@ private:
 	bool RenderReactive(VkBuffer VertexBuffer, VkBuffer IndexBuffer);
 	VkDescriptorSet GetOcclusionDescriptor(bool Rendered);
 	void ResetPendingQueries();
-	bool CaptureScene();
+	bool CaptureScene(int ShaderType);
+	void ReduceSnapshot();
+	bool RecordSceneSamples();
 	bool ResumeRenderPass();
-	const FVulkanTexture* GetSceneSnapshot(int Width, int Height);
+	const FVulkanTexture* GetSceneSnapshot(int Width, int Height, int MipCount);
 	void DestroyPipelines();
 	void DestroyGraphicsResources();
 	void DestroySwapchain();
@@ -416,6 +421,9 @@ private:
 	const FVulkanTexture* ActiveTarget = nullptr;
 	const FVulkanTexture* SceneSnapshot = nullptr;
 	std::vector<FVulkanTexture*> SceneSnapshots;
+	FVulkanGeometryBuffer SampleBuffer;
+	size_t RecordedSamples = 0;	// Bytes that the frame in progress writes to it.
+	std::vector<uint8_t> SceneSamples;
 	uint32_t ActiveImageIndex = 0;
 	EPass ActivePass = PASS_Direct;
 	std::deque<FTargetPass> TargetPasses;

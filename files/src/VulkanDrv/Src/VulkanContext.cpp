@@ -1517,6 +1517,8 @@ void FVulkanContext::DestroyGraphicsResources()
 	DestroyFrameBuffer(FrameVertexBuffer);
 	DestroyFrameBuffer(PreviousVertexBuffer);
 	DestroyFrameBuffer(FrameIndexBuffer);
+	DestroyFrameBuffer(SampleBuffer);
+	RecordedSamples = 0;
 	for (FTargetGeometry& Geometry : TargetGeometryBuffers)
 	{
 		DestroyFrameBuffer(Geometry.Vertices);
@@ -1718,10 +1720,10 @@ void FVulkanContext::GetJitter(float Jitter[2]) const
 	Jitter[1] *= float(Extent.height) / RenderExtent.height;
 }
 
-const FVulkanTexture* FVulkanContext::GetSceneSnapshot(int Width, int Height)
+const FVulkanTexture* FVulkanContext::GetSceneSnapshot(int Width, int Height, int MipCount)
 {
 	for (FVulkanTexture* Texture : SceneSnapshots)
-		if (Texture->Width == Width && Texture->Height == Height)
+		if (Texture->Width == Width && Texture->Height == Height && int(Texture->MipCount) == MipCount)
 			return Texture;
 	if (Width <= 0 || Height <= 0)
 	{
@@ -1732,7 +1734,8 @@ const FVulkanTexture* FVulkanContext::GetSceneSnapshot(int Width, int Height)
 	Texture->Width = Width;
 	Texture->Height = Height;
 	Texture->Format = Format;
-	Texture->SamplerState.Filter = VK_FILTER_NEAREST;
+	Texture->MipCount = MipCount;
+	Texture->SamplerState.Filter = MipCount > 1 ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
 	Texture->SamplerState.AddressU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	Texture->SamplerState.AddressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	Texture->TransferSource = true;
@@ -1763,10 +1766,89 @@ bool FVulkanContext::ResumeRenderPass()
 	return true;
 }
 
-bool FVulkanContext::CaptureScene()
+// Every further level of the snapshot is half the size of the one before.
+void FVulkanContext::ReduceSnapshot()
+{
+	VkImageMemoryBarrier Barrier{};
+	Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.image = SceneSnapshot->Image;
+	Barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+	for (uint32_t Level = 1; Level < SceneSnapshot->MipCount; ++Level)
+	{
+		Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+		Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+		Barrier.subresourceRange.baseMipLevel = Level - 1;
+		vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &Barrier);
+		VkImageBlit Blit{};
+		Blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level - 1, 0, 1};
+		Blit.srcOffsets[1] = {std::max(SceneSnapshot->Width >> (Level - 1), 1), std::max(SceneSnapshot->Height >> (Level - 1), 1), 1};
+		Blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1};
+		Blit.dstOffsets[1] = {std::max(SceneSnapshot->Width >> Level, 1), std::max(SceneSnapshot->Height >> Level, 1), 1};
+		vkCmdBlitImage(CommandBuffer, SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+			SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Blit, VK_FILTER_LINEAR);
+	}
+	// All in one layout again, like the last level.
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	Barrier.subresourceRange.baseMipLevel = 0;
+	Barrier.subresourceRange.levelCount = SceneSnapshot->MipCount - 1;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &Barrier);
+}
+
+// Copies the smallest level of the snapshot to where the next frame can read it.
+bool FVulkanContext::RecordSceneSamples()
+{
+	const uint32_t Level = SceneSnapshot->MipCount - 1;
+	const VkExtent3D Size{uint32_t(std::max(SceneSnapshot->Width >> Level, 1)), uint32_t(std::max(SceneSnapshot->Height >> Level, 1)), 1};
+	if (!SampleBuffer.Buffer)
+	{
+		SampleBuffer.Capacity = SCENE_SAMPLES * SCENE_SAMPLES * 4;
+		if (!CreateBuffer(SampleBuffer.Capacity, VK_BUFFER_USAGE_TRANSFER_DST_BIT, SampleBuffer.Buffer, SampleBuffer.Memory, nullptr) ||
+			!Check(vkMapMemory(Device, SampleBuffer.Memory, 0, SampleBuffer.Capacity, 0, &SampleBuffer.Mapped), "vkMapMemory scene samples"))
+			return false;
+	}
+	VkImageMemoryBarrier Barrier{};
+	Barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	Barrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+	Barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	Barrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Barrier.image = SceneSnapshot->Image;
+	Barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 1, 0, 1};
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &Barrier);
+	VkBufferImageCopy Copy{};
+	Copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1};
+	Copy.imageExtent = Size;
+	vkCmdCopyImageToBuffer(CommandBuffer, SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, SampleBuffer.Buffer, 1, &Copy);
+	std::swap(Barrier.srcAccessMask, Barrier.dstAccessMask);
+	std::swap(Barrier.oldLayout, Barrier.newLayout);
+	VkBufferMemoryBarrier Written{};
+	Written.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+	Written.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	Written.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+	Written.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Written.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	Written.buffer = SampleBuffer.Buffer;
+	Written.size = VK_WHOLE_SIZE;
+	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT,
+		0, 0, nullptr, 1, &Written, 1, &Barrier);
+	RecordedSamples = size_t(Size.width) * Size.height * 4;
+	return true;
+}
+
+bool FVulkanContext::CaptureScene(int ShaderType)
 {
 	const bool FromScene = ActivePass == PASS_Scene;
-	SceneSnapshot = GetSceneSnapshot(ActiveExtent.width, ActiveExtent.height);
+	SceneSnapshot = GetSceneSnapshot(ActiveExtent.width, ActiveExtent.height,
+		IsScreenEffect(ShaderType) ? std::max(SceneSampleMip(ActiveExtent.width, ActiveExtent.height), 1) + 1 : 1);
 	if (!SceneSnapshot)
 		return false;
 	vkCmdEndRenderPass(CommandBuffer);
@@ -1791,6 +1873,7 @@ bool FVulkanContext::CaptureScene()
 	Barrier.oldLayout = SceneSnapshot->Layout;
 	Barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 	Barrier.image = SceneSnapshot->Image;
+	Barrier.subresourceRange.levelCount = SceneSnapshot->MipCount;
 	vkCmdPipelineBarrier(CommandBuffer, SceneSnapshot->Layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
 		VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &Barrier);
 	VkImageCopy Copy{};
@@ -1801,6 +1884,8 @@ bool FVulkanContext::CaptureScene()
 	Copy.extent = {ActiveExtent.width, ActiveExtent.height, 1};
 	vkCmdCopyImage(CommandBuffer, Source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
 		SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Copy);
+	if (NeedsSceneMips(ShaderType))
+		ReduceSnapshot();
 	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
 	Barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 	Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -1809,11 +1894,14 @@ bool FVulkanContext::CaptureScene()
 	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
 		0, 0, nullptr, 0, nullptr, 1, &Barrier);
 	const_cast<FVulkanTexture*>(SceneSnapshot)->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	if (ShaderType == FIRST_SCREEN_EFFECT + SE_Levels && !RecordedSamples && !RecordSceneSamples())
+		return false;
 	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
 	Barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 	Barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
 	Barrier.newLayout = SourceLayout;
 	Barrier.image = Source;
+	Barrier.subresourceRange.levelCount = 1;
 	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
 		0, 0, nullptr, 0, nullptr, 1, &Barrier);
 	return ResumeRenderPass();
@@ -1857,7 +1945,7 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		}
 		else
 		{
-			if (ReadsScene(Call.ShaderType) && !CaptureScene())
+			if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType))
 				return false;
 			if (Call.OcclusionQueryStart >= 0)
 			{
@@ -1952,6 +2040,16 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		}
 	}
 	return true;
+}
+
+// The levels are for the scene with the weapon in the hands, which is drawn between parts of the HUD.
+static std::vector<FVulkanDrawCall> SceneFirst(const std::vector<FVulkanDrawCall>& Calls)
+{
+	std::vector<FVulkanDrawCall> Result = Calls;
+	const auto Last = std::find_if(Result.rbegin(), Result.rend(), [](const FVulkanDrawCall& Call)
+		{ return Call.ShaderType == FIRST_SCREEN_EFFECT + SE_Levels; });
+	std::stable_partition(Result.begin(), Last.base(), [](const FVulkanDrawCall& Call) { return Call.Layer == 0; });
+	return Result;
 }
 
 static std::vector<FVulkanDrawCall> GetWorld(const FVulkanFrame& Frame)
@@ -2230,6 +2328,15 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	ActiveExtent = Extent;
 	if (!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences"))
 		return false;
+	if (RecordedSamples)
+	{
+		const uint8_t* Samples = static_cast<const uint8_t*>(SampleBuffer.Mapped);
+		SceneSamples.assign(Samples, Samples + RecordedSamples);
+		RecordedSamples = 0;
+		if (Format == VK_FORMAT_B8G8R8A8_UNORM || Format == VK_FORMAT_B8G8R8A8_SRGB)
+			for (size_t Index = 0; Index < SceneSamples.size(); Index += 4)
+				std::swap(SceneSamples[Index], SceneSamples[Index + 2]);
+	}
 	DestroyDeferredBuffers();
 	DestroyDeferredTextures();
 	uint32_t ImageIndex = 0;
@@ -2350,7 +2457,7 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 		RenderPassInfo.clearValueCount = 2;
 		RenderPassInfo.pClearValues = ClearValues;
 		vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
-		if (Frame && !RecordDrawCalls(Frame->DrawCalls, PASS_Direct, VertexBuffer, IndexBuffer))
+		if (Frame && !RecordDrawCalls(SceneFirst(Frame->DrawCalls), PASS_Direct, VertexBuffer, IndexBuffer))
 			return false;
 	}
 	vkCmdEndRenderPass(CommandBuffer);

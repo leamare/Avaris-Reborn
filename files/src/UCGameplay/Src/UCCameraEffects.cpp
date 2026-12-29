@@ -1,5 +1,5 @@
-// Camera effects. What they draw needs the graphics hardware of the console; here they only keep the time, because the
-// scripts wait for an effect to end.
+// Camera effects. The passes over the screen are those of Engine/Inc/ScreenEffect.h. A renderer without them, Direct3D 8,
+// still gets the timing right, because the scripts wait for an effect to end.
 #include "UCGameplay.h"
 
 IMPLEMENT_CLASS(UUCScreenBerserk);
@@ -37,6 +37,30 @@ static FLOAT TakeFrameTime(FLOAT& LastTime, UViewport* Viewport)
 	return Passed;
 }
 
+static void DrawRemap(FRenderInterface* RI, UMaterial* Ramp, UMaterial* Mask, FLOAT Amount, UBOOL bSpareMarked = 0)
+{
+	if (!Ramp || Amount <= 0.f)
+		return;
+	FScreenEffect Effect(SE_Remap);
+	Effect.Textures[0] = Ramp;
+	Effect.Textures[1] = Mask;
+	Effect.W = Min(Amount, 1.f);
+	DrawScreenEffect(RI, Effect, bSpareMarked);
+}
+
+// Distance is in pixels of a screen with 480 lines.
+static void DrawRadialBlur(FRenderInterface* RI, UPSMotionBlurMaterial* Material, FLOAT Distance, INT Copies, FLOAT Amount)
+{
+	if (!Material || Distance <= 0.f)
+		return;
+	FScreenEffect Effect(SE_RadialBlur);
+	Effect.Textures[1] = Material->SourceMask;
+	Effect.X = Distance / 480.f;
+	Effect.Y = Copies;
+	Effect.W = Material->FalloffRate * Amount;
+	DrawScreenEffect(RI, Effect);
+}
+
 // =====================================================================================================================
 //  Effects made of others
 // =====================================================================================================================
@@ -54,6 +78,28 @@ void UUCScreenEmissiveWithBloom::Destroy()
 	DeletePart(BloomCamEffect);
 }
 
+// What is bright and what glows by itself shine over their surroundings.
+void UUCScreenEmissiveWithBloom::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	FScreenEffect Effect(SE_Glow);
+	Effect.X = GSceneLevels.GetGlowThreshold();
+	Effect.Y = Min(1.f / (1.f - Effect.X), 2.f);
+	Effect.Z = Effect.W = 0.5f * Alpha;
+	DrawScreenEffect(RI, Effect);
+}
+
+void UUCScreenRadialBlur::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	DrawRadialBlur(RI, PixelShaderMotionBlurMaterial, RadialBlurDistance, NumRadialPolys, Reset ? 1.f : Alpha);
+	Reset = 0;
+}
+
+void UUCScreenSniperOverlay::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	DrawRadialBlur(RI, SniperRadialMaterial, RadialBlurAmount, 4, 1.f);
+	DrawRemap(RI, RemapTexture, RemapMask, 1.f);
+}
+
 void UUCScreenSniperOverlay::Destroy()
 {
 	Super::Destroy();
@@ -65,6 +111,49 @@ void UUCScreenTeleportOverlay::Destroy()
 {
 	Super::Destroy();
 	DeletePart(RadialBlurOverlay);
+}
+
+// Coming out of a teleporter starts with a very wide, bright view, going in ends with it.
+void UUCScreenTeleportOverlay::PreRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	APlayerController* Player = Viewport->Actor;
+	if (Reset)
+	{
+		Reset = 0;
+		OriginalFOV = Player->FovAngle;
+		LastTime = ElapsedTime = 0.f;
+	}
+	ElapsedTime += TakeFrameTime(LastTime, Viewport);
+
+	if (TeleportType == TELET_Both && ElapsedTime > TeleportOutTime)
+	{
+		TeleportType = TELET_In;
+		ElapsedTime = 0.f;
+	}
+	const UBOOL bIn = TeleportType == TELET_In;
+	const FLOAT Length = bIn ? TeleportInTime : TeleportOutTime;
+	if (TeleportType == TELET_None || ElapsedTime > Length)
+	{
+		Enabled = 0;
+		CurrentFOV = OriginalFOV;
+		CurrentBlurAmount = 0.f;
+	}
+	else
+	{
+		const FLOAT Part = ElapsedTime / Max(Length, 0.01f);
+		const FLOAT Strength = bIn ? 1.f - Part : Part;
+		CurrentFOV = Lerp(OriginalFOV, MaxFOV, Strength);
+		CurrentBlurAmount = Lerp(MinRadialBlurAmount, MaxRadialBlurAmount, Strength);
+		Alpha = 1.f - Strength;
+	}
+	Player->FovAngle = CurrentFOV;
+}
+
+void UUCScreenTeleportOverlay::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	DrawRadialBlur(RI, RadialBlurMaterial, CurrentBlurAmount, 6, 1.f);
+	if (Enabled)
+		DrawRemap(RI, RemapTexture, NULL, 1.f - Alpha);
 }
 
 // =====================================================================================================================
@@ -100,6 +189,12 @@ void UUCScreenBerserk::PreRender(UViewport* Viewport, FRenderInterface* RI)
 	}
 }
 
+void UUCScreenBerserk::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	const UBOOL bBlending = BerserkFadeDirection != 0.f && BerserkFadeTime > 0.f;
+	DrawRemap(RI, RemapTexture, RemapMask, bBlending ? 1.f - ElapsedBerserkFadeTime / BerserkFadeTime : 1.f, 1);
+}
+
 void UUCScreenLiandri::PreRender(UViewport* Viewport, FRenderInterface* RI)
 {
 	if (Reset)
@@ -123,6 +218,16 @@ void UUCScreenLiandri::PreRender(UViewport* Viewport, FRenderInterface* RI)
 	}
 }
 
+void UUCScreenLiandri::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	FScreenEffect Effect(SE_Static);
+	Effect.Textures[0] = Noise1;
+	Effect.Textures[1] = Noise2;
+	Effect.Textures[2] = Noise3;
+	Effect.W = BlendAmount;
+	DrawScreenEffect(RI, Effect, 1);
+}
+
 // The game stands still behind the menu, so that this effect needs the real time.
 void UUCScreenMenuPause::PreRender(UViewport* Viewport, FRenderInterface* RI)
 {
@@ -142,6 +247,42 @@ void UUCScreenMenuPause::PreRender(UViewport* Viewport, FRenderInterface* RI)
 	if (Direction != 0.f)
 		ElapsedFadeTime = Clamp<FLOAT>(ElapsedFadeTime + Direction * (FLOAT)(Now - LastTime), 0.f, FadeTime);
 	LastTime = Now;
+}
+
+void UUCScreenMenuPause::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	const FLOAT Faded = FadeMode == MPFM_NoFade || FadeTime <= 0.f ? 1.f : ElapsedFadeTime / FadeTime;
+	DrawRemap(RI, RemapTexture, NULL, bUseAlphaWhileFading ? Alpha : Faded);
+	if (FadeMode == MPFM_FadeOut)
+		Enabled = ElapsedFadeTime > 0.f;
+	else if (FadeMode == MPFM_FadeIn && ElapsedFadeTime >= FadeTime)
+		FadeMode = MPFM_NoFade;
+}
+
+// Blurs the view for a while, when the player is hit for example.
+void UUCScreenBlur::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	BlurTime -= TakeFrameTime(LastBlurTime, Viewport);
+	if (BlurTime <= 0.f || !BlurMaterial)
+	{
+		Enabled = 0;
+		return;
+	}
+	FScreenEffect Effect(SE_Blur);
+	Effect.Textures[0] = BlurMaterial->BlurSourceOffset0;
+	Effect.Textures[1] = BlurMaterial->BlurSourceOffset1;
+	Effect.Textures[2] = BlurMaterial->BlurSourceOffset2;
+	Effect.Textures[3] = BlurMaterial->BlurSourceOffset3;
+	// The modifiers turn around a place that is given in pixels of the console's screen.
+	DECLARE_STATIC_UOBJECT(UProxyBitmapMaterial, ConsoleScreen, { ConsoleScreen->USize = 640; ConsoleScreen->VSize = 480; });
+	for (UMaterial* Offset : Effect.Textures)
+		if (UTexModifier* Modifier = Cast<UTexModifier>(Offset))
+			Modifier->Material = ConsoleScreen;
+	Effect.X = BlurMaterial->Weights[0].R;
+	Effect.Y = BlurMaterial->Weights[1].R;
+	Effect.Z = BlurMaterial->Weights[2].R;
+	Effect.W = BlurMaterial->Weights[3].R;
+	DrawScreenEffect(RI, Effect);
 }
 
 // =====================================================================================================================

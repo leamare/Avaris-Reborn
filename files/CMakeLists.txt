@@ -63,7 +63,7 @@ target_link_libraries(avaris_fsr PRIVATE avaris_build_flags)
 add_library(avaris_vulkan STATIC src/VulkanDrv/Src/VulkanContext.cpp src/VulkanDrv/Src/VulkanFSR.cpp src/VulkanDrv/Src/VulkanMotion.cpp
   src/VulkanDrv/Src/VulkanScene.cpp)
 add_dependencies(avaris_vulkan avaris_shaders)
-target_include_directories(avaris_vulkan PUBLIC src/VulkanDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
+target_include_directories(avaris_vulkan PUBLIC src/VulkanDrv/Inc src/Engine/Inc PRIVATE ${AVARIS_SHADER_DIR})
 target_link_libraries(avaris_vulkan PUBLIC SDL3::SDL3 Vulkan::Vulkan PRIVATE avaris_build_flags avaris_fsr)
 
 add_library(avaris_movie STATIC src/Movie/Src/FFmpegMoviePlayer.cpp)
@@ -89,7 +89,7 @@ set_target_properties(VulkanDrv PROPERTIES PREFIX "")
 find_library(GLESV2_LIBRARY GLESv2 REQUIRED)
 add_library(avaris_opengl STATIC src/OpenGLDrv/Src/OpenGLContext.cpp)
 add_dependencies(avaris_opengl avaris_es_shaders)
-target_include_directories(avaris_opengl PUBLIC src/OpenGLDrv/Inc PRIVATE ${AVARIS_SHADER_DIR})
+target_include_directories(avaris_opengl PUBLIC src/OpenGLDrv/Inc src/Engine/Inc PRIVATE ${AVARIS_SHADER_DIR})
 target_link_libraries(avaris_opengl PUBLIC SDL3::SDL3 ${GLESV2_LIBRARY} PRIVATE avaris_build_flags)
 
 add_library(OpenGLDrv SHARED src/OpenGLDrv/Src/OpenGLDrv.cpp src/OpenGLDrv/Src/OpenGLRenderInterface.cpp src/Movie/Src/MoviePlayback.cpp)
@@ -194,6 +194,7 @@ add_library(Engine SHARED
   src/Engine/Src/UnMesh.cpp
   src/Engine/Src/UnMeshEmitter.cpp
   src/Engine/Src/UnMovieScreen.cpp
+  src/Engine/Src/UnScreenEffect.cpp
   src/Engine/Src/UnModel.cpp
   src/Engine/Src/UnModelLight.cpp
   src/Engine/Src/UnMover.cpp

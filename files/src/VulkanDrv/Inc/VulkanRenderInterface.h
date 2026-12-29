@@ -51,6 +51,8 @@ public:
 	void SetZBias(INT ZBias) { State.ZBias = ZBias; }
 	void SetTransform(ETransformType Type, const FMatrix& Matrix);
 	INT SetMaterial(UMaterial* Material, FString* ErrorString, UMaterial** ErrorMaterial, INT* NumPasses);
+	UBOOL SetScreenEffect(const FScreenEffect& Effect);
+	const TArray<BYTE>& GetSceneSamples();
 	DWORD GetMaterialVertexShaderType(UMaterial*) { return VS_FixedFunction; }
 	INT SetVertexStreams(QWORD VertexShaderEnum, FVertexStream** Streams, INT NumStreams);
 	INT SetDynamicStream(QWORD VertexShaderEnum, FVertexStream* Stream);
@@ -142,6 +144,9 @@ private:
 		INT ParticleUseTFactor = -1;
 		bool UsesGlobalColor = false;
 		FColor ShaderColor = FColor(255, 255, 255, 255);
+		bool ScreenEffect = false;
+		FLOAT EffectValues[4] = {};
+		bool Emissive = false; // its alpha tells how much it glows
 		INT CombineOperation = -1;
 		INT AlphaOperation = 0;
 		bool InvertMask = false;
@@ -299,6 +304,7 @@ private:
 	QWORD CurrentVertexShaderEnum = 0;
 	FVulkanFrame Frame;
 	FVulkanFrame DefaultFrame;
+	TArray<BYTE> SceneSamples;
 	INT ActiveOcclusionFirst = -1;
 	std::set<DWORD> FallbackVisibleQueries;
 	std::map<FRenderTarget*, const FVulkanTexture*> RenderTargets;
@@ -342,6 +348,7 @@ private:
 	void ApplyMaterialTexture(UMaterial* Input, FLOAT Time, const FVulkanTexture*& Texture, FMatrix& Transform, INT* EnvironmentMap = nullptr, INT* WorldPosition = nullptr, const FTerrainLayerOverride* TerrainLayer = nullptr, FLOAT LodBias = -1000.f);
 	FMatrix SphereMapTransform(const FMatrix& Modifier);
 	void SetBlend(INT Blend);
+	FMatrix SceneFromView();
 	void AppendIndices(const BYTE* Data, INT First, INT Count, INT Size, INT VertexBase);
 	void AppendLineIndices(INT First, INT Count, INT Base);
 	INT IndexAt(const BYTE* Data, INT Index, INT Size) const;

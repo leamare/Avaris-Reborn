@@ -1209,6 +1209,7 @@ public:
 	FLOAT	ElapsedBerserkFadeTime GCC_PACK(4), BerserkFadeDirection;
 	DECLARE_CLASS(UUCScreenBerserk, UCameraEffect, 0, UCGameplay)
 	void PreRender(UViewport* Viewport, FRenderInterface* RI);
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 	NO_DEFAULT_CONSTRUCTOR(UUCScreenBerserk)
 };
 
@@ -1218,6 +1219,7 @@ public:
 	class UPSBlurMaterial*	BlurMaterial;
 	FLOAT	BlurTime, LastBlurTime;
 	DECLARE_CLASS(UUCScreenBlur, UCameraEffect, 0, UCGameplay)
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 	NO_DEFAULT_CONSTRUCTOR(UUCScreenBlur)
 };
 
@@ -1231,6 +1233,7 @@ public:
 	BITFIELD	bIsFading:1 GCC_PACK(4), bFadeIn:1;
 	DECLARE_CLASS(UUCScreenLiandri, UCameraEffect, 0, UCGameplay)
 	void PreRender(UViewport* Viewport, FRenderInterface* RI);
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 	NO_DEFAULT_CONSTRUCTOR(UUCScreenLiandri)
 };
 
@@ -1252,6 +1255,7 @@ public:
 	BYTE	FadeMode, LastFadeMode;
 	DECLARE_CLASS(UUCScreenMenuPause, UCameraEffect, 0, UCGameplay)
 	void PreRender(UViewport* Viewport, FRenderInterface* RI);
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 	NO_DEFAULT_CONSTRUCTOR(UUCScreenMenuPause)
 };
 
@@ -1265,6 +1269,7 @@ public:
 	FLOAT	RadialBlurAmount;
 	class UPSMotionBlurMaterial*	SniperRadialMaterial;
 	DECLARE_CLASS(UUCScreenSniperOverlay, UCameraEffect, 0, UCGameplay)
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 	void Destroy();
 	NO_DEFAULT_CONSTRUCTOR(UUCScreenSniperOverlay)
 };
@@ -1289,6 +1294,8 @@ public:
 	FLOAT	OriginalFOV GCC_PACK(4), CurrentFOV, MaxFOV;
 	class UPSMotionBlurMaterial*	RadialBlurMaterial;
 	DECLARE_CLASS(UUCScreenTeleportOverlay, UCameraEffect, 0, UCGameplay)
+	void PreRender(UViewport* Viewport, FRenderInterface* RI);
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 	void Destroy();
 	NO_DEFAULT_CONSTRUCTOR(UUCScreenTeleportOverlay)
 };
