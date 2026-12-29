@@ -847,6 +847,7 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 {
 	UMaterial* Current = Input;
 	bool NeedTexCoordSource = true;
+	bool InParticle = false;
 	if (TerrainLayer && TerrainLayer->Transform)
 	{
 		Material.TextureTransform = *TerrainLayer->Transform;
@@ -867,7 +868,9 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 		}
 		if (UFinalBlend* FinalBlend = Cast<UFinalBlend>(Current))
 		{
-			ApplyFinalBlend(FinalBlend);
+			// A particle blends by its own style, whatever is around its texture.
+			if (!InParticle)
+				ApplyFinalBlend(FinalBlend);
 			Current = FinalBlend->Material;
 			continue;
 		}
@@ -1525,6 +1528,7 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 			Material.UsesGlobalColor |= Material.ParticleUseTFactor == 1;
 			Material.AlphaTest = Particle->AlphaTest != 0;
 			Material.AlphaRef = Particle->AlphaRef / 255.f;
+			InParticle = true;
 			Current = Particle->BitmapMaterial;
 			continue;
 		}

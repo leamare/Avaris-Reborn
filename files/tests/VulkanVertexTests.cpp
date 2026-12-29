@@ -2401,6 +2401,36 @@ int RunTests(int argc, char** argv)
 		return 1;
 	}
 
+	// Each way of blending of a particle. A FinalBlend around its texture has no say in it.
+	{
+		const INT Styles[][2] = { { PTDS_Regular, FB_Overwrite }, { PTDS_AlphaBlend, FB_AlphaBlend }, { PTDS_Modulated, FB_Modulate },
+			{ PTDS_Translucent, FB_Translucent }, { PTDS_AlphaModulate_MightNotFogCorrectly, FB_AlphaModulate_MightNotFogCorrectly },
+			{ PTDS_Darken, FB_Darken }, { PTDS_Brighten, FB_Brighten }, { PTDS_SourceDarken, 9 } };
+		UFinalBlend* Inner = ConstructObject<UFinalBlend>(UFinalBlend::StaticClass());
+		Inner->Material = UntintedMaterial;
+		Inner->FrameBufferBlending = FB_ShadowBlend;
+		Inner->ZTest = 0;
+		Inner->ZWrite = 1;
+		UParticleMaterial* Styled = ConstructObject<UParticleMaterial>(UParticleMaterial::StaticClass());
+		Styled->ZTest = 1;
+		Styled->ZWrite = 0;
+		for (INT Case = 0; Case < 2 * ARRAY_COUNT(Styles); ++Case)
+		{
+			const INT* Style = Styles[Case / 2];
+			Styled->BitmapMaterial = Case % 2 ? (UMaterial*)Inner : UntintedMaterial;
+			Styled->ParticleBlending = Style[0];
+			ParticleInterface.SetMaterial(Styled, nullptr, nullptr, nullptr);
+			ParticleInterface.DrawPrimitive(PT_TriangleList, 0, 1);
+			const FVulkanDrawCall& Call = ParticleInterface.GetFrame().DrawCalls.back();
+			if (Call.BlendMode != Style[1] || !Call.DepthTest || Call.DepthWrite)
+			{
+				std::fprintf(stderr, "FAIL: particle style %d%s: blend=%d depth test=%d write=%d; expected %d,1,0\n", Style[0],
+					Case % 2 ? " with a FinalBlend" : "", (INT)Call.BlendMode, (INT)Call.DepthTest, (INT)Call.DepthWrite, Style[1]);
+				return 1;
+			}
+		}
+	}
+
 	Particle->BlendBetweenSubdivisions = 1;
 	Particle->UseTFactor = 1;
 	ParticleInterface.SetMaterial(Particle, nullptr, nullptr, nullptr);
