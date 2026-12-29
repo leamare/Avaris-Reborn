@@ -8,6 +8,7 @@
 #include <AL/alext.h>
 #include <map>
 #include <random>
+#include <set>
 #include <vector>
 
 #ifndef ALAUDIO_API
@@ -57,6 +58,7 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	};
 	enum { MaxEffects = 96 };
 	std::map<std::string, FCueBank> Banks;
+	std::set<std::string> MissingBanks;
 	std::vector<FEffect> Effects;
 	std::vector<AActor*> StaticAmbients;
 	UBOOL StaticAmbientsListed = 0;

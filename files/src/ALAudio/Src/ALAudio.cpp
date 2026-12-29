@@ -393,6 +393,8 @@ UALAudioSubsystem::FCueBank* UALAudioSubsystem::GetBank(const std::string& Name)
 	auto Existing = Banks.find(Name);
 	if (Existing != Banks.end())
 		return &Existing->second;
+	if (MissingBanks.count(Name))
+		return nullptr;
 	FCueBank Bank;
 	std::string Error;
 	const FString BankName = appFromAnsi(Name.c_str());
@@ -402,6 +404,7 @@ UALAudioSubsystem::FCueBank* UALAudioSubsystem::GetBank(const std::string& Name)
 		!LoadXactWaveBank(TCHAR_TO_ANSI(*WaveFilename), Bank.Waves, Error))
 	{
 		GLog->Logf(TEXT("Unable to load sound bank %s: %s"), *BankName, appFromAnsi(Error.c_str()));
+		MissingBanks.insert(Name);
 		return nullptr;
 	}
 	return &Banks.emplace(Name, std::move(Bank)).first->second;
