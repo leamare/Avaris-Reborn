@@ -168,10 +168,6 @@
     "to": "src/Core/Src/UnCoreNative.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/UnMath.cpp",
-    "to": "src/Core/Src/UnMath.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UnMem.cpp",
     "to": "src/Core/Src/UnMem.cpp"
   },

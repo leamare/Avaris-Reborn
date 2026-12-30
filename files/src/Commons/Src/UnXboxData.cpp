@@ -304,8 +304,8 @@ struct FXboxBspVertex
 		Out.Normal   = FVector( Normal );
 		Out.U        = U;
 		Out.V        = V;
-		Out.U2       = U2 * OneOverMaxSignedWord;
-		Out.V2       = V2 * OneOverMaxSignedWord;
+		Out.U2       = U2 * (1.f / 32767.f);
+		Out.V2       = V2 * (1.f / 32767.f);
 	}
 };
 
@@ -325,8 +325,8 @@ struct FXboxSkinVertex
 	{
 		Out.Position = FVector( Position );
 		Out.Normal   = FVector( Normal );
-		Out.U        = U * OneOverMaxSignedWord;
-		Out.V        = V * OneOverMaxSignedWord;
+		Out.U        = U * (1.f / 32767.f);
+		Out.V        = V * (1.f / 32767.f);
 		Out.Index[0] = Index.R;
 		Out.Index[1] = Index.G;
 		Out.Index[2] = Index.B;

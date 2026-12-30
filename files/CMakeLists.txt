@@ -179,7 +179,7 @@ add_library(Core SHARED
   src/Engine/Core/Src/PackageMap.cpp
   Original/Core/Src/UnCorSc.cpp
   Original/Core/Src/UnLinker.cpp
-  Original/Core/Src/UnMath.cpp
+  src/Engine/Core/Src/Mathematics.cpp
   Original/Core/Src/UnMem.cpp
   Original/Core/Src/UnMisc.cpp
   src/Engine/Core/Src/UnMods.cpp
@@ -518,6 +518,11 @@ if(BUILD_TESTING)
   target_include_directories(ContainerTests PRIVATE Original/Core/Src)
   target_link_libraries(ContainerTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME ContainerTests COMMAND ContainerTests)
+
+  add_executable(MathTests tests/MathTests.cpp)
+  target_include_directories(MathTests PRIVATE Original/Core/Src)
+  target_link_libraries(MathTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME MathTests COMMAND MathTests)
 
   add_executable(PackageMapTests tests/PackageMapTests.cpp)
   target_include_directories(PackageMapTests PRIVATE Original/Core/Src)
