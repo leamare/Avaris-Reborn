@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnObj.cpp
 rename to src/Core/Src/UnObj.cpp
-index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad486d689bc 100644
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc03912c1aee5c 100644
 --- a/Avaris-UC2004/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
-@@ -114,7 +114,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
+@@ -7,6 +7,7 @@
+ =============================================================================*/
+ 
+ #include "CorePrivate.h"
++#include <memory>
+ 
+ // GEARBOX/jmw: This line enables Iterative Garbage Collection, which reduces total stack size needed for the game.
+ #define ITERATIVE_GC 1
+@@ -114,7 +115,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
  
  	// Setup registration info, for processing now (if inited) or later (if starting up).
  	check(sizeof(Outer       )>=sizeof(InPackageName));
@@ -17,7 +25,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  
  #if SERIAL_POINTER_INDEX
  	check(sizeof(Name        )>=sizeof(INT          ));
-@@ -125,7 +129,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
+@@ -125,7 +130,11 @@ UObject::UObject( ENativeConstructor, UClass* InClass, const TCHAR* InName, cons
  #endif
  
  	*(const TCHAR  **)&Outer        = InPackageName;
@@ -29,7 +37,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  	GAutoRegister                   = this;
  
  	// Call native registration from terminal constructor.
-@@ -148,7 +156,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
+@@ -148,7 +157,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
  
  	// Setup registration info, for processing now (if inited) or later (if starting up).
  	check(sizeof(Outer       )>=sizeof(InPackageName));
@@ -41,7 +49,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  
  #if SERIAL_POINTER_INDEX
  	check(sizeof(Name        )>=sizeof(INT          ));
-@@ -164,7 +176,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
+@@ -164,7 +177,11 @@ UObject::UObject( EStaticConstructor, const TCHAR* InName, const TCHAR* InPackag
  	// If we are not initialized yet, auto register.
  	if (!GObjInitialized)
  	{
@@ -53,7 +61,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		GAutoRegister                   = this;
  	}
  	unguard;
-@@ -403,8 +419,12 @@ UBOOL UObject::ConditionalDestroy()
+@@ -403,8 +420,12 @@ UBOOL UObject::ConditionalDestroy()
  #ifndef FINAL_RELEASE
  		// make sure that Super.Destroy is being called
  		DWORD SavedFlags = GetFlags();
@@ -66,7 +74,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		if( !(GetFlags()&RF_DebugDestroy) ) {
  			appErrorf( TEXT("%s failed to route Destroy"), GetFullName() );
  		}
-@@ -768,6 +788,22 @@ UBOOL UObject::ScriptConsoleExec( const TCHAR* Str, FOutputDevice& Ar, UObject*
+@@ -768,6 +789,22 @@ UBOOL UObject::ScriptConsoleExec( const TCHAR* Str, FOutputDevice& Ar, UObject*
  				continue;
  			}
  		}
@@ -89,7 +97,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		ParseNext( &Str );
  		Str = It->ImportText( Str, Parms+It->Offset, PPF_Localized | PPF_Delimited );
  		if( !Str )
-@@ -1611,7 +1647,7 @@ UObject* UObject::StaticFindObjectFast( UClass* InClass, UObject* InOuter, FName
+@@ -1611,7 +1648,7 @@ UObject* UObject::StaticFindObjectFast( UClass* InClass, UObject* InOuter, FName
  	if (InOuter != NULL)
  	{
  		// Find in the specified package.
@@ -98,7 +106,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		for( UObject* Hash = GObjHashOuter[iHash]; Hash != NULL; Hash = Hash->HashOuterNext )
  		{
  			/*
-@@ -1967,7 +2003,7 @@ void UObject::Register()
+@@ -1967,7 +2004,7 @@ void UObject::Register()
  
  #if SERIAL_POINTER_INDEX
  	INT idx = *(INT*)&Name;
@@ -107,7 +115,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  	const TCHAR* InName  = (const TCHAR*) GSerializedPointers[idx];
  #else
  	const TCHAR* InName  = *(const TCHAR**)&Name;
-@@ -2085,8 +2121,17 @@ void UObject::ProcessRegistrants()
+@@ -2085,8 +2122,17 @@ void UObject::ProcessRegistrants()
  	if( ++GObjRegisterCount==1 )
  	{
  		// Make list of all objects to be registered.
@@ -127,7 +135,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		for( INT i=0; i<GObjRegistrants.Num(); i++ )
  			GObjRegistrants(i)->ConditionalRegister();
  		GObjRegistrants.Empty();
-@@ -2637,6 +2682,10 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -2637,6 +2683,10 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		return 0;
  	}
  #endif
@@ -138,7 +146,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  	else if( ParseCommand(&Str,TEXT("DUMPNATIVES")) )
  	{
  		// Linux: Defined out because of error: "taking
-@@ -2644,7 +2693,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -2644,7 +2694,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		// a pointer to member function, say '&Object::execUndefined'
  		#if _MSC_VER
  		for( INT i=0; i<EX_Max; i++ )
@@ -147,7 +155,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  				debugf( TEXT("Native index %i is available"), i );
  		#endif
  		return 1;
-@@ -3262,7 +3311,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -3262,7 +3312,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		if (Parse(Str,TEXT("EVENT="),EventName))
  		{
  			FName(*EventName).SetFlags(RF_Suppress);
@@ -156,7 +164,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		}
  		else
  		{
-@@ -3276,7 +3325,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -3276,7 +3326,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		if (Parse(Str,TEXT("EVENT="),EventName))
  		{
  			FName(*EventName).ClearFlags(RF_Suppress);
@@ -165,7 +173,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		}
  		else
  		{
-@@ -4555,7 +4604,7 @@ void UObject::HashObject()
+@@ -4555,7 +4605,7 @@ void UObject::HashObject()
  	GObjHash[iHash] = this;
  
  	//jg -- Add to hash with the outer
@@ -174,7 +182,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  	HashOuterNext	= GObjHashOuter[iHash];
  	GObjHashOuter[iHash] = this;
  
-@@ -4586,7 +4635,7 @@ void UObject::UnhashObject( INT OuterIndex )
+@@ -4586,7 +4636,7 @@ void UObject::UnhashObject( INT OuterIndex )
  	check(Removed!=0);
  	check(Removed==1);
  	//jg -- Remove from the outer hash
@@ -183,7 +191,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  	Hash    = &GObjHashOuter[iHash];
  	Removed = 0;
  	while( *Hash != NULL )
-@@ -4756,6 +4805,16 @@ UObject* UObject::StaticAllocateObject
+@@ -4756,6 +4806,16 @@ UObject* UObject::StaticAllocateObject
  	{
  		Obj = StaticFindObjectFast( InClass, InOuter, InName );//oldver: Should use NULL instead of InClass to prevent conflicts by name rather than name-class.
  	}
@@ -200,7 +208,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  	UClass*  Cls                        = Cast<UClass>( Obj );
  	INT      Index                      = INDEX_NONE;
  	UClass*  ClassWithin				= NULL;
-@@ -4983,7 +5042,7 @@ private:
+@@ -4983,7 +5043,7 @@ private:
  		// Object could be a misaligned pointer.
  		// Copy the contents of the pointer into a temporary and work on that.
  		UObject* Obj;
@@ -209,7 +217,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		
  #if DO_GUARD_SLOW
  		guard(CheckValid);
-@@ -5034,7 +5093,7 @@ private:
+@@ -5034,7 +5094,7 @@ private:
  
  		// Contents of pointer might have been modified.
  		// Copy the results back into the misaligned pointer.
@@ -218,7 +226,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		return *this;
  		unguardSlow;
  	}
-@@ -5344,7 +5403,7 @@ void UObject::ParseParms( const TCHAR* Parms )
+@@ -5344,11 +5404,11 @@ void UObject::ParseParms( const TCHAR* Parms )
  void UObject::CacheDrivers( UBOOL ForceRefresh )
  {
  	guard(UObject::CacheDrivers);
@@ -227,7 +235,12 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  	//jg -- This is a bit weak, but it keeps the stack small
  	TCHAR* Buffer = NEW TCHAR[BUFF_SIZE];
  	// Auto delete the pointer on scope change
-@@ -5376,6 +5435,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
+-	TScopePointer<TCHAR> ScopeBuffer(Buffer);
++	std::unique_ptr<TCHAR[]> ScopeBuffer(Buffer);
+ 
+ 	// If force or the language hasn't been cached
+ 	if( ForceRefresh || appStricmp(GObjCachedLanguage,UObject::GetLanguage())!=0 )
+@@ -5376,6 +5436,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
  		// with the default language extension
  		TArray<FString> Files = GFileManager->FindFiles( Filename, 1, 0 );
  
@@ -243,12 +256,12 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..1d4a2e19f9bffeb05beb63c66c0c8ad4
  		// For each file in the list
  		for( INT j = 0; j < Files.Num(); j++ )
  		{
-@@ -6069,7 +6137,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+@@ -6069,7 +6138,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
  // Singleton object pool
  FObjectPool UObject::GObjPool;
  // Singleton list node pool
 -FObjList::TPoolInstance<UObject*> FObjList::PoolInstance;
-+template<> TPooledList<UObject*>::TPoolInstance<UObject*> TPooledList<UObject*>::PoolInstance = {};
++IMPLEMENT_POOL(UObject*)
  
  /* scion ======================================================================
   * UObject::operator delete

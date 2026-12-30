@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Core/Inc/UnName.h b/src/Core/Inc/UnName.h
-similarity index 94%
+similarity index 93%
 rename from Avaris-UC2004/Core/Inc/UnName.h
 rename to src/Core/Inc/UnName.h
-index 01b1ca5258d6f401a5371f92b8a2684444c889b6..ec702975875e2ec41d6386848c6cc0a1811d8bd5 100644
+index 01b1ca5258d6f401a5371f92b8a2684444c889b6..4df93dd159cff5affaf7554a2a7d86b31c124b30 100644
 --- a/Avaris-UC2004/Core/Inc/UnName.h
 +++ b/src/Core/Inc/UnName.h
 @@ -100,7 +100,7 @@ public:
@@ -14,12 +14,15 @@ index 01b1ca5258d6f401a5371f92b8a2684444c889b6..ec702975875e2ec41d6386848c6cc0a1
  	{
  		String = Name;
  	}
-@@ -110,6 +110,8 @@ public:
+@@ -110,10 +110,7 @@ public:
  	}
  };
  
+-template <> struct TTypeInfo<FNameEntry*> : public TTypeInfoBase<FNameEntry*>
+-{
+-	static UBOOL NeedsDestructor() {return 0;}
+-};
 +CORE_API FNameEntry* AllocateNameEntry( const ANSICHAR* Name, DWORD Index, DWORD Flags, FNameEntry* HashNext );
-+
- template <> struct TTypeInfo<FNameEntry*> : public TTypeInfoBase<FNameEntry*>
- {
- 	static UBOOL NeedsDestructor() {return 0;}
+ 
+ /*----------------------------------------------------------------------------
+ 	FName.

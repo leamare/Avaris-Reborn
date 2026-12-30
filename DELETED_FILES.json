@@ -64,6 +64,7 @@
   "Avaris-UC2004/Core/Inc/UnCoreNet.h",
   "Avaris-UC2004/Core/Inc/UnGCN.h",
   "Avaris-UC2004/Core/Inc/UnPSX2.h",
+  "Avaris-UC2004/Core/Inc/UnTemplate.h",
   "Avaris-UC2004/Core/Inc/UnVcWn32SSE.h",
   "Avaris-UC2004/Core/Inc/wordwrap.h",
   "Avaris-UC2004/Core/Src/Core.vcproj",

@@ -441,7 +441,9 @@ def main():
     common = [tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/EHsc", "/GR-",
               "/D__ptr64=", "/D__ptr32=", "/DPOINTER_64=", "/DPOINTER_32=",
               "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
-              f"/clang:-fmacro-prefix-map={root}/="]
+              f"/clang:-fmacro-prefix-map={root}/=",
+              # The original code takes the address of items that may not be there and compares it with NULL.
+              "/clang:-fno-delete-null-pointer-checks"]
     libpaths = [f"/libpath:{crt}", f"/libpath:{ucrt}", f"/libpath:{um}"]
     runtime = ["msvcrt.lib", "msvcprt.lib", "vcruntime.lib", "legacy_stdio_definitions.lib", "oldnames.lib",
                "clang_rt.builtins-i386.lib", "ucrt.lib", "kernel32.lib", "user32.lib", "gdi32.lib", "advapi32.lib",

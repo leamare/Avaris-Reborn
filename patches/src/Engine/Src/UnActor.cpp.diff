@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnActor.cpp b/src/Engine/Src/UnActor.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnActor.cpp
 rename to src/Engine/Src/UnActor.cpp
-index f7d5c73988cabe44c4907ef952bf8e2f6e039699..e27e769610a41078d6259c2cde8577675787ee66 100644
+index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664b9f4b21a 100644
 --- a/Avaris-UC2004/Engine/Src/UnActor.cpp
 +++ b/src/Engine/Src/UnActor.cpp
 @@ -6,7 +6,11 @@
@@ -31,6 +31,15 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..e27e769610a41078d6259c2cde857767
  
  void AActor::execSuggestFallVelocity( FFrame& Stack, RESULT_DECL )
  {
+@@ -1390,7 +1388,7 @@ void AActor::PostNetReceive()
+ 	Exchange ( RelativeLocation,        SavedRelativeLocation  );
+ 	Exchange ( RelativeRotation,        SavedRelativeRotation  );
+ 	Exchange ( Base,            SavedBase      );
+-	ExchangeB( bCollideActors,  SavedCollision );
++	{ const UBOOL bCollide = bCollideActors; bCollideActors = SavedCollision; SavedCollision = bCollide; }
+ 	Exchange ( CollisionRadius, SavedRadius    );
+ 	Exchange ( CollisionHeight, SavedHeight    );
+ 	Exchange ( DrawScale, SavedDrawScale       );
 @@ -1823,16 +1821,22 @@ void AActor::Destroy()
  
  	if(LightRenderData)

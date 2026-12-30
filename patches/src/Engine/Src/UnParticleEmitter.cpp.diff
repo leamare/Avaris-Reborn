@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp b/src/Engine/Src/UnP
 similarity index 92%
 rename from Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 rename to src/Engine/Src/UnParticleEmitter.cpp
-index 72642242415c9680050748cb661a5d2adb71afac..df1e61992400cf8fc9e1130a48a73d35d84761aa 100644
+index 72642242415c9680050748cb661a5d2adb71afac..279ad75a93eb1f3cd09a38e8586f9457c5b62c81 100644
 --- a/Avaris-UC2004/Engine/Src/UnParticleEmitter.cpp
 +++ b/src/Engine/Src/UnParticleEmitter.cpp
 @@ -6,7 +6,7 @@
@@ -19,7 +19,7 @@ index 72642242415c9680050748cb661a5d2adb71afac..df1e61992400cf8fc9e1130a48a73d35
  
  //jg -- The singleton pool of particles
 -TPooledList<FParticle>::TPoolInstance<FParticle> TPooledList<FParticle>::PoolInstance;
-+template<> TPooledList<FParticle>::TPoolInstance<FParticle> TPooledList<FParticle>::PoolInstance = {};
++IMPLEMENT_POOL(FParticle)
  
  //
  // UnrealScript interface.

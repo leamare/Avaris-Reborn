@@ -171,6 +171,8 @@ add_library(Core SHARED
   Original/Core/Src/UFactory.cpp
   Original/Core/Src/UnAnsi.cpp
   src/Engine/Core/Src/BitStream.cpp
+  src/Engine/Core/Src/DynamicArray.cpp
+  src/Engine/Core/Src/TextString.cpp
   Original/Core/Src/UnCache.cpp
   Original/Core/Src/UnClass.cpp
   Original/Core/Src/UnCoreNative.cpp
@@ -511,6 +513,11 @@ if(BUILD_TESTING)
   target_include_directories(NativeBindingTests PRIVATE Original/Core/Src)
   target_link_libraries(NativeBindingTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME NativeBindingTests COMMAND NativeBindingTests)
+
+  add_executable(ContainerTests tests/ContainerTests.cpp)
+  target_include_directories(ContainerTests PRIVATE Original/Core/Src)
+  target_link_libraries(ContainerTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME ContainerTests COMMAND ContainerTests)
 
   add_executable(PackageMapTests tests/PackageMapTests.cpp)
   target_include_directories(PackageMapTests PRIVATE Original/Core/Src)

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/Un
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 rename to src/Engine/Src/UnRenderVisibility.cpp
-index e758265879382885d06beb8b102021ffe4c86bfc..b77dcd775e9a50d23a4adccd94e5d16640d11f45 100644
+index e758265879382885d06beb8b102021ffe4c86bfc..18fbe6eb9da10f33dc7599c9ebcc7d1989cdf6a9 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
 @@ -6,7 +6,7 @@
@@ -65,7 +65,7 @@ index e758265879382885d06beb8b102021ffe4c86bfc..b77dcd775e9a50d23a4adccd94e5d166
  FOcclusionQueryManager HWOcclusionManager;
  // The singleton pooled list manager
 -TPooledList<FHWOcclusionQuery>::TPoolInstance<FHWOcclusionQuery> TPooledList<FHWOcclusionQuery>::PoolInstance;
-+template<> TPooledList<FHWOcclusionQuery>::TPoolInstance<FHWOcclusionQuery> TPooledList<FHWOcclusionQuery>::PoolInstance = {};
++IMPLEMENT_POOL(FHWOcclusionQuery)
  
  // scion sz - needed for splitscreen and flushing queries in unloadmap
  // Simple function accessible everywhere

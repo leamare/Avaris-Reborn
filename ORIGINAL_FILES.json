@@ -47,7 +47,6 @@
   "src/Core/Inc/UnObjVer.h",
   "src/Core/Inc/UnScript.h",
   "src/Core/Inc/UnStack.h",
-  "src/Core/Inc/UnTemplate.h",
   "src/Core/Inc/UnThreadingBase.h",
   "src/Core/Inc/UnThreadingWindows.h",
   "src/Core/Inc/UnType.h",

@@ -65,6 +65,7 @@ struct CORE_API FBitReader : public FArchive
 	INT GetNumBytes() const		{ return (Num + 7) / 8; }
 	INT GetPosBits() const		{ return Pos; }
 	UBOOL AtEnd()				{ return ArIsError || Pos == Num; }
+	INT TotalSize()				{ return (Num + 7) / 8; }
 	void SetOverflowed()		{ ArIsError = 1; }
 
 private:

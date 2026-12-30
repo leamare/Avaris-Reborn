@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnTex.cpp b/src/Engine/Src/UnTex.cpp
-index bdb1d28b1ffa587683048f91420959b95b334358..316aea256a44cd74c3e08de3d54ae28e0d7717c0 100644
+index bdb1d28b1ffa587683048f91420959b95b334358..0eada03473ced2fcf22c0ea344357aa59549e602 100644
 --- a/src/Engine/Src/UnTex.cpp
 +++ b/src/Engine/Src/UnTex.cpp
 @@ -4,22 +4,9 @@
@@ -56,6 +56,15 @@ index bdb1d28b1ffa587683048f91420959b95b334358..316aea256a44cd74c3e08de3d54ae28e
  	RenderInterface = NULL;
  	Super::Destroy();
  	unguard;
+@@ -1086,7 +1078,7 @@ void FStaticTexture::GetTextureData(INT MipIndex,void* Dest,INT DestStride,EText
+ 	//scion jg -- For tracking memory usage
+ 	Texture->MemUsage += Mipmap.DataArray.Num();
+ 
+-	if( &Mipmap.DataArray(0) == NULL )
++	if( !Mipmap.DataArray.Num() )
+ 	{
+ 		debugf(TEXT("WARNING: Texture [%s] is corrupted."),Texture->GetPathName());
+ 		return;
 @@ -1218,6 +1210,13 @@ void FStaticTexture::GetTextureData(INT MipIndex,void* Dest,INT DestStride,EText
  			}
  		}

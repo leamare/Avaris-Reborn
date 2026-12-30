@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Core/Inc/Core.h b/src/Core/Inc/Core.h
-similarity index 95%
-rename from Avaris-UC2004/Core/Inc/Core.h
-rename to src/Core/Inc/Core.h
-index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e7732825a14b56 100644
---- a/Avaris-UC2004/Core/Inc/Core.h
+diff --git a/src/Core/Inc/Core.h b/src/Core/Inc/Core.h
+index 7e796e3c4d8847fb955b3120fa867e715d54d5cc..a793777ef7e44cedbf4e2fd3d973ce51fbda0ba6 100644
+--- a/src/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
 @@ -90,6 +90,8 @@ public:
  #endif
@@ -23,7 +20,22 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e77328
  #define __HAS_SSE__ 1
  #include <xmmintrin.h>
  #endif
-@@ -640,8 +642,8 @@ CORE_API extern TCHAR                   GBuildLabel[32];
+@@ -261,11 +263,11 @@ class FString;
+ class FMalloc;
+ 
+ // Templates.
++template<class T> class TArray;
+ template<class T> class TTransArray;
+ template<class T> class TLazyArray;
+-//scion jg -- Added the third parameter so I could control the minimum hash size
+-template<class TK, class TI,INT MinHashSize = 8> class TMap;
+-template<class TK, class TI,INT MinHashSize = 8> class TMultiMap;
++template<class TK, class TI, INT MinHashSize = 8> class TMap;
++template<class TK, class TI, INT MinHashSize = 8> class TMultiMap;
+ 
+ // Globals.
+ CORE_API extern class FOutputDevice* GNull;
+@@ -626,8 +628,8 @@ CORE_API extern TCHAR                   GBuildLabel[32];
  CORE_API extern TCHAR                   GMachineOS[32];
  CORE_API extern TCHAR                   GMachineCPU[32];
  CORE_API extern TCHAR                   GMachineVideo[32];
@@ -34,7 +46,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e77328
  CORE_API extern FLOAT					NEAR_CLIPPING_PLANE;
  CORE_API extern FLOAT					FAR_CLIPPING_PLANE;
  CORE_API extern UBOOL					GIsOpenGL;
-@@ -708,6 +710,9 @@ public:
+@@ -694,14 +696,17 @@ public:
  #endif
  
  // Normal includes.
@@ -44,7 +56,8 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e77328
  #include "UnFile.h"			// Low level utility code.
  #include "UnObjVer.h"		// Object version info.
  #include "UnArc.h"			// Archive class.
-@@ -715,7 +720,7 @@ public:
+-#include "UnTemplate.h"     // Dynamic arrays.
++#include "Containers.h"     // Arrays, maps and texts.
  #include "UnName.h"			// Global name subsystem.
  #include "UnStack.h"		// Script stack definition.
  #include "UnObjBas.h"		// Object base class.
@@ -53,7 +66,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e77328
  #include "UnCorObj.h"		// Core object class definitions.
  #include "UnClass.h"		// Class definition.
  #include "UnType.h"			// Base property type.
-@@ -725,7 +730,7 @@ public:
+@@ -711,7 +716,7 @@ public:
  #include "UnCache.h"		// Cache based memory management.
  #include "UnMem.h"			// Stack based memory management.
  #include "UnCId.h"          // Cache ID's.
@@ -62,7 +75,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e77328
  #include "UnMath.h"         // Vector math functions.
  
  //jg -- Non-platform specific multi-threaded support.
-@@ -846,6 +851,7 @@ public:
+@@ -832,6 +837,7 @@ public:
  };
  
  #include "UnCoreNative.h"
@@ -70,7 +83,7 @@ index 3c1482ec428ca5bfce9a4c9fa4f522cf92346499..33e8700d4e13726e118bfb0448e77328
  
  struct CORE_API FItem
  {
-@@ -937,5 +943,8 @@ CORE_API extern FFileStream*			GFileStream;
+@@ -923,5 +929,8 @@ CORE_API extern FFileStream*			GFileStream;
  /*-----------------------------------------------------------------------------
  	The End.
  -----------------------------------------------------------------------------*/

@@ -24,6 +24,10 @@
     "to": "src/Core/Core.ucproject"
   },
   {
+    "from": "Avaris-UC2004/Core/Inc/Core.h",
+    "to": "src/Core/Inc/Core.h"
+  },
+  {
     "from": "Avaris-UC2004/Core/Inc/FFeedbackContextAnsi.h",
     "to": "src/Core/Inc/FFeedbackContextAnsi.h"
   },

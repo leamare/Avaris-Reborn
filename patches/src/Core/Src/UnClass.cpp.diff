@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnClass.cpp b/src/Core/Src/UnClass.cpp
 similarity index 89%
 rename from Avaris-UC2004/Core/Src/UnClass.cpp
 rename to src/Core/Src/UnClass.cpp
-index 164dbccca429dfb99bc87cc88c30e7aa280f088c..420f35e81d5bbb547192f4386bb5e91a61e827f6 100644
+index 164dbccca429dfb99bc87cc88c30e7aa280f088c..838de28fa0d6cf5e7f761a4150a36b5cdc710bae 100644
 --- a/Avaris-UC2004/Core/Src/UnClass.cpp
 +++ b/src/Core/Src/UnClass.cpp
 @@ -4,6 +4,8 @@
@@ -14,6 +14,15 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..420f35e81d5bbb547192f4386bb5e91a
  =============================================================================*/
  
  #include "CorePrivate.h"
+@@ -439,7 +441,7 @@ void UStruct::Link( FArchive& Ar, UBOOL Props )
+ 	unguard;
+ 
+ 	//jg -- Use a cache for the traversal of the fields
+-	TArray<UProperty*,8,1> CachedProps;
++	TArray<UProperty*> CachedProps;
+ 
+ 	// Link the references, structs, and arrays for optimized cleanup.
+ 	// Note: Could optimize further by adding UProperty::NeedsDynamicRefCleanup, excluding things like arrays of ints.
 @@ -1269,7 +1271,13 @@ void UClass::Register()
  	Super::Register();
  

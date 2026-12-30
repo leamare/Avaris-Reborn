@@ -45,7 +45,7 @@ def main():
         source = core_source(root, name)
         object_file = output / f"{source.stem}.obj"
         command = [
-            tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/MD", "/EHsc", "/GR-",
+            tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/EHsc", "/GR-",
             "/DCORE_API=DLL_EXPORT", "/DGPackage=GPackageCore", "/DThisPackage=Core",
             "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
             *(f"/I{path}" for path in include_paths), f"/Fo{object_file}", str(source),
@@ -70,7 +70,7 @@ def main():
     probe_object = output / "WindowsCoreLoadProbe.obj"
     probe_executable = output / "WindowsCoreLoadProbe.exe"
     probe_compile = [
-        tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/MD", "/O1", "/GS-", "/EHsc",
+        tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/O1", "/GS-", "/EHsc",
         "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
         *(f"/I{path}" for path in include_paths), f"/Fo{probe_object}", str(probe_source),
     ]
@@ -93,7 +93,7 @@ def main():
     dynamic_object = output / "WindowsCoreDynamicLoadProbe.obj"
     dynamic_executable = output / "WindowsCoreDynamicLoadProbe.exe"
     dynamic_compile = [
-        tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/MD", "/O1", "/GS-", "/EHsc",
+        tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/MD", "/O1", "/GS-", "/EHsc",
         "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
         *(f"/I{path}" for path in wine_includes), f"/Fo{dynamic_object}", str(dynamic_source),
     ]

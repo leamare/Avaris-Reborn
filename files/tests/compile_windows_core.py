@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 SOURCES = (
-    "Core.cpp", "UExporter.cpp", "UFactory.cpp", "UnAnsi.cpp", "BitStream.cpp",
+    "Core.cpp", "UExporter.cpp", "UFactory.cpp", "UnAnsi.cpp", "BitStream.cpp", "DynamicArray.cpp", "TextString.cpp",
     "UnCache.cpp", "UnClass.cpp", "UnCoreNative.cpp", "PackageMap.cpp", "UnCorSc.cpp",
     "UnLinker.cpp", "UnMath.cpp", "UnMem.cpp", "UnMisc.cpp", "UnMods.cpp",
     "UnName.cpp", "UnObj.cpp", "UnProp.cpp", "UnUnix.cpp", "UnVcWin32.cpp",
@@ -47,7 +47,7 @@ def main():
         object_file = arguments.output / f"{source.stem}.obj"
         log_file = arguments.output / f"{source.stem}.log"
         command = [
-            compiler, "--target=i686-pc-windows-msvc", "/nologo", "/c", "/EHsc", "/GR-",
+            compiler, "--target=i686-pc-windows-msvc", "/nologo", "/c", "/std:c++17", "/EHsc", "/GR-",
             "/DCORE_API=DLL_EXPORT", "/DGPackage=GPackageCore", "/DThisPackage=Core",
             "/D_CRT_SECURE_NO_WARNINGS", "/D_WIN32_IE=0x0200",
         ]
