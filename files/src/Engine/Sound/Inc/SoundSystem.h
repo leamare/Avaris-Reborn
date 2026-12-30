@@ -45,6 +45,13 @@ class ENGINE_API UAudioSubsystem : public USubsystem
 	virtual void NotifyPauseChange(UBOOL IsPaused)		{}
 };
 
+// Voices of players, a module of the Xbox. Only Engine.u still names the class, for a variable that stays empty.
+class ENGINE_API UVoiceSubsystem : public USubsystem
+{
+	DECLARE_ABSTRACT_CLASS(UVoiceSubsystem, USubsystem, 0, Engine)
+	NO_DEFAULT_CONSTRUCTOR(UVoiceSubsystem)
+};
+
 // Silence, for -nosound.
 class ENGINE_API UNullAudioDevice : public UAudioSubsystem
 {

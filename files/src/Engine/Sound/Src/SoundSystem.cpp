@@ -3,6 +3,7 @@
 
 IMPLEMENT_CLASS(UAudioSubsystem)
 IMPLEMENT_CLASS(UNullAudioDevice)
+IMPLEMENT_CLASS(UVoiceSubsystem)
 IMPLEMENT_CLASS(USound)
 
 void USound::Serialize(FArchive& Ar)
