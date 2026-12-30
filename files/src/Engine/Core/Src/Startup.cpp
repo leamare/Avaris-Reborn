@@ -76,7 +76,6 @@ void appPreExit()
 {
 	guard(appPreExit);
 	debugf(NAME_Exit, TEXT("Preparing to exit."));
-	appPlatformPreExit();
 	GMem.Exit();
 	UObject::StaticExit();
 	unguard;
@@ -86,7 +85,6 @@ void appExit()
 {
 	guard(appExit);
 	debugf(NAME_Exit, TEXT("Exiting."));
-	appPlatformExit();
 	if (GConfig)
 	{
 		GConfig->Exit();

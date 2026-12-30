@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Core/Inc/UnFile.h b/src/Core/Inc/UnFile.h
-similarity index 92%
-rename from Avaris-UC2004/Core/Inc/UnFile.h
-rename to src/Core/Inc/UnFile.h
-index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b654a63451b 100644
---- a/Avaris-UC2004/Core/Inc/UnFile.h
+diff --git a/src/Core/Inc/UnFile.h b/src/Core/Inc/UnFile.h
+index e3a463d77e4ac07b2e441f4bc90ce0e425711d07..58417bce12030130cbcdd2877c6d3f89517f4ba3 100644
+--- a/src/Core/Inc/UnFile.h
 +++ b/src/Core/Inc/UnFile.h
 @@ -7,8 +7,23 @@
  	Global variables.
@@ -31,7 +28,23 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b65
  
  /*----------------------------------------------------------------------------
  	Byte order conversion.
-@@ -78,6 +93,7 @@ CORE_API void appCreateTempFilename( const TCHAR* Path, TCHAR* Result256 );
+@@ -54,7 +69,6 @@ CORE_API void appRequestExit( UBOOL Force );
+ CORE_API void VARARGS appFailAssert( const ANSICHAR* Expr, const ANSICHAR* File, INT Line );
+ CORE_API void VARARGS appUnwindf( const TCHAR* Fmt, ... );
+ CORE_API const TCHAR* appGetSystemErrorMessage( INT Error=0 );
+-CORE_API const void appDebugMessagef( const TCHAR* Fmt, ... );
+ CORE_API const UBOOL appMsgf( INT Type, const TCHAR* Fmt, ... );
+ CORE_API const void appGetLastError( void );
+ CORE_API const void EdClearLoadErrors();
+@@ -70,14 +84,12 @@ CORE_API void* appGetDllHandle( const TCHAR* DllName );
+ CORE_API void appFreeDllHandle( void* DllHandle );
+ CORE_API void* appGetDllExport( void* DllHandle, const TCHAR* ExportName );
+ CORE_API void appLaunchURL( const TCHAR* URL, const TCHAR* Parms=NULL, FString* Error=NULL );
+-CORE_API void appSystemCmd( const TCHAR* Cmd, const TCHAR* Parms=NULL, FString* Error=NULL );
+-CORE_API void* appCreateProc( const TCHAR* URL, const TCHAR* Parms );
+-CORE_API UBOOL appGetProcReturnCode( void* ProcHandle, INT* ReturnCode );
+ CORE_API class FGuid appCreateGuid();
+ CORE_API void appCreateTempFilename( const TCHAR* Path, TCHAR* Result256 );
  CORE_API void appCleanFileCache();
  CORE_API UBOOL appFindPackageFile( const TCHAR* In, const FGuid* Guid, TCHAR* Out );
  CORE_API UBOOL appCreateBitmap( const TCHAR* Pattern, INT Width, INT Height, DWORD* Data, FFileManager* FileManager = GFileManager );
@@ -39,6 +52,17 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b65
  
  /*-----------------------------------------------------------------------------
  	Clipboard.
+@@ -86,6 +98,10 @@ CORE_API UBOOL appCreateBitmap( const TCHAR* Pattern, INT Width, INT Height, DWO
+ CORE_API void appClipboardCopy( const TCHAR* Str );
+ CORE_API FString appClipboardPaste();
+ 
++// Set by the window driver. Without them a text only stays in the program, except on Windows.
++CORE_API extern void (*GWriteClipboard)( const TCHAR* );
++CORE_API extern FString (*GReadClipboard)();
++
+ /*-----------------------------------------------------------------------------
+ 	Guard macros for call stack display.
+ -----------------------------------------------------------------------------*/
 @@ -287,8 +303,6 @@ CORE_API FString appFormat( FString Src, const TMultiMap<FName,FString>& Map );
  
  // File utilities.
@@ -48,16 +72,36 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b65
  
  /*-----------------------------------------------------------------------------
  	OS functions.
-@@ -309,7 +323,7 @@ CORE_API DWORD appCycles();
- #endif
+@@ -298,28 +312,14 @@ CORE_API const TCHAR* appCmdLine();
+ CORE_API const TCHAR* appBaseDir();
+ CORE_API const TCHAR* appPackage();
+ CORE_API const TCHAR* appComputerName();
+-CORE_API const TCHAR* appUserName();
  
- #if !DEFINED_appCycles64
+ /*-----------------------------------------------------------------------------
+ 	Timing functions.
+ -----------------------------------------------------------------------------*/
+ 
+-#if !DEFINED_appCycles
+-CORE_API DWORD appCycles();
+-#endif
+-
+-#if !DEFINED_appCycles64
 -CORE_API DWORD appCycles64();
-+CORE_API SQWORD appCycles64();
- #endif
+-#endif
+-
+-#if !DEFINED_appSeconds
+-CORE_API DOUBLE appSeconds();
+-#endif
  
- #if !DEFINED_appSeconds
-@@ -421,7 +435,6 @@ CORE_API const TCHAR* appFromUnicode( const UNICHAR* Str );
+ CORE_API void appSystemTime( INT& Year, INT& Month, INT& DayOfWeek, INT& Day, INT& Hour, INT& Min, INT& Sec, INT& MSec );
+-CORE_API SQWORD appSystemTime64();
+ CORE_API const TCHAR* appTimestamp();
+-CORE_API DOUBLE appSecondsSlow();
+ CORE_API void appSleep( FLOAT Seconds );
+ 
+ /*-----------------------------------------------------------------------------
+@@ -421,7 +421,6 @@ CORE_API const TCHAR* appFromUnicode( const UNICHAR* Str );
  CORE_API UBOOL appIsPureAnsi( const TCHAR* Str );
  
  CORE_API TCHAR* appStrcpy( TCHAR* Dest, const TCHAR* Src );
@@ -65,7 +109,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b65
  CORE_API INT appStrlen( const TCHAR* String );
  CORE_API TCHAR* appStrstr( const TCHAR* String, const TCHAR* Find );
  CORE_API TCHAR* appStrchr( const TCHAR* String, INT c );
-@@ -432,7 +445,6 @@ CORE_API INT appStrcmp( const TCHAR* String1, const TCHAR* String2 );
+@@ -432,7 +431,6 @@ CORE_API INT appStrcmp( const TCHAR* String1, const TCHAR* String2 );
  CORE_API INT appStricmp( const TCHAR* String1, const TCHAR* String2 );
  CORE_API INT appStrncmp( const TCHAR* String1, const TCHAR* String2, INT Count );
  CORE_API TCHAR* appStaticString1024();
@@ -73,7 +117,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b65
  
  CORE_API const TCHAR* appSpc( int Num );
  CORE_API TCHAR* appStrncpy( TCHAR* Dest, const TCHAR* Src, int Max);
-@@ -459,13 +471,8 @@ CORE_API TCHAR* appI64toa( const SQWORD Num );
+@@ -459,13 +457,8 @@ CORE_API TCHAR* appI64toa( const SQWORD Num );
  	#define appSSCANF	sscanf
  #endif
  
@@ -89,7 +133,52 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b65
  
  typedef int QSORT_RETURN;
  typedef QSORT_RETURN(CDECL* QSORT_COMPARE)( const void* A, const void* B );
-@@ -713,12 +720,23 @@ inline void* operator new( size_t Size )
+@@ -632,29 +625,17 @@ FORCEINLINE FLOAT appCopySign( FLOAT A, FLOAT B)
+ }
+ #endif
+ 
+-#if !DEFINED_appSRandInit
+ CORE_API void appSRandInit( INT );
+-#endif
+ 
+-#if !DEFINED_appSRand
+ CORE_API FLOAT appSRand();
+-#endif
+ 
+-#if !DEFINED_appRound
+ CORE_API INT appRound( FLOAT Value );
+-#endif
+ 
+-#if !DEFINED_appFloor
+ CORE_API INT appFloor( FLOAT Value );
+-#endif
+ 
+-#if !DEFINED_appCeil
+ CORE_API INT appCeil( FLOAT Value );
+-#endif
+ 
+-#if !DEFINED_appFractional
+ CORE_API FLOAT appFractional( FLOAT Value );
+-#endif
+ 
+ /*-----------------------------------------------------------------------------
+ 	Array functions.
+@@ -677,14 +658,6 @@ CORE_API DWORD appMemCrc( const void* Data, INT Length, DWORD CRC=0 );
+ CORE_API void appMemswap( void* Ptr1, void* Ptr2, DWORD Size );
+ CORE_API void appMemset( void* Dest, INT C, INT Count );
+ 
+-#ifndef DEFINED_appMemcpy
+-CORE_API void appMemcpy( void* Dest, const void* Src, INT Count );
+-#endif
+-
+-#ifndef DEFINED_appMemzero
+-CORE_API void appMemzero( void* Dest, INT Count );
+-#endif
+-
+ //
+ // C style memory allocation stubs.
+ //
+@@ -713,12 +686,23 @@ inline void* operator new( size_t Size )
  	unguardSlow;
  }
  
@@ -114,7 +203,7 @@ index f0e1cf6f362eb586ca4e68d3f5b925f86b3621c9..a4c31015e98193bee2413365e5bc6b65
  
  #if PLATFORM_NEEDS_ARRAY_NEW
  inline void* operator new[]( size_t Size )
-@@ -728,12 +746,16 @@ inline void* operator new[]( size_t Size )
+@@ -728,12 +712,16 @@ inline void* operator new[]( size_t Size )
  	unguardSlow;
  }
  

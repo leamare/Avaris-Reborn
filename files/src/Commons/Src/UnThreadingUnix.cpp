@@ -372,3 +372,27 @@ static FSynchronizeFactoryUnix UnixSynchronizeFactory;
 static FThreadFactoryUnix UnixThreadFactory;
 CORE_API FSynchronizeFactory* GSynchronizeFactory = &UnixSynchronizeFactory;
 CORE_API FThreadFactory* GThreadFactory = &UnixThreadFactory;
+
+/*-----------------------------------------------------------------------------
+	FCriticalSection.
+-----------------------------------------------------------------------------*/
+
+// One thread may lock it several times.
+FCriticalSection::FCriticalSection()
+{
+	pthread_mutexattr_t Attributes;
+	pthread_mutexattr_init(&Attributes);
+	pthread_mutexattr_settype(&Attributes, PTHREAD_MUTEX_RECURSIVE);
+	Handle = new pthread_mutex_t;
+	verify(pthread_mutex_init((pthread_mutex_t*)Handle, &Attributes) == 0);
+	pthread_mutexattr_destroy(&Attributes);
+}
+
+FCriticalSection::~FCriticalSection()
+{
+	pthread_mutex_destroy((pthread_mutex_t*)Handle);
+	delete (pthread_mutex_t*)Handle;
+}
+
+void FCriticalSection::Lock()		{ pthread_mutex_lock((pthread_mutex_t*)Handle); }
+void FCriticalSection::Unlock()		{ pthread_mutex_unlock((pthread_mutex_t*)Handle); }

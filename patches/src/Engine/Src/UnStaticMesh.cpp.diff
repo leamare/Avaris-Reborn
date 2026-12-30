@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp b/src/Engine/Src/UnStatic
 similarity index 81%
 rename from Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 rename to src/Engine/Src/UnStaticMesh.cpp
-index c82e03632ad576c783f5eea231847b34eface699..4be8d7cb8f714f5d926b5fdc363c60dcbbef0ac4 100644
+index c82e03632ad576c783f5eea231847b34eface699..497ad9a7fd620d6f2a002b67438669db68f84489 100644
 --- a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 +++ b/src/Engine/Src/UnStaticMesh.cpp
 @@ -6,7 +6,7 @@
@@ -162,7 +162,21 @@ index c82e03632ad576c783f5eea231847b34eface699..4be8d7cb8f714f5d926b5fdc363c60dc
  	//jg -- Wipe the compression scale & offset on the compressor class
  	// so that we can find errors faster
  	FPackedPosition::ClearCompressionVectors();
-@@ -1000,6 +1125,8 @@ void UStaticMeshInstance::Serialize(FArchive& Ar)
+@@ -635,13 +760,6 @@ void UStaticMesh::PostLoad()
+ 			Sections(nSection).pPushBuffer = NULL;
+ 		}
+ 	}
+-	//scion jg -- Change the memory settings on the vertices so the CPU
+-	// can access them without the write combined penalty
+-	if (VertexStream.Vertices.Num() > 0)
+-	{
+-		appMemCPUFastAccess(&VertexStream.Vertices(0),
+-			sizeof(FStaticMeshVertex) * VertexStream.Vertices.Num());
+-	}
+ 	//scion jg -- Memory savings
+ 	WireframeIndexBuffer.Indices.Empty();
+ //#if !DYNAMIC_PROJ_STREAM 
+@@ -1000,6 +1118,8 @@ void UStaticMeshInstance::Serialize(FArchive& Ar)
  	{
  		Ar << Lights;
  	}

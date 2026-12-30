@@ -192,7 +192,8 @@ add_library(Core SHARED
   Original/Core/Src/UnName.cpp
   Original/Core/Src/UnObj.cpp
   Original/Core/Src/UnProp.cpp
-  Original/Core/Src/UnUnix.cpp
+  src/Engine/Core/Src/Platform.cpp
+  src/Engine/Core/Src/SystemCommands.cpp
   src/Commons/Src/UnThreadingUnix.cpp)
 target_include_directories(Core PUBLIC src/Commons/Inc src/Engine/Core/Inc src/ThirdParty/zlib Original/Core/Inc PRIVATE Original/Core/Src)
 target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
@@ -565,6 +566,10 @@ if(BUILD_TESTING)
   target_include_directories(FileUtilityTests PRIVATE Original/Core/Src)
   target_link_libraries(FileUtilityTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME FileUtilityTests COMMAND FileUtilityTests)
+  add_executable(PlatformTests tests/PlatformTests.cpp)
+  target_include_directories(PlatformTests PRIVATE Original/Core/Src)
+  target_link_libraries(PlatformTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME PlatformTests COMMAND PlatformTests)
 
   add_executable(AssetInstallProbe tests/AssetInstallProbe.cpp)
   target_link_libraries(AssetInstallProbe PRIVATE avaris_build_flags avaris_setup)

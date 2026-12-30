@@ -327,3 +327,51 @@ void VARARGS appUnwindf(const TCHAR* Format, ...)
 	appStrncat(GErrorHist, Text, ARRAY_COUNT(GErrorHist));
 	debugf(NAME_Critical, TEXT("%s"), Text);
 }
+
+#ifdef DEBUG_LOGGING
+static void WriteTrace(FOutputDevice* Device, EName Type, const TCHAR* Format, va_list Arguments)
+{
+	TCHAR Text[4096];
+	if (!Device || FName::SafeSuppressed(Type))
+		return;
+	VSNPRINTF(Text, ARRAY_COUNT(Text), Format, Arguments);
+	Text[ARRAY_COUNT(Text) - 1] = 0;
+	Device->Serialize(Text, Type);
+}
+
+void CDECL FTraceLog::operator()(const TCHAR* Format, ...) const
+{
+	va_list Arguments;
+	va_start(Arguments, Format);
+	WriteTrace(pDev, NAME_Log, Format, Arguments);
+	va_end(Arguments);
+}
+
+void CDECL FTraceLog::operator()(EName Type, const TCHAR* Format, ...) const
+{
+	va_list Arguments;
+	va_start(Arguments, Format);
+	WriteTrace(pDev, Type, Format, Arguments);
+	va_end(Arguments);
+}
+#endif
+
+/*-----------------------------------------------------------------------------
+	What the editor could not load. Each is listed once.
+-----------------------------------------------------------------------------*/
+
+const void EdClearLoadErrors()
+{
+	GEdLoadErrors.Empty();
+}
+
+const void EdLoadErrorf(INT Type, const TCHAR* Format, ...)
+{
+	TCHAR Text[4096];
+	GET_VARARGS(Text, ARRAY_COUNT(Text), Format, Format);
+	const FEdLoadError Error(Type, Text);
+	for (INT i = 0; i < GEdLoadErrors.Num(); ++i)
+		if (GEdLoadErrors(i) == Error)
+			return;
+	new(GEdLoadErrors) FEdLoadError(Type, Text);
+}

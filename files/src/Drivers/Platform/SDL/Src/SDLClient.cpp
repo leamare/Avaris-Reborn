@@ -3,6 +3,44 @@
 #include "SDLStartupScreens.h"
 #include "SDLVideoMode.h"
 
+// The engine keeps one byte for a character (Latin-1), the clipboard of the system holds UTF-8.
+static void WriteClipboard(const TCHAR* Text)
+{
+	TArray<char> Encoded;
+	for (; *Text; ++Text)
+	{
+		const BYTE Letter = static_cast<BYTE>(*Text);
+		if (Letter >= 0x80)
+			Encoded.AddItem(static_cast<char>(0xC0 | Letter >> 6));
+		Encoded.AddItem(static_cast<char>(Letter < 0x80 ? Letter : 0x80 | (Letter & 0x3F)));
+	}
+	Encoded.AddItem(0);
+	if (!SDL_SetClipboardText(&Encoded(0)))
+		debugf(NAME_Warning, TEXT("The clipboard cannot be written: %s"), appFromAnsi(SDL_GetError()));
+}
+
+static FString ReadClipboard()
+{
+	FString Text;
+	if (char* Encoded = SDL_GetClipboardText())
+	{
+		const char* Position = Encoded;
+		while (const Uint32 Letter = SDL_StepUTF8(&Position, nullptr))
+		{
+			const TCHAR Character[] = { static_cast<TCHAR>(Letter < 256 ? Letter : '?'), 0 };
+			Text += Character;
+		}
+		SDL_free(Encoded);
+	}
+	return Text;
+}
+
+static void ShareClipboard(bool bShared)
+{
+	GWriteClipboard = bShared ? WriteClipboard : NULL;
+	GReadClipboard = bShared ? ReadClipboard : NULL;
+}
+
 void USDLClient::StaticConstructor()
 {
 	guard(USDLClient::StaticConstructor);
@@ -29,6 +67,7 @@ void USDLClient::Init(UEngine* InEngine)
 		appErrorf(TEXT("SDL does not start: %s"), appFromAnsi(SDL_GetError()));
 	// Gives the display its own mode back however the program ends.
 	atexit([] { SDL_QuitSubSystem(SDL_INIT_VIDEO); });
+	ShareClipboard(true);
 
 	PostEditChange();
 	const TCHAR* CommandLine = appCmdLine();
@@ -52,6 +91,7 @@ void USDLClient::Init(UEngine* InEngine)
 void USDLClient::Destroy()
 {
 	guard(USDLClient::Destroy);
+	ShareClipboard(false);
 	delete StartupScreens;
 	StartupScreens = nullptr;
 	for (INT Index = Viewports.Num() - 1; Index >= 0; --Index)
@@ -75,6 +115,7 @@ void USDLClient::Destroy()
 // Not guarded: an error is already being handled.
 void USDLClient::ShutdownAfterError()
 {
+	ShareClipboard(false);
 	debugf(NAME_Exit, TEXT("Executing USDLClient::ShutdownAfterError"));
 	if (Engine && Engine->Audio)
 		Engine->Audio->ConditionalShutdownAfterError();

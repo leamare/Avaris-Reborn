@@ -24,5 +24,8 @@ UBOOL appModExec( const TCHAR* Cmd, FOutputDevice& Ar );
 // Replaces the configuration files with those of the mod on the command line.
 void appInitMod();
 
+// Ends the game to start it again with these options. Returns 0 if they are too long.
+UBOOL appRequestRelaunch( const TCHAR* Args );
+
 // Starts the game again if a command asked for it. The last thing a process does.
 void appRelaunch();

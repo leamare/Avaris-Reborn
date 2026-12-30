@@ -1,0 +1,22 @@
+diff --git a/Avaris-UC2004/Core/Src/UExporter.cpp b/src/Core/Src/UExporter.cpp
+similarity index 95%
+rename from Avaris-UC2004/Core/Src/UExporter.cpp
+rename to src/Core/Src/UExporter.cpp
+index adf189315f423ab17bef9fad4e49b70163bd7a1a..1ffea463bd91c78567a5326c95e97eb989e4a467 100644
+--- a/Avaris-UC2004/Core/Src/UExporter.cpp
++++ b/src/Core/Src/UExporter.cpp
+@@ -166,14 +166,6 @@ UBOOL UExporter::ExportToFile( UObject* Object, UExporter* InExporter, const TCH
+ 				}
+ 			}
+ 		}
+-		if( !appSaveStringToFile( Buffer, Filename ) ) {
+-			//scion capps
+-			if( bForce || GWarn->YesNof( LocalizeQuery(TEXT("CheckoutClassesFile"),TEXT("Core")), Filename ) )
+-			{
+-				appSystemCmd(TEXT("p4 edit"), Filename, NULL);
+-			}
+-		}
+-
+ 		if( !appSaveStringToFile( Buffer, Filename ) )
+ 		{
+ 			if( bForce || GWarn->YesNof( LocalizeQuery(TEXT("OverwriteReadOnly"),TEXT("Core")), Filename ) )

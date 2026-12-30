@@ -72,12 +72,8 @@
     "to": "src/Core/Inc/UnCoreNative.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnGCNEmu.h",
-    "to": "src/Core/Inc/UnGCNEmu.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnMWerks.h",
-    "to": "src/Core/Inc/UnMWerks.h"
+    "from": "Avaris-UC2004/Core/Inc/UnFile.h",
+    "to": "src/Core/Inc/UnFile.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/UnObjVer.h",
@@ -92,10 +88,6 @@
     "to": "src/Core/Inc/UnType.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnVcWin32.h",
-    "to": "src/Core/Inc/UnVcWin32.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
     "to": "src/UnrealEd/Src/res/afxres.h"
   },
@@ -104,32 +96,12 @@
     "to": "src/Core/Src/Core.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/CorePrivate.h",
-    "to": "src/Core/Src/CorePrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UExporter.cpp",
-    "to": "src/Core/Src/UExporter.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UFactory.cpp",
     "to": "src/Core/Src/UFactory.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnCoreNative.cpp",
     "to": "src/Core/Src/UnCoreNative.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnName.cpp",
-    "to": "src/Core/Src/UnName.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnUnix.cpp",
-    "to": "src/Core/Src/UnUnix.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnVcWin32.cpp",
-    "to": "src/Core/Src/UnVcWin32.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Classes/AnimNotifyProps.uc",
@@ -270,10 +242,6 @@
   {
     "from": "Avaris-UC2004/Editor/Src/UDXTConvertCommandlet.cpp",
     "to": "src/Editor/Src/UDXTConvertCommandlet.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UDumpIntCommandlet.cpp",
-    "to": "src/Editor/Src/UDumpIntCommandlet.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UFindInstancesCommandlet.cpp",
@@ -1882,6 +1850,10 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderUtil.cpp",
     "to": "src/Engine/Src/UnRenderUtil.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp",
+    "to": "src/Engine/Src/UnRenderVisibility.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnScript.cpp",

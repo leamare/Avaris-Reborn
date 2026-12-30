@@ -1,6 +1,7 @@
 // What the window driver tells the engine about keys, the mouse and controllers, from events put into SDL's queue.
 #include "Engine.h"
 #include "SDLDrv.h"
+#include "Messages.h"
 #include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include <cerrno>
@@ -159,7 +160,8 @@ int main()
 	GFileManager = &FileManager;
 	FName::StaticInit();
 	GConfig = new FConfigCacheIni;
-	GConfig->Init(TEXT("Default.ini"), TEXT("User.ini"), 0);
+	std::remove("InputTests.ini");	// The client saves its settings.
+	GConfig->Init(TEXT("InputTests.ini"), TEXT("InputTestsUser.ini"), 0);
 	GConfig->SetString(TEXT("Engine.Engine"), TEXT("Canvas"), TEXT("Engine.Canvas"));
 	GConfig->SetString(TEXT("Engine.Engine"), TEXT("Input"), TEXT("Engine.Input"));
 	GLog = GNull;
@@ -328,6 +330,24 @@ int main()
 	Expect("a pressed trigger is let go when the controller is unplugged", "release(207)");
 	Expect("nothing after that", "");
 
+	// The clipboard of the system holds UTF-8, the engine has one byte for a character.
+	Client->ShowStartupScreens = 0;
+	Client->UseJoystick = 0;
+	static FConsoleMessages Messages;
+	GWarn = &Messages;
+	GConfig->SetString(TEXT("Engine.Engine"), TEXT("LoadSaveManagerClass"), TEXT("Engine.LoadSaveManager"));
+	Client->Init(Client->Engine);
+	appClipboardCopy(TEXT("na\xEFve"));
+	char* Copied = SDL_GetClipboardText();
+	const FString Pasted = SDL_SetClipboardText("caf\xC3\xA9 \xD0\xB6") ? appClipboardPaste() : FString();
+	if (std::string(Copied) != "na\xC3\xAFve" || appStrcmp(*Pasted, TEXT("caf\xE9 ?")))
+	{
+		++Failures;
+		std::fprintf(stderr, "FAIL: the clipboard: \"%s\", \"%s\"\n", Copied, appToAnsi(*Pasted));
+	}
+	SDL_free(Copied);
+
+	std::remove("InputTests.ini");
 	if (!Failures)
 		std::puts("InputTests: keys, mouse and controllers arrive as expected");
 	// The classes of the packages have no orderly end without the engine.

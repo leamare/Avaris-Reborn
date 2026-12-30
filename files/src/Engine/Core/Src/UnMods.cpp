@@ -205,11 +205,17 @@ static UBOOL LaunchMod( const TCHAR* Mod )
 		// A map has to come first.
 		Args = appModValue( Mod, TEXT("ModCmdLine") ) + TEXT(" -MOD=") + Mod;
 	}
-	Args += KeptOptions();
-	if( Args.Len()>=ARRAY_COUNT(RelaunchArgs) )
+	return appRequestRelaunch( *(Args + KeptOptions()) );
+	unguard;
+}
+
+UBOOL appRequestRelaunch( const TCHAR* Args )
+{
+	guard(appRequestRelaunch);
+	if( appStrlen(Args)>=ARRAY_COUNT(RelaunchArgs) )
 		return 0;
 
-	appToAnsi( *Args, RelaunchArgs );
+	appStrcpy( RelaunchArgs, Args );
 	WantsRelaunch = 1;
 	GConfig->Flush( 0 );
 	appRequestExit( 0 );

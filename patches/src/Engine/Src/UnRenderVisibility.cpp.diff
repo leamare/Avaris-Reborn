@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
-similarity index 95%
-rename from Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
-rename to src/Engine/Src/UnRenderVisibility.cpp
-index e758265879382885d06beb8b102021ffe4c86bfc..18fbe6eb9da10f33dc7599c9ebcc7d1989cdf6a9 100644
---- a/Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp
+diff --git a/src/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
+index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d353769ec88abc 100644
+--- a/src/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
 @@ -6,7 +6,7 @@
  		* Created by Andrew Scheidecker

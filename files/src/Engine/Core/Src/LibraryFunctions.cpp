@@ -9,12 +9,6 @@
 void* appMemmove(void* Dest, const void* Src, INT Count)			{ return memmove(Dest, Src, Count); }
 INT appMemcmp(const void* A, const void* B, INT Count)				{ return memcmp(A, B, Count); }
 void appMemset(void* Dest, INT Value, INT Count)					{ memset(Dest, Value, Count); }
-#ifndef DEFINED_appMemcpy
-void appMemcpy(void* Dest, const void* Src, INT Count)				{ memcpy(Dest, Src, Count); }
-#endif
-#ifndef DEFINED_appMemzero
-void appMemzero(void* Dest, INT Count)								{ memset(Dest, 0, Count); }
-#endif
 
 UBOOL appMemIsZero(const void* Data, INT Count)
 {

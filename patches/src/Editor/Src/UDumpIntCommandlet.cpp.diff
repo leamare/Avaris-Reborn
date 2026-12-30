@@ -1,0 +1,23 @@
+diff --git a/Avaris-UC2004/Editor/Src/UDumpIntCommandlet.cpp b/src/Editor/Src/UDumpIntCommandlet.cpp
+similarity index 95%
+rename from Avaris-UC2004/Editor/Src/UDumpIntCommandlet.cpp
+rename to src/Editor/Src/UDumpIntCommandlet.cpp
+index 650f0e164e2dcf253c4ab7c62f2973e010f04755..f792a22685ccf5fe136303c6740f9c45ff3874b7 100644
+--- a/Avaris-UC2004/Editor/Src/UDumpIntCommandlet.cpp
++++ b/src/Editor/Src/UDumpIntCommandlet.cpp
+@@ -406,15 +406,6 @@ static UBOOL IntExport (UObject *Package, const TCHAR *IntName, UBOOL ExportFres
+ 				// Be sure the set the bDirty flag so that the file will be saved
+ 				CurrentFile->Dirty = 1;
+ 
+-				if ( GFileManager->IsReadOnly(IntName) && bAutoCheckout )
+-				{
+-					void* Handle = appCreateProc( TEXT("p4"), *FString::Printf(TEXT("edit %s"), IntName) );
+-					while( !appGetProcReturnCode( Handle, &Code ) )
+-						appSleep(1);
+-				}
+-
+-				// If the file is still read-only, it isn't currently in source control, or
+-				// auto-checkout wasn't specified in the commandline
+ 				if ( GFileManager->IsReadOnly(IntName) )
+ 					warnf(NAME_Warning, TEXT("Failed to export %d properties for %s: File is read-only"), GPropertyCount, IntName);
+ 

@@ -1,26 +1,36 @@
 diff --git a/src/Core/Inc/Core.h b/src/Core/Inc/Core.h
-index 173ea00c436b81715fd5262d2eea2f8e26ab2409..77aa60ada69aaf74e0434938574963f432f34c58 100644
+index cf22d9a4d1d7b1472033a68f03b8abfc4344184a..3098fd6b2a881c56f76e59bb36848a59742c8d63 100644
 --- a/src/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
-@@ -90,6 +90,8 @@ public:
- #endif
+@@ -21,12 +21,13 @@
+ // Build options.
+ #include "UnBuild.h"
+ 
+-#if !__PSX2_EE__ && !__GCN__
+-
+ #define FTime DOUBLE
++#define SUPPORTS_PRAGMA_PACK 1
  
  // Compiler specific include.
 +#include "MoviePlayer.h"
-+
- #if __GCN__
- 	#ifdef EMU
- 		typedef char TCHAR;
-@@ -128,7 +130,7 @@ public:
  
++#include "Platform.h"
  
- // CPU specific include.
--#if ((__INTEL__) && (!defined __GNUC__))
-+#if ((__INTEL__) && (!defined __GNUC__) && (!defined __clang__))
- #define __HAS_SSE__ 1
- #include <xmmintrin.h>
+ // Global constants.
+ enum {MAXBYTE		= 0xff       };
+@@ -94,11 +95,6 @@ enum ERunningOS
+ 	inline UNICHAR  ToUnicode  ( TCHAR In    ) { return (BYTE)In;                        }
  #endif
-@@ -261,11 +263,11 @@ class FString;
+ 
+-#if __linux__
+-// !!! FIXME: dirty, dirty, dirty.  --ryan.
+-extern TCHAR *GUnixSpawnOnExit;
+-#endif
+-
+ /*----------------------------------------------------------------------------
+ 	Forward declarations.
+ ----------------------------------------------------------------------------*/
+@@ -155,11 +151,11 @@ class FString;
  class FMalloc;
  
  // Templates.
@@ -35,7 +45,7 @@ index 173ea00c436b81715fd5262d2eea2f8e26ab2409..77aa60ada69aaf74e0434938574963f4
  
  // Globals.
  CORE_API extern class FOutputDevice* GNull;
-@@ -427,6 +429,7 @@ public:
+@@ -321,6 +317,7 @@ public:
  	virtual void Apply()=0;
  };
  
@@ -43,7 +53,27 @@ index 173ea00c436b81715fd5262d2eea2f8e26ab2409..77aa60ada69aaf74e0434938574963f4
  
  CORE_API const TCHAR* appBaseDir();
  
-@@ -525,8 +528,8 @@ CORE_API extern TCHAR                   GBuildLabel[32];
+@@ -368,18 +365,11 @@ CORE_API extern TCHAR					GErrorHist[1];		/* For building call stack text dump i
+ #endif
+ CORE_API extern TCHAR                   GTrue[64], GFalse[64], GYes[64], GNo[64], GNone[64];
+ CORE_API extern TCHAR					GCdPath[];
+-#ifdef _XBOX
+-CORE_API extern	FLOAT					GSecondsPerCycle;
+-#else
+-CORE_API extern	DOUBLE					GSecondsPerCycle;
+-#endif
++CORE_API extern	const DOUBLE			GSecondsPerCycle;
+ CORE_API extern	DOUBLE					GTempDouble;
+ CORE_API extern void					(*GTempFunc)(void*);
+ CORE_API extern QWORD					GTicks;
+ CORE_API extern INT                     GScriptCycles;
+-CORE_API extern DWORD					GPageSize;
+-CORE_API extern DWORD					GProcessorCount;
+-CORE_API extern DWORD					GPhysicalMemory;
+ CORE_API extern DWORD                   GUglyHackFlags;
+ CORE_API extern UBOOL					GIsScriptable;
+ #ifndef _XBOX
+@@ -419,8 +409,8 @@ CORE_API extern TCHAR                   GBuildLabel[32];
  CORE_API extern TCHAR                   GMachineOS[32];
  CORE_API extern TCHAR                   GMachineCPU[32];
  CORE_API extern TCHAR                   GMachineVideo[32];
@@ -54,7 +84,7 @@ index 173ea00c436b81715fd5262d2eea2f8e26ab2409..77aa60ada69aaf74e0434938574963f4
  CORE_API extern FLOAT					NEAR_CLIPPING_PLANE;
  CORE_API extern FLOAT					FAR_CLIPPING_PLANE;
  CORE_API extern UBOOL					GIsOpenGL;
-@@ -592,33 +595,46 @@ public:
+@@ -486,33 +476,46 @@ public:
  #define warnf __noop
  #endif
  
@@ -110,7 +140,7 @@ index 173ea00c436b81715fd5262d2eea2f8e26ab2409..77aa60ada69aaf74e0434938574963f4
  
  // Worker class for tracking loading errors in the editor
  class CORE_API FEdLoadError
-@@ -731,6 +747,7 @@ public:
+@@ -625,6 +628,7 @@ public:
  };
  
  #include "UnCoreNative.h"
@@ -118,7 +148,7 @@ index 173ea00c436b81715fd5262d2eea2f8e26ab2409..77aa60ada69aaf74e0434938574963f4
  
  struct CORE_API FItem
  {
-@@ -760,5 +777,8 @@ struct CORE_API FSubItem
+@@ -654,5 +658,8 @@ struct CORE_API FSubItem
  /*-----------------------------------------------------------------------------
  	The End.
  -----------------------------------------------------------------------------*/

@@ -2,10 +2,36 @@ diff --git a/Avaris-UC2004/Core/Src/UnCorSc.cpp b/src/Core/Src/UnCorSc.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnCorSc.cpp
 rename to src/Core/Src/UnCorSc.cpp
-index 07c194dc4d21a21045677ef481fec89191dfd7cc..92d2c8d642a5bfc9407ab14b614443927b3c652c 100644
+index 07c194dc4d21a21045677ef481fec89191dfd7cc..eb945a9f6bea99a79b6937736a92f6ff632b078e 100644
 --- a/Avaris-UC2004/Core/Src/UnCorSc.cpp
 +++ b/src/Core/Src/UnCorSc.cpp
-@@ -391,7 +391,7 @@ EGotoState UObject::GotoState( FName NewState, UBOOL bReset, UBOOL bSkipNotifica
+@@ -230,15 +230,7 @@ void FScriptCallGraph::Serialize( FArchive& Ar )
+ 			TCHAR*		Name		= (TCHAR*) Functions(FunctionIndex)->GetPathName();
+ 			DWORD		Length		= appStrlen(Name);
+ 			DWORD		Pointer		= (DWORD) Functions(FunctionIndex);
+-#ifdef _UNICODE
+-			// We can't use TCHAR_TO_ANSI as it uses appAlloca and we'd be overflowing the stack with a lot
+-			// of functions.
+-			ANSICHAR*	Temp		= (ANSICHAR*) appMalloc( winGetSizeANSI(Name) );
+-			ANSICHAR*	AnsiName	= winToANSI( Temp, Name, winGetSizeANSI(Name) );
+-#else
+-			// TCHAR == ANSICHAR so don't need to convert
+ 			ANSICHAR*	AnsiName	= Name;
+-#endif
+ 	
+ 			// Serialize function pointer, length of name in characters and then serialize name without the
+ 			// trailing '\0' as a chain of ANSI characters.
+@@ -249,9 +241,6 @@ void FScriptCallGraph::Serialize( FArchive& Ar )
+ 				Ar << AnsiName[i];	// (ANSICHAR)
+ 			}
+ 
+-#ifdef _UNICODE
+-			appFree(Temp);
+-#endif
+ 		}
+ 
+ 		// Serialize raw collected data.
+@@ -391,7 +380,7 @@ EGotoState UObject::GotoState( FName NewState, UBOOL bReset, UBOOL bSkipNotifica
  			in order to clear this state's stacknode from the UDebugger's callstack
  			-- UDebugger */
  			if ( StateFrame->Node == StateFrame->StateNode &&
@@ -14,7 +40,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..92d2c8d642a5bfc9407ab14b61444392
  				StateFrame->Step(this,NULL);
  		}
  		else if ( GDebugger )
-@@ -572,6 +572,29 @@ void UObject::execLocalOutVariable(FFrame& Stack, RESULT_DECL)
+@@ -572,6 +561,29 @@ void UObject::execLocalOutVariable(FFrame& Stack, RESULT_DECL)
  }
  IMPLEMENT_FUNCTION(UObject, EX_LocalOutVariable, execLocalOutVariable);
  
@@ -44,7 +70,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..92d2c8d642a5bfc9407ab14b61444392
  void UObject::execClassContext( FFrame& Stack, RESULT_DECL )
  {
  	guard(UObject::execClassContext);
-@@ -598,7 +621,8 @@ void UObject::execClassContext( FFrame& Stack, RESULT_DECL )
+@@ -598,7 +610,8 @@ void UObject::execClassContext( FFrame& Stack, RESULT_DECL )
  #endif
  
  		INT wSkip = Stack.ReadWord();
@@ -54,7 +80,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..92d2c8d642a5bfc9407ab14b61444392
  		Stack.Code += wSkip;
  		GPropAddr = NULL;
  		GPropObject = NULL;
-@@ -1259,7 +1283,8 @@ void UObject::execContext( FFrame& Stack, RESULT_DECL )
+@@ -1259,7 +1272,8 @@ void UObject::execContext( FFrame& Stack, RESULT_DECL )
  #endif
  
  		INT wSkip = Stack.ReadWord();
@@ -64,7 +90,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..92d2c8d642a5bfc9407ab14b61444392
  		Stack.Code += wSkip;
  		GPropAddr = NULL;
  		GProperty = NULL;
-@@ -5320,13 +5345,13 @@ void UObject::CallFunction( FFrame& Stack, RESULT_DECL, UFunction* Function )
+@@ -5320,13 +5334,13 @@ void UObject::CallFunction( FFrame& Stack, RESULT_DECL, UFunction* Function )
  		// when the DebugInfo gets read out of the bytecode, it'll be called
  		// AFTER the function returns, which is not useful. This is one of the
  		// few places I check for debug information.
@@ -80,7 +106,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..92d2c8d642a5bfc9407ab14b61444392
  
  		// Destruct properties on the stack.
  		//epic moelfke: don't bother to destruct non-optional out params since we know we didn't do anything with that memory
-@@ -5379,7 +5404,7 @@ void UObject::ProcessInternal( FFrame& Stack, RESULT_DECL )
+@@ -5379,7 +5393,7 @@ void UObject::ProcessInternal( FFrame& Stack, RESULT_DECL )
  
  #ifndef _XBOX
  		//DEBUGGER: Necessary for the call stack. Grab an optional 'PREVSTACK' debug info.
@@ -89,7 +115,7 @@ index 07c194dc4d21a21045677ef481fec89191dfd7cc..92d2c8d642a5bfc9407ab14b61444392
  			Stack.Step( Stack.Object, Result );
  #endif
  		
-@@ -5637,7 +5662,7 @@ void UObject::execGetDelegateInfo(FFrame &Stack,RESULT_DECL)
+@@ -5637,7 +5651,7 @@ void UObject::execGetDelegateInfo(FFrame &Stack,RESULT_DECL)
  		// get the current function name
  		*FuncName =	Delegate->FunctionName;
  		// and get the current function object

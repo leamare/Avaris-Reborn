@@ -1,0 +1,25 @@
+diff --git a/Avaris-UC2004/Core/Src/UnName.cpp b/src/Core/Src/UnName.cpp
+similarity index 95%
+rename from Avaris-UC2004/Core/Src/UnName.cpp
+rename to src/Core/Src/UnName.cpp
+index 19619c938f61ce5099727413179db62d4c2e3891..959565a61f8a17c90b046726050ebeb2062505a3 100644
+--- a/Avaris-UC2004/Core/Src/UnName.cpp
++++ b/src/Core/Src/UnName.cpp
+@@ -315,6 +315,7 @@ CORE_API FNameEntry* AllocateNameEntry( const ANSICHAR* Name, DWORD Index, DWORD
+ #pragma auto_inline reset
+ #endif
+ 
++
+ #ifndef _XBOX
+ #ifdef _DEBUG
+ //scion jg -- Convert the ANSI FName to UNICHAR
+@@ -325,7 +326,8 @@ CORE_API const UNICHAR* FNameEntry::GetUnicodeName(void)
+ 	// Get the buffer to convert into
+ 	UNICHAR* szNextBuffer = ConversionQueue.GetLocation(StrLen);
+ 	// Now convert the ansi string
+-	winToUNICODE(szNextBuffer,Name,StrLen);
++	for( DWORD i=0; i<StrLen; i++ )
++		szNextBuffer[i] = (BYTE)Name[i];
+ 	return szNextBuffer;
+ }
+ #endif
