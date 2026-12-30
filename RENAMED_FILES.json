@@ -1640,10 +1640,6 @@
     "to": "src/Engine/Src/UnMaterial.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnModelLight.cpp",
-    "to": "src/Engine/Src/UnModelLight.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnOctreePrivate.h",
     "to": "src/Engine/Src/UnOctreePrivate.h"
   },

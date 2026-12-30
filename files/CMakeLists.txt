@@ -230,6 +230,15 @@ add_library(Engine SHARED
   src/Engine/Cinematics/Src/ComboScene.cpp
   src/Engine/Cinematics/Src/MatineeTools.cpp
   src/Engine/Cinematics/Src/SceneManager.cpp
+  src/Engine/Bsp/Src/LightMapCompression.cpp
+  src/Engine/Bsp/Src/LightMapLayout.cpp
+  src/Engine/Bsp/Src/LightRays.cpp
+  src/Engine/Bsp/Src/LightView.cpp
+  src/Engine/Bsp/Src/Model.cpp
+  src/Engine/Bsp/Src/ModelFormat.cpp
+  src/Engine/Bsp/Src/ModelProjection.cpp
+  src/Engine/Bsp/Src/ModelSections.cpp
+  src/Engine/Bsp/Src/ModelWireframe.cpp
   src/Engine/Projectors/Src/Projector.cpp
   src/Engine/Projectors/Src/ProjectorCollision.cpp
   src/Engine/Projectors/Src/ProjectorMaterials.cpp
@@ -283,8 +292,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnMeshEmitter.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
-  Original/Engine/Src/UnModel.cpp
-  Original/Engine/Src/UnModelLight.cpp
   Original/Engine/Src/UnMover.cpp
   Original/Engine/Src/UnOctree.cpp
   Original/Engine/Src/UnParams.cpp
@@ -340,7 +347,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -543,6 +550,10 @@ if(BUILD_TESTING)
   target_link_libraries(CinematicTests PRIVATE avaris_build_flags Engine)
   add_test(NAME CinematicTests COMMAND CinematicTests)
 
+  add_executable(BspTests tests/BspTests.cpp)
+  target_include_directories(BspTests PRIVATE src/Engine/Bsp/Src)
+  target_link_libraries(BspTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME BspTests COMMAND BspTests)
   add_executable(ProjectorTests tests/ProjectorTests.cpp)
   target_link_libraries(ProjectorTests PRIVATE avaris_build_flags Engine)
   add_test(NAME ProjectorTests COMMAND ProjectorTests)

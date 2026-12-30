@@ -26,7 +26,6 @@
   {"path": "src/Engine/Src/UnGame.cpp", "first": 2702, "count": 13},
   {"path": "src/Engine/Src/UnLevel.cpp", "first": 1184, "count": 12},
   {"path": "src/Engine/Src/UnMaterial.cpp", "first": 1086, "count": 317},
-  {"path": "src/Engine/Src/UnModelLight.cpp", "first": 1403, "count": 25},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 1537, "count": 47},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 2039, "count": 90},
   {"path": "src/Engine/Src/UnRenderVisibility.cpp", "first": 2248, "count": 14},

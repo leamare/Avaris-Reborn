@@ -192,7 +192,7 @@ void AProjector::ProjectOnBsp()
 	TArray<INT> Nodes;
 	Model->ConvexVolumeMultiCheck(Box, FrustumPlanes, 6, Rotation.Vector(), Nodes);
 	for (INT Index = 0; Index < Nodes.Num(); ++Index)
-		Model->AttachProjector(Nodes(Index), RenderInfo, bClipBSP ? FrustumPlanes : NULL, NULL);
+		Model->AttachProjector(Nodes(Index), RenderInfo, bClipBSP ? FrustumPlanes : NULL);
 
 	unguard;
 }
