@@ -37,8 +37,7 @@ public:
 	{
 		Op(EX_LocalVariable);
 #if SERIAL_POINTER_INDEX
-		const INT Index = GTotalSerializedPointers++;
-		GSerializedPointers[Index] = Property;
+		const INT Index = SerialPointerIndex(Property);
 		return Put(&Index, sizeof(Index));
 #else
 		return Put(&Property, sizeof(Property));

@@ -32,11 +32,12 @@ static_assert(alignof(std::pair<bool, DOUBLE>) == alignof(DOUBLE), "The C++ libr
 #include "Names.h"
 
 // Objects and script.
+#include "PointerNumbers.h"
 #include "ScriptMachine.h"
 #include "UnObjBas.h"
 #include "PackageMap.h"
 #include "CoreObjects.h"
-#include "UnClass.h"
+#include "ScriptClasses.h"
 #include "Properties.h"
 #include "NativeFunctions.h"
 #include "ImportExport.h"

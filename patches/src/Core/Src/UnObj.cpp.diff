@@ -1,5 +1,5 @@
 diff --git a/src/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
-index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848ca5a6ba78 100644
+index 3cc4fcac277fbc5f3ac2d859e1af4fd7ab36ddd4..672f3c1466f8e86e44e19edfa4af00c34196c042 100644
 --- a/src/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
 @@ -7,6 +7,7 @@
@@ -27,7 +27,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  
  	*(const TCHAR  **)&Outer        = InPackageName;
 +#if SERIAL_POINTER_INDEX
-+	_LinkerIndex = SerialPointerIndexLinear(GAutoRegister);
++	_LinkerIndex = SerialPointerIndex(GAutoRegister);
 +#else
  	*(UObject      **)&_LinkerIndex = GAutoRegister;
 +#endif
@@ -51,7 +51,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  	if (!GObjInitialized)
  	{
 +#if SERIAL_POINTER_INDEX
-+		_LinkerIndex = SerialPointerIndexLinear(GAutoRegister);
++		_LinkerIndex = SerialPointerIndex(GAutoRegister);
 +#else
  		*(UObject      **)&_LinkerIndex = GAutoRegister;
 +#endif
@@ -142,7 +142,80 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		for( UObject* Hash = GObjHashOuter[iHash]; Hash != NULL; Hash = Hash->HashOuterNext )
  		{
  			/*
-@@ -1915,7 +1941,7 @@ void UObject::Register()
+@@ -1686,7 +1712,6 @@ void UObject::InitProperties( BYTE* Data, INT DataCount, UClass* DefaultsClass,
+ 	guard(UObject::InitProperties);
+ 	check(DataCount>=sizeof(UObject));
+ 	INT Inited = sizeof(UObject);
+-	UBOOL Template = Defaults != NULL;
+ 
+ 	// Find class defaults if no template was specified.
+ 	//warning: At startup, DefaultsClass->Defaults.Num() will be zero for some native classes.
+@@ -1698,25 +1723,25 @@ void UObject::InitProperties( BYTE* Data, INT DataCount, UClass* DefaultsClass,
+ 	}
+ 	unguardSlow;
+ 
+-	// DELTA DEFAULTS
+-	if( !Template && DefaultsClass && DefaultsClass->ClassFlags & CLASS_TaggedDefaults )
++	// Copy defaults.
++	guardSlow(DefaultsFill);
++	if( Defaults )
+ 	{
+-		appMemzero( Data + Inited, DataCount - Inited );
+-		UObject::BeginLoad();
+-		DefaultsClass->SerializeTaggedDefaults( Data, NULL );
+-		UObject::EndLoad();
++		checkSlow(DefaultsCount>=Inited);
++		checkSlow(DefaultsCount<=DataCount);
++		appMemcpy( Data+Inited, Defaults+Inited, DefaultsCount-Inited );
++		Inited = DefaultsCount;
+ 	}
++	unguardSlow;
+ 
+-		// Zero-fill any remaining portion.
+-		guardSlow(ZeroFill);
+-		if( Inited < DataCount )
+-			appMemzero( Data+Inited, DataCount-Inited );
+-		unguardSlow;
+-	}
++	// Zero-fill any remaining portion.
++	guardSlow(ZeroFill);
++	if( Inited < DataCount )
++		appMemzero( Data+Inited, DataCount-Inited );
++	unguardSlow;
+ 
+ 	// This is a duplicate. Set all transients to their default value.
+-	// DELTA DEFAULTS
+-	if( SuperObject && !(DefaultsClass->ClassFlags & CLASS_TaggedDefaults ) )
++	if( SuperObject )
+ 	{
+ 		checkSlow(DestObject);
+ 		BYTE* ClassDefaults = &DefaultsClass->Defaults(0);
+@@ -1775,10 +1800,10 @@ void UObject::InitProperties( BYTE* Data, INT DataCount, UClass* DefaultsClass,
+ 				}
+ 			}
+ 
+-			// DELTA DEFAULTS
+-			// Duplicate exportobject properties from themselves, as we can't do it from the tagged defaults.
+-			if( !Template && ((DefaultsClass->ClassFlags & CLASS_TaggedDefaults) && (P->PropertyFlags & CPF_ExportObject|CPF_NeedCtorLink)) )
++			if( P->Offset < DefaultsCount )
+ 			{
++				appMemzero( Data + P->Offset, P->GetSize() );//bad for bools, but not a real problem because they aren't constructed!!
++				P->CopyCompleteValue( Data + P->Offset, Defaults + P->Offset, NewSuper );
+ 			}
+ 		}
+ 	}
+@@ -1857,10 +1882,6 @@ void UObject::GlobalSetProperty( const TCHAR* Value, UClass* Class, UProperty* P
+ 		}
+ 	}
+ 
+-	// DELTA DEFAULTS
+-	if( Class->ClassFlags & CLASS_TaggedDefaults )
+-		Class->ExpandDefaultObject();
+-
+ 	// Apply to defaults.
+ 	Property->ImportText( Value, Class->GetDefaultsSafe(Offset), PPF_Localized );
+ 
+@@ -1890,7 +1911,7 @@ void UObject::Register()
  
  #if SERIAL_POINTER_INDEX
  	INT idx = *(INT*)&Name;
@@ -151,7 +224,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  	const TCHAR* InName  = (const TCHAR*) GSerializedPointers[idx];
  #else
  	const TCHAR* InName  = *(const TCHAR**)&Name;
-@@ -2002,10 +2028,6 @@ void UObject::StaticInit()
+@@ -1977,10 +1998,6 @@ void UObject::StaticInit()
  	appMemzero(GObjHashOuter,sizeof(GObjHashOuter));
  
  	// If statically linked, initialize registrants.
@@ -162,7 +235,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  	// Note initialized.
  	GObjInitialized = 1;
  
-@@ -2033,8 +2055,17 @@ void UObject::ProcessRegistrants()
+@@ -2008,8 +2025,17 @@ void UObject::ProcessRegistrants()
  	if( ++GObjRegisterCount==1 )
  	{
  		// Make list of all objects to be registered.
@@ -182,7 +255,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		for( INT i=0; i<GObjRegistrants.Num(); i++ )
  			GObjRegistrants(i)->ConditionalRegister();
  		GObjRegistrants.Empty();
-@@ -2183,9 +2214,7 @@ void UObject::BindPackage( UPackage* Pkg )
+@@ -2158,9 +2184,7 @@ void UObject::BindPackage( UPackage* Pkg )
  		GObjNoRegister      = 1;
  		if( Pkg->DllHandle )
  		{
@@ -192,7 +265,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  			ProcessRegistrants();
  		}
  	}
-@@ -2537,12 +2566,8 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -2512,12 +2536,8 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  {
  	guard(UObject::StaticExec);
  	const TCHAR *Str = Cmd;
@@ -206,7 +279,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		return 1;
  	}
  	else if( ParseCommand(&Str,TEXT("DUMPNATIVES")) )
-@@ -2552,7 +2577,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -2527,7 +2547,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		// a pointer to member function, say '&Object::execUndefined'
  		#if _MSC_VER
  		for( INT i=0; i<EX_Max; i++ )
@@ -215,7 +288,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  				debugf( TEXT("Native index %i is available"), i );
  		#endif
  		return 1;
-@@ -3128,11 +3153,6 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -3103,11 +3123,6 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		}
  		else return 0;
  	}
@@ -227,7 +300,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  #ifndef FINAL_RELEASE
  	//scion rwd - suppress/unsuppress toggle support
  	else if (ParseCommand(&Str,TEXT("SUPPRESS")))
-@@ -3141,7 +3161,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -3116,7 +3131,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		if (Parse(Str,TEXT("EVENT="),EventName))
  		{
  			FName(*EventName).SetFlags(RF_Suppress);
@@ -236,7 +309,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		}
  		else
  		{
-@@ -3155,7 +3175,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -3130,7 +3145,7 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  		if (Parse(Str,TEXT("EVENT="),EventName))
  		{
  			FName(*EventName).ClearFlags(RF_Suppress);
@@ -245,7 +318,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		}
  		else
  		{
-@@ -3190,124 +3210,110 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -3145,115 +3160,131 @@ UBOOL UObject::StaticExec( const TCHAR* Cmd, FOutputDevice& Ar )
  }
  
  /*-----------------------------------------------------------------------------
@@ -288,86 +361,92 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
 +UPackage* UObject::GetTransientPackage()
  {
 +	return UObject::GObjTransientPkg;
- }
++}
  
- //
--// Find or optionally create a package.
++//
 +// Add an object to the root array. This prevents the object and all
 +// its descendents from being deleted during garbage collection.
- //
--UPackage* UObject::CreatePackage( UObject* InOuter, const TCHAR* InName )
++//
 +void UObject::AddToRoot()
- {
--	guard(UObject::CreatePackage);
--
--	TCHAR ResolvedName[1024];
--	ResolveName( InOuter, InName, ResolvedName, 1, 0 );
--	UPackage* Result = FindObject<UPackage>( InOuter, ResolvedName );
--	if( !Result )
--		Result = new( InOuter, ResolvedName, RF_Public )UPackage;
--	return Result;
--
++{
 +	guard(UObject::AddToRoot);
 +	SetFlags( RF_TagPersist );
 +	GObjRoot.AddItem( this );
- 	unguard;
- }
++	unguard;
++}
  
- //
--// Resolve a package and name.
+-		// Make sure the package is accessible in the sandbox.
+-		if( Sandbox && !Sandbox->SupportsPackage(InOuter) )
+-			appThrowf( LocalizeError(TEXT("Sandbox"),TEXT("Core")), InOuter->GetName() );
++//
 +// Remove an object from the root array.
- //
--UBOOL UObject::ResolveName( UObject*& InPackage, const TCHAR* InName, TCHAR* OutName, UBOOL Create, UBOOL Throw )
++//
 +void UObject::RemoveFromRoot()
- {
++{
 +	guard(UObject::RemoveFromRoot);
 +	ClearFlags( RF_TagPersist );
 +	GObjRoot.RemoveItem( this );
- 	unguard;
- }
++	unguard;
++}
  
--//#define	TRACK_STATIC_LOAD
+-		// Create new linker.
+-		if( !Result )
+-		{
+-			Result = new ULinkerLoad( InOuter, NewFilename, LoadFlags );
+-#ifndef _XBOX//scion jg -- If editor, load the entire package
+-			if (GIsEditor == 1 && GIsUCC == 0)
+-			{
+-				Result->LoadAllObjects();
+-			}
+-#endif
+-		}
 +/*-----------------------------------------------------------------------------
 +	Object name functions.
 +-----------------------------------------------------------------------------*/
  
- //
--// Load an object.
+-		// Verify compatibility.
+-		if( CompatibleGuid && Result->Summary.Guid!=*CompatibleGuid )
+-			appThrowf( LocalizeError(TEXT("PackageVersion"),TEXT("Core")), InOuter->GetName() );
+-	}
+-	catch( const TCHAR* Error )
++//
 +// Create a unique name by combining a base name and an arbitrary number string.
 +// The object name returned is guaranteed not to exist.
- //
--UObject* UObject::StaticLoadObject( UClass* ObjectClass, UObject* InOuter, const TCHAR* InName, const TCHAR* Filename, DWORD LoadFlags, UPackageMap* Sandbox )
++//
 +FName UObject::MakeUniqueObjectName( UObject* Parent, UClass* Class )
- {
--	guard(UObject::StaticLoadObject);
--	check(ObjectClass);
--	check(InName);
++{
 +	guard(UObject::MakeUniqueObjectName);
 +	check(Class);
 +	
 +	TCHAR NewBase[NAME_SIZE], Result[NAME_SIZE];
 +	TCHAR TempIntStr[NAME_SIZE];
- 
--#ifdef TRACK_STATIC_LOAD   //scion rwd - tracking down some evil load times
--    DWORD Load = 0;
--    clock(Load);
--#endif
++
 +	// Make base name sans appended numbers.
 +	appStrcpy( NewBase, Class->GetName() );
 +	TCHAR* End = NewBase + appStrlen(NewBase);
 +	while( End>NewBase && appIsDigit(End[-1]) )
 +		End--;
 +	*End = 0;
- 
++
 +	// Append numbers to base name.
 +	do
  	{
+-		// If we're in the editor (and not running from UCC) we don't want this to be a fatal error.
+-		if( GIsEditor && !GIsUCC )
+-		{
+-			EdLoadErrorf( FEdLoadError::TYPE_FILE, InFilename ? InFilename : InOuter ? InOuter->GetPathName() : TEXT("NULL") );
+-			debugf( LocalizeError(TEXT("FailedLoad"),TEXT("Core")), InFilename ? InFilename : InOuter ? InOuter->GetName() : TEXT("NULL"), Error);
+-		}
+-		else
+-			SafeLoadError( LoadFlags, Error, LocalizeError(TEXT("FailedLoad"),TEXT("Core")), InFilename ? InFilename : InOuter ? InOuter->GetName() : TEXT("NULL"), Error );
+-	}
 +		appSprintf( TempIntStr, TEXT("%i"),(DWORD)Class->ClassUnique++ );
 +		appStrncpy( Result, NewBase, NAME_SIZE-appStrlen(TempIntStr)-1 );
 +		appStrcat( Result, TempIntStr );
 +	} while( StaticFindObject( NULL, Parent, Result ) );
  
-+	return Result;
+-	// Success.
+ 	return Result;
  	unguard;
  }
  
@@ -376,59 +455,62 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
 +-----------------------------------------------------------------------------*/
 +
  //
--// Load all objects in a package.
+-// Find or optionally create a package.
 +// Add an object to the hash table.
  //
--UObject* UObject::LoadPackage( UObject* InOuter, const TCHAR* Filename, DWORD LoadFlags )
+-UPackage* UObject::CreatePackage( UObject* InOuter, const TCHAR* InName )
 +void UObject::HashObject()
  {
--	guard(UObject::LoadPackage);
--	UObject* Result;
--
--    if( *Filename == '\0' )
--        return NULL;
+-	guard(UObject::CreatePackage);
 +	guard(UObject::HashObject);
  
--	// Try to load.
--	BeginLoad();
--	try
--	{
--		// Create a new linker object which goes off and tries load the file.
--		ULinkerLoad* Linker = GetPackageLinker( InOuter, Filename ? Filename : InOuter->GetName(), LoadFlags | LOAD_Throw, NULL, NULL );
--        if( !Linker )
--		{
--			EndLoad();
--            return( NULL );
--		}
+-	TCHAR ResolvedName[1024];
+-	ResolveName( InOuter, InName, ResolvedName, 1, 0 );
+-	UPackage* Result = FindObject<UPackage>( InOuter, ResolvedName );
+-	if( !Result )
+-		Result = new( InOuter, ResolvedName, RF_Public )UPackage;
+-	return Result;
 +	INT iHash       = GetObjectHash( Name );
 +	HashNext        = GObjHash[iHash];
 +	GObjHash[iHash] = this;
- 
++
 +	//jg -- Add to hash with the outer
 +	iHash			= GetObjectOuterHash(Name,(UPTRINT)Outer);
 +	HashOuterNext	= GObjHashOuter[iHash];
 +	GObjHashOuter[iHash] = this;
  
--//
--// Verify a linker.
--//
--void UObject::VerifyLinker( ULinkerLoad* Linker )
--{
--	guard(UObject::VerifyLinker);
--	Linker->Verify();
  	unguard;
  }
  
  //
--// Begin loading packages.
--//warning: Objects may not be destroyed between BeginLoad/EndLoad calls.
+-// Resolve a package and name.
 +// Remove an object from the hash table.
  //
+-UBOOL UObject::ResolveName( UObject*& InPackage, const TCHAR* InName, TCHAR* OutName, UBOOL Create, UBOOL Throw )
 +void UObject::UnhashObject( INT OuterIndex )
  {
- 	guard(UObject::UnhashObject);
- 	INT       iHash   = GetObjectHash( Name );
-@@ -3328,7 +3334,7 @@ void UObject::VerifyLinker( ULinkerLoad* Linker )
++	guard(UObject::UnhashObject);
++	INT       iHash   = GetObjectHash( Name );
++	UObject** Hash    = &GObjHash[iHash];
++	INT       Removed = 0;
++	while( *Hash != NULL )
+ 	{
+-		TCHAR PartialName[256];
+-		appStrncpy( PartialName, OutName, ARRAY_COUNT(PartialName) );
+-		*appStrstr( PartialName, TEXT(".") ) = 0;
+-		if( Create )
++		if( *Hash != this )
+ 		{
+-			InPackage = CreatePackage( InPackage, PartialName );
+-		}
++			Hash = &(*Hash)->HashNext;
++ 		}
+ 		else
+ 		{
++			*Hash = (*Hash)->HashNext;
++			Removed++;
+ 		}
+ 	}
  	check(Removed!=0);
  	check(Removed==1);
  	//jg -- Remove from the outer hash
@@ -437,7 +519,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  	Hash    = &GObjHashOuter[iHash];
  	Removed = 0;
  	while( *Hash != NULL )
-@@ -3498,6 +3504,16 @@ UObject* UObject::StaticAllocateObject
+@@ -3423,6 +3454,16 @@ UObject* UObject::StaticAllocateObject
  	{
  		Obj = StaticFindObjectFast( InClass, InOuter, InName );//oldver: Should use NULL instead of InClass to prevent conflicts by name rather than name-class.
  	}
@@ -454,7 +536,17 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  	UClass*  Cls                        = Cast<UClass>( Obj );
  	INT      Index                      = INDEX_NONE;
  	UClass*  ClassWithin				= NULL;
-@@ -3725,7 +3741,7 @@ private:
+@@ -3540,8 +3581,7 @@ UObject* UObject::StaticConstructObject
+ 		// If config is per-object, load it.
+ 		// rjp - moved from StaticAllocateObject, as LoadConfig is now virtual, 
+ 		// so if must be called after the Object's vtable has been initialized
+-		// DELTA DEFAULTS
+-		if( InClass->ClassFlags & CLASS_PerObjectConfig || InClass->ClassFlags & CLASS_TaggedDefaults )
++		if( InClass->ClassFlags & CLASS_PerObjectConfig )
+ 		{
+ 			Result->LoadConfig();
+ 			Result->LoadLocalized(); 
+@@ -3650,7 +3690,7 @@ private:
  		// Object could be a misaligned pointer.
  		// Copy the contents of the pointer into a temporary and work on that.
  		UObject* Obj;
@@ -463,7 +555,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		
  #if DO_GUARD_SLOW
  		guard(CheckValid);
-@@ -3776,7 +3792,7 @@ private:
+@@ -3701,7 +3741,7 @@ private:
  
  		// Contents of pointer might have been modified.
  		// Copy the results back into the misaligned pointer.
@@ -472,7 +564,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		return *this;
  		unguardSlow;
  	}
-@@ -4086,11 +4102,11 @@ void UObject::ParseParms( const TCHAR* Parms )
+@@ -4011,11 +4051,11 @@ void UObject::ParseParms( const TCHAR* Parms )
  void UObject::CacheDrivers( UBOOL ForceRefresh )
  {
  	guard(UObject::CacheDrivers);
@@ -486,7 +578,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  
  	// If force or the language hasn't been cached
  	if( ForceRefresh || appStricmp(GObjCachedLanguage,UObject::GetLanguage())!=0 )
-@@ -4118,6 +4134,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
+@@ -4043,6 +4083,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
  		// with the default language extension
  		TArray<FString> Files = GFileManager->FindFiles( Filename, 1, 0 );
  
@@ -502,7 +594,7 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  		// For each file in the list
  		for( INT j = 0; j < Files.Num(); j++ )
  		{
-@@ -4567,7 +4592,6 @@ const TCHAR* UObject::GetDefaultLocalizationFolder()
+@@ -4476,18 +4525,16 @@ const TCHAR* UObject::GetDefaultLocalizationFolder()
  	unguard;
  }
  
@@ -510,7 +602,10 @@ index d58e4c3ae2076a77b46b99fb0fecb017740ef76e..3daedd307881376b0f2b9f481831848c
  
  //scion rwd - object precaching
  void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
-@@ -4578,7 +4602,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+ {
+-	GetClass()->Precache(this,masterPrecacheList);
+ }
+ 
  // Singleton object pool
  FObjectPool UObject::GObjPool;
  // Singleton list node pool

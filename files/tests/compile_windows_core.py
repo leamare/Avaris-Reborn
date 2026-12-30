@@ -8,7 +8,7 @@ import sys
 
 SOURCES = (
     "Globals.cpp", "Archive.cpp", "CoreObjects.cpp", "ImportExport.cpp", "BitStream.cpp", "DynamicArray.cpp", "TextString.cpp",
-    "MemoryCache.cpp", "UnClass.cpp", "PackageMap.cpp",
+    "MemoryCache.cpp", "PointerNumbers.cpp", "ScriptClasses.cpp", "ScriptCode.cpp", "TaggedProperties.cpp", "PackageMap.cpp",
     "ScriptMachine.cpp", "ScriptExpressions.cpp", "ScriptConversions.cpp", "ScriptOperators.cpp", "ScriptGeometry.cpp", "ScriptObjects.cpp",
     "Mathematics.cpp", "MemoryStack.cpp", "SystemFiles.cpp", "ConfigFiles.cpp", "Messages.cpp", "LibraryFunctions.cpp", "TextParsing.cpp", "Localization.cpp", "FileUtilities.cpp",
     "Startup.cpp", "UnMods.cpp",

@@ -24,10 +24,6 @@
     "to": "src/Core/Core.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnClass.h",
-    "to": "src/Core/Inc/UnClass.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnObjBas.h",
     "to": "src/Core/Inc/UnObjBas.h"
   },

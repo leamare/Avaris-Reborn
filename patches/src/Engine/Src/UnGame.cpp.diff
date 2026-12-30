@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-index 276165c7b96f64b7d154db9e251cd25fd2510cb2..8b99018d22d246c56a9b6275b8d3155c9e740204 100644
+index 276165c7b96f64b7d154db9e251cd25fd2510cb2..aa2798bd40a213c4dec0b01b9290a4c03b44682b 100644
 --- a/src/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -6,14 +6,13 @@
@@ -137,6 +137,15 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..8b99018d22d246c56a9b6275b8d3155c
  	else if( ParseCommand( &Str, TEXT("START") ) )
  	{
  		FString Error;
+@@ -895,7 +947,7 @@ UBOOL UGameEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 				if (It->IsIn(Package))
+ 				{
+ 					// Find the items that need precaching for this object
+-					CheckStructPrecache(It->GetClass(),(BYTE*)*It,PrecacheItems);
++					FindPrecachedObjects(It->GetClass(),(BYTE*)*It,PrecacheItems);
+ 				}
+ 			}
+ 			Ar.Logf(TEXT("Textures referenced by %s:"),Package->GetName());
 @@ -1379,6 +1431,16 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
  		if ( PrimaryViewport && PrimaryViewport->TravelType != TRAVEL_Absolute )
  			PrimaryViewport->InitializeURL(URL);
