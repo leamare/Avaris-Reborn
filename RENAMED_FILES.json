@@ -148,10 +148,6 @@
     "to": "src/Editor/Src/UCompileWeaponsCommandlet.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UConformCommandlet.cpp",
-    "to": "src/Editor/Src/UConformCommandlet.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UContentCommandlets.cpp",
     "to": "src/Editor/Src/UContentCommandlets.cpp"
   },
@@ -262,6 +258,10 @@
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdLevelStat.h",
     "to": "src/Editor/Src/UnEdLevelStat.h"
+  },
+  {
+    "from": "Avaris-UC2004/Editor/Src/UnEdSrv.cpp",
+    "to": "src/Editor/Src/UnEdSrv.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdTran.cpp",

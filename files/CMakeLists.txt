@@ -237,7 +237,7 @@ add_library(Engine SHARED
   Original/Engine/Src/ULodMesh.cpp
   Original/Engine/Src/UnActCol.cpp
   Original/Engine/Src/UnActor.cpp
-  Original/Engine/Src/UnAudio.cpp
+  src/Engine/Sound/Src/SoundSystem.cpp
   Original/Engine/Src/UnBeamEmitter.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
@@ -334,7 +334,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/World/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)

@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnEngine.cpp b/src/Engine/Src/UnEngine.cpp
-index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03e121f317f663e1b582944fd88f621bf8d30bb7 100644
+index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..fc449b79b09467ee2688b995d1288f97143dafb6 100644
 --- a/src/Engine/Src/UnEngine.cpp
 +++ b/src/Engine/Src/UnEngine.cpp
 @@ -6,8 +6,8 @@
@@ -31,7 +31,18 @@ index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03e121f317f663e1b582944fd88f621b
  #ifndef FINAL_RELEASE
  	if(GStatGraph)
  	{
-@@ -363,7 +363,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -316,10 +316,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 	if( GExec   && GExec->Exec      (Cmd,Ar) ) return 1;
+ 	if( Client  && Client->Exec		(Cmd,Ar) ) return 1;
+ 	if( Audio   && Audio->Exec		(Cmd,Ar) ) return 1;
+-	if (Voice != NULL && Voice->Exec(Cmd,Ar))
+-	{
+-		return 1;
+-	}
+ 	
+ 	FContentManager* ContentManager = FContentManager::GetInstance();
+ 	if (ContentManager != NULL && ContentManager->Exec(Cmd, Ar))
+@@ -363,7 +359,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  #endif
  		else if( ParseCommand(&Cmd,TEXT("LIPSINC")) )
  		{
@@ -39,7 +50,7 @@ index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03e121f317f663e1b582944fd88f621b
  			bShowLIPSincStats = !bShowLIPSincStats;
  			return 1;
  		}
-@@ -371,7 +370,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -371,7 +366,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  		{
  			bShowAnimStats		= 0;
  			
@@ -47,7 +58,7 @@ index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03e121f317f663e1b582944fd88f621b
  			bShowLIPSincStats   = 0;
  
  			bShowRenderStats	= 0;
-@@ -442,7 +440,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -442,7 +436,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  		{
  			//bShowAnimStats	= 1;
  
@@ -55,7 +66,7 @@ index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03e121f317f663e1b582944fd88f621b
  			bShowLIPSincStats   = 1;
  
  			bShowFrameRate		= 1;
-@@ -459,7 +456,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -459,7 +452,6 @@ UBOOL UEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  		{
  			bShowAnimStats		= 0;
  
@@ -63,7 +74,7 @@ index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03e121f317f663e1b582944fd88f621b
  			bShowLIPSincStats   = 0;
  
  			bShowFrameRate		= 0;
-@@ -562,6 +558,9 @@ UBOOL UEngine::InputEvent( UViewport* Viewport, EInputKey iKey, EInputAction Sta
+@@ -562,6 +554,9 @@ UBOOL UEngine::InputEvent( UViewport* Viewport, EInputKey iKey, EInputAction Sta
  	}
  	else
  	{

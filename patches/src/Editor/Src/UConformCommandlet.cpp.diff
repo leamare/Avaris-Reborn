@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Editor/Src/UConformCommandlet.cpp b/src/Editor/Src/UConformCommandlet.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UConformCommandlet.cpp
+rename to src/Editor/Src/UConformCommandlet.cpp
+index c9733e9318965a37678e1903c3abd735315d7140..23117794aee9b7f3b59c4206dd250b41cc4b736f 100644
+--- a/Avaris-UC2004/Editor/Src/UConformCommandlet.cpp
++++ b/src/Editor/Src/UConformCommandlet.cpp
+@@ -293,7 +293,7 @@ class UDataRipCommandlet : public UCommandlet
+ 				if( It->GetClass() == USound::StaticClass() ) //!! must be a USound, not a procedural sound etc.
+ 				{
+ 					USound* S = Cast<USound>(*It);
+-					FSoundData& SoundData = S->Data;
++					TLazyArray<BYTE>& SoundData = S->Data;
+ 					SoundData.Load();
+ 					SoundData.Empty();
+ 					SoundData.AddZeroed( BlankSoundData.Num() );

@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec98873c01214 100644
+index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94542f8e0c 100644
 --- a/src/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -6,14 +6,13 @@
@@ -148,7 +148,28 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  	else if( ParseCommand( &Str, TEXT("START") ) )
  	{
  		FString Error;
-@@ -881,7 +929,7 @@ UBOOL UGameEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+@@ -551,20 +599,11 @@ UBOOL UGameEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 			delete Audio;
+ 			Audio = NULL;
+ 		}
+-		if (Voice != NULL)
+-		{
+-			delete Voice;
+-			Voice = NULL;
+-		}
+ 		InitAudio();
+ 		if (Audio != NULL)
+ 		{
+ 			Audio->SetViewport(Viewport);
+ 		}
+-		if (Voice != NULL)
+-		{
+-			Voice->SetViewport(Viewport);
+-		}
+ 		return 1;
+     }
+ 	else if( GLevel && GLevel->Exec( Cmd, Ar ) )
+@@ -881,7 +920,7 @@ UBOOL UGameEngine::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
  				if (It->IsIn(Package))
  				{
  					// Find the items that need precaching for this object
@@ -157,7 +178,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  				}
  			}
  			Ar.Logf(TEXT("Textures referenced by %s:"),Package->GetName());
-@@ -1365,6 +1413,16 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
+@@ -1365,6 +1404,16 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
  		if ( PrimaryViewport && PrimaryViewport->TravelType != TRAVEL_Absolute )
  			PrimaryViewport->InitializeURL(URL);
  
@@ -174,7 +195,20 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  		UBOOL MapRet = LoadMap(URL, NULL, TravelInfo, Error )!=NULL;
  		return MapRet;
  		unguard;
-@@ -1684,10 +1742,6 @@ void UGameEngine::UnloadMap()
+@@ -1470,12 +1519,6 @@ void UGameEngine::NotifyLevelChange()
+ 	{
+ 		Audio->NotifyLevelChange();
+ 	}
+-	//epic rwd - also notify the voice subsystem of level change
+-	if (Voice != NULL &&
+-		Voice->Initialized())
+-	{
+-		Voice->NotifyLevelChange();
+-	}
+ 
+ 	// scion sz - notify splitscreen manager of level change
+ 	if( Client )
+@@ -1684,10 +1727,6 @@ void UGameEngine::UnloadMap()
  	extern void DumpLoadedXPRInfo();
  	// Check for leaked XPRs
  	DumpLoadedXPRInfo();
@@ -185,7 +219,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  #endif
  #endif
  
-@@ -1744,10 +1798,6 @@ void UGameEngine::UnloadMap()
+@@ -1744,10 +1783,6 @@ void UGameEngine::UnloadMap()
  #endif
  
  
@@ -196,7 +230,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  
  //
  // Load a map.
-@@ -1760,13 +1810,14 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1760,13 +1795,14 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  #endif
  	//jg -- Determine where we are going to or coming from
  	UBOOL bIsEntry = appStrnicmp(*URL.Map,TEXT("entry"),5) == 0;	
@@ -214,7 +248,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// Check to see if we have intro or outr movies to show
  	UBOOL bHasIntroMovie = URL.GetOption(TEXT("StartCinematic"),NULL) != NULL;
-@@ -1808,6 +1859,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1808,6 +1844,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	// Verify that we can load all packages we need.
  	UObject* MapParent = NULL;
  
@@ -225,7 +259,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  	// scion sz - unload the previous map (GLevel=GEntry)
  	UnloadMap();
  
-@@ -1824,7 +1879,8 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1824,7 +1864,8 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	{
  		GLevel->GetLevelInfo()->LevelAction = LEVACT_Loading;
  		GLevel->GetLevelInfo()->Pauser = NULL;
@@ -235,7 +269,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  		GLevel->GetLevelInfo()->LevelAction = LEVACT_None;
  	}
  	unguard;
-@@ -1890,7 +1946,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1890,7 +1931,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	// are loaded for gameplay
  	StaticExec(TEXT("EMPTYLOADS"));
  	unguard;	
@@ -243,7 +277,28 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  
  #ifndef _XBOX
  	// Verify classes.
-@@ -2060,14 +2115,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2035,11 +2075,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 			Viewport = Audio->GetViewport();
+ 			Audio->SetViewport(NULL);
+ 		}
+-		if (Voice != NULL &&
+-			Voice->Initialized())
+-		{
+-			Voice->SetViewport(NULL);
+-		}
+ 		{for( TObjectIterator<AActor> It; It; ++It )
+ 			if( It->IsIn(GLevel->GetOuter()) )
+ 				It->SetFlags( RF_EliminateObject );}
+@@ -2051,23 +2086,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 		{
+ 			Audio->SetViewport(Viewport);
+ 		}
+-		if (Voice != NULL &&
+-			Voice->Initialized())
+-		{
+-			Voice->SetViewport(Viewport);
+-		}
+ 	}
  	unguard;
  #endif //!_XBOX
  
@@ -258,7 +313,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  
  	// Tell the audio driver to clean up.
  	if( Audio )
-@@ -2147,35 +2194,13 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2147,35 +2169,13 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  		Info->Game = (AGameInfo*)GLevel->SpawnActor( GameClass );
  		check(Info->Game!=NULL);		
  	}
@@ -294,7 +349,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  	Info->bBegunPlay = bOldBegunPlay;
  
  	Secs = appSeconds();
-@@ -2193,12 +2218,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2193,12 +2193,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	Info->DetailMode = DM_SuperHigh;
  	if(Client && Client->Viewports.Num() && Client->Viewports(0)->RenDev)
  	{
@@ -308,7 +363,30 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  	}
  
  #ifndef FINAL_RELEASE
-@@ -2656,6 +2676,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2231,10 +2226,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 		GLevel->GetLevelInfo()->TimeSeconds = 0;
+ 		GLevel->GetLevelInfo()->GetDefaultPhysicsVolume()->bNoDelete = true;
+ 
+-		if (Voice != NULL)
+-		{
+-			Voice->Init(Audio);
+-		}
+ 
+ 		// Kill off actors that aren't interesting to the client.
+ 		if( !GLevel->IsServer() )
+@@ -2607,11 +2598,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 			Viewport->Input->ResetInput();
+ 		}
+ 
+-		if (Voice != NULL &&
+-			Voice->Initialized())
+-		{
+-			Voice->SetViewport(Client->Viewports(0));
+-		}
+ 	}
+ 	unguard;
+ 
+@@ -2656,6 +2642,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	debugf(TEXT("Loading of %s took %f seconds"),*URL.Map,TotalTime);
  #endif
  
@@ -327,7 +405,26 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// If there was a specified cinematic, stop the loading movie
  	// and play it instead
-@@ -2974,8 +3006,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -2935,11 +2933,6 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+ 				{
+ 					Audio->Update();
+ 				}
+-				//epic rwd - update voice status
+-				if (Voice && Voice->Initialized())
+-				{
+-					Voice->Update();
+-				}
+ 			}
+ 
+ 			SceneNode.Render(Viewport->RI);
+@@ -2967,15 +2960,11 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+ 			{
+ 				Audio->Update();
+ 			}
+-			if (Voice && Voice->Initialized())
+-			{
+-				Voice->Update();
+-			}
  			MenuSceneNode.Render( Viewport->RI );
  		}
  		
@@ -338,7 +435,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  		
  		Viewport->Precaching = 1;
  
-@@ -3114,14 +3146,16 @@ FLOAT UGameEngine::GetMaxTickRate()
+@@ -3114,14 +3103,16 @@ FLOAT UGameEngine::GetMaxTickRate()
  		// We're a dedicated server, use the LAN or Net tick rate.
  		return Clamp( LanPlay ? GLevel->NetDriver->LanServerMaxTickRate : GLevel->NetDriver->NetServerMaxTickRate, 10, 120 );
  	}
@@ -359,7 +456,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  	unguard;
  }
  
-@@ -3144,6 +3178,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3144,6 +3135,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  		return;
  	}
  
@@ -369,7 +466,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  	// If game is paused, release the cursor.
  	static UBOOL WasPaused=1;
  	if
-@@ -3165,7 +3202,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3165,7 +3159,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  
  	// Update subsystems.
  	UObject::StaticTick();				
@@ -377,7 +474,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..aa59085527080921e52841d6933ec988
  
  	// Update the level.
  	guard(TickLevel);
-@@ -3418,10 +3454,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3418,10 +3411,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  	unguard;
  
  	GTicks++;
