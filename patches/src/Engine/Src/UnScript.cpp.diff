@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
-index 05376aebb35fa2f706c88aea1a36a14036389f51..25134e2f8a3eb604b2b9021fd995da507419b0c3 100644
+index 05376aebb35fa2f706c88aea1a36a14036389f51..bb8dd571e3cd4c8d189dac8ed535e7a245b50b27 100644
 --- a/src/Engine/Src/UnScript.cpp
 +++ b/src/Engine/Src/UnScript.cpp
 @@ -9,7 +9,7 @@ Revision history:
@@ -97,7 +97,36 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25134e2f8a3eb604b2b9021fd995da50
  	}
  	// if no luck, try our current state
  	if (bResult == 0 &&
-@@ -5023,7 +5029,7 @@ void ALevelInfo::execSetPauser(FFrame& Stack, RESULT_DECL)
+@@ -4832,11 +4838,7 @@ void ALevelInfo::execBackgroundCacheFile(FFrame& Stack,RESULT_DECL)
+ 	P_GET_STR(FileName);
+ 	P_FINISH;
+ 
+-	// If there is a file cache manager, tell it to cache the file
+-	if (GFileCacheManager != NULL)
+-	{
+-		GFileCacheManager->AddFileToCacheList(FileName);
+-	}
++	// Only a disc needed that.
+ 
+ 	unguard;
+ }
+@@ -4851,14 +4853,7 @@ void ALevelInfo::execIsCachingDone(FFrame& Stack,RESULT_DECL)
+ {
+ 	guard(ALevelInfo::execIsCachingDone);
+ 	P_FINISH;
+-	// Assume it's done if there isn't a cache manager
+-	UBOOL bIsDone = 1;
+-	// If there is a file cache manager, check its status
+-	if (GFileCacheManager != NULL)
+-	{
+-		bIsDone = GFileCacheManager->IsCachingFiles() == 0;
+-	}
+-	*(UBOOL*)Result = bIsDone;
++	*(UBOOL*)Result = 1;
+ 	unguard;
+ }
+ 
+@@ -5023,7 +5018,7 @@ void ALevelInfo::execSetPauser(FFrame& Stack, RESULT_DECL)
  	unguard;
  }
  

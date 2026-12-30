@@ -2,7 +2,7 @@
 #include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include <cerrno>
-#include "FFileManagerLinux.h"
+#include "SystemFiles.h"
 #define private public
 #include "VulkanDrv.h"
 #undef private
@@ -15,7 +15,7 @@
 #include <vector>
 
 static FSystemMalloc Malloc;
-static FFileManagerLinux FileManager;
+static FSystemFileManager FileManager;
 
 class FMissingTexture : public FBaseTexture
 {
@@ -30,7 +30,7 @@ public:
 	INT GetRevision() override { return 0; }
 };
 
-class FFailFileReader : public FFileManagerLinux
+class FFailFileReader : public FSystemFileManager
 {
 public:
 	FArchive* CreateFileReader(const TCHAR*, DWORD, FOutputDevice*) override { return NULL; }

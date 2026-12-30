@@ -55,6 +55,18 @@ def main():
             print(result.stdout, end="")
             return result.returncode
         objects.append(object_file)
+    # Compressed files of the file manager.
+    for name in ("adler32", "compress", "crc32", "deflate", "inffast", "inflate", "inftrees", "trees", "uncompr", "zutil"):
+        object_file = output / f"zlib_{name}.obj"
+        command = [
+            tools["clang-cl"], "--target=i686-pc-windows-msvc", "/nologo", "/c", "/MD", "/D_CRT_SECURE_NO_WARNINGS",
+            *(f"/I{path}" for path in wine_includes), f"/Fo{object_file}", str(root / f"src/ThirdParty/zlib/{name}.c"),
+        ]
+        result = run_logged(command, output / f"zlib_{name}.log", root)
+        if result.returncode:
+            print(result.stdout, end="")
+            return result.returncode
+        objects.append(object_file)
     link_command = [
         tools["lld-link"], "/dll", "/machine:x86", "/safeseh:no",
         f"/libpath:{crt}", f"/libpath:{ucrt}", f"/libpath:{um}",

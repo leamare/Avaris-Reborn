@@ -4,7 +4,7 @@
 #include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include <cerrno>
-#include "FFileManagerLinux.h"
+#include "SystemFiles.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -12,7 +12,7 @@
 #include <string>
 
 static FSystemMalloc Malloc;
-static FFileManagerLinux FileManager;
+static FSystemFileManager FileManager;
 
 static std::string Seen;
 

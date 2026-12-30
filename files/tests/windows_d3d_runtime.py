@@ -540,16 +540,18 @@ def main():
         link_dll("Editor", compile_sources("Editor", cmake_sources(root, "Editor"), includes + msvc_includes), base, ["/nodefaultlib:libcpmt"])
         editor = compile_sources("UnrealEd", sources("UnrealEd"), includes + msvc_includes)
         editor.append(compile_resources("UnrealEd", "UnrealEd/Src/res/UnrealEd.rc"))
-        link_exe("UnrealEd", editor + zlib_objects, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
+        link_exe("UnrealEd", editor, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
         ucc = compile_sources("UCC", [root / "src/Editor/UCC/Src/UCC.cpp"], includes + msvc_includes)
-        link_exe("UCC", ucc + zlib_objects, base, "console")
+        link_exe("UCC", ucc, base, "console")
 
     try:
         core_paths = [*core_includes(root), Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]
         core_objects = compile_sources("Core", [core_source(root, source) for source in CORE_SOURCES], core_paths, core=True)
+        zlib_sources = cmake_sources(root, "avaris_zlib", "STATIC")
+        zlib_objects = compile_sources("zlib", zlib_sources, [root / "src/ThirdParty/zlib"] + msvc_includes, c_sources=True)
         core_link = ["lld-link", "/dll", "/machine:x86", "/safeseh:no", *libpaths,
                      f"/out:{system / 'Core.dll'}", f"/map:{system / 'Core.map'}",
-                     *(str(path) for path in core_objects), "msvcrt.lib", "libcpmt.lib", "oldnames.lib",
+                     *(str(path) for path in core_objects + zlib_objects), "msvcrt.lib", "libcpmt.lib", "oldnames.lib",
                      "clang_rt.builtins-i386.lib", "ucrt.lib", "kernel32.lib", "user32.lib", "advapi32.lib",
                      "winmm.lib", "ws2_32.lib", "shell32.lib", "ole32.lib"]
         result = run_logged(core_link, system / "Core-link.log", root)
@@ -630,8 +632,6 @@ def main():
             if module == "D3D11Drv":
                 dependencies += ["d3d11.lib", "dxgi.lib"]
             link_dll(module, objects, dependencies, ["/nodefaultlib:libcpmt"])
-        zlib_sources = cmake_sources(root, "avaris_zlib", "STATIC")
-        zlib_objects = compile_sources("zlib", zlib_sources, [root / "src/ThirdParty/zlib"] + msvc_includes, c_sources=True)
         pictures = output / "objects/Setup"
         pictures.mkdir(parents=True, exist_ok=True)
         for name in ("SetupFont", "Logo"):

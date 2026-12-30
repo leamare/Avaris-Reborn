@@ -7,7 +7,7 @@
 #include "FOutputDeviceAnsiError.h"
 #include "FOutputDeviceFile.h"
 #include "FFeedbackContextAnsi.h"
-#include "FFileManagerLinux.h"
+#include "SystemFiles.h"
 #include "LineBreaking.h"
 
 #include <algorithm>
@@ -151,7 +151,7 @@ static FSystemMalloc Malloc;
 static FOutputDeviceFile Log;
 static FOutputDeviceAnsiError Error;
 static FFeedbackContextAnsi Warn;
-static FFileManagerLinux FileManager;
+static FSystemFileManager FileManager;
 
 int main()
 {

@@ -5,12 +5,7 @@
 #include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "FFeedbackContextAnsi.h"
-#ifdef _WIN32
-#include "FFileManagerWindows.h"
-#else
-#include <errno.h>
-#include "FFileManagerLinux.h"
-#endif
+#include "SystemFiles.h"
 
 #include <deque>
 #include <functional>
@@ -556,11 +551,7 @@ int main(int Count, char** Arguments)
 {
 	static FSystemMalloc Malloc;
 	static FFeedbackContextAnsi Warn;
-#ifdef _WIN32
-	static FFileManagerWindows FileManager;
-#else
-	static FFileManagerLinux FileManager;
-#endif
+	static FSystemFileManager FileManager;
 	GMalloc = &Malloc;
 	GFileManager = &FileManager;
 	GWarn = &Warn;

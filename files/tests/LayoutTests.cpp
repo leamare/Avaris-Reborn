@@ -4,7 +4,7 @@
 #include "FConfigCacheIni.h"
 #include "UnNet.h"
 #include <cerrno>
-#include "FFileManagerLinux.h"
+#include "SystemFiles.h"
 #include "../src/Engine/GUI/Inc/GUI.h"
 #define UCGAMEPLAY_API DLL_IMPORT
 #include "../src/Game/UCGameplay/Inc/UCCameraEffects.h"
@@ -39,7 +39,7 @@ public:
 };
 
 static FSystemMalloc Malloc;
-static FFileManagerLinux FileManager;
+static FSystemFileManager FileManager;
 
 static UBOOL CheckCanvasScaling(INT Width, INT Height, FLOAT Scale, FLOAT Offset)
 {

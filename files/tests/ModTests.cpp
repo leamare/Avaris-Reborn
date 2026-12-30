@@ -1,7 +1,7 @@
 #include <cerrno>
 
 #include "CorePrivate.h"
-#include "FFileManagerLinux.h"
+#include "SystemFiles.h"
 #include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 
@@ -50,8 +50,8 @@ namespace
 
 int main()
 {
-    FSystemMalloc Malloc;
-    FFileManagerLinux Files;
+    static FSystemMalloc Malloc;
+    FSystemFileManager Files;
     GMalloc = &Malloc;
     GFileManager = &Files;
     FName::StaticInit();

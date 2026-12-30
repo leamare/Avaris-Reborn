@@ -10,13 +10,12 @@
 #include "SystemMalloc.h"
 #include "FOutputDeviceAnsiError.h"
 #include "FOutputDeviceFile.h"
+#include "SystemFiles.h"
 #ifdef _WIN32
-#include "FFileManagerWindows.h"
 #include "UnThreadingWindows.h"
 #else
 #include <errno.h>
 #include <sys/stat.h>
-#include "FFileManagerLinux.h"
 #endif
 
 extern "C" { TCHAR GPackage[64] = TEXT("UCC"); }
@@ -26,12 +25,10 @@ static FSystemMalloc Malloc;
 static FOutputDeviceFile Log;
 static FOutputDeviceAnsiError Error;
 static FFeedbackContextAnsi Warn;
+static FSystemFileManager FileManager;
 #ifdef _WIN32
-static FFileManagerWindows FileManager;
 static FSynchronizeFactoryWin SynchronizeFactory;
 static FThreadFactoryWin ThreadFactory;
-#else
-static FFileManagerLinux FileManager;
 #endif
 
 static INT Compare(FString& First, FString& Second)

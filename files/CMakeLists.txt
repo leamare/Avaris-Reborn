@@ -181,6 +181,7 @@ add_library(Core SHARED
   Original/Core/Src/UnLinker.cpp
   src/Engine/Core/Src/Mathematics.cpp
   src/Engine/Core/Src/MemoryStack.cpp
+  src/Engine/Core/Src/SystemFiles.cpp
   Original/Core/Src/UnMisc.cpp
   src/Engine/Core/Src/UnMods.cpp
   Original/Core/Src/UnName.cpp
@@ -489,13 +490,13 @@ set_target_properties(Editor PROPERTIES PREFIX "")
 
 add_executable(UCC src/Editor/UCC/Src/UCC.cpp)
 target_include_directories(UCC PRIVATE Original/Core/Src)
-target_link_libraries(UCC PRIVATE avaris_build_flags avaris_zlib Engine)
+target_link_libraries(UCC PRIVATE avaris_build_flags Engine)
 set_target_properties(UCC PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 
 include(CTest)
 if(BUILD_TESTING)
   add_executable(EngineDataTests tests/EngineDataTests.cpp)
-  target_link_libraries(EngineDataTests PRIVATE avaris_build_flags avaris_zlib Engine)
+  target_link_libraries(EngineDataTests PRIVATE avaris_build_flags Engine)
   add_test(NAME EngineDataTests COMMAND EngineDataTests)
 
   if(AVARIS_BULLET)

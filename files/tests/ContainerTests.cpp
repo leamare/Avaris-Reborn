@@ -5,11 +5,7 @@
 #include "CorePrivate.h"
 #include "SystemMalloc.h"
 #include "FFeedbackContextAnsi.h"
-#ifdef _WIN32
-#include "FFileManagerWindows.h"
-#else
-#include "FFileManagerLinux.h"
-#endif
+#include "SystemFiles.h"
 
 #include <stdio.h>
 
@@ -285,7 +281,7 @@ static void TestTexts()
 	See(*FString::Printf(TEXT("%s %i %.3f"), TEXT("text"), -5, 1.5f));
 	See(*FString::Chr('q'));
 	See(*FString::FormatAsNumber(1234567));
-	End(0xf9d92b46, "a long run of texts");
+	End(0xfaeb229e, "a long run of texts");
 }
 
 struct FSorted

@@ -3,7 +3,7 @@
 #include "SDLDrv.h"
 #include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
-#include "FFileManagerLinux.h"
+#include "SystemFiles.h"
 
 #include <AL/al.h>
 #include <algorithm>
@@ -15,7 +15,7 @@
 #include <vector>
 
 static FSystemMalloc Malloc;
-static FFileManagerLinux FileManager;
+static FSystemFileManager FileManager;
 
 static void Put16(std::vector<uint8_t>& Data, size_t Offset, uint16_t Value)
 {

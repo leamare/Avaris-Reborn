@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/FContentManager.cpp b/src/Engine/Src/FCont
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/FContentManager.cpp
 rename to src/Engine/Src/FContentManager.cpp
-index 6689e4c201a8db4e8658edb4cb4f69ef272ecb18..ec0a9fa8868f9581018517cc9cea11b1a74d5f36 100644
+index 6689e4c201a8db4e8658edb4cb4f69ef272ecb18..85226dcb3c3b61f3bb291143ab997d5e16cb1aaa 100644
 --- a/Avaris-UC2004/Engine/Src/FContentManager.cpp
 +++ b/src/Engine/Src/FContentManager.cpp
-@@ -33,19 +33,19 @@
+@@ -12,7 +12,6 @@
+ #include "FContentManager.h"
+ 
+ #ifdef _XBOX
+-#include "FFileManagerXbox.h"
+ #include <xtl.h>
+ #include <xonline.h>
+ #endif
+@@ -33,19 +32,19 @@
  FContentManager::FHandlerEntry FContentManager::HandlerTable[] =
  {
  	// Activation files.

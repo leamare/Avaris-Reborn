@@ -1,11 +1,7 @@
 #include "Core.h"
 #include <cerrno>
 #include "SystemMalloc.h"
-#ifdef _WIN32
-#include "FFileManagerWindows.h"
-#else
-#include "FFileManagerLinux.h"
-#endif
+#include "SystemFiles.h"
 
 #include <cstdio>
 #include <cstring>
@@ -29,11 +25,7 @@ public:
     }
 };
 
-#ifdef _WIN32
-class FBitmapFailureManager : public FFileManagerWindows
-#else
-class FBitmapFailureManager : public FFileManagerLinux
-#endif
+class FBitmapFailureManager : public FSystemFileManager
 {
 public:
     FArchive* CreateFileWriter(const TCHAR*, DWORD, FOutputDevice*) override
@@ -49,11 +41,7 @@ int main(int argc, char** argv)
     std::remove(argv[1]);
     FSystemMalloc Malloc;
     GMalloc = &Malloc;
-#ifdef _WIN32
-    FFileManagerWindows Files;
-#else
-    FFileManagerLinux Files;
-#endif
+    FSystemFileManager Files;
     DWORD Pixels[] = {0xff030201, 0x80060504, 0xff090807, 0xff0c0b0a};
     if (!appSaveBitmap(argv[1], 2, 2, Pixels, &Files))
     {

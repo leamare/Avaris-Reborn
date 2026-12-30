@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Src/Main.cpp
 rename to src/UnrealEd/Src/Main.cpp
-index c1d4bd2140712536c377cca3f84f631a2392c435..55fda0e8dc66574b16d2bd31c6526f53d4d35120 100644
+index c1d4bd2140712536c377cca3f84f631a2392c435..e0bd55696c02acd98d7fe30ed2133d09b882a8af 100644
 --- a/Avaris-UC2004/UnrealEd/Src/Main.cpp
 +++ b/src/UnrealEd/Src/Main.cpp
 @@ -125,7 +125,7 @@ const DWORD GShowFlags =
@@ -30,6 +30,17 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..55fda0e8dc66574b16d2bd31c6526f53
  
  // Log file.
  #include "FOutputDeviceFile.h"
+@@ -204,8 +199,8 @@ FOutputDeviceWindowsError Error;
+ FFeedbackContextWindows Warn;
+ 
+ // File manager.
+-#include "FFileManagerWindows.h"
+-FFileManagerWindows FileManager;
++#include "SystemFiles.h"
++FSystemFileManager FileManager;
+ 
+ // Config.
+ #include "FConfigCacheIni.h"
 @@ -853,7 +848,7 @@ class WLevelFrame : public WWindow
  				SizeY = pVC->ViewportFrame->Viewport->SizeY;
  

@@ -36,22 +36,6 @@
     "to": "src/Core/Inc/FFeedbackContextWindows.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FFileCacheManager.h",
-    "to": "src/Core/Inc/FFileCacheManager.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerArc.h",
-    "to": "src/Core/Inc/FFileManagerArc.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerWindows.h",
-    "to": "src/Core/Inc/FFileManagerWindows.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FFileManagerXbox.h",
-    "to": "src/Core/Inc/FFileManagerXbox.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FNameDebug.h",
     "to": "src/Core/Inc/FNameDebug.h"
   },
@@ -130,6 +114,10 @@
   {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
     "to": "src/UnrealEd/Src/res/afxres.h"
+  },
+  {
+    "from": "Avaris-UC2004/Core/Src/Core.cpp",
+    "to": "src/Core/Src/Core.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/CorePrivate.h",
@@ -1878,6 +1866,10 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnEngine.cpp",
     "to": "src/Engine/Src/UnEngine.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Src/UnGame.cpp",
+    "to": "src/Engine/Src/UnGame.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnIn.cpp",

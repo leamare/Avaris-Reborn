@@ -1,5 +1,5 @@
 diff --git a/src/Core/Src/UnMisc.cpp b/src/Core/Src/UnMisc.cpp
-index 8b5e5ff6cf2fed1059d51ca5cba3b4945fb7455b..cabe79bbf9e780b06b849a567480ac934143a174 100644
+index 410cf613d2d43f6b0fc781846053aeb96499c672..fa4b810b2ea5d291778b482be7fff2d1452b2b81 100644
 --- a/src/Core/Src/UnMisc.cpp
 +++ b/src/Core/Src/UnMisc.cpp
 @@ -175,8 +175,9 @@ CORE_API TCHAR* appItoa( const INT Num )
@@ -37,7 +37,22 @@ index 8b5e5ff6cf2fed1059d51ca5cba3b4945fb7455b..cabe79bbf9e780b06b849a567480ac93
  }
  
  /*-----------------------------------------------------------------------------
-@@ -1357,6 +1355,76 @@ CORE_API UBOOL appSaveStringToFile( const FString& String, const TCHAR* Filename
+@@ -1254,13 +1252,7 @@ CORE_API UBOOL appLoadFileToString(FString& Result,const TCHAR* Filename,
+ CORE_API UBOOL appLoadFileToString( FString& Result, const TCHAR* Filename, FFileManager* FileManager )
+ {
+ 	guard(appLoadFileToString);
+-	//jg -- Use faster reader for these files if possible
+-	FArchive* Reader = FileManager->CreateLinearReader(Filename);
+-	// If the file manager doesn't support the faster reader fall back to old style
+-	if (Reader == NULL)
+-	{
+-		Reader = FileManager->CreateFileReader(Filename);
+-	}
++	FArchive* Reader = FileManager->CreateFileReader(Filename);
+ 	if( !Reader )
+ 		return 0;
+ 	INT Size = Reader->TotalSize();
+@@ -1357,6 +1349,76 @@ CORE_API UBOOL appSaveStringToFile( const FString& String, const TCHAR* Filename
  	unguard;
  }
  
@@ -114,21 +129,7 @@ index 8b5e5ff6cf2fed1059d51ca5cba3b4945fb7455b..cabe79bbf9e780b06b849a567480ac93
  static INT BitmapIndex = -1;
  UBOOL appCreateBitmap( const TCHAR* Pattern, INT Width, INT Height, DWORD* Data, FFileManager* FileManager )
  {
-@@ -1478,13 +1546,6 @@ UBOOL appFindPackageFile( const TCHAR* InIn, const FGuid* Guid, TCHAR* Out )
- 	// If using non-default language, search for internationalized version.
- 	UBOOL International = (appStricmp(UObject::GetLanguage(),TEXT("int"))!=0);
- 
--	//jg -- Special hack for detecting package-less packages
--	if (appStricmp(TEXT("XboxDrv"),InIn) == 0 ||
--		appStricmp(TEXT("XboxAudio"),InIn) == 0 ||
--		appStricmp(TEXT("D3DDrv"),InIn) == 0)
--	{
--		return 0;
--	}
- 	// Try checking the TOC version first
- 	if (GFileManager->FindPackageFile(In,Out) != 0)
- 	{
-@@ -1774,14 +1835,6 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+@@ -1761,14 +1823,6 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
  		for( DWORD c=iCRC<<24, j=8; j!=0; j-- )
  			GCRCTable[iCRC] = c = c & 0x80000000 ? (c << 1) ^ CRC32_POLY : (c << 1);
  
@@ -143,7 +144,7 @@ index 8b5e5ff6cf2fed1059d51ca5cba3b4945fb7455b..cabe79bbf9e780b06b849a567480ac93
  	// Command line.
  	appStrcpy( GCmdLine, InCmdLine );
  
-@@ -1863,6 +1916,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
+@@ -1850,6 +1904,9 @@ CORE_API void appInit( const TCHAR* InPackage, const TCHAR* InCmdLine, FMalloc*
  		appSaveStringToFile( S, GUserIni );
  	}
  
@@ -153,7 +154,7 @@ index 8b5e5ff6cf2fed1059d51ca5cba3b4945fb7455b..cabe79bbf9e780b06b849a567480ac93
  	debugf( NAME_Init, TEXT("Ini:%s   UserIni:%s"), GIni, GUserIni );
  
   	// Init config.
-@@ -1940,6 +1996,9 @@ void appExit()
+@@ -1927,6 +1984,9 @@ void appExit()
  
  	delete gethostbyname_mutex;
  

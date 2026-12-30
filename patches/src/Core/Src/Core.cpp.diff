@@ -1,11 +1,16 @@
-diff --git a/Avaris-UC2004/Core/Src/Core.cpp b/src/Core/Src/Core.cpp
-similarity index 96%
-rename from Avaris-UC2004/Core/Src/Core.cpp
-rename to src/Core/Src/Core.cpp
-index e67128b0fcef5f1c6d569971a00e4ce1fd925009..6e448c658a36b3d0c59336fbbbc5d5a239968bce 100644
---- a/Avaris-UC2004/Core/Src/Core.cpp
+diff --git a/src/Core/Src/Core.cpp b/src/Core/Src/Core.cpp
+index 65908ad6032e64bd3e0ace460b040237b65b192b..611763d3a4ab377a149cad2280b7bd4af965ca55 100644
+--- a/src/Core/Src/Core.cpp
 +++ b/src/Core/Src/Core.cpp
-@@ -231,8 +231,8 @@ CORE_API TCHAR                  GBuildLabel[32]	= TEXT("No Label");
+@@ -130,7 +130,6 @@ CORE_API FMalloc*				GMalloc=&MallocError;			/* Memory allocator */
+ //jg -- Contiguous malloc
+ CORE_API FAlignedMalloc*		GContigMalloc = &AlignedMallocError;	/* Contiguous memory allocator */
+ 
+-CORE_API FFileManager*			GFileManager=&FileError;		/* File manager */
+ CORE_API USystem*				GSys=NULL;						/* System control code */
+ CORE_API UProperty*				GProperty;						/* Property for UnrealScript interpretter */
+ CORE_API BYTE*					GPropAddr;						/* Property address for UnrealScript interpreter */
+@@ -197,8 +196,8 @@ CORE_API TCHAR                  GBuildLabel[32]	= TEXT("No Label");
  CORE_API TCHAR                  GMachineOS[32]	= TEXT("No OS");
  CORE_API TCHAR                  GMachineCPU[32]	= TEXT("No CPU");
  CORE_API TCHAR                  GMachineVideo[32]	= TEXT("No Video");
@@ -16,7 +21,7 @@ index e67128b0fcef5f1c6d569971a00e4ce1fd925009..6e448c658a36b3d0c59336fbbbc5d5a2
  CORE_API FLOAT					NEAR_CLIPPING_PLANE	= 10.0f;
  CORE_API FLOAT					FAR_CLIPPING_PLANE  = 65536.f;
  CORE_API UBOOL					GIsOpenGL = 0;
-@@ -254,6 +254,8 @@ CORE_API UBOOL GUnicodeOS=0;
+@@ -220,6 +219,8 @@ CORE_API UBOOL GUnicodeOS=0;
  // System identification.
  #if __INTEL__
  #ifndef _XBOX
@@ -25,3 +30,13 @@ index e67128b0fcef5f1c6d569971a00e4ce1fd925009..6e448c658a36b3d0c59336fbbbc5d5a2
  CORE_API UBOOL GIsSSE=0;
  #endif
  #endif
+@@ -237,9 +238,6 @@ CORE_API class USubsystem *GLoadSaveManager = NULL;
+ 
+ IMPLEMENT_PACKAGE(Core);
+ 
+-//jg -- File cache interface
+-CORE_API FFileCacheManager* GFileCacheManager = NULL;
+-
+ /*-----------------------------------------------------------------------------
+ 	The End.
+ -----------------------------------------------------------------------------*/

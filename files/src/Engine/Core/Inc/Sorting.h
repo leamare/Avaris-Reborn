@@ -3,7 +3,9 @@
 
 // Equal items keep their order. The items are moved as plain bytes, like in arrays. Stays inside of the memory also when
 // Compare contradicts itself.
-template <class T> void Sort(T* Items, INT Num)
+//
+// Static, because sources have different functions Compare for the same type: the linker would keep a single Sort for all.
+template <class T> static void Sort(T* Items, INT Num)
 {
 	if (Num < 2)
 		return;

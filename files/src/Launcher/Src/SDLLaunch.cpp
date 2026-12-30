@@ -14,11 +14,9 @@
 #include "FFeedbackContextAnsi.h"
 #include "FOutputDeviceAnsiError.h"
 #include "FOutputDeviceFile.h"
+#include "SystemFiles.h"
 #ifdef _WIN32
-#include "FFileManagerWindows.h"
 #include "UnThreadingWindows.h"
-#else
-#include "FFileManagerLinux.h"
 #endif
 #include "SystemMalloc.h"
 
@@ -29,12 +27,10 @@ static FSystemMalloc Malloc;
 static FOutputDeviceFile Log;
 static FOutputDeviceAnsiError Error;
 static FFeedbackContextAnsi Warn;
+static FSystemFileManager FileManager;
 #ifdef _WIN32
-static FFileManagerWindows FileManager;
 static FSynchronizeFactoryWin SynchronizeFactory;
 static FThreadFactoryWin ThreadFactory;
-#else
-static FFileManagerLinux FileManager;
 #endif
 
 // -BENCHMARK -SECONDS=n plays n seconds of game time in equal steps, however long the frames take, and
