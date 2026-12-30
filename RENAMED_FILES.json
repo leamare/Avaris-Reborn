@@ -28,10 +28,6 @@
     "to": "src/Core/Inc/Core.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FNameDebug.h",
-    "to": "src/Core/Inc/FNameDebug.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/OpCode.h",
     "to": "src/Core/Inc/OpCode.h"
   },
@@ -10214,10 +10210,6 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp",
     "to": "src/UnrealEd/Src/UnEdRend.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/UnSyntax.cpp",
-    "to": "src/UnrealEd/Src/UnSyntax.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnTexAlignTools.cpp",

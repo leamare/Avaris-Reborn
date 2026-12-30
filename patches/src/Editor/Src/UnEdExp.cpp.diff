@@ -2,9 +2,20 @@ diff --git a/Avaris-UC2004/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
 similarity index 95%
 rename from Avaris-UC2004/Editor/Src/UnEdExp.cpp
 rename to src/Editor/Src/UnEdExp.cpp
-index dc0f864bf13608d99bf2b0dae27dc08dcf805050..b4b6a0f10fc539c212532ffdbd02589cd1d102c9 100644
+index dc0f864bf13608d99bf2b0dae27dc08dcf805050..42547e30430e8285cb09ac796f9478d8f3786cd4 100644
 --- a/Avaris-UC2004/Editor/Src/UnEdExp.cpp
 +++ b/src/Editor/Src/UnEdExp.cpp
+@@ -15,8 +15,8 @@ static int Compare(UClass* A, UClass* B)
+ }
+ static int Compare(FNameEntry* A, FNameEntry* B)
+ {
+-//    return (appStrcmp(A->GetRawName(), B->GetRawName()));
+-    return (strcmp(A->GetRawName(), B->GetRawName()));
++//    return (appStrcmp(A->GetName(), B->GetName()));
++    return (strcmp(A->GetName(), B->GetName()));
+ }
+ 
+ //jg -- Sort by CPP name so that APlayerController comes before UPlayer
 @@ -287,13 +287,15 @@ UBOOL UClassExporterH::ExportText( UObject* Object, const TCHAR* Type, FOutputDe
  				if( It2.GetStruct()==ItS && It2->ElementSize )
  				{

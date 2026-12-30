@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Editor/Src/UnScrCom.h b/src/Editor/Src/UnScrCom.h
 similarity index 93%
 rename from Avaris-UC2004/Editor/Src/UnScrCom.h
 rename to src/Editor/Src/UnScrCom.h
-index f2aaded5a722a602958a19c819ab4ba8b36f073b..414661734ca41dc0ef539e51ce31a3c0b820dcfb 100644
+index f2aaded5a722a602958a19c819ab4ba8b36f073b..5ff50b2ce371d6bbcec6f2bef45b501d0aebf782 100644
 --- a/Avaris-UC2004/Editor/Src/UnScrCom.h
 +++ b/src/Editor/Src/UnScrCom.h
 @@ -137,7 +137,7 @@ public:
@@ -42,9 +42,12 @@ index f2aaded5a722a602958a19c819ab4ba8b36f073b..414661734ca41dc0ef539e51ce31a3c0
  	UBOOL IsVector() const
  	{
  		return Type==CPT_Struct && appStricmp(*Struct->GetFName(),TEXT("Vector"))==0;
-@@ -795,7 +816,11 @@ public:
+@@ -793,9 +814,13 @@ public:
+ 	{}
+ 	void Serialize( void* V, INT Length );
  	FArchive& operator<<( class FName& N )
- 	{NAME_INDEX W=N.GetIndex(); ByteOrderSerialize(&W, sizeof(W)); return *this;}
+-	{NAME_INDEX W=N.GetIndex(); ByteOrderSerialize(&W, sizeof(W)); return *this;}
++	{INT W=N.GetIndex(); ByteOrderSerialize(&W, sizeof(W)); return *this;}
  	FArchive& operator<<( class UObject*& Res )
 +#if SERIAL_POINTER_INDEX
 +	{INT D = SerialPointerIndex(Res); ByteOrderSerialize(&D,sizeof(D)); return *this;}

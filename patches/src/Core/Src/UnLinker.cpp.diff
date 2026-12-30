@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Core/Src/UnLinker.cpp b/src/Core/Src/UnLinker.cpp
 similarity index 94%
 rename from Avaris-UC2004/Core/Src/UnLinker.cpp
 rename to src/Core/Src/UnLinker.cpp
-index fc01ab4573f489c8fae4129a579c7e467e25412c..acfa129ef38ac0907d4dc731bea0dd377d12625d 100644
+index fc01ab4573f489c8fae4129a579c7e467e25412c..4eea6d80d13ce14412dd445c8136256b5d73b772 100644
 --- a/Avaris-UC2004/Core/Src/UnLinker.cpp
 +++ b/src/Core/Src/UnLinker.cpp
+@@ -376,7 +376,7 @@ ULinkerLoad::ULinkerLoad( UObject* InParent, const TCHAR* InFilename, DWORD InLo
+ 			*this << NameEntry;
+ 
+ 			// Add it to the name table if it's needed in this context.				
+-			NameMap.AddItem( (NameEntry.Flags & _ContextFlags) ? FName( NameEntry.GetRawName(), FNAME_Add ) : FName(NAME_None) );
++			NameMap.AddItem( (NameEntry.Flags & _ContextFlags) ? FName( NameEntry.GetName(), FNAME_Add ) : FName(NAME_None) );
+ 		}
+ 	}
+ 	unguard;
 @@ -405,6 +405,30 @@ ULinkerLoad::ULinkerLoad( UObject* InParent, const TCHAR* InFilename, DWORD InLo
  	}
  	unguard;

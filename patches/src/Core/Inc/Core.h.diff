@@ -1,5 +1,5 @@
 diff --git a/src/Core/Inc/Core.h b/src/Core/Inc/Core.h
-index cf22d9a4d1d7b1472033a68f03b8abfc4344184a..fb992b079b8958c9408a17a49c8f1f19477e4480 100644
+index cf22d9a4d1d7b1472033a68f03b8abfc4344184a..3167b8ccf430e85dd1adacdfaf9c69509bd14940 100644
 --- a/src/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
 @@ -21,12 +21,13 @@
@@ -30,7 +30,7 @@ index cf22d9a4d1d7b1472033a68f03b8abfc4344184a..fb992b079b8958c9408a17a49c8f1f19
  /*----------------------------------------------------------------------------
  	Forward declarations.
  ----------------------------------------------------------------------------*/
-@@ -155,11 +151,11 @@ class FString;
+@@ -155,17 +151,17 @@ class FString;
  class FMalloc;
  
  // Templates.
@@ -45,6 +45,13 @@ index cf22d9a4d1d7b1472033a68f03b8abfc4344184a..fb992b079b8958c9408a17a49c8f1f19
  
  // Globals.
  CORE_API extern class FOutputDevice* GNull;
+ 
+ // EName definition.
+-#include "UnNames.h"
++#include "NameNumbers.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Abstract interfaces.
 @@ -321,6 +317,7 @@ public:
  	virtual void Apply()=0;
  };
@@ -108,9 +115,10 @@ index cf22d9a4d1d7b1472033a68f03b8abfc4344184a..fb992b079b8958c9408a17a49c8f1f19
  #include "UnObjVer.h"		// Object version info.
  #include "UnArc.h"			// Archive class.
 -#include "UnTemplate.h"     // Dynamic arrays.
+-#include "UnName.h"			// Global name subsystem.
 +#include "Containers.h"     // Arrays, maps and texts.
 +static_assert( alignof(std::pair<bool,DOUBLE>)==alignof(DOUBLE), "The C++ library must not be packed" );
- #include "UnName.h"			// Global name subsystem.
++#include "Names.h"
  #include "UnStack.h"		// Script stack definition.
  #include "UnObjBas.h"		// Object base class.
 -#include "UnCoreNet.h"		// Core networking.

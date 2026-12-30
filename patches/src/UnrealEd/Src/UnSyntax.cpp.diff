@@ -1,0 +1,20 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/UnSyntax.cpp b/src/UnrealEd/Src/UnSyntax.cpp
+similarity index 93%
+rename from Avaris-UC2004/UnrealEd/Src/UnSyntax.cpp
+rename to src/UnrealEd/Src/UnSyntax.cpp
+index e81660a5ad7be170452ee8ddbb152164ad601dcb..6217472099350b83fc0dc044d437c9246b6420f4 100644
+--- a/Avaris-UC2004/UnrealEd/Src/UnSyntax.cpp
++++ b/src/UnrealEd/Src/UnSyntax.cpp
+@@ -79,10 +79,8 @@ void RtfTopicHandler::Get( ULevel* Level, const TCHAR* Item, FOutputDevice& Ar )
+ 			FNameEntry *Entry = FName::GetEntry(i);
+ 			if( Entry && Entry->Flags & RF_HighlightedName )
+ 			{
+-				//jg -- Grab the name once without using the circular buffer
+-				FString NameStr;
+-				Entry->GetName(NameStr);
+-				Hash[CalcHash(*NameStr)] = NEW FKeyHash(Hash[CalcHash(*NameStr)], (TCHAR*)*NameStr);
++				TCHAR* Name = (TCHAR*)Entry->GetName();
++				Hash[CalcHash(Name)] = NEW FKeyHash(Hash[CalcHash(Name)], Name);
+ 			}
+ 		}
+ 	}

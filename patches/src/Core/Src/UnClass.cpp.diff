@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnClass.cpp b/src/Core/Src/UnClass.cpp
 similarity index 89%
 rename from Avaris-UC2004/Core/Src/UnClass.cpp
 rename to src/Core/Src/UnClass.cpp
-index 164dbccca429dfb99bc87cc88c30e7aa280f088c..838de28fa0d6cf5e7f761a4150a36b5cdc710bae 100644
+index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c29199049ded 100644
 --- a/Avaris-UC2004/Core/Src/UnClass.cpp
 +++ b/src/Core/Src/UnClass.cpp
 @@ -4,6 +4,8 @@
@@ -23,6 +23,15 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..838de28fa0d6cf5e7f761a4150a36b5c
  
  	// Link the references, structs, and arrays for optimized cleanup.
  	// Note: Could optimize further by adding UProperty::NeedsDynamicRefCleanup, excluding things like arrays of ints.
+@@ -741,7 +743,7 @@ public:
+ 
+ 	virtual FArchive& operator<<( class FName& N )
+ 	{
+-		NAME_INDEX NameIndex;
++		INT NameIndex;
+ 		*LinkerAr << AR_INDEX(NameIndex);
+ 		N = LoadingClass->GetLinker()->IndexToName( NameIndex );		
+ 		return *this;
 @@ -1269,7 +1271,13 @@ void UClass::Register()
  	Super::Register();
  

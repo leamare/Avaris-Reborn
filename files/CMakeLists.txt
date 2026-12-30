@@ -189,9 +189,9 @@ add_library(Core SHARED
   src/Engine/Core/Src/ConfigFiles.cpp
   src/Engine/Core/Src/Messages.cpp
   src/Engine/Core/Src/UnMods.cpp
-  Original/Core/Src/UnName.cpp
   Original/Core/Src/UnObj.cpp
   Original/Core/Src/UnProp.cpp
+  src/Engine/Core/Src/Names.cpp
   src/Engine/Core/Src/Platform.cpp
   src/Engine/Core/Src/SystemCommands.cpp)
 target_include_directories(Core PUBLIC src/Commons/Inc src/Engine/Core/Inc src/ThirdParty/zlib Original/Core/Inc PRIVATE Original/Core/Src)
@@ -629,6 +629,11 @@ if(BUILD_TESTING)
   add_executable(BitmapTests tests/BitmapTests.cpp)
   target_link_libraries(BitmapTests PRIVATE avaris_build_flags Core avaris_zlib)
   add_test(NAME BitmapTests COMMAND BitmapTests ${CMAKE_CURRENT_BINARY_DIR}/BitmapTest.bmp)
+
+  add_executable(NameTests tests/NameTests.cpp)
+  target_include_directories(NameTests PRIVATE Original/Core/Src)
+  target_link_libraries(NameTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME NameTests COMMAND NameTests)
 
   add_executable(HandleTests tests/HandleTests.cpp)
   target_include_directories(HandleTests PRIVATE Original/Core/Src)
