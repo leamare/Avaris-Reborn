@@ -145,7 +145,7 @@ def main():
         if result.returncode:
             print(f"FAIL: {label} Core probe exited {result.returncode}; see {output / f'{label}-probe-run.log'}", file=sys.stderr)
             return result.returncode
-    print("PASS: Core DLL links, recursive critical section destructs, and native export dynamically loads/unloads under Wine")
+    print("PASS: Core DLL links, files are written, moved, packed and found, recursive critical section destructs, and native export dynamically loads/unloads under Wine")
     return 0
 
 

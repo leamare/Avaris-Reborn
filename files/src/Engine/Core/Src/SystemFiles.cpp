@@ -17,6 +17,29 @@
 #include "SystemFiles.h"
 #include "zlib.h"
 
+// ---- Names ----
+
+// The length of the directory in front of a name, with the slash.
+static INT DirectoryLength(const TCHAR* Path)
+{
+	INT Length = 0;
+	for (INT i = 0; Path[i]; i++)
+		if (Path[i] == '/' || Path[i] == '\\')
+			Length = i + 1;
+	return Length;
+}
+static FString WithSlash(const FString& Path)
+{
+	return !Path.Len() || DirectoryLength(*Path) == Path.Len() ? Path : Path + PATH_SEPARATOR;
+}
+static FString WithoutSlash(const FString& Path)
+{
+	INT Length = Path.Len();
+	while (Length > 1 && ((*Path)[Length - 1] == '/' || (*Path)[Length - 1] == '\\'))
+		Length--;
+	return Path.Left(Length);
+}
+
 // ---- What differs between the systems. Paths are those of the system here. ----
 
 struct FEntry
@@ -30,7 +53,6 @@ typedef HANDLE FOpenFile;
 static const FOpenFile NoFile = INVALID_HANDLE_VALUE;
 
 static FString SystemPath(const TCHAR* Path)						{ return Path; }
-static bool IsAbsolute(const TCHAR* Path)							{ return Path[0] == '\\' || Path[0] == '/' || (Path[0] && Path[1] == ':'); }
 
 static FEntry LookAt(const FString& Path)
 {
@@ -40,9 +62,29 @@ static FEntry LookAt(const FString& Path)
 	{
 		Entry.Exists = true;
 		Entry.Directory = (Data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-		Entry.Link = (Data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
 		Entry.ReadOnly = (Data.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
 		Entry.Size = (SQWORD)Data.nFileSizeHigh << 32 | Data.nFileSizeLow;
+	}
+	// The attributes are those of the link. Files that are kept in a cloud have this mark too, but are no links.
+	WIN32_FIND_DATAA Found;
+	HANDLE Handle;
+	if (Entry.Exists && (Data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && (Handle = FindFirstFileA(*WithoutSlash(Path), &Found)) != INVALID_HANDLE_VALUE)
+	{
+		FindClose(Handle);
+		Entry.Link = Found.dwReserved0 == IO_REPARSE_TAG_SYMLINK || Found.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT;
+	}
+	if (Entry.Link)
+	{
+		BY_HANDLE_FILE_INFORMATION Target;
+		Handle = CreateFileA(*Path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+		Entry.Exists = Handle != INVALID_HANDLE_VALUE && GetFileInformationByHandle(Handle, &Target);
+		if (Handle != INVALID_HANDLE_VALUE)
+			CloseHandle(Handle);
+		if (Entry.Exists)
+		{
+			Entry.ReadOnly = (Target.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
+			Entry.Size = (SQWORD)Target.nFileSizeHigh << 32 | Target.nFileSizeLow;
+		}
 	}
 	return Entry;
 }
@@ -76,6 +118,7 @@ static bool WriteAt(FOpenFile File, SQWORD Pos, const void* Data, INT Length)
 	DWORD Count = 0;
 	return WriteFile(File, Data, Length, &Count, &Place) && Count == (DWORD)Length;
 }
+static DWORD LastError()											{ return GetLastError(); }
 static bool CloseFile(FOpenFile File)								{ return CloseHandle(File) != 0; }
 static void MakeWritable(const FString& Path)						{ if (LookAt(Path).ReadOnly) SetFileAttributesA(*Path, FILE_ATTRIBUTE_NORMAL); }
 static bool RemoveFile(const FString& Path)							{ return DeleteFileA(*Path) != 0; }
@@ -101,7 +144,6 @@ template <class T> static void ForAllIn(const FString& Directory, T Function)
 typedef int FOpenFile;
 static const FOpenFile NoFile = -1;
 
-static bool IsAbsolute(const TCHAR* Path)							{ return Path[0] == '/' || Path[0] == '\\'; }
 
 // The content was made on Windows, where the case of letters does not matter. A part of a path that does not exist as
 // written is looked for among its neighbours.
@@ -175,7 +217,7 @@ static FOpenFile OpenToRead(const FString& Path)
 }
 static FOpenFile OpenToWrite(const FString& Path, DWORD Flags)
 {
-	const INT Way = Flags & FILEWRITE_NoReplaceExisting ? O_EXCL : Flags & FILEWRITE_Append ? 0 : O_TRUNC;
+	const INT Way = Flags & FILEWRITE_NoReplaceExisting ? O_EXCL : Flags & FILEWRITE_Append ? O_APPEND : O_TRUNC;
 	return open(*Path, O_WRONLY | O_CREAT | O_CLOEXEC | Way, 0666);
 }
 static SQWORD SizeOf(FOpenFile File)
@@ -215,6 +257,7 @@ static bool WriteAt(FOpenFile File, SQWORD Pos, const void* Data, INT Length)
 	}
 	return true;
 }
+static DWORD LastError()											{ return errno; }
 static bool CloseFile(FOpenFile File)								{ return close(File) == 0; }
 static void MakeWritable(const FString& Path)
 {
@@ -271,6 +314,9 @@ public:
 	void Serialize(void* Data, INT Length)
 	{
 		BYTE* To = (BYTE*)Data;
+		const INT Missing = Length - (Size - Pos);
+		if (Missing > 0)
+			Length -= Missing;
 		while (Length > 0)
 		{
 			const INT Offset = Pos - Start;
@@ -287,23 +333,23 @@ public:
 			// Large ones go straight to where they belong.
 			const bool Direct = Length >= (INT)sizeof(Buffer);
 			const INT Part = Direct ? Length : Min((INT)sizeof(Buffer), Size - Pos);
-			if (Length > Size - Pos || File == NoFile || !ReadAt(File, Pos, Direct ? To : Buffer, Part))
+			if (File == NoFile || !ReadAt(File, Pos, Direct ? To : Buffer, Part))
 			{
-				Error->Logf(TEXT("Reading failed: %i bytes at %i of %i"), Length, Pos, Size);
-				ArIsError = 1;
-				appMemzero(To, Length);
-				Pos = Size;
 				Count = 0;
+				Fail(To, Length + Max(Missing, 0));
 				return;
 			}
 			if (Direct)
 			{
+				To += Length;
 				Pos += Length;
-				return;
+				break;
 			}
 			Start = Pos;
 			Count = Part;
 		}
+		if (Missing > 0)
+			Fail(To, Missing);
 	}
 
 private:
@@ -312,6 +358,16 @@ private:
 	INT Start, Count;		// Which part of the file is in the buffer.
 	FOutputDevice* Error;
 	BYTE Buffer[8192];
+
+	// What could not be read is zero. Error may throw, so it comes last.
+	void Fail(BYTE* To, INT Length)
+	{
+		const INT At = Pos;
+		appMemzero(To, Length);
+		Pos = Size;
+		ArIsError = 1;
+		Error->Logf(TEXT("Reading failed: %i bytes at %i of %i"), Length, At, Size);
+	}
 };
 
 class FFileWriter : public FArchive
@@ -321,7 +377,12 @@ public:
 	{
 		ArIsSaving = ArIsPersistent = 1;
 	}
-	~FFileWriter()													{ Close(); }
+	~FFileWriter()
+	{
+		// Error may throw, which a destructor must not do. Whoever has to know closes the archive first.
+		Error = GLog;
+		Close();
+	}
 
 	INT Tell()														{ return Pos; }
 	void Seek(INT NewPos)
@@ -331,19 +392,21 @@ public:
 	}
 	void Flush()
 	{
-		if (Count)
-			Write(Pos - Count, Buffer, Count);
+		const INT Bytes = Count;
 		Count = 0;
+		if (Bytes)
+			Write(Pos - Bytes, Buffer, Bytes);
 	}
 	UBOOL Close()
 	{
 		if (File != NoFile)
 		{
 			Flush();
-			if (!CloseFile(File))
+			const FOpenFile Closed = File;
+			File = NoFile;
+			if (!CloseFile(Closed))
 				Fail();
 		}
-		File = NoFile;
 		return !ArIsError;
 	}
 	void Serialize(void* Data, INT Length)
@@ -371,38 +434,19 @@ private:
 
 	void Write(INT At, const void* Data, INT Length)
 	{
-		if (File == NoFile || !WriteAt(File, At, Data, Length))
+		if (!ArIsError && (File == NoFile || !WriteAt(File, At, Data, Length)))
 			Fail();
 	}
 	void Fail()
 	{
+		if (ArIsError)
+			return;
 		ArIsError = 1;
 		Error->Logf(LocalizeError("WriteFailed", TEXT("Core")));
 	}
 };
 
-// ---- Names ----
-
-// The length of the directory in front of a name, with the slash.
-static INT DirectoryLength(const TCHAR* Path)
-{
-	INT Length = 0;
-	for (INT i = 0; Path[i]; i++)
-		if (Path[i] == '/' || Path[i] == '\\')
-			Length = i + 1;
-	return Length;
-}
-static FString WithSlash(const FString& Path)
-{
-	return !Path.Len() || DirectoryLength(*Path) == Path.Len() ? Path : Path + PATH_SEPARATOR;
-}
-static FString WithoutSlash(const FString& Path)
-{
-	INT Length = Path.Len();
-	while (Length > 1 && ((*Path)[Length - 1] == '/' || (*Path)[Length - 1] == '\\'))
-		Length--;
-	return Path.Left(Length);
-}
+// ---- Patterns and trees ----
 
 // "*" stands for any letters, "?" for one. "*.*" fits everything, as on Windows.
 static bool Fits(const TCHAR* Name, const TCHAR* Pattern)
@@ -521,9 +565,10 @@ void FSystemFileManager::Init(UBOOL)
 #endif
 }
 
+// Full names go below the home directory as well: the game names its profiles so and may not be able to write next to itself.
 FString FSystemFileManager::PathToWrite(const TCHAR* Filename) const
 {
-	return SystemPath(Home && !IsAbsolute(Filename) ? *(*Home + Filename) : Filename);
+	return SystemPath(Home && appStrncmp(Filename, **Home, Home->Len()) ? *(*Home + Filename) : Filename);
 }
 FString FSystemFileManager::ResolvePath(const TCHAR* Filename)
 {
@@ -558,7 +603,7 @@ FArchive* FSystemFileManager::CreateFileWriter(const TCHAR* Filename, DWORD Flag
 	if (Filename && *Filename)
 	{
 		const FString Path = PathToWrite(Filename);
-		if (Home && !IsAbsolute(Filename))
+		if (Home)
 			MakeDirectories(Path.Left(DirectoryLength(*Path)));
 		if (Flags & FILEWRITE_EvenIfReadOnly)
 			MakeWritable(Path);
@@ -600,7 +645,10 @@ UBOOL FSystemFileManager::Delete(const TCHAR* Filename, UBOOL RequireExists, UBO
 		return !RequireExists;
 	if (EvenReadOnly && !Entry.Link)
 		MakeWritable(Path);
-	return RemoveFile(Path);
+	if (RemoveFile(Path))
+		return 1;
+	debugf(NAME_Warning, TEXT("Cannot delete '%s', error %i"), *Path, LastError());
+	return 0;
 }
 
 UBOOL FSystemFileManager::Move(const TCHAR* Dest, const TCHAR* Src, UBOOL Replace, UBOOL EvenIfReadOnly, UBOOL Attributes)
@@ -615,10 +663,17 @@ UBOOL FSystemFileManager::Move(const TCHAR* Dest, const TCHAR* Src, UBOOL Replac
 	// A link at the new place is replaced and not followed: directories of the game may link to files that others need.
 	if (!LookAt(From).Link && !appStrcmp(*From, *PathToWrite(Src)) && Rename(To, From))
 		return 1;
-	if (!Delete(Dest, 0, EvenIfReadOnly) || Copy(Dest, Src, Replace, EvenIfReadOnly, Attributes) != COPY_OK)
-		return 0;
-	Delete(Src, 0, 1);
-	return 1;
+	// The old file stays until the new one is complete.
+	const DWORD Reason = LastError();
+	const FString Part = FString(Dest) + TEXT(".part");
+	if (Copy(*Part, Src, 1, 1, Attributes) == COPY_OK && Rename(To, PathToWrite(*Part)))
+	{
+		Delete(Src, 0, 1);
+		return 1;
+	}
+	Delete(*Part);
+	debugf(NAME_Warning, TEXT("Cannot move '%s' to '%s', error %i"), *From, *To, Reason);
+	return 0;
 }
 
 // Packed files consist of blocks: the size of the packed bytes, that of the bytes themselves, and the packed bytes.
@@ -741,7 +796,7 @@ TArray<FString> FSystemFileManager::FindFiles(const TCHAR* Pattern, UBOOL Files,
 		if ((IsDirectory ? Directories : Files) && Fits(Found, Name))
 			new(Result) FString(Found);
 	};
-	if (Home && !IsAbsolute(Pattern))
+	if (Home)
 		ForAllIn(PathToWrite(*Directory), Add);
 	const INT Own = Result.Num();
 	ForAllIn(Length ? SystemPath(*Directory) : FString(), Add);

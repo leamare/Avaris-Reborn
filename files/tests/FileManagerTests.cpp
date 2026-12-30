@@ -12,6 +12,8 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <signal.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 namespace
@@ -92,6 +94,18 @@ namespace
         delete Writer;
         Bytes += "tail";
 
+        // Two that append at the same time do not overwrite each other.
+        FArchive* Logs[2] = {Files.CreateFileWriter(*(Base + TEXT("Log")), FILEWRITE_Append), Files.CreateFileWriter(*(Base + TEXT("Log")), FILEWRITE_Append)};
+        for (FArchive* Log : Logs)
+        {
+            char Text[] = "text";
+            Log->Serialize(Text, 4);
+            Log->Flush();
+        }
+        delete Logs[0];
+        delete Logs[1];
+        Expect(Files.FileSize(*(Base + TEXT("Log"))) == 8, "one of two logs was overwritten");
+
         FArchive* Reader = Files.CreateFileReader(*Name);
         Expect(Reader->TotalSize() == 50004 && Files.FileSize(*Name) == 50004, "the size is wrong");
         unsigned Seed = 5;
@@ -110,7 +124,7 @@ namespace
         std::memset(Last, 'x', sizeof(Last));
         Reader->Seek(50000);
         Reader->Serialize(Last, sizeof(Last));
-        Expect(Reader->IsError() && Last[15] == 0, "reading past the end is not an error or leaves old bytes");
+        Expect(Reader->IsError() && !std::memcmp(Last, "tail\0\0\0\0\0\0\0\0\0\0\0", 16), "reading past the end is not an error or gives other than the rest and zeros");
         delete Reader;
 
         Expect(!Files.CreateFileWriter(*Name, FILEWRITE_NoReplaceExisting) && Files.FileSize(*Name) == 50004, "replaced a file that had to stay");
@@ -153,6 +167,30 @@ namespace
         Expect(Files.DeleteDirectory(*(Base + TEXT("Tree"))) && !Files.DeleteDirectory(*(Base + TEXT("Tree")), 1), "deleting a missing directory gives a wrong result");
     }
 
+    // From one file system to another. The old file stays when there is no room for the new one.
+    void TestOtherDisk(FFileManager& Files, const std::filesystem::path& Directory, const FString& Base)
+    {
+        char Name[] = "/dev/shm/avaris-files-XXXXXX";
+        if (!mkdtemp(Name))
+            return;
+        const std::filesystem::path Other = Name;
+        Write(Directory / "Here", "here");
+        Write(Other / "There", "there");
+        const FString Here = Base + TEXT("Here"), There = FString(Name) + TEXT("/There");
+        signal(SIGXFSZ, SIG_IGN);
+        rlimit Old, Full;
+        getrlimit(RLIMIT_FSIZE, &Old);
+        Full = Old;
+        Full.rlim_cur = 1;
+        setrlimit(RLIMIT_FSIZE, &Full);
+        const UBOOL Moved = Files.Move(*There, *Here);
+        setrlimit(RLIMIT_FSIZE, &Old);
+        Expect(!Moved && Read(Other / "There") == "there" && Read(Directory / "Here") == "here"
+            && std::distance(std::filesystem::directory_iterator(Other), {}) == 1, "a failed move lost a file or left a part of one");
+        Expect(Files.Move(*There, *Here) && Read(Other / "There") == "here" && !std::filesystem::exists(Directory / "Here"), "a file was not moved to another file system");
+        std::filesystem::remove_all(Other);
+    }
+
     // Without -nohomedir the game writes below the home directory and finds its own files there first.
     void TestHome(const std::filesystem::path& Directory)
     {
@@ -175,6 +213,12 @@ namespace
             Expect(Read(Game / "Avaris.ini") == "supplied" && Read(Home / ".unreal/System/Avaris.ini") == "changed!!", "a file was not written below the home directory");
             Expect(Files.FileSize(TEXT("Avaris.ini")) == 9 && Files.FileSize(TEXT("Other.ini")) == 5, "files of the player and of the game are not told apart");
             Expect(Names(Files, TEXT("*.ini")) == "Avaris.ini Other.ini", "a file in both places is listed twice or not at all");
+            // Profiles have full names.
+            const FString Profile = Files.GetDefaultDirectory() + TEXT("/Profiles/Player/");
+            FArchive* const Save = Files.MakeDirectory(*Profile, 1) ? Files.CreateFileWriter(*(Profile + TEXT("Save"))) : NULL;
+            delete Save;
+            Expect(Save && !std::filesystem::exists(Game / "Profiles") && Files.FileSize(*(Profile + TEXT("Save"))) == 0
+                && Names(Files, Profile + TEXT("../*"), 0, 1) == "Player", "a profile was not written below the home directory");
             Expect(Files.Delete(TEXT("Avaris.ini")) && Files.FileSize(TEXT("Avaris.ini")) == 8, "deleting took the file of the game");
         }
         setenv("HOME", OldHome.c_str(), 1);
@@ -188,6 +232,7 @@ int main()
 {
     static FSystemMalloc Malloc;
     GMalloc = &Malloc;
+    GLog = GNull;
     // Not in /tmp: what a directory looks like when opened as a file depends on the file system.
     std::string Name = (std::filesystem::current_path() / "avaris-files-XXXXXX").string();
     if (!mkdtemp(Name.data()))
@@ -239,6 +284,7 @@ int main()
     TestArchives(Files, Directory, Base);
     TestMoves(Files, Directory, Base);
     TestDirectories(Files, Directory, Base);
+    TestOtherDisk(Files, Directory, Base);
     TestHome(Directory);
     std::filesystem::remove_all(Directory);
     if (Failures)

@@ -10,7 +10,12 @@
 #include "SystemFiles.h"
 
 #include <stdio.h>
+#include <string>
 #include <vector>
+#ifndef _WIN32
+#include <signal.h>
+#include <sys/resource.h>
+#endif
 
 static INT Failures = 0;
 
@@ -155,6 +160,36 @@ static ULinkerLoad* MakePackage(const TCHAR* Name, INT Objects)
 	return Linker;
 }
 
+#ifndef _WIN32
+// The disk gets full at different places of the file. The package that was there before must stay as it was.
+static void TestFullDisk()
+{
+	const TCHAR* const File = TEXT("PackageMapTests-FullDisk.u");
+	UPackage* Package = UObject::CreatePackage(NULL, TEXT("FullDisk"));
+	new(Package, TEXT("FullDiskText"), RF_Public | RF_Standalone) UTextBuffer(std::string(100000, 'x').c_str());
+	Expect(UObject::SavePackage(Package, NULL, RF_Standalone, File) != 0, "a package is saved");
+	const INT Size = GFileManager->FileSize(File);
+	TArray<BYTE> Before, After;
+	appLoadFileToArray(Before, File);
+
+	signal(SIGXFSZ, SIG_IGN);
+	rlimit Old;
+	getrlimit(RLIMIT_FSIZE, &Old);
+	for (const INT Limit : { 0, 10, 8192, 50000, Size - 200, Size - 1 })
+	{
+		rlimit Full = Old;
+		Full.rlim_cur = Limit;
+		setrlimit(RLIMIT_FSIZE, &Full);
+		const UBOOL Saved = UObject::SavePackage(Package, NULL, RF_Standalone, File);
+		setrlimit(RLIMIT_FSIZE, &Old);
+		appLoadFileToArray(After, File);
+		Expect(!Saved && After.Num() == Size && !appMemcmp(&After(0), &Before(0), Size) && GFileManager->FileSize(TEXT("Save.tmp")) < 0, "a full disk is told and leaves the old package alone");
+	}
+	Expect(UObject::SavePackage(Package, NULL, RF_Standalone, File) != 0 && GFileManager->FileSize(File) == Size, "a package is saved when there is room again");
+	GFileManager->Delete(File);
+}
+#endif
+
 static FName NameOf(UPackageMap* Map, FName Name)
 {
 	FBitWriter Writer(16);
@@ -249,6 +284,9 @@ int main()
 	TestStream(0x8d51af65);
 	TestLimits();
 	TestPackages();
+#ifndef _WIN32
+	TestFullDisk();
+#endif
 	if (!Failures)
 		puts("Package maps: passed");
 	fflush(NULL);

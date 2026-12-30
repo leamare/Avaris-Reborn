@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnObj.cpp
 rename to src/Core/Src/UnObj.cpp
-index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc03912c1aee5c 100644
+index 83fdd53d90ba796da438ad876a88f0709482c1aa..0ff1709d56982ff3a5ee5f7a3aa6e33a1a40a17e 100644
 --- a/Avaris-UC2004/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
 @@ -7,6 +7,7 @@
@@ -173,7 +173,35 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  		}
  		else
  		{
-@@ -4555,7 +4605,7 @@ void UObject::HashObject()
+@@ -4415,14 +4465,14 @@ UBOOL UObject::SavePackage( UObject* InOuter, UObject* Base, DWORD TopLevelFlags
+ 		Linker->Summary.Generations.Last().NameCount   = Linker->Summary.NameCount;
+ 		Linker->Seek(0);
+ 		*Linker << Linker->Summary;
++		if( !Linker->Saver->Close() )
++			appThrowf( LocalizeError(TEXT("WriteFailed"),TEXT("Core")) );
+ 		unguard;
+ 
+ 		Success = 1;
+ 	}
+ 	catch( const TCHAR* Msg )
+ 	{
+-		// Delete the temporary file.
+-		GFileManager->Delete( TempFilename );
+ 		Error->Logf( NAME_Warning, TEXT("%s"), Msg );
+ 	}
+ 	if( Linker )
+@@ -4438,7 +4488,9 @@ UBOOL UObject::SavePackage( UObject* InOuter, UObject* Base, DWORD TopLevelFlags
+ 		delete Linker;
+ 	}
+ 	debugf( NAME_Log, TEXT("Save=%f"), GSecondsPerCycle*1000* LOCAL_UNCLOCK(Time) );
+-	if( Success )
++	if( !Success )
++		GFileManager->Delete( TempFilename );	// Now that it is closed.
++	else
+ 	{
+ 		// Move the temporary file.
+ 		debugf( NAME_Log, TEXT("Moving '%s' to '%s'"), TempFilename, Filename );
+@@ -4555,7 +4607,7 @@ void UObject::HashObject()
  	GObjHash[iHash] = this;
  
  	//jg -- Add to hash with the outer
@@ -182,7 +210,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  	HashOuterNext	= GObjHashOuter[iHash];
  	GObjHashOuter[iHash] = this;
  
-@@ -4586,7 +4636,7 @@ void UObject::UnhashObject( INT OuterIndex )
+@@ -4586,7 +4638,7 @@ void UObject::UnhashObject( INT OuterIndex )
  	check(Removed!=0);
  	check(Removed==1);
  	//jg -- Remove from the outer hash
@@ -191,7 +219,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  	Hash    = &GObjHashOuter[iHash];
  	Removed = 0;
  	while( *Hash != NULL )
-@@ -4756,6 +4806,16 @@ UObject* UObject::StaticAllocateObject
+@@ -4756,6 +4808,16 @@ UObject* UObject::StaticAllocateObject
  	{
  		Obj = StaticFindObjectFast( InClass, InOuter, InName );//oldver: Should use NULL instead of InClass to prevent conflicts by name rather than name-class.
  	}
@@ -208,7 +236,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  	UClass*  Cls                        = Cast<UClass>( Obj );
  	INT      Index                      = INDEX_NONE;
  	UClass*  ClassWithin				= NULL;
-@@ -4983,7 +5043,7 @@ private:
+@@ -4983,7 +5045,7 @@ private:
  		// Object could be a misaligned pointer.
  		// Copy the contents of the pointer into a temporary and work on that.
  		UObject* Obj;
@@ -217,7 +245,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  		
  #if DO_GUARD_SLOW
  		guard(CheckValid);
-@@ -5034,7 +5094,7 @@ private:
+@@ -5034,7 +5096,7 @@ private:
  
  		// Contents of pointer might have been modified.
  		// Copy the results back into the misaligned pointer.
@@ -226,7 +254,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  		return *this;
  		unguardSlow;
  	}
-@@ -5344,11 +5404,11 @@ void UObject::ParseParms( const TCHAR* Parms )
+@@ -5344,11 +5406,11 @@ void UObject::ParseParms( const TCHAR* Parms )
  void UObject::CacheDrivers( UBOOL ForceRefresh )
  {
  	guard(UObject::CacheDrivers);
@@ -240,7 +268,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  
  	// If force or the language hasn't been cached
  	if( ForceRefresh || appStricmp(GObjCachedLanguage,UObject::GetLanguage())!=0 )
-@@ -5376,6 +5436,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
+@@ -5376,6 +5438,15 @@ void UObject::CacheDrivers( UBOOL ForceRefresh )
  		// with the default language extension
  		TArray<FString> Files = GFileManager->FindFiles( Filename, 1, 0 );
  
@@ -256,7 +284,7 @@ index 83fdd53d90ba796da438ad876a88f0709482c1aa..4d20bb929eb774141391d3aec9bc0391
  		// For each file in the list
  		for( INT j = 0; j < Files.Num(); j++ )
  		{
-@@ -6069,7 +6138,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+@@ -6069,7 +6140,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
  // Singleton object pool
  FObjectPool UObject::GObjPool;
  // Singleton list node pool
