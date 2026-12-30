@@ -1,11 +1,11 @@
 diff --git a/Avaris-UC2004/Core/Inc/UnUnix.h b/src/Core/Inc/UnUnix.h
-similarity index 81%
+similarity index 77%
 rename from Avaris-UC2004/Core/Inc/UnUnix.h
 rename to src/Core/Inc/UnUnix.h
-index 9bcf565f708e6c17730f4564c8468f945d4ee460..163345eeccc3df48cd4703c16a23422c0e308b65 100644
+index 9bcf565f708e6c17730f4564c8468f945d4ee460..7d0a17602c116505214ac24bb3749574edf25431 100644
 --- a/Avaris-UC2004/Core/Inc/UnUnix.h
 +++ b/src/Core/Inc/UnUnix.h
-@@ -7,8 +7,6 @@
+@@ -7,20 +7,14 @@
  ============================================================================*/
  
  // Pathnames.
@@ -13,8 +13,10 @@ index 9bcf565f708e6c17730f4564c8468f945d4ee460..163345eeccc3df48cd4703c16a23422c
 -char* appUnixPath( const char* Path );
  
  // Networking.
- unsigned long appGetLocalIP( void );
-@@ -18,9 +16,6 @@ int stricmp( const char* s, const char* t );
+-unsigned long appGetLocalIP( void );
+ 
+ // String functions.
+ int stricmp( const char* s, const char* t );
  int strnicmp( const char* s, const char* t, int n );
  char* strupr( char* s );
  

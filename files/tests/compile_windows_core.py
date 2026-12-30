@@ -7,9 +7,10 @@ import subprocess
 import sys
 
 SOURCES = (
-    "Core.cpp", "UExporter.cpp", "UFactory.cpp", "UnAnsi.cpp", "BitStream.cpp", "DynamicArray.cpp", "TextString.cpp",
+    "Core.cpp", "UExporter.cpp", "UFactory.cpp", "BitStream.cpp", "DynamicArray.cpp", "TextString.cpp",
     "MemoryCache.cpp", "UnClass.cpp", "UnCoreNative.cpp", "PackageMap.cpp", "UnCorSc.cpp",
-    "UnLinker.cpp", "Mathematics.cpp", "MemoryStack.cpp", "SystemFiles.cpp", "ConfigFiles.cpp", "Messages.cpp", "UnMisc.cpp", "UnMods.cpp",
+    "UnLinker.cpp", "Mathematics.cpp", "MemoryStack.cpp", "SystemFiles.cpp", "ConfigFiles.cpp", "Messages.cpp", "LibraryFunctions.cpp", "TextParsing.cpp", "Localization.cpp", "FileUtilities.cpp",
+    "Startup.cpp", "UnMods.cpp",
     "UnName.cpp", "UnObj.cpp", "UnProp.cpp", "UnUnix.cpp", "UnVcWin32.cpp",
     "UnThreadingWindows.cpp",
 )

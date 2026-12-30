@@ -169,7 +169,6 @@ add_library(Core SHARED
   src/Commons/Src/Guid.cpp
   Original/Core/Src/UExporter.cpp
   Original/Core/Src/UFactory.cpp
-  Original/Core/Src/UnAnsi.cpp
   src/Engine/Core/Src/BitStream.cpp
   src/Engine/Core/Src/DynamicArray.cpp
   src/Engine/Core/Src/TextString.cpp
@@ -182,7 +181,11 @@ add_library(Core SHARED
   src/Engine/Core/Src/Mathematics.cpp
   src/Engine/Core/Src/MemoryStack.cpp
   src/Engine/Core/Src/SystemFiles.cpp
-  Original/Core/Src/UnMisc.cpp
+  src/Engine/Core/Src/LibraryFunctions.cpp
+  src/Engine/Core/Src/TextParsing.cpp
+  src/Engine/Core/Src/Localization.cpp
+  src/Engine/Core/Src/FileUtilities.cpp
+  src/Engine/Core/Src/Startup.cpp
   src/Engine/Core/Src/ConfigFiles.cpp
   src/Engine/Core/Src/Messages.cpp
   src/Engine/Core/Src/UnMods.cpp
@@ -554,6 +557,14 @@ if(BUILD_TESTING)
   target_include_directories(MessageTests PRIVATE Original/Core/Src)
   target_link_libraries(MessageTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME MessageTests COMMAND MessageTests)
+  add_executable(TextParsingTests tests/TextParsingTests.cpp)
+  target_include_directories(TextParsingTests PRIVATE Original/Core/Src)
+  target_link_libraries(TextParsingTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME TextParsingTests COMMAND TextParsingTests)
+  add_executable(FileUtilityTests tests/FileUtilityTests.cpp)
+  target_include_directories(FileUtilityTests PRIVATE Original/Core/Src)
+  target_link_libraries(FileUtilityTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME FileUtilityTests COMMAND FileUtilityTests)
 
   add_executable(AssetInstallProbe tests/AssetInstallProbe.cpp)
   target_link_libraries(AssetInstallProbe PRIVATE avaris_build_flags avaris_setup)

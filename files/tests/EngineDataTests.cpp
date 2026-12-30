@@ -155,7 +155,7 @@ int main()
 {
 	GMalloc = &Malloc;
 	setbuf( stdout, NULL );
-	appInit( TEXT("Avaris"), TEXT(""), &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0 );
+	appInit( TEXT("Avaris"), TEXT("-NOHOMEDIR"), &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0 );
 	static_assert( sizeof(INT)==4 && sizeof(DWORD)==4 && sizeof(QWORD)==8 && sizeof(UNICHAR)==2, "sizes that the packages rely on" );
 	TestLines();
 	TestStrings();

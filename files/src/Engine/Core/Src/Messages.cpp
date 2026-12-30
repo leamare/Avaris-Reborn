@@ -259,3 +259,71 @@ void FConsoleMessages::SetContext(FContextSupplier* Supplier)
 {
 	Context = Supplier;
 }
+
+/*-----------------------------------------------------------------------------
+	How messages get to them.
+-----------------------------------------------------------------------------*/
+
+// Kinds of messages that the settings suppress are not even put together.
+void FOutputDevice::Log(EName Event, const TCHAR* Text)
+{
+	if (!FName::SafeSuppressed(Event))
+		Serialize(Text, Event);
+}
+void FOutputDevice::Log(const TCHAR* Text)							{ Log(NAME_Log, Text); }
+void FOutputDevice::Log(const FString& Text)						{ Log(NAME_Log, *Text); }
+void FOutputDevice::Log(EName Event, const FString& Text)			{ Log(Event, *Text); }
+
+void FOutputDevice::Logf(EName Event, const TCHAR* Format, ...)
+{
+	if (!FName::SafeSuppressed(Event))
+	{
+		TCHAR Text[4096];
+		GET_VARARGS(Text, ARRAY_COUNT(Text), Format, Format);
+		Text[ARRAY_COUNT(Text) - 1] = 0;
+		Serialize(Text, Event);
+	}
+}
+void FOutputDevice::Logf(const TCHAR* Format, ...)
+{
+	if (!FName::SafeSuppressed(NAME_Log))
+	{
+		TCHAR Text[4096];
+		GET_VARARGS(Text, ARRAY_COUNT(Text), Format, Format);
+		Text[ARRAY_COUNT(Text) - 1] = 0;
+		Serialize(Text, NAME_Log);
+	}
+}
+
+/*-----------------------------------------------------------------------------
+	Errors.
+-----------------------------------------------------------------------------*/
+
+void VARARGS appFailAssert(const ANSICHAR* Expression, const ANSICHAR* File, INT Line)
+{
+	appErrorf(TEXT("Assertion failed: %s [File:%s] [Line: %i]"), Expression, File, Line);
+}
+
+// Throws the text. Those who catch it get the text of the last error.
+void VARARGS appThrowf(const TCHAR* Format, ...)
+{
+	static TCHAR Text[4096];
+	GET_VARARGS(Text, ARRAY_COUNT(Text), Format, Format);
+	Text[ARRAY_COUNT(Text) - 1] = 0;
+	throw(Text);
+}
+
+// Is called for each function that an error leaves, to tell the way to it.
+void VARARGS appUnwindf(const TCHAR* Format, ...)
+{
+	static UBOOL Several = 0;
+	TCHAR Text[4096];
+	GIsCriticalError = 1;
+	GET_VARARGS(Text, ARRAY_COUNT(Text), Format, Format);
+	Text[ARRAY_COUNT(Text) - 1] = 0;
+	if (Several)
+		appStrncat(GErrorHist, TEXT(" <- "), ARRAY_COUNT(GErrorHist));
+	Several = 1;
+	appStrncat(GErrorHist, Text, ARRAY_COUNT(GErrorHist));
+	debugf(NAME_Critical, TEXT("%s"), Text);
+}

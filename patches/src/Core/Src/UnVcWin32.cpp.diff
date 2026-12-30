@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
-similarity index 93%
-rename from Avaris-UC2004/Core/Src/UnVcWin32.cpp
-rename to src/Core/Src/UnVcWin32.cpp
-index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e56da85b3 100644
---- a/Avaris-UC2004/Core/Src/UnVcWin32.cpp
+diff --git a/src/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
+index 98eb475a3f7afcc05e2f611afac179e986b26fc6..f529e5dc12d9bdd650744faf21c81baac9178f8c 100644
+--- a/src/Core/Src/UnVcWin32.cpp
 +++ b/src/Core/Src/UnVcWin32.cpp
 @@ -36,7 +36,7 @@
  #include <string.h>
@@ -92,7 +89,7 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  			NULL, NULL, NULL, NULL, SW_HIDE, NULL, NULL,
  			NULL, NULL, NULL };
  		if( !CreateProcess( NULL, CommandLine, &Attr, &Attr, TRUE, DETACHED_PROCESS | REALTIME_PRIORITY_CLASS,
-@@ -1263,7 +1263,7 @@ CORE_API const TCHAR* appBaseDir()
+@@ -1066,7 +1066,7 @@ CORE_API const TCHAR* appBaseDir()
  		{
  			ANSICHAR ACh[256];
  			GetModuleFileNameA( hInstance, ACh, ARRAY_COUNT(ACh) );
@@ -101,7 +98,7 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  		}
  		else
  #endif
-@@ -1297,7 +1297,7 @@ CORE_API const TCHAR* appComputerName()
+@@ -1100,7 +1100,7 @@ CORE_API const TCHAR* appComputerName()
  		{
  			ANSICHAR ACh[ARRAY_COUNT(Result)];
  			GetComputerNameA( ACh, &Size );
@@ -110,7 +107,7 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  		}
  		else
  #endif
-@@ -1331,7 +1331,7 @@ CORE_API const TCHAR* appUserName()
+@@ -1134,7 +1134,7 @@ CORE_API const TCHAR* appUserName()
  		{
  			ANSICHAR ACh[ARRAY_COUNT(Result)];
  			GetUserNameA( ACh, &Size );
@@ -119,7 +116,7 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  		}
  		else
  #endif
-@@ -1622,16 +1622,11 @@ void appPlatformInit()
+@@ -1425,16 +1425,11 @@ void appPlatformInit()
  
  		for( INT i=0; i<3; i++ )
  		{
@@ -139,7 +136,7 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  
  			DWORD	StartMsec	= timeGetTime(),
  					EndMsec		= StartMsec;
-@@ -1642,14 +1637,9 @@ void appPlatformInit()
+@@ -1445,14 +1440,9 @@ void appPlatformInit()
  				EndMsec = timeGetTime();
  			}
  			
@@ -157,7 +154,7 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  
  			GSecondsPerCycle = Min<DOUBLE>( GSecondsPerCycle, 1.0 / (1000.f * ( C2 - C1 ) / (EndMsec - StartMsec)) );
  		}
-@@ -1657,13 +1647,13 @@ void appPlatformInit()
+@@ -1460,13 +1450,13 @@ void appPlatformInit()
  		timeEndPeriod( 1 );
  #endif
  		debugf( NAME_Init, TEXT("CPU Speed=%f MHz"), 0.000001 / GSecondsPerCycle );
@@ -173,7 +170,7 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  	}
  	unguard;
  
-@@ -1673,7 +1663,7 @@ void appPlatformInit()
+@@ -1476,7 +1466,7 @@ void appPlatformInit()
  	GlobalMemoryStatus(&M);
  	GPhysicalMemory=M.dwTotalPhys;
  	debugf( NAME_Init, TEXT("Memory total: Phys=%iK Pagef=%iK Virt=%iK"), M.dwTotalPhys/1024, M.dwTotalPageFile/1024, M.dwTotalVirtual/1024 );
@@ -182,3 +179,24 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e
  	unguard;
  
  #ifndef _XBOX
+@@ -1487,10 +1477,6 @@ void appPlatformInit()
+ 	debugf( NAME_Init, TEXT("Working set: %X / %X"), WsMin, WsMax );
+ 	unguard;
+ 
+-	// Create file streaming thread.
+-	HANDLE hThread = CreateThread( NULL, 0, FileStreamingThread, 0, 0, &FileStreamingThreadId );
+-	check(hThread);
+-	CloseHandle( hThread );
+ #endif
+ 
+ 	unguard;
+@@ -1554,9 +1540,6 @@ CORE_API void appMemCPUFastAccess(void* pAddr,DWORD dwSize,
+ }
+ #endif
+ 
+-#ifndef _XBOX
+-FLOAT CORE_API appSqrt(FLOAT fl) { return sqrt(fl); }
+-#endif
+ 
+ #ifdef DEBUG_LOGGING
+ /* scion ======================================================================

@@ -1,5 +1,5 @@
 diff --git a/src/Core/Src/UnUnix.cpp b/src/Core/Src/UnUnix.cpp
-index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090cf0dcf3a6 100644
+index 2f32e255ef25c606b124dbdc4aeff80c4e17fde9..d542e3afc90d1984edbb772ca7c1d8c4cacd2e02 100644
 --- a/src/Core/Src/UnUnix.cpp
 +++ b/src/Core/Src/UnUnix.cpp
 @@ -9,9 +9,15 @@
@@ -50,7 +50,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  		return 1;
  	}
  	return 0;
-@@ -1436,14 +1439,14 @@ CORE_API DOUBLE appSecondsSlow()
+@@ -1415,14 +1418,14 @@ CORE_API DOUBLE appSecondsSlow()
  #if !DEFINED_appCycles
  CORE_API DWORD appCycles()
  {
@@ -67,7 +67,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  }
  #endif
  
-@@ -1796,6 +1799,8 @@ void appPlatformPreInit()
+@@ -1775,6 +1778,8 @@ void appPlatformPreInit()
  
  #if __LINUX_X86__
      GRunningOS = OS_LINUX_X86;
@@ -76,7 +76,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  #elif (defined __FreeBSD__)
      #error determine if x86 or Alpha or whatnot...
      GRunningOS = OS_FREEBSD_X86;
-@@ -1814,7 +1819,7 @@ void appPlatformPreInit()
+@@ -1793,7 +1798,7 @@ void appPlatformPreInit()
  FCriticalSection::FCriticalSection() {}
  FCriticalSection::~FCriticalSection() {}
  void FCriticalSection::Lock() {}
@@ -85,7 +85,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  FScopeCriticalSection::FScopeCriticalSection( FCriticalSection* InCriticalSection ) {}
  FScopeCriticalSection::~FScopeCriticalSection() {}
  
-@@ -1824,7 +1829,11 @@ FCriticalSection::FCriticalSection()
+@@ -1803,7 +1808,11 @@ FCriticalSection::FCriticalSection()
  {
  	guard(FCriticalSection::FCriticalSection);
  	Handle = new pthread_mutex_t;
@@ -98,7 +98,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  	check(rc == 0);
  	unguard;
  }
-@@ -1850,16 +1859,6 @@ void FCriticalSection::Unlock()
+@@ -1829,23 +1838,14 @@ void FCriticalSection::Unlock()
  	check(rc == 0);
  }
  
@@ -114,9 +114,9 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
 -}
  
  
- static pthread_t FileStreamingThreadId = 0;
-@@ -1896,6 +1895,8 @@ static void *FileStreamingThread( void* Arg )
+ #endif
  
+-
  static void DoCPUID( int i, DWORD *A, DWORD *B, DWORD *C, DWORD *D )
  {
 +#if defined(__i386__) || defined(__x86_64__)
@@ -124,7 +124,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  #else
  	*A=*B=*C=*D=0;
  #endif
-@@ -1965,12 +1966,12 @@ void appPlatformInit()
+@@ -1915,12 +1915,12 @@ void appPlatformInit()
  		debugf( NAME_Init, TEXT("CPU Detected: %s (%s)"), Model, Brand );
  		debugf( NAME_Init, TEXT("CPU Features:%s"), FeatStr );
  
@@ -139,7 +139,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  	}
  
  	// CPU speed.
-@@ -2019,12 +2020,12 @@ void appPlatformInit()
+@@ -1969,12 +1969,12 @@ void appPlatformInit()
  		}
  
  		debugf( NAME_Init, TEXT("CPU Speed=%f MHz"), 0.000001 / GSecondsPerCycle );
@@ -154,7 +154,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  		GSecondsPerCycle = 1;
  	}
  
-@@ -2032,21 +2033,17 @@ void appPlatformInit()
+@@ -1982,21 +1982,17 @@ void appPlatformInit()
  	int mhz = GetCPUSpeed();  // (Carbon function.)
  	GSecondsPerCycle = 0.000001 * ((float) mhz);
  	debugf( NAME_Init, TEXT("CPU Speed=%d MHz"), (int) mhz);
@@ -179,16 +179,21 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  	}
  	unguard;
  
-@@ -2183,7 +2180,7 @@ unsigned long appGetLocalIP( void )
- 			gethostbyname_mutex->Lock();
- 			struct hostent *Hostinfo = gethostbyname( Hostname );
- 			if (Hostinfo != NULL)
--				LocalIP = *(unsigned long*)Hostinfo->h_addr_list[0];
-+				LocalIP = *(DWORD*)Hostinfo->h_addr_list[0];
- 			gethostbyname_mutex->Unlock();
- 		}
- 	}
-@@ -2199,10 +2196,10 @@ unsigned long appGetLocalIP( void )
+@@ -2065,13 +2061,6 @@ void appPlatformInit()
+ 
+ 	signal( SIGPIPE, SIG_IGN );
+ 
+-#ifdef USE_FILESTREAM_THREAD
+-	int rc = pthread_create(&FileStreamingThreadId, NULL,
+-                            FileStreamingThread, NULL);
+-	check(rc == 0);
+-    if (rc == 0)
+-        pthread_detach(FileStreamingThreadId);
+-#endif
+ 
+ 	unguard;
+ }
+@@ -2120,10 +2109,10 @@ void appPlatformExit()
  int stricmp( const char* s, const char* t )
  {
  	int	i;
@@ -201,7 +206,7 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  }
  
  int strnicmp( const char* s, const char* t, int n )
-@@ -2210,10 +2207,10 @@ int strnicmp( const char* s, const char* t, int n )
+@@ -2131,10 +2120,10 @@ int strnicmp( const char* s, const char* t, int n )
  	int	i;
  	if( n <= 0 )
  		return 0;
@@ -214,47 +219,16 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
  }
  
  char* strupr( char* s )
-@@ -2254,12 +2251,12 @@ UBOOL FFileStream::Read( INT StreamId, INT Bytes )
+@@ -2146,36 +2135,47 @@ char* strupr( char* s )
+ }
  
- UBOOL FFileStream::Create( INT StreamId, const TCHAR* Filename )
- {
--    char *unixpath = appUnixPath(appToAnsi(Filename));
-+    const FString Path = GFileManager->ResolvePath(Filename);
- 	switch ( Streams[StreamId].Type )
- 	{
- 		case ST_Regular:
- 		{
--            FILE *Handle = fopen(unixpath, "rb");
-+            FILE *Handle = fopen(*Path, "rb");
- 			if( Handle == NULL )
- 			{
- 				Streams[StreamId].Handle = NULL;
-@@ -2291,16 +2288,6 @@ UBOOL FFileStream::Destroy( INT StreamId )
- 			Streams[StreamId].Used		= 0;
- 			return true;
- 		}
--		case ST_Ogg:
--		case ST_OggLooping:
--		{
--			if ( Streams[StreamId].TDD )
--				ov_clear( (OggVorbis_File*) Streams[StreamId].TDD );
--			Streams[StreamId].TDD		= NULL;
--			Streams[StreamId].Handle	= NULL;
--			Streams[StreamId].Used		= 0;
--			return true;
--		}
- 		default:
- 			return false;
- 	}
-@@ -2313,6 +2300,49 @@ UBOOL FFileStream::Destroy( INT StreamId )
- 	Stuff.
+ /*-----------------------------------------------------------------------------
+-	File Streaming.
++	Stuff.
  -----------------------------------------------------------------------------*/
  
-+CORE_API FLOAT appSqrt(FLOAT fl)
-+{
-+	return (FLOAT)appSqrt((DOUBLE)fl);
-+}
-+
+ 
+-  	return false;
 +void appSystemCmd( const TCHAR* Cmd, const TCHAR* Parms, FString* Error )
 +{
 +	debugf(NAME_Log, TEXT("appSystemCmd %s %s"), Cmd, Parms ? Parms : TEXT(""));
@@ -263,36 +237,49 @@ index 6ea27f5f4501dfd6f5fe911130e693eea94051b9..c1f08650d400f2c98aa3e82b5907090c
 +	INT Code = system(TCHAR_TO_ANSI(CommandLine));
 +	if (Error)
 +		*Error = Code == 0 ? TEXT("") : LocalizeError(TEXT("CmdFailed"), TEXT("Core"));
-+}
-+
+ }
+ 
+-UBOOL FFileStream::Create( INT StreamId, const TCHAR* Filename )
 +#ifdef DEBUG_LOGGING
 +void __cdecl FTraceLog::operator()(const TCHAR* pszFmt, ...) const
-+{
+ {
+-    char *unixpath = appUnixPath(appToAnsi(Filename));
+-	switch ( Streams[StreamId].Type )
 +	if (pDev != NULL && !FName::SafeSuppressed(NAME_Log))
-+	{
+ 	{
 +		TCHAR TempStr[4096];
 +		va_list Args;
 +		va_start(Args, pszFmt);
 +		VSNPRINTF(TempStr, ARRAY_COUNT(TempStr), pszFmt, Args);
 +		va_end(Args);
 +		pDev->Serialize(TempStr, NAME_Log);
-+	}
-+}
-+
+ 	}
+-
+-    return false;
+ }
+ 
+-UBOOL FFileStream::Destroy( INT StreamId )
 +void __cdecl FTraceLog::operator()(enum EName Type, const TCHAR* pszFmt, ...) const
-+{
+ {
+-	switch ( Streams[StreamId].Type )
 +	if (pDev != NULL && !FName::SafeSuppressed(Type))
-+	{
+ 	{
 +		TCHAR TempStr[4096];
 +		va_list Args;
 +		va_start(Args, pszFmt);
 +		VSNPRINTF(TempStr, ARRAY_COUNT(TempStr), pszFmt, Args);
 +		va_end(Args);
 +		pDev->Serialize(TempStr, Type);
-+	}
-+}
+ 	}
+-
+-    return false;
+ }
+-
+-
+-/*-----------------------------------------------------------------------------
+-	Stuff.
+------------------------------------------------------------------------------*/
 +#endif
-+
+ 
  CORE_API const void EdLoadErrorf( INT Type, const TCHAR* Fmt, ... )
  { }
- 

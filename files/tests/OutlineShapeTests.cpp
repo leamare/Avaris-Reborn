@@ -176,7 +176,7 @@ int main(int Count, char** Arguments)
 		return 2;
 	GMalloc = &Malloc;
 	GIsClient = GIsServer = 1;
-	appInit("Avaris", "", &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0);
+	appInit("Avaris", "-NOHOMEDIR", &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0);
 	UObject::SetLanguage("int");
 	GIsClient = GIsServer = 1;
 

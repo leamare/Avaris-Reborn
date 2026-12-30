@@ -120,16 +120,16 @@
     "to": "src/Core/Src/UnCoreNative.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/UnMisc.cpp",
-    "to": "src/Core/Src/UnMisc.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UnName.cpp",
     "to": "src/Core/Src/UnName.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnUnix.cpp",
     "to": "src/Core/Src/UnUnix.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Core/Src/UnVcWin32.cpp",
+    "to": "src/Core/Src/UnVcWin32.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Classes/AnimNotifyProps.uc",
