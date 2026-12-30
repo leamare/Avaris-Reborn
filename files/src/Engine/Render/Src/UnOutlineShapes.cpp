@@ -56,7 +56,7 @@ static UBOOL ReadNumber( const TCHAR*& Text, FLOAT& Value )
 {
 	TCHAR* End;
 	Value = strtod( Text, &End );
-	if( End == Text )
+	if( End == Text || !(Value > -100000.f && Value < 100000.f) )		// "nan" and "inf" are numbers for strtod.
 		return 0;
 	Text = End;
 	return 1;

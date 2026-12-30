@@ -174,6 +174,14 @@ static std::shared_ptr<FPictureFont> LoadPictures( const TCHAR* Name )
 	unguard;
 }
 
+// What is no number counts as missing.
+static FLOAT ReadLimited( const TCHAR* Section, const TCHAR* Key, FLOAT Default, FLOAT Low, FLOAT High )
+{
+	FLOAT Value = Default;
+	GConfig->GetFloat( Section, Key, Value, FontConfig );
+	return Value >= Low ? ::Min( Value, High ) : Value < Low ? Low : Default;
+}
+
 static std::shared_ptr<FFontFamily> LoadFamily( const TCHAR* Name )
 {
 	guard(LoadFamily);
@@ -197,11 +205,9 @@ static std::shared_ptr<FFontFamily> LoadFamily( const TCHAR* Name )
 				Result->Traced.push_back( Pictures );
 	}
 
-	Result->BoldX = Result->BoldY = 0.f;
-	Result->Width = 1.f;
-	GConfig->GetFloat( Name, TEXT("BoldX"), Result->BoldX, FontConfig );
-	GConfig->GetFloat( Name, TEXT("BoldY"), Result->BoldY, FontConfig );
-	GConfig->GetFloat( Name, TEXT("Width"), Result->Width, FontConfig );
+	Result->BoldX = ReadLimited( Name, TEXT("BoldX"), 0.f, -1.f, 1.f );
+	Result->BoldY = ReadLimited( Name, TEXT("BoldY"), 0.f, -1.f, 1.f );
+	Result->Width = ReadLimited( Name, TEXT("Width"), 1.f, 0.1f, 10.f );
 	Result->HasTrueType = 0;
 	if( GConfig->GetString( Name, TEXT("TrueType"), Value, FontConfig ) && Value.Len() )
 	{

@@ -97,15 +97,25 @@ void FOutline::Embolden( float X, float Y )
 	Drawing.
 -----------------------------------------------------------------------------*/
 
+// Outlines may come from damaged files. This is far outside of every picture, and what is no number goes there too.
+static FPoint Limit( FPoint A )
+{
+	const auto One = []( float Value ) { return Value > -1e6f ? (std::min)( Value, 1e6f ) : -1e6f; };
+	return { One( A.X ), One( A.Y ) };
+}
+
 // Adds the part of the row right of a line, as differences between neighbours.
 static void AddLine( std::vector<float>& Cover, int Width, int Height, FPoint A, FPoint B )
 {
+	A = Limit( A );
+	B = Limit( B );
 	if( A.Y == B.Y )
 		return;
 	const float Direction = A.Y < B.Y ? 1.f : -1.f;
 	if( A.Y > B.Y )
 		std::swap( A, B );
-	const float Slope = (B.X - A.X) / (B.Y - A.Y);
+	// Not the slope: the height can be so small that it is infinite.
+	const float Tall = B.Y - A.Y, Wide = B.X - A.X;
 	const int Last = std::min( Height, (int)std::ceil( B.Y ) );
 	for( int Y=std::max( 0, (int)std::floor( A.Y ) ); Y<Last; Y++ )
 	{
@@ -114,7 +124,7 @@ static void AddLine( std::vector<float>& Cover, int Width, int Height, FPoint A,
 			continue;
 		float* Row = &Cover[size_t(Y) * (Width+2)];
 		const float High = (Bottom - Top) * Direction;
-		float X0 = A.X + (Top - A.Y) * Slope, X1 = A.X + (Bottom - A.Y) * Slope;
+		float X0 = A.X + (Top - A.Y) / Tall * Wide, X1 = A.X + (Bottom - A.Y) / Tall * Wide;
 		if( X0 > X1 )
 			std::swap( X0, X1 );
 		X0 = std::min( std::max( X0, 0.f ), float(Width) );
@@ -717,7 +727,7 @@ struct FTrueTypeFont::FData
 		FPoint	At;
 		bool	OnCurve, Last;
 	};
-	enum { MaxPoints = 65536, MaxParts = 256, MaxDepth = 8 };
+	enum { MaxPoints = 4096, MaxParts = 256, MaxDepth = 8 };
 
 	FTable	Characters, Glyphs, Places, Widths;
 	int		NumGlyphs = 0, NumWidths = 0;

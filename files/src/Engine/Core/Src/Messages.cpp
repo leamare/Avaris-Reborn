@@ -13,10 +13,6 @@ class FLogLine
 {
 public:
 	FLogLine(FArchive& InFile) : File(InFile), Used(0) {}
-	~FLogLine()
-	{
-		Write();
-	}
 	FLogLine& operator<<(const TCHAR* Text)
 	{
 		for (; *Text; ++Text)
@@ -28,17 +24,18 @@ public:
 		return *this;
 	}
 
-private:
-	FArchive&	File;
-	INT			Used;
-	TCHAR		Buffer[2048];
-
+	// The end of the line. Not in a destructor, which could not pass on an error.
 	void Write()
 	{
 		if (Used)
 			File.Serialize(Buffer, Used * sizeof(TCHAR));
 		Used = 0;
 	}
+
+private:
+	FArchive&	File;
+	INT			Used;
+	TCHAR		Buffer[2048];
 };
 
 FLogFile::FLogFile()
@@ -86,7 +83,7 @@ void FLogFile::Write(const TCHAR* Text, EName Event)
 	if (!LogAr && !bFailed)
 		Open();
 	if (LogAr && Event != NAME_Title)
-		FLogLine(*LogAr) << FName::SafeString(Event) << TEXT(": ") << Text << LINE_TERMINATOR;
+		(FLogLine(*LogAr) << FName::SafeString(Event) << TEXT(": ") << Text << LINE_TERMINATOR).Write();
 	if (GLogHook)
 		GLogHook->Serialize(Text, Event);
 }

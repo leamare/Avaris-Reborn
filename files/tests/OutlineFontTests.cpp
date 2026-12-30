@@ -84,6 +84,21 @@ int main( int Count, char** Arguments )
 	DrawOutline( Outside, FullAgain.data(), 8, 8, 8 );
 	CHECK( Sum( FullAgain ) > 63 );
 
+	// What is no number, too large, or as flat as a line does not leave the picture either.
+	const float Zero = 0, Endless = 1 / Zero;
+	for( float Odd : { Endless, -Endless, Endless - Endless, 3e38f, -3e38f, 1e9f } )
+		for( int Corner = 0; Corner < 6; ++Corner )
+		{
+			FOutline Shape;
+			Shape.Contours = { { { 1, 1 }, { 7, 2 }, { 4, 7 } } };
+			(Corner % 2 ? Shape.Contours[0][Corner / 2].Y : Shape.Contours[0][Corner / 2].X) = Odd;
+			DrawOutline( Shape, FullAgain.data(), 8, 8, 8 );
+		}
+	FOutline Flat;
+	Flat.Contours = { { { 0, 1e-42f }, { 5000, 0 }, { 5000, 2e-42f } } };
+	DrawOutline( Flat, FullAgain.data(), 8, 8, 8 );
+	CHECK( Sum( FullAgain ) < 0.1 );
+
 	CHECK( Count == 2 );
 	std::ifstream File( Count == 2 ? Arguments[1] : "", std::ios::binary );
 	const std::vector<char> Bytes( (std::istreambuf_iterator<char>( File )), std::istreambuf_iterator<char>() );
@@ -101,6 +116,7 @@ int main( int Count, char** Arguments )
 	CHECK( !Broken.Load( Nothing.data(), Nothing.size() ) );
 
 	// A damaged or cut file is refused or read in part, but never read past its end. Each copy has its exact size.
+	std::vector<uint8_t> Picture( 32 * 32 );
 	unsigned Seed = 1;
 	const auto Random = [&Seed] { return Seed = Seed * 1103515245 + 12345, Seed >> 8; };
 	int Opened = 0;
@@ -121,7 +137,9 @@ int main( int Count, char** Arguments )
 				size_t Points = 0;
 				for( const auto& Contour : Letter.Contours )
 					Points += Contour.size();
-				CHECK( Points < 65536 * 13 );
+				CHECK( Points < 4096 * 13 );
+				Letter.Transform( 24, 24, 4, 26 );
+				DrawOutline( Letter, Picture.data(), 32, 32, 32 );
 			}
 	}
 	CHECK( Opened > 100 );

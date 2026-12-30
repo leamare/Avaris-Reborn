@@ -589,7 +589,16 @@ if(BUILD_TESTING)
   endif()
 
   add_executable(OutlineFontTests tests/OutlineFontTests.cpp src/Commons/Src/OutlineFont.cpp)
-  target_include_directories(OutlineFontTests PRIVATE src/Commons/Inc src/ThirdParty/stb)
+  target_include_directories(OutlineFontTests PRIVATE src/Commons/Inc)
+  # It reads damaged files, so accesses outside of the memory have to be seen, where the compiler can do that.
+  include(CheckCXXSourceCompiles)
+  set(CMAKE_REQUIRED_FLAGS "-fsanitize=address,undefined")
+  check_cxx_source_compiles("int main() { return 0; }" AVARIS_HAS_SANITIZERS)
+  unset(CMAKE_REQUIRED_FLAGS)
+  if(AVARIS_HAS_SANITIZERS)
+    target_compile_options(OutlineFontTests PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=undefined)
+    target_link_options(OutlineFontTests PRIVATE -fsanitize=address,undefined)
+  endif()
   add_test(NAME OutlineFontTests COMMAND OutlineFontTests ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Michroma-Regular.ttf)
 
   add_executable(OutlineShapeTests tests/OutlineShapeTests.cpp)

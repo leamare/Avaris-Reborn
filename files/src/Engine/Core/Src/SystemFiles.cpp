@@ -9,10 +9,12 @@
 #include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <time.h>
 #include <algorithm>
+#include <map>
+#include <mutex>
 #include <string>
 #include <vector>
 #endif
@@ -151,6 +153,71 @@ static const FOpenFile NoFile = -1;
 
 // The content was made on Windows, where the case of letters does not matter. A part of a path that does not exist as
 // written is looked for among its neighbours, and all of them are tried: a mod can bring "textures" next to "Textures".
+//
+// Many files are looked for in several places, and most of these do not have them. So the names in a directory are kept
+// until it changes. One that has changed in the last seconds is read again each time: the clock of a file system may
+// not tell two changes apart that follow quickly.
+//
+class FDirectoryNames
+{
+public:
+	static std::vector<std::string> GetOthers(const TCHAR* Directory, const TCHAR* Name)
+	{
+		// Never deleted: files are still looked for when the program ends.
+		static FDirectoryNames& All = *new FDirectoryNames;
+		std::lock_guard<std::mutex> Lock(All.Guard);
+		std::vector<std::string> Result;
+		struct stat Info;
+		if (stat(Directory, &Info) != 0)
+			return Result;
+		if (All.Known.size() >= 256)
+			All.Known.clear();
+		FNames& Names = All.Known[Directory];
+		if (!Names.Settled || Names.Device != Info.st_dev || Names.Node != Info.st_ino ||
+			Names.Changed.tv_sec != Info.st_mtim.tv_sec || Names.Changed.tv_nsec != Info.st_mtim.tv_nsec)
+		{
+			Names.ByLowerCase.clear();
+			Names.Settled = false;
+			if (DIR* const Search = opendir(Directory))
+			{
+				while (const dirent* const Entry = readdir(Search))
+					Names.ByLowerCase.emplace(Lower(Entry->d_name), Entry->d_name);
+				closedir(Search);
+				Names.Settled = Info.st_mtim.tv_sec + 3 < time(NULL);
+			}
+			Names.Device = Info.st_dev;
+			Names.Node = Info.st_ino;
+			Names.Changed = Info.st_mtim;
+		}
+		const auto Range = Names.ByLowerCase.equal_range(Lower(Name));
+		for (auto Entry = Range.first; Entry != Range.second; ++Entry)
+			if (Entry->second != Name)
+				Result.push_back(Entry->second);
+		std::sort(Result.begin(), Result.end());
+		return Result;
+	}
+
+private:
+	struct FNames
+	{
+		dev_t		Device = 0;
+		ino_t		Node = 0;
+		timespec	Changed = {};
+		bool		Settled = false;
+		std::multimap<std::string, std::string> ByLowerCase;
+	};
+	std::mutex						Guard;
+	std::map<std::string, FNames>	Known;
+
+	static std::string Lower(std::string Text)
+	{
+		for (char& Char : Text)
+			if (Char >= 'A' && Char <= 'Z')
+				Char += 'a' - 'A';
+		return Text;
+	}
+};
+
 struct FPathSearch
 {
 	bool			All;		// Not only the first one.
@@ -178,16 +245,7 @@ struct FPathSearch
 		if (Found.Num() && !All)
 			return;
 
-		std::vector<std::string> Others;
-		if (DIR* const Search = opendir(Start.Len() ? *Start : "."))
-		{
-			while (const dirent* const Neighbour = readdir(Search))
-				if (!strcasecmp(Neighbour->d_name, *Part) && strcmp(Neighbour->d_name, *Part))
-					Others.push_back(Neighbour->d_name);
-			closedir(Search);
-		}
-		std::sort(Others.begin(), Others.end());
-		for (const std::string& Other : Others)
+		for (const std::string& Other : FDirectoryNames::GetOthers(Start.Len() ? *Start : ".", *Part))
 			if (All || !Found.Num())
 				Look(Start + Other.c_str(), Rest);
 	}

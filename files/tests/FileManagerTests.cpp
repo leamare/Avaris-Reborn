@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -80,6 +81,17 @@ namespace
         Expect(Names(Files, Base + TEXT("Maps/DM-*.unr")) == "dm-A.unr DM-b.unr DM-Second.unr", "directories with other letter case are not listed together");
         Expect(Files.ResolvePath(*(Base + TEXT("Maps/New.unr"))) == Base + TEXT("Maps/New.unr"), "a new file does not go where it is written");
         std::filesystem::remove_all(Directory / "maps");
+
+        // The names of a directory that has not changed for a while are remembered, and a change is noticed.
+        std::filesystem::create_directories(Directory / "Quiet");
+        std::filesystem::last_write_time(Directory / "Quiet", std::filesystem::file_time_type::clock::now() - std::chrono::hours(1));
+        for (int Round = 0; Round < 3; ++Round)
+            Expect(Files.FileSize(*(Base + TEXT("Quiet/new.u"))) == -1, "a missing file is found");
+        Write(Directory / "Quiet" / "New.u", "new");
+        Expect(Files.FileSize(*(Base + TEXT("Quiet/new.u"))) == 3, "a new file with other letter case is not found");
+        std::filesystem::remove(Directory / "Quiet" / "New.u");
+        Expect(Files.FileSize(*(Base + TEXT("Quiet/new.u"))) == -1, "a deleted file is found");
+        std::filesystem::remove_all(Directory / "Quiet");
 #endif
     }
 

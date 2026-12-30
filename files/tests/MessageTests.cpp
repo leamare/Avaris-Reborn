@@ -42,6 +42,17 @@ namespace
         std::string Text;
         void Serialize(const TCHAR* Message, EName) { Text += Message; Text += '|'; }
     };
+    class FBroken : public FArchive
+    {
+    public:
+        void Serialize(void*, INT) { throw 1; }
+    };
+    class FReport : public FErrorReport
+    {
+    public:
+        std::string Shown;
+        void Show(const TCHAR* Text) { Shown = Text; }
+    };
     class FPlace : public FContextSupplier
     {
     public:
@@ -81,6 +92,78 @@ namespace
         Nowhere.Logf(TEXT("lost"));
         Nowhere.Logf(TEXT("lost too"));
         Expect(!Nowhere.LogAr, "a log was made in a missing directory");
+    }
+
+    // The names on the command line. A log that can not be written does not end the program while it reports an error.
+    void LogNames()
+    {
+        const std::string Old = appCmdLine();
+        TCHAR* const Line = const_cast<TCHAR*>(appCmdLine());
+        std::strcpy(Line, "LOG=Second.log ABSLOG=First.log");
+        {
+            FLogFile Log;
+            Log.Logf(TEXT("here"));
+            Expect(!std::strcmp(Log.Filename, "First.log") && Get("First.log").find("here") != std::string::npos, "ABSLOG does not come before LOG");
+        }
+        std::strcpy(Line, "LOG=Second.log");
+        {
+            FLogFile Log;
+            Log.Logf(TEXT("here"));
+            Expect(Get("Second.log").find("here") != std::string::npos, "LOG does not name the log");
+        }
+        std::strcpy(Line, Old.c_str());
+
+        FLogFile Log;
+        FBroken Broken;
+        Log.LogAr = &Broken;
+        bool Thrown = false;
+        try { Log.Serialize(TEXT("x"), NAME_Log); } catch (int) { Thrown = true; }
+        Expect(Thrown, "an error of the log is lost");
+        GIsCriticalError = 1;
+        Log.Serialize(TEXT("x"), NAME_Critical);
+        GIsCriticalError = 0;
+        Log.LogAr = NULL;
+    }
+
+    void Report()
+    {
+        for (EName Event : {NAME_Error, NAME_FriendlyError})
+        {
+            FReport Error;
+            FKeeper Log;
+            FOutputDevice* const OldLog = GLog;
+            GLog = &Log;
+            GIsGuarded = 1;
+            GIsCriticalError = 0;
+            const std::string Long(5000, 'z');
+            bool Thrown = false;
+            try { Error.Serialize(Event == NAME_Error ? TEXT("it broke %s") : Long.c_str(), Event); } catch (int) { Thrown = true; }
+            Expect(Thrown && GIsCriticalError, "an error does not go up");
+            appStrncat(GErrorHist, TEXT("Tick"), ARRAY_COUNT(GErrorHist));
+            try { Error.Serialize(TEXT("again"), NAME_Error); } catch (int) {}
+            Error.HandleError();
+            Expect(Log.Text.find("Error reentered: again|") != std::string::npos, "a second error is not in the log");
+            if (Event == NAME_Error)
+                Expect(Error.Shown.rfind("it broke %s\r\n\r\n", 0) == 0 && Error.Shown.find("Tick") != std::string::npos, "the report lacks a part");
+            else
+                Expect(Error.Shown.find("Tick") == std::string::npos && Error.Shown.rfind("zzz", 0) == 0, "the player sees names of functions");
+            GLog = OldLog;
+            GIsCriticalError = 0;
+            GIsGuarded = 0;
+        }
+    }
+
+    void Questions()
+    {
+        FConsoleMessages Messages;
+        GIsClient = 1;
+        const std::pair<const char*, UBOOL> Answers[] = {{"y\n", 1}, {"Yes\n", 1}, {"n\n", 0}, {"\n", 0}, {"", 0}};
+        for (const auto& Answer : Answers)
+        {
+            std::ofstream("Answer.txt", std::ios::binary) << Answer.first;
+            Expect(std::freopen("Answer.txt", "r", stdin) && Messages.YesNof(TEXT("Really?")) == Answer.second, "an answer is taken wrongly");
+        }
+        GIsClient = 0;
     }
 
     void Console()
@@ -131,6 +214,9 @@ int main()
     std::filesystem::current_path(Place);
     LogFile();
     Console();
+    LogNames();
+    Questions();
+    Report();
     std::filesystem::current_path(Start);
     std::filesystem::remove_all(Place);
 

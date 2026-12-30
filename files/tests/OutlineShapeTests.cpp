@@ -72,6 +72,14 @@ static void TestLines(const char* Config)
 	GConfig->SetString("Test.Broken", "Size", "8x4", Config);
 	GConfig->SetString("Test.Broken", "Layer0", "000000 | 0,0 8,0", Config);
 
+	for (const char* Number : { "nan", "inf", "-inf", "1e39", "1e6" })
+	{
+		FShapePicture Odd;
+		GConfig->SetString("Test.Odd", "Size", "16x16", Config);
+		GConfig->SetString("Test.Odd", "Layer0", *FString::Printf("FF0000FF | %s,0 16,0 16,16 0,16", Number), Config);
+		Expect(!Odd.Load("Test.Odd", Config), std::string(Number) + " is not a place");
+	}
+
 	FShapePicture Frame, Slope, Turned, Broken, Missing;
 	Expect(Frame.Load("Test.Frame", Config) && Slope.Load("Test.Slope", Config) && Turned.Load("Test.Turned", Config), "sections can be read");
 	Expect(!Broken.Load("Test.Broken", Config) && !Missing.Load("Test.Missing", Config), "a broken section is not used");
