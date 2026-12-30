@@ -27,6 +27,8 @@ Improvements compared to 2021 leak
 - Launcher/installer, which unpacks resources from the official disc image
 - Widescreen HUD, general HUD improvements
 - Reconstruction of video playback between matches and special effects during gameplay
+- Fixed buffer overflow issue in netcode
+- Improved fonts and UI rendering and open font for non-latin glyphs
 
 Tested and should be fully working
 - Launcher-installer and image unpacking
