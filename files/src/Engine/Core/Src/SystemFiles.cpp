@@ -12,6 +12,9 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <algorithm>
+#include <string>
+#include <vector>
 #endif
 #include "CorePrivate.h"
 #include "SystemFiles.h"
@@ -53,6 +56,7 @@ typedef HANDLE FOpenFile;
 static const FOpenFile NoFile = INVALID_HANDLE_VALUE;
 
 static FString SystemPath(const TCHAR* Path)						{ return Path; }
+static TArray<FString> SystemPaths(const TCHAR* Path)				{ TArray<FString> Result; new(Result) FString(Path); return Result; }
 
 static FEntry LookAt(const FString& Path)
 {
@@ -146,49 +150,73 @@ static const FOpenFile NoFile = -1;
 
 
 // The content was made on Windows, where the case of letters does not matter. A part of a path that does not exist as
-// written is looked for among its neighbours.
-static FString SystemPath(const TCHAR* Path)
+// written is looked for among its neighbours, and all of them are tried: a mod can bring "textures" next to "Textures".
+struct FPathSearch
+{
+	bool			All;		// Not only the first one.
+	TArray<FString>	Found;
+	FString			Nearest;	// As much of the path as there is, and the rest as it is written.
+	INT				Depth;
+
+	void Look(const FString& Done, const TCHAR* Rest)
+	{
+		if (Done.Len() > Depth)
+		{
+			Depth = Done.Len();
+			Nearest = Done + Rest;
+		}
+		const INT Slashes = strspn(Rest, "/"), Length = strcspn(Rest + Slashes, "/");
+		const FString Start = Done + FString(Rest).Left(Slashes), Part = FString(Rest + Slashes).Left(Length);
+		if (!Length)
+		{
+			new(Found) FString(Start);
+			return;
+		}
+		Rest += Slashes + Length;
+		if (access(*(Start + Part), F_OK) == 0)
+			Look(Start + Part, Rest);
+		if (Found.Num() && !All)
+			return;
+
+		std::vector<std::string> Others;
+		if (DIR* const Search = opendir(Start.Len() ? *Start : "."))
+		{
+			while (const dirent* const Neighbour = readdir(Search))
+				if (!strcasecmp(Neighbour->d_name, *Part) && strcmp(Neighbour->d_name, *Part))
+					Others.push_back(Neighbour->d_name);
+			closedir(Search);
+		}
+		std::sort(Others.begin(), Others.end());
+		for (const std::string& Other : Others)
+			if (All || !Found.Num())
+				Look(Start + Other.c_str(), Rest);
+	}
+};
+
+static FString WithSystemSlashes(const TCHAR* Path)
 {
 	FString Result = Path;
-	if (!*Path)
-		return Result;
-	TCHAR* const Text = &Result[0];
-	for (TCHAR* Letter = Text; *Letter; ++Letter)
-		if (*Letter == '\\')
-			*Letter = '/';
-	if (access(Text, F_OK) == 0)
-		return Result;
-
-	for (TCHAR* Part = Text; *Part;)
-	{
-		const INT Length = strcspn(Part, "/");
-		if (Length)
-		{
-			const TCHAR After = Part[Length];
-			Part[Length] = 0;
-			if (access(Text, F_OK) != 0)
-			{
-				const FString Directory = Part == Text ? FString(TEXT(".")) : Result.Left(Part - Text);
-				FString Found;
-				if (DIR* const Search = opendir(*Directory))
-				{
-					while (const dirent* const Neighbour = readdir(Search))
-						if (!strcasecmp(Neighbour->d_name, Part) && (!Found.Len() || strcmp(Neighbour->d_name, *Found) < 0))
-							Found = Neighbour->d_name;
-					closedir(Search);
-				}
-				if (!Found.Len())
-				{
-					Part[Length] = After;
-					break;
-				}
-				appMemcpy(Part, *Found, Length);
-			}
-			Part[Length] = After;
-		}
-		Part += Length + (Part[Length] != 0);
-	}
+	for (INT i = 0; i < Result.Len(); i++)
+		if (Result[i] == '\\')
+			Result[i] = '/';
 	return Result;
+}
+
+static FString SystemPath(const TCHAR* Path)
+{
+	const FString Result = WithSystemSlashes(Path);
+	if (!*Path || access(*Result, F_OK) == 0)
+		return Result;
+	FPathSearch Search = {false, TArray<FString>(), Result, 0};
+	Search.Look(FString(), *Result);
+	return Search.Found.Num() ? Search.Found(0) : Search.Nearest;
+}
+
+static TArray<FString> SystemPaths(const TCHAR* Path)
+{
+	FPathSearch Search = {true, TArray<FString>(), FString(), 0};
+	Search.Look(FString(), *WithSystemSlashes(Path));
+	return Search.Found;
 }
 
 static FEntry LookAt(const FString& Path)
@@ -799,7 +827,19 @@ TArray<FString> FSystemFileManager::FindFiles(const TCHAR* Pattern, UBOOL Files,
 	if (Home)
 		ForAllIn(PathToWrite(*Directory), Add);
 	const INT Own = Result.Num();
-	ForAllIn(Length ? SystemPath(*Directory) : FString(), Add);
+	const TArray<FString> Places = SystemPaths(*Directory);
+	for (INT i = 0; i < Places.Num(); i++)
+	{
+		// What another directory hides is not there for the game.
+		const INT Hidden = i ? Result.Num() : 0;
+		ForAllIn(Places(i), [&](const TCHAR* Found, bool IsDirectory)
+		{
+			for (INT j = Own; j < Hidden; j++)
+				if (!appStricmp(*Result(j), Found))
+					return;
+			Add(Found, IsDirectory);
+		});
+	}
 
 	// By name, and what is in both places only once.
 	if (Result.Num())

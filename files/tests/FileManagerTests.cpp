@@ -67,6 +67,20 @@ namespace
         Expect(!Files.CreateFileReader(*(Base + TEXT("Maps"))), "a directory was opened as a file");
         Expect(!Files.CreateFileReader(TEXT("")) && !Files.CreateFileReader(*(Base + TEXT("Missing"))), "opened a file that is not there");
         Expect(Files.ResolvePath(*(Base + TEXT("maps/other.U"))) == Base + TEXT("Maps/Other.u"), "the name for the system is wrong");
+
+#ifndef _WIN32
+        // An archive that was unpacked over the game on Linux can leave directories that differ only in the case of letters.
+        std::filesystem::create_directories(Directory / "maps" / "inner");
+        Write(Directory / "maps" / "DM-Second.unr", "second");
+        Write(Directory / "maps" / "DM-B.unr", "other map");
+        Write(Directory / "maps" / "inner" / "Deep.u", "deep");
+        Expect(Files.FileSize(*(Base + TEXT("Maps/dm-second.unr"))) == 6, "a file in a directory with other letter case is not found");
+        Expect(Files.FileSize(*(Base + TEXT("MAPS/INNER/deep.u"))) == 4, "a file two directories with other letter case below is not found");
+        Expect(Files.FileSize(*(Base + TEXT("Maps/DM-b.unr"))) == 3, "the name as it is written does not come first");
+        Expect(Names(Files, Base + TEXT("Maps/DM-*.unr")) == "dm-A.unr DM-b.unr DM-Second.unr", "directories with other letter case are not listed together");
+        Expect(Files.ResolvePath(*(Base + TEXT("Maps/New.unr"))) == Base + TEXT("Maps/New.unr"), "a new file does not go where it is written");
+        std::filesystem::remove_all(Directory / "maps");
+#endif
     }
 
     void TestArchives(FFileManager& Files, const std::filesystem::path& Directory, const FString& Base)
