@@ -1,6 +1,6 @@
 # Avaris Reborn
 
-<p align="center"><img src="files/src/SDLLaunch/Res/Logo.png" alt="Unreal Championship 2: The Liandri Conflict" width="380"></p>
+<p align="center"><img src="files/src/Assets/Logo.png" alt="Unreal Championship 2: The Liandri Conflict" width="380"></p>
 
 A set of patches for the Unreal Championship 2 codebase to make it complete and modernize it.
 
