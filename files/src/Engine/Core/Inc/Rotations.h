@@ -33,11 +33,20 @@ public:
 	{
 		return *this += FRotator(DeltaPitch, DeltaYaw, DeltaRoll);
 	}
-	// For a camera: never further than straight up, straight down and a quarter of a roll. From 0 to 65535.
+	// For a camera: pitch and roll stop at a quarter of a turn.
 	FRotator AddBounded(INT DeltaPitch, INT DeltaYaw, INT DeltaRoll)
 	{
-		const FRotator Old = Normalize();
-		return *this = FRotator(Clamp(Old.Pitch + DeltaPitch, -16384, 16384), Old.Yaw + DeltaYaw, Clamp(Old.Roll + DeltaRoll, -16384, 16384)).Denormalize();
+		Pitch = TurnUpToQuarter(Pitch, DeltaPitch);
+		Yaw += DeltaYaw;
+		Roll = TurnUpToQuarter(Roll, DeltaRoll);
+		return *this;
+	}
+	// Turns an angle, but not past a quarter of a turn to either side. One that is past it already may turn back freely.
+	static INT TurnUpToQuarter(INT Angle, INT Delta)
+	{
+		const INT Limit = Delta > 0 ? 16384 : 49152;
+		const INT Room = (Delta > 0 ? Limit - Angle : Angle - Limit) & 65535;
+		return (Delta != 0 && Abs(Delta) >= Room ? Limit : Angle + Delta) & 65535;
 	}
 	FRotator GridSnap(const FRotator& Grid) const
 	{

@@ -268,9 +268,12 @@ static void TestRotations()
 		"angles are brought into their range");
 	FRotator Camera(16000, 65000, 0);
 	Camera.AddBounded(1000, 1000, -20000);
-	Expect(Camera == FRotator(16384, 464, 49152), "a camera stops when it looks straight up");
+	Expect(Camera == FRotator(16384, 66000, 49152), "a camera stops when it looks straight up");
 	Camera.AddBounded(-100, 0, 100);
-	Expect(Camera == FRotator(16284, 464, 49252), "and moves on from there");
+	Expect(Camera == FRotator(16284, 66000, 49252), "and moves on from there");
+	Camera = FRotator(40000, 0, 20000);
+	Camera.AddBounded(100, 0, 0);
+	Expect(Camera == FRotator(40100, 0, 20000), "one that looks backwards does not jump");
 	Expect(FRotator(65536, 0, -131072).IsZero() && !FRotator(1, 0, 0).IsZero(), "full turns are no rotation");
 }
 
