@@ -602,6 +602,10 @@ FString FFileManager::ResolvePath(const TCHAR* Filename)
 {
 	return Filename;
 }
+FString FFileManager::GetUserDirectory()
+{
+	return GetDefaultDirectory();
+}
 
 // Until the program has chosen one.
 class FNoFiles : public FFileManager
@@ -621,6 +625,18 @@ class FNoFiles : public FFileManager
 };
 static FNoFiles NoFiles;
 CORE_API FFileManager* GFileManager = &NoFiles;
+
+static FString CurrentDirectory()
+{
+	TCHAR Path[4096] = TEXT("");
+#ifdef _WIN32
+	GetCurrentDirectoryA(ARRAY_COUNT(Path), Path);
+#else
+	if (!getcwd(Path, ARRAY_COUNT(Path)))
+		*Path = 0;
+#endif
+	return Path;
+}
 
 FSystemFileManager::FSystemFileManager() : Home(NULL)
 {
@@ -645,16 +661,21 @@ void FSystemFileManager::Init(UBOOL)
 	}
 	if (!User)
 		return;
-	const FString Path = WithSlash(User) + TEXT(".unreal/System/");
+	const FString Path = WithSlash(User) + TEXT(".uc2-avaris/System/");
 	if (MakeDirectories(Path))
 		Home = new FString(Path);
 #endif
 }
 
-// Full names go below the home directory as well: the game names its profiles so and may not be able to write next to itself.
+// Files of the game are written below the home directory instead, also those with a full name. Other full names stay.
 FString FSystemFileManager::PathToWrite(const TCHAR* Filename) const
 {
-	return SystemPath(Home && appStrncmp(Filename, **Home, Home->Len()) ? *(*Home + Filename) : Filename);
+	if (!Home)
+		return SystemPath(Filename);
+	if (*Filename != '/' && *Filename != '\\')
+		return SystemPath(*(*Home + Filename));
+	const FString Path = SystemPath(Filename), Game = WithSlash(CurrentDirectory());
+	return appStrncmp(*Path, *Game, Game.Len()) ? Path : SystemPath(*(*Home + (*Path + Game.Len())));
 }
 FString FSystemFileManager::ResolvePath(const TCHAR* Filename)
 {
@@ -918,12 +939,9 @@ UBOOL FSystemFileManager::SetDefaultDirectory(const TCHAR* Path)
 }
 FString FSystemFileManager::GetDefaultDirectory()
 {
-	TCHAR Path[4096] = TEXT("");
-#ifdef _WIN32
-	GetCurrentDirectoryA(ARRAY_COUNT(Path), Path);
-#else
-	if (!getcwd(Path, ARRAY_COUNT(Path)))
-		*Path = 0;
-#endif
-	return Path;
+	return CurrentDirectory();
+}
+FString FSystemFileManager::GetUserDirectory()
+{
+	return Home ? WithoutSlash(*Home) : CurrentDirectory();
 }

@@ -296,7 +296,7 @@ int main(int argc, char** argv)
 
 	GIsStarted = 1;
 #ifndef _WIN32
-	strcpy(GModule, "UW");		// Names the log and the configuration.
+	strcpy(GModule, "Avaris");		// Names the log and the configuration.
 #endif
 	appStrcpy(GPackage, appPackage());
 

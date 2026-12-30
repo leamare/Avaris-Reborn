@@ -32,11 +32,11 @@ void appInit(const TCHAR* Package, const TCHAR* CommandLine, FOutputDevice* Log,
 	GLog = Log;
 	GError = Error;
 	GWarn = Warn;
+	GFileManager->Init(1);		// Tells where the log goes.
 	FName::StaticInit();
 	appPlatformPreInit();
 
-	// The files. Names are relative to the directory of the program.
-	GFileManager->Init(1);
+	// Names of files are relative to the directory of the program.
 	GFileManager->SetDefaultDirectory(appBaseDir());
 	debugf(NAME_Init, TEXT("Version: %i"), ENGINE_VERSION);
 	debugf(NAME_Init, TEXT("Compiled: %s"), TEXT(__DATE__) TEXT(" ") TEXT(__TIME__));

@@ -235,7 +235,7 @@ namespace
             char Text[] = "changed!!";
             Writer->Serialize(Text, 9);
             delete Writer;
-            Expect(Read(Game / "Avaris.ini") == "supplied" && Read(Home / ".unreal/System/Avaris.ini") == "changed!!", "a file was not written below the home directory");
+            Expect(Read(Game / "Avaris.ini") == "supplied" && Read(Home / ".uc2-avaris/System/Avaris.ini") == "changed!!", "a file was not written below the home directory");
             Expect(Files.FileSize(TEXT("Avaris.ini")) == 9 && Files.FileSize(TEXT("Other.ini")) == 5, "files of the player and of the game are not told apart");
             Expect(Names(Files, TEXT("*.ini")) == "Avaris.ini Other.ini", "a file in both places is listed twice or not at all");
             // Profiles have full names.
@@ -244,6 +244,11 @@ namespace
             delete Save;
             Expect(Save && !std::filesystem::exists(Game / "Profiles") && Files.FileSize(*(Profile + TEXT("Save"))) == 0
                 && Names(Files, Profile + TEXT("../*"), 0, 1) == "Player", "a profile was not written below the home directory");
+            Expect(std::filesystem::exists(Home / ".uc2-avaris/System/Profiles/Player/Save") && Files.GetUserDirectory() == (Home / ".uc2-avaris/System").c_str(),
+                "a profile is not where the files of the player are");
+            const FString Elsewhere = (Directory / "Elsewhere.txt").c_str();
+            delete Files.CreateFileWriter(*Elsewhere);
+            Expect(std::filesystem::exists(Directory / "Elsewhere.txt"), "a full name outside of the game was changed");
             Expect(Files.Delete(TEXT("Avaris.ini")) && Files.FileSize(TEXT("Avaris.ini")) == 8, "deleting took the file of the game");
         }
         setenv("HOME", OldHome.c_str(), 1);

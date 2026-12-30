@@ -17,7 +17,7 @@ int WINAPI wWinMain( HINSTANCE, HINSTANCE, wchar_t* Options, int )
 			return 1;
 		}
 	const std::wstring Game = System + L"\\Avaris.exe";
-	std::wstring Command = L"\"" + Game + L"\" " + Options + (*Options ? L" " : L"") + L"-INI=Default.ini -USERINI=User.ini -nohomedir";
+	std::wstring Command = L"\"" + Game + L"\" " + Options;
 	STARTUPINFOW Start = { sizeof(Start) };
 	PROCESS_INFORMATION Process;
 	if( !CreateProcessW( Game.c_str(), &Command[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, System.c_str(), &Start, &Process ) )
@@ -52,8 +52,6 @@ int main( int argc, char** argv )
 		if( Option.compare( 0, 9, "-install=" ) == 0 && realpath( Option.c_str() + 9, Path ) )
 			Option = std::string( "-install=" ) + Path;
 	Options[0] = "./Avaris";
-	for( const char* Option : { "-INI=Default.ini", "-USERINI=User.ini", "-nohomedir" } )
-		Options.push_back( Option );
 	std::vector<char*> Pointers;
 	for( std::string& Option : Options )
 		Pointers.push_back( &Option[0] );

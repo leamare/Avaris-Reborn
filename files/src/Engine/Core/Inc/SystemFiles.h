@@ -1,7 +1,8 @@
 // The files of the computer.
 #pragma once
 
-// On Linux, unless the game was started with -nohomedir, it writes to ~/.unreal/System and reads what is there first.
+// On Linux, unless the game was started with -nohomedir, it writes to ~/.uc2-avaris/System and reads what is there
+// first.
 class CORE_API FSystemFileManager : public FFileManager
 {
 public:
@@ -25,6 +26,7 @@ public:
 	TArray<FString> FindFiles(const TCHAR* Pattern, UBOOL Files, UBOOL Directories);
 	UBOOL SetDefaultDirectory(const TCHAR* Path);
 	FString GetDefaultDirectory();
+	FString GetUserDirectory();
 
 private:
 	FString* Home;		// Where to write, with a slash at the end. NULL: next to the game.

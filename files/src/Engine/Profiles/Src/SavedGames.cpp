@@ -131,7 +131,23 @@ private:
 
 static FString ProfilesFolder()
 {
-	return GFileManager->GetDefaultDirectory() + PATH_SEPARATOR + TEXT("Profiles") + PATH_SEPARATOR;
+	return GFileManager->GetUserDirectory() + PATH_SEPARATOR + TEXT("Profiles") + PATH_SEPARATOR;
+}
+
+// Profiles used to be beside the game. The first start with a directory of the player takes them along.
+static void CopyOldProfiles()
+{
+	const FString Old = GFileManager->GetDefaultDirectory() + PATH_SEPARATOR + TEXT("Profiles") + PATH_SEPARATOR, New = ProfilesFolder();
+	if (Old == New || GFileManager->Exists(*New))
+		return;
+	GFileManager->MakeDirectory(*New, 1);
+	const TArray<FString> Names = GFileManager->FindFiles(*(Old + TEXT("*")), 0, 1);
+	for (INT i = 0; i < Names.Num(); i++)
+	{
+		const FString File = Names(i) + PATH_SEPARATOR + TEXT("AVARIS_PROFILE.PRO");
+		if (GFileManager->FileSize(*(Old + File)) > 0 && GFileManager->Copy(*(New + File), *(Old + File)) == COPY_OK)
+			debugf(NAME_Init, TEXT("Copied the profile %s to %s"), *Names(i), *New);
+	}
 }
 
 // Players type these names, and the folder is deleted with everything in it. So it has to be one below ours.
@@ -158,6 +174,7 @@ void ULoadSaveManager::Init(UClient* Client)
 		ClassName = TEXT("Engine.PlayerProfile");
 	ProfileClass = StaticLoadClass(UPlayerProfile::StaticClass(), NULL, *ClassName, NULL, 0, NULL);
 	GLoadSaveManager = this;
+	CopyOldProfiles();
 	unguard;
 }
 

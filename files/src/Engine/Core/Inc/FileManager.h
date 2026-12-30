@@ -59,4 +59,6 @@ public:
 
 	virtual UBOOL SetDefaultDirectory(const TCHAR* Path) = 0;
 	virtual FString GetDefaultDirectory() = 0;
+	// Where the files of the player are, without a slash at the end. The same directory if they are beside the game.
+	virtual FString GetUserDirectory();
 };

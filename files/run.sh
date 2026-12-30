@@ -149,4 +149,4 @@ if (($#)) && [[ "$1" != -* ]]; then
 	shift
 fi
 cd "$runtime_dir/System"
-exec ./Avaris "${leading[@]}" -INI=Default.ini -USERINI=User.ini -nohomedir "$@"
+exec ./Avaris "${leading[@]}" "$@"
