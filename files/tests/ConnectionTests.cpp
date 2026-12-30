@@ -2,7 +2,7 @@
 #include "Engine.h"
 #include "UnNet.h"
 #include "UnLinker.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "FFeedbackContextAnsi.h"
 #ifdef _WIN32
@@ -554,7 +554,7 @@ static void AddRole(const TCHAR* Name)
 
 int main(int Count, char** Arguments)
 {
-	static FMallocAnsi Malloc;
+	static FSystemMalloc Malloc;
 	static FFeedbackContextAnsi Warn;
 #ifdef _WIN32
 	static FFileManagerWindows FileManager;

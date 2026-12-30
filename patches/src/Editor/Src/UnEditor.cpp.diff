@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnEditor.cpp b/src/Editor/Src/UnEditor.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UnEditor.cpp
+rename to src/Editor/Src/UnEditor.cpp
+index 46a39b56ec13d078f135079f2f1267782ba22540..00a129d6cb04504901f45948c80e4108c61ae6cc 100644
+--- a/Avaris-UC2004/Editor/Src/UnEditor.cpp
++++ b/src/Editor/Src/UnEditor.cpp
+@@ -203,7 +203,6 @@ void UEditorEngine::Tick( float DeltaSeconds )
+ 
+ 	// Update subsystems.
+ 	StaticTick();				
+-	GCache.Tick();
+ 
+ 	// Find active realtime camera.
+ 	UViewport* RealtimeViewport = NULL;

@@ -20,20 +20,12 @@
 #else
 #include "FFileManagerLinux.h"
 #endif
-#ifdef _DEBUG
-#include "FMallocDebug.h"
-#else
-#include "FMallocAnsi.h"
-#endif
+#include "SystemMalloc.h"
 
 extern "C" { TCHAR GPackage[64] = TEXT("SDLLaunch"); }
 
 // What Core gets from the program.
-#ifdef _DEBUG
-static FMallocDebug Malloc;
-#else
-static FMallocAnsi Malloc;
-#endif
+static FSystemMalloc Malloc;
 static FOutputDeviceFile Log;
 static FOutputDeviceAnsiError Error;
 static FFeedbackContextAnsi Warn;

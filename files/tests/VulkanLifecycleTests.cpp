@@ -1,5 +1,5 @@
 #include "Engine.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #define private public
 #include "VulkanDrv.h"
@@ -8,7 +8,7 @@
 #include <SDL3/SDL.h>
 #include <cstdio>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 
 class FLifecycleCanvasStream : public FVertexStream
 {

@@ -8,8 +8,8 @@ import sys
 
 SOURCES = (
     "Core.cpp", "UExporter.cpp", "UFactory.cpp", "UnAnsi.cpp", "BitStream.cpp", "DynamicArray.cpp", "TextString.cpp",
-    "UnCache.cpp", "UnClass.cpp", "UnCoreNative.cpp", "PackageMap.cpp", "UnCorSc.cpp",
-    "UnLinker.cpp", "Mathematics.cpp", "UnMem.cpp", "UnMisc.cpp", "UnMods.cpp",
+    "MemoryCache.cpp", "UnClass.cpp", "UnCoreNative.cpp", "PackageMap.cpp", "UnCorSc.cpp",
+    "UnLinker.cpp", "Mathematics.cpp", "MemoryStack.cpp", "UnMisc.cpp", "UnMods.cpp",
     "UnName.cpp", "UnObj.cpp", "UnProp.cpp", "UnUnix.cpp", "UnVcWin32.cpp",
     "UnThreadingWindows.cpp",
 )

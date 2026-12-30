@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
 similarity index 93%
 rename from Avaris-UC2004/Engine/Src/UnGame.cpp
 rename to src/Engine/Src/UnGame.cpp
-index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..0d6c80cee4542dcad4a61786ebe7ab3f3e2fdc33 100644
+index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..43ac20d9e784419e65081322024885cdd9490b2e 100644
 --- a/Avaris-UC2004/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -6,7 +6,7 @@
@@ -256,3 +256,11 @@ index bb643fea593a0dc543cda1ba72ab6b62d9886a1f..0d6c80cee4542dcad4a61786ebe7ab3f
  	// If game is paused, release the cursor.
  	static UBOOL WasPaused=1;
  	if
+@@ -3417,7 +3501,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+ 
+ 	// Update subsystems.
+ 	UObject::StaticTick();				
+-	GCache.Tick();
+ 
+ 	// Update the level.
+ 	guard(TickLevel);

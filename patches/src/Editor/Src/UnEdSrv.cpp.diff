@@ -2,9 +2,27 @@ diff --git a/Avaris-UC2004/Editor/Src/UnEdSrv.cpp b/src/Editor/Src/UnEdSrv.cpp
 similarity index 96%
 rename from Avaris-UC2004/Editor/Src/UnEdSrv.cpp
 rename to src/Editor/Src/UnEdSrv.cpp
-index 3491f630923dfd7c31c5a32b8c72e0f9f254f294..5da9c0d8994953d2d4c04dd1e1b0901ad7fde207 100644
+index 3491f630923dfd7c31c5a32b8c72e0f9f254f294..a380e7f7b2eef50897092ff3ee4d49252fa02b6f 100644
 --- a/Avaris-UC2004/Editor/Src/UnEdSrv.cpp
 +++ b/src/Editor/Src/UnEdSrv.cpp
+@@ -618,7 +618,7 @@ UBOOL UEditorEngine::SafeExec( const TCHAR* InStr, FOutputDevice& Ar )
+ 					Ar.Logf( NAME_Error,
+ 						TEXT("Import texture %s from %s failed"), TempName, TempFname );
+ 				GWarn->EndSlowTask();
+-				GCache.Flush( 0, ~0, 1 );
++				GCache.FlushUnused();
+ 			}
+ 			else Ar.Logf( NAME_ExecWarning, TEXT("Missing file or name") );
+ 			return 1;
+@@ -1740,7 +1740,7 @@ UBOOL UEditorEngine::Exec_StaticMesh( const TCHAR* Str, FOutputDevice& Ar )
+ 			}
+ 			else Ar.Logf( NAME_ExecWarning, TEXT("Import static mesh %s from %s failed"), TempName, TempFname );
+ 			GWarn->EndSlowTask();
+-			GCache.Flush( 0, ~0, 1 );
++			GCache.FlushUnused();
+ 		}
+ 		else Ar.Logf( NAME_ExecWarning, TEXT("Missing file or name") );
+ 		return 1;
 @@ -2600,6 +2600,7 @@ UBOOL UEditorEngine::Exec_Map( const TCHAR* Str, FOutputDevice& Ar )
  			Flush(0);
  			LoadPackage( Level->GetOuter(), TempFname, 0 );

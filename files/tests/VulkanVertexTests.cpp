@@ -3,14 +3,14 @@
 #include "VulkanRenderInterface.h"
 #undef private
 #include "VulkanDrv.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 
 class FTestCanvasStream : public FVertexStream
 {

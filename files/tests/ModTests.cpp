@@ -2,7 +2,7 @@
 
 #include "CorePrivate.h"
 #include "FFileManagerLinux.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 
 #include <cstdio>
@@ -50,7 +50,7 @@ namespace
 
 int main()
 {
-    FMallocAnsi Malloc;
+    FSystemMalloc Malloc;
     FFileManagerLinux Files;
     GMalloc = &Malloc;
     GFileManager = &Files;

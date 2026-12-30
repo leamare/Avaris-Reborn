@@ -1,7 +1,7 @@
 #include "Engine.h"
 #include "ALAudio.h"
 #include "SDLDrv.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "FFileManagerLinux.h"
 
@@ -14,7 +14,7 @@
 #include <new>
 #include <vector>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 static FFileManagerLinux FileManager;
 
 static void Put16(std::vector<uint8_t>& Data, size_t Offset, uint16_t Value)

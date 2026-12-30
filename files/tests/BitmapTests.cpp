@@ -1,6 +1,6 @@
 #include "Core.h"
 #include <cerrno>
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #ifdef _WIN32
 #include "FFileManagerWindows.h"
 #else
@@ -47,7 +47,7 @@ int main(int argc, char** argv)
     if (argc != 2)
         return 2;
     std::remove(argv[1]);
-    FMallocAnsi Malloc;
+    FSystemMalloc Malloc;
     GMalloc = &Malloc;
 #ifdef _WIN32
     FFileManagerWindows Files;

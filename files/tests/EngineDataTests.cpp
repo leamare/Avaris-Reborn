@@ -2,7 +2,7 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include "Engine.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "FOutputDeviceAnsiError.h"
 #include "FOutputDeviceFile.h"
@@ -147,7 +147,7 @@ static void TestStrings()
 	Expect( appStrcmp(appItoa(-2147483647 - 1),TEXT("-2147483648"))==0, "integer conversion supports the minimum 32-bit value" );
 }
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 static FOutputDeviceFile Log;
 static FOutputDeviceAnsiError Error;
 static FFeedbackContextAnsi Warn;

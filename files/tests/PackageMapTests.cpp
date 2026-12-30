@@ -4,7 +4,7 @@
 #endif
 #include "CorePrivate.h"
 #include "UnLinker.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "FFeedbackContextAnsi.h"
 #ifdef _WIN32
@@ -235,7 +235,7 @@ static void TestPackages()
 
 int main()
 {
-	static FMallocAnsi Malloc;
+	static FSystemMalloc Malloc;
 	static FFeedbackContextAnsi Warn;
 #ifdef _WIN32
 	static FFileManagerWindows FileManager;

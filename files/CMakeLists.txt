@@ -173,14 +173,14 @@ add_library(Core SHARED
   src/Engine/Core/Src/BitStream.cpp
   src/Engine/Core/Src/DynamicArray.cpp
   src/Engine/Core/Src/TextString.cpp
-  Original/Core/Src/UnCache.cpp
+  src/Engine/Core/Src/MemoryCache.cpp
   Original/Core/Src/UnClass.cpp
   Original/Core/Src/UnCoreNative.cpp
   src/Engine/Core/Src/PackageMap.cpp
   Original/Core/Src/UnCorSc.cpp
   Original/Core/Src/UnLinker.cpp
   src/Engine/Core/Src/Mathematics.cpp
-  Original/Core/Src/UnMem.cpp
+  src/Engine/Core/Src/MemoryStack.cpp
   Original/Core/Src/UnMisc.cpp
   src/Engine/Core/Src/UnMods.cpp
   Original/Core/Src/UnName.cpp
@@ -523,6 +523,11 @@ if(BUILD_TESTING)
   target_include_directories(MathTests PRIVATE Original/Core/Src)
   target_link_libraries(MathTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME MathTests COMMAND MathTests)
+
+  add_executable(MemoryTests tests/MemoryTests.cpp)
+  target_include_directories(MemoryTests PRIVATE Original/Core/Src)
+  target_link_libraries(MemoryTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME MemoryTests COMMAND MemoryTests)
 
   add_executable(PackageMapTests tests/PackageMapTests.cpp)
   target_include_directories(PackageMapTests PRIVATE Original/Core/Src)

@@ -1,11 +1,11 @@
 #include "CorePrivate.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <new>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 
 class FTestRunnable : public FRunnable
 {

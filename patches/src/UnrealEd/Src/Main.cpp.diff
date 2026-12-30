@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Src/Main.cpp
 rename to src/UnrealEd/Src/Main.cpp
-index c1d4bd2140712536c377cca3f84f631a2392c435..8720edc7ba6ea10403b138d7b02379f4557de505 100644
+index c1d4bd2140712536c377cca3f84f631a2392c435..55fda0e8dc66574b16d2bd31c6526f53d4d35120 100644
 --- a/Avaris-UC2004/UnrealEd/Src/Main.cpp
 +++ b/src/UnrealEd/Src/Main.cpp
 @@ -125,7 +125,7 @@ const DWORD GShowFlags =
@@ -14,7 +14,23 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..8720edc7ba6ea10403b138d7b02379f4
  
  // The last viewport to get the focus.  The main editor
  // app uses this to draw a white outline around the current viewport.
-@@ -853,7 +853,7 @@ class WLevelFrame : public WWindow
+@@ -183,13 +183,8 @@ class WMdiDockingFrame;
+ class WLevelFrame;
+ 
+ // Memory allocator.
+-#ifdef _DEBUG
+-	#include "FMallocDebug.h"
+-	FMallocDebug Malloc;
+-#else
+-	#include "FMallocWindows.h"
+-	FMallocWindows Malloc;
+-#endif
++#include "SystemMalloc.h"
++FSystemMalloc Malloc;
+ 
+ // Log file.
+ #include "FOutputDeviceFile.h"
+@@ -853,7 +848,7 @@ class WLevelFrame : public WWindow
  				SizeY = pVC->ViewportFrame->Viewport->SizeY;
  
  				GConfig->GetString( l_chName, TEXT("Device"), Device, TEXT("UnrealEd.ini") );
@@ -23,7 +39,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..8720edc7ba6ea10403b138d7b02379f4
  
  				pVC->ViewportFrame->Viewport->TryRenderDevice( *Device, SizeX, SizeY, 0 );
  			}
-@@ -3127,6 +3127,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -3127,6 +3122,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  
  			case WM_EDC_MAPCHANGE:
  			{
@@ -32,7 +48,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..8720edc7ba6ea10403b138d7b02379f4
  				GPrefabLevel = NULL;
  				GBrowserPrefab->RefreshLevel();
  				GBrowserPrefab->RefreshViewport();
-@@ -3140,7 +3142,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -3140,7 +3137,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  				// Rebuild the collision hash if necessary
  				// A "1" will be in the lParam if this map change is something major ("new", "open", etc).  Minor things like 
  				// brush subtraction will set it to "0".

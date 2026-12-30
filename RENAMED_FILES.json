@@ -52,18 +52,6 @@
     "to": "src/Core/Inc/FFileManagerXbox.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FMallocAnsi.h",
-    "to": "src/Core/Inc/FMallocAnsi.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FMallocDebug.h",
-    "to": "src/Core/Inc/FMallocDebug.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FMallocWindows.h",
-    "to": "src/Core/Inc/FMallocWindows.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FNameDebug.h",
     "to": "src/Core/Inc/FNameDebug.h"
   },
@@ -98,10 +86,6 @@
   {
     "from": "Avaris-UC2004/Core/Inc/UnCId.h",
     "to": "src/Core/Inc/UnCId.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnCache.h",
-    "to": "src/Core/Inc/UnCache.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/UnClass.h",
@@ -160,16 +144,8 @@
     "to": "src/Core/Src/UFactory.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/UnCache.cpp",
-    "to": "src/Core/Src/UnCache.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UnCoreNative.cpp",
     "to": "src/Core/Src/UnCoreNative.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnMem.cpp",
-    "to": "src/Core/Src/UnMem.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnMisc.cpp",
@@ -430,10 +406,6 @@
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdTran.h",
     "to": "src/Editor/Src/UnEdTran.h"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UnEditor.cpp",
-    "to": "src/Editor/Src/UnEditor.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnLightwaveImporter.cpp",

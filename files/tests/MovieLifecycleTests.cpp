@@ -1,5 +1,5 @@
 #include "Engine.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include <cerrno>
 #include "FFileManagerLinux.h"
@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <vector>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 static FFileManagerLinux FileManager;
 
 class FMissingTexture : public FBaseTexture

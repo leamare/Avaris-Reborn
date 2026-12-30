@@ -1,7 +1,7 @@
 // What the window driver tells the engine about keys, the mouse and controllers, from events put into SDL's queue.
 #include "Engine.h"
 #include "SDLDrv.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include <cerrno>
 #include "FFileManagerLinux.h"
@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <string>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 static FFileManagerLinux FileManager;
 
 static std::string Seen;

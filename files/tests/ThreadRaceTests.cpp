@@ -1,11 +1,11 @@
 #include "CorePrivate.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 
 #include <atomic>
 #include <cstdio>
 #include <thread>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 
 class FCompletionRunnable : public FRunnable
 {

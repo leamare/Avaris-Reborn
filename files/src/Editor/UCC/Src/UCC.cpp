@@ -7,7 +7,7 @@
 
 #include "FConfigCacheIni.h"
 #include "FFeedbackContextAnsi.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FOutputDeviceAnsiError.h"
 #include "FOutputDeviceFile.h"
 #ifdef _WIN32
@@ -22,7 +22,7 @@
 extern "C" { TCHAR GPackage[64] = TEXT("UCC"); }
 
 // What Core gets from the program.
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 static FOutputDeviceFile Log;
 static FOutputDeviceAnsiError Error;
 static FFeedbackContextAnsi Warn;

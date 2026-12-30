@@ -1,5 +1,5 @@
 diff --git a/src/Core/Inc/Core.h b/src/Core/Inc/Core.h
-index 7e796e3c4d8847fb955b3120fa867e715d54d5cc..059c71ed1722ad0db050128e5e99e5cca23a82c8 100644
+index 7e796e3c4d8847fb955b3120fa867e715d54d5cc..d6cf3773b6f88e4dcfd6b833fa62a2bc60d27edc 100644
 --- a/src/Core/Inc/Core.h
 +++ b/src/Core/Inc/Core.h
 @@ -90,6 +90,8 @@ public:
@@ -46,7 +46,7 @@ index 7e796e3c4d8847fb955b3120fa867e715d54d5cc..059c71ed1722ad0db050128e5e99e5cc
  CORE_API extern FLOAT					NEAR_CLIPPING_PLANE;
  CORE_API extern FLOAT					FAR_CLIPPING_PLANE;
  CORE_API extern UBOOL					GIsOpenGL;
-@@ -694,14 +696,17 @@ public:
+@@ -694,25 +696,28 @@ public:
  #endif
  
  // Normal includes.
@@ -66,9 +66,13 @@ index 7e796e3c4d8847fb955b3120fa867e715d54d5cc..059c71ed1722ad0db050128e5e99e5cc
  #include "UnCorObj.h"		// Core object class definitions.
  #include "UnClass.h"		// Class definition.
  #include "UnType.h"			// Base property type.
-@@ -711,8 +716,8 @@ public:
- #include "UnCache.h"		// Cache based memory management.
- #include "UnMem.h"			// Stack based memory management.
+ #include "UnScript.h"		// Script class.
+ #include "UFactory.h"		// Factory definition.
+ #include "UExporter.h"		// Exporter definition.
+-#include "UnCache.h"		// Cache based memory management.
+-#include "UnMem.h"			// Stack based memory management.
++#include "MemoryCache.h"		// Cache based memory management.
++#include "MemoryStack.h"		// Stack based memory management.
  #include "UnCId.h"          // Cache ID's.
 -#include "UnBits.h"         // Bitstream archiver.
 -#include "UnMath.h"         // Vector math functions.

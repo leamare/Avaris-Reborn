@@ -1,6 +1,6 @@
 #include "Engine.h"
 #include "SDLDrv.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "UnNet.h"
 #include <cerrno>
@@ -38,7 +38,7 @@ public:
 	}
 };
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 static FFileManagerLinux FileManager;
 
 static UBOOL CheckCanvasScaling(INT Width, INT Height, FLOAT Scale, FLOAT Offset)

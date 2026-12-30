@@ -1,6 +1,6 @@
 #include "Engine.h"
 #include "RenderTrace.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 
 #include <cmath>
 #include <cstdio>
@@ -9,7 +9,7 @@
 #include <limits>
 #include <string>
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 
 int main(int argc, char** argv)
 {

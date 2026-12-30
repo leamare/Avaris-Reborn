@@ -3,7 +3,7 @@
 #include <errno.h>
 #endif
 #include "CorePrivate.h"
-#include "FMallocAnsi.h"
+#include "SystemMalloc.h"
 #include "FFeedbackContextAnsi.h"
 #ifdef _WIN32
 #include "FFileManagerWindows.h"
@@ -429,7 +429,7 @@ static void TestLimits()
 }
 #endif
 
-static FMallocAnsi Malloc;
+static FSystemMalloc Malloc;
 static FFeedbackContextAnsi Warn;
 
 int main()
