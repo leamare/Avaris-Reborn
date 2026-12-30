@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f7407249b463a7 100644
+index a832a1270973bd75dd2ebccb2fb5989dd0e0b945..3edaa198fb13fde9dba6ccdae692c1e05d98212c 100644
 --- a/src/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -6,21 +6,20 @@
@@ -407,7 +407,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  
  		// Kill off actors that aren't interesting to the client.
  		if( !GLevel->IsServer() )
-@@ -2607,11 +2588,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2581,11 +2562,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  			Viewport->Input->ResetInput();
  		}
  
@@ -419,7 +419,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  	}
  	unguard;
  
-@@ -2656,6 +2632,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2630,6 +2606,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	debugf(TEXT("Loading of %s took %f seconds"),*URL.Map,TotalTime);
  #endif
  
@@ -438,7 +438,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// If there was a specified cinematic, stop the loading movie
  	// and play it instead
-@@ -2671,9 +2659,9 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2645,9 +2633,9 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	// Have another go at fixing up the level after all actors have had their beginplay events called
  	PostFixupLevel( GameClassName );
  
@@ -450,7 +450,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  
  	// Successfully started local level.
  	return GLevel;
-@@ -2935,11 +2923,6 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -2909,11 +2897,6 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  				{
  					Audio->Update();
  				}
@@ -462,7 +462,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  			}
  
  			SceneNode.Render(Viewport->RI);
-@@ -2967,15 +2950,11 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -2941,15 +2924,11 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  			{
  				Audio->Update();
  			}
@@ -480,7 +480,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  		
  		Viewport->Precaching = 1;
  
-@@ -3114,14 +3093,16 @@ FLOAT UGameEngine::GetMaxTickRate()
+@@ -3088,14 +3067,16 @@ FLOAT UGameEngine::GetMaxTickRate()
  		// We're a dedicated server, use the LAN or Net tick rate.
  		return Clamp( LanPlay ? GLevel->NetDriver->LanServerMaxTickRate : GLevel->NetDriver->NetServerMaxTickRate, 10, 120 );
  	}
@@ -501,7 +501,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  	unguard;
  }
  
-@@ -3144,6 +3125,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3118,6 +3099,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  		return;
  	}
  
@@ -511,7 +511,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  	// If game is paused, release the cursor.
  	static UBOOL WasPaused=1;
  	if
-@@ -3165,7 +3149,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3139,7 +3123,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  
  	// Update subsystems.
  	UObject::StaticTick();				
@@ -519,7 +519,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..5cbf08e41938d1fb65d952def8f74072
  
  	// Update the level.
  	guard(TickLevel);
-@@ -3418,10 +3401,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3392,10 +3375,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  	unguard;
  
  	GTicks++;

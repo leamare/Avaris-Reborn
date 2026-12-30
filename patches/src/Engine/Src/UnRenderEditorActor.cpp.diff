@@ -1,11 +1,11 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp b/src/Engine/Src/UnRenderEditorActor.cpp
-similarity index 97%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp
 rename to src/Engine/Src/UnRenderEditorActor.cpp
-index a3b2f96cf02f08a9bc7b82f9469086afc215fde6..08966bf3f1210c117dc70efcda2785dae90d6411 100644
+index a3b2f96cf02f08a9bc7b82f9469086afc215fde6..a129bdb29d53e57fea88fa7001f56b421c1b9eaa 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderEditorActor.cpp
 +++ b/src/Engine/Src/UnRenderEditorActor.cpp
-@@ -6,7 +6,7 @@
+@@ -6,19 +6,9 @@
  		* Created by Steven Polge
  =============================================================================*/
  
@@ -13,4 +13,16 @@ index a3b2f96cf02f08a9bc7b82f9469086afc215fde6..08966bf3f1210c117dc70efcda2785da
 +#include "Engine.h"
  #include "UnRenderPrivate.h"
  
- void AProjector::RenderEditorSelected(FLevelSceneNode* SceneNode,FRenderInterface* RI, FDynamicActor* FDA)
+-void AProjector::RenderEditorSelected(FLevelSceneNode* SceneNode,FRenderInterface* RI, FDynamicActor* FDA)
+-{
+-	guard(AProjector::RenderEditorSelected);
+-
+-	// display projector bounding box and projection frustum.
+-	RenderWireframe(RI);
+-	Super::RenderEditorSelected(SceneNode,RI,FDA);
+-	unguard;
+-}
+-
+ void ACamera::RenderEditorInfo(FLevelSceneNode* SceneNode,FRenderInterface* RI, FDynamicActor* FDA)
+ {
+ 	guard(ACamera::RenderEditorInfo);

@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
-index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..359bd1abc4970a11df1cbcb0d1d0db832831bf77 100644
+index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..bc86d8af71f6eb8cfda75fd409f081481b139c3f 100644
 --- a/src/Engine/Inc/EngineClasses.h
 +++ b/src/Engine/Inc/EngineClasses.h
 @@ -743,7 +743,7 @@ public:
@@ -227,7 +227,25 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..359bd1abc4970a11df1cbcb0d1d0db83
  	
  	void PreSetMaterial(FLOAT TimeSeconds)
  	{
-@@ -8427,6 +8440,9 @@ public:
+@@ -7104,8 +7117,6 @@ public:
+ 	virtual UBitmapMaterial* Get(FTime Time,UViewport* Viewport);
+ 	
+ 	
+-	void ClearShadowBitmap(FRenderTarget* Target,FRenderInterface* RI,
+-		FColor ClearColor);
+ };
+ 
+ 
+@@ -8050,8 +8061,6 @@ public:
+     BITFIELD bFrustumClipPixels:1 GCC_PACK(4);
+     class UTexture* DefaultOpacity GCC_PACK(4);
+     DECLARE_CLASS(UProjectorMultiMaterial,URenderedMaterial,0,Engine)
+-	void AddProjectorEntry( FProjectorRenderInfo* ProjRenInfo );
+-	void ResetProjectorEntries();
+ };
+ 
+ enum EOutputBlending
+@@ -8427,6 +8436,9 @@ public:
      BITFIELD RealDisableFogging:1;
      BITFIELD AllParticlesDead:1;
      BITFIELD WarmedUp:1;
@@ -237,7 +255,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..359bd1abc4970a11df1cbcb0d1d0db83
      DECLARE_FUNCTION(execDie);
      DECLARE_FUNCTION(execReset);
      DECLARE_FUNCTION(execTrigger);
-@@ -8843,7 +8859,7 @@ public:
+@@ -8843,7 +8855,7 @@ public:
      BITFIELD bAppearOffline:1;
      BITFIELD bVoiceOverSpeakers:1;
      BITFIELD bAlternateAnnouncer:1;
@@ -246,7 +264,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..359bd1abc4970a11df1cbcb0d1d0db83
      BITFIELD bUseVariantCharacter:1;
      BYTE VoiceMaskingType GCC_PACK(4);
      BYTE GoreLevel;
-@@ -8923,6 +8939,7 @@ public:
+@@ -8923,6 +8935,7 @@ public:
          ProcessDelegate(ENGINE_UpdateOnlineState,&__UpdateOnlineState__Delegate,NULL);
      }
      DECLARE_CLASS(UPlayerProfile,UObject,0,Engine)
@@ -254,7 +272,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..359bd1abc4970a11df1cbcb0d1d0db83
  };
  
  
-@@ -8944,7 +8961,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+@@ -8944,7 +8957,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
  public:
      BITFIELD bQueryStarted:1 GCC_PACK(4);
      BITFIELD bQueryComplete:1;

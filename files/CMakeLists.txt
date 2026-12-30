@@ -230,6 +230,11 @@ add_library(Engine SHARED
   src/Engine/Cinematics/Src/ComboScene.cpp
   src/Engine/Cinematics/Src/MatineeTools.cpp
   src/Engine/Cinematics/Src/SceneManager.cpp
+  src/Engine/Projectors/Src/Projector.cpp
+  src/Engine/Projectors/Src/ProjectorCollision.cpp
+  src/Engine/Projectors/Src/ProjectorMaterials.cpp
+  src/Engine/Projectors/Src/ProjectorSurfaces.cpp
+  src/Engine/Projectors/Src/ShadowTexture.cpp
   src/Engine/Profiles/Src/PlayerProfile.cpp
   src/Engine/Profiles/Src/SavedGames.cpp
   src/Engine/Profiles/Src/Statistics.cpp
@@ -290,7 +295,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnPixelShaderMaterial.cpp
   Original/Engine/Src/UnPlayer.cpp
   Original/Engine/Src/UnPrim.cpp
-  Original/Engine/Src/UnProjector.cpp
   Original/Engine/Src/UnRebuildTools.cpp
   Original/Engine/Src/UnRender.cpp
   Original/Engine/Src/UnRenderActorLighting.cpp
@@ -305,7 +309,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRenderVisibility.cpp
   Original/Engine/Src/UnScript.cpp
   Original/Engine/Src/UnScriptedTexture.cpp
-  Original/Engine/Src/UnShadowProjector.cpp
   Original/Engine/Src/UnSkeletalMesh.cpp
   Original/Engine/Src/UnSkeletalMeshCollision.cpp
   Original/Engine/Src/UnSkeletalTools.cpp
@@ -337,7 +340,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -539,6 +542,10 @@ if(BUILD_TESTING)
   add_executable(CinematicTests tests/CinematicTests.cpp)
   target_link_libraries(CinematicTests PRIVATE avaris_build_flags Engine)
   add_test(NAME CinematicTests COMMAND CinematicTests)
+
+  add_executable(ProjectorTests tests/ProjectorTests.cpp)
+  target_link_libraries(ProjectorTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME ProjectorTests COMMAND ProjectorTests)
 
   add_executable(NavigationTests tests/NavigationTests.cpp)
   target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)

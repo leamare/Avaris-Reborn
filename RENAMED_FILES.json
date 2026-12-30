@@ -1664,10 +1664,6 @@
     "to": "src/Engine/Src/UnScript.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnShadowProjector.cpp",
-    "to": "src/Engine/Src/UnShadowProjector.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp",
     "to": "src/Engine/Src/UnSkeletalMesh.cpp"
   },
