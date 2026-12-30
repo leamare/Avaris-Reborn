@@ -4,7 +4,7 @@
 // A jump pad that a level designer sets up by hand. Here it gets its place in the network of paths, and the editor shows
 // where it throws a pawn.
 #include "UCGameplay.h"
-#include "UnPath.h"
+#include "Navigation.h"
 
 IMPLEMENT_CLASS(AUCManualJumpPad);
 
@@ -28,7 +28,7 @@ INT AUCManualJumpPad::AddMyMarker(AActor* Builder)
 		ReportProblem(this, TEXT("The jump pad has no surface for a NavigationPoint. Does it collide?"));
 		return 0;
 	}
-	if (!Scout->findStart(Hit.Location) || Abs(Scout->Location.Z - Hit.Location.Z) > Scout->CollisionHeight)
+	if (!Scout->StandOnFloor(Hit.Location) || Abs(Scout->Location.Z - Hit.Location.Z) > Scout->CollisionHeight)
 		GetLevel()->FarMoveActor(Scout, Hit.Location + FVector(0.f, 0.f, Scout->CollisionHeight), 1, 1);
 
 	if (myMarker && !myMarker->bDeleteMe)
@@ -62,14 +62,12 @@ void AUCManualJumpPad::ConnectTargets(AScout* Scout)
 			ReportProblem(this, *FString::Printf(TEXT("There is no jump target %s"), *JumpTargets(Index)));
 			continue;
 		}
-		UReachSpec* const Path = ConstructObject<UReachSpec>(UReachSpec::StaticClass(), Map, NAME_None, RF_Public);
-		Path->defineFor(myMarker, Target, Scout);
+		UReachSpec* const Path = UReachSpec::Add(myMarker, Target, 0, 0);
+		Path->Measure(Scout);
 		Path->reachFlags = R_FORCED | R_JUMP;
-		Path->CollisionRadius = Max(Path->CollisionRadius, COMMONRADIUS);
-		Path->CollisionHeight = Max(Path->CollisionHeight, COMMONHEIGHT);
+		Path->WidenToCommonSize();
 		Path->Distance = appTrunc((myMarker->Location - Target->Location).Size());
-		myMarker->PathList.AddItem(Path);
-		Target->SetupForcedPath(Scout, Path);
+		Target->AcceptForcedPath(Scout, Path);
 	}
 }
 

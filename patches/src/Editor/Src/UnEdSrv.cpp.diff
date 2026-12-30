@@ -1,7 +1,16 @@
 diff --git a/src/Editor/Src/UnEdSrv.cpp b/src/Editor/Src/UnEdSrv.cpp
-index 2950e3144969e982c58ed2c8e393c87be17b0215..53ac4df59ccb248766079808e603f740528a10dc 100644
+index 2950e3144969e982c58ed2c8e393c87be17b0215..205aa79fd90b9d31215513e78093dff19023609f 100644
 --- a/src/Editor/Src/UnEdSrv.cpp
 +++ b/src/Editor/Src/UnEdSrv.cpp
+@@ -7,7 +7,7 @@
+ =============================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "UnPath.h"
++#include "Navigation.h"
+ #include "UnEdLevelStat.h"
+ 
+ //
 @@ -618,7 +618,7 @@ UBOOL UEditorEngine::SafeExec( const TCHAR* InStr, FOutputDevice& Ar )
  					Ar.Logf( NAME_Error,
  						TEXT("Import texture %s from %s failed"), TempName, TempFname );
@@ -20,7 +29,66 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..53ac4df59ccb248766079808e603f740
  		}
  		else Ar.Logf( NAME_ExecWarning, TEXT("Missing file or name") );
  		return 1;
-@@ -2600,6 +2600,7 @@ UBOOL UEditorEngine::Exec_Map( const TCHAR* Str, FOutputDevice& Ar )
+@@ -2260,52 +2260,46 @@ UBOOL UEditorEngine::Exec_Paths( const TCHAR* Str, FOutputDevice& Ar )
+ 
+ 	if (ParseCommand(&Str,TEXT("BUILD")))
+ 	{
+-		FPathBuilder builder;
+ 		Trans->Reset( TEXT("Paths") );
+ 		Level->Modify();
+-		INT numpaths = builder.buildPaths( Level );
++		INT numpaths = FPathNetwork( Level ).PlaceNodes();
+ 		RedrawLevel( Level );
+ 		Ar.Logf( TEXT("Built Paths: %d"), numpaths );
+ 		return 1;
+ 	}
+ 	else if (ParseCommand(&Str,TEXT("REMOVE")))
+ 	{
+-		FPathBuilder builder;
+ 		Trans->Reset( TEXT("Paths") );
+-		INT numpaths = builder.removePaths( Level );
++		INT numpaths = FPathNetwork( Level ).RemovePlacedNodes();
+ 		RedrawLevel( Level );
+ 		Ar.Logf( TEXT("Removed %d Paths"), numpaths );
+ 		return 1;
+ 	}
+ 	else if (ParseCommand(&Str,TEXT("UNDEFINE")))
+ 	{
+-		FPathBuilder builder;
+ 		Trans->Reset( TEXT("Paths") );
+-		builder.undefinePaths( Level );
++		FPathNetwork( Level ).Clear();
+ 		RedrawLevel(Level);
+ 		return 1;
+ 	}
+ 	else if (ParseCommand(&Str,TEXT("DEFINE")))
+ 	{
+-		FPathBuilder builder;
+ 		Trans->Reset( TEXT("Paths") );
+-		builder.definePaths( Level );
++		FPathNetwork( Level ).Connect();
+ 		RedrawLevel(Level);
+ 		return 1;
+ 	}
+ 	else if (ParseCommand(&Str,TEXT("DEFINECHANGED")))
+ 	{
+-		FPathBuilder builder;
+ 		Trans->Reset( TEXT("Paths") );
+-		builder.defineChangedPaths( Level );
++		FPathNetwork( Level ).ConnectChanged();
+ 		RedrawLevel(Level);
+ 		return 1;
+ 	}
+ 	else if (ParseCommand(&Str,TEXT("REVIEW")))
+ 	{
+-		FPathBuilder builder;
+ 		Trans->Reset( TEXT("Paths") );
+-		builder.ReviewPaths( Level );
++		FPathNetwork( Level ).Review();
+ 		RedrawLevel(Level);
+ 		return 1;
+ 	}
+@@ -2600,6 +2594,7 @@ UBOOL UEditorEngine::Exec_Map( const TCHAR* Str, FOutputDevice& Ar )
  			Flush(0);
  			LoadPackage( Level->GetOuter(), TempFname, 0 );
  			Level->Engine = this;
@@ -28,7 +96,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..53ac4df59ccb248766079808e603f740
  			Level->ReconcileActors();
  			//GTerrainTools.Init();
  			ResetSound();
-@@ -4460,9 +4461,6 @@ UBOOL UEditorEngine::Exec_Camera( const TCHAR* Str, FOutputDevice& Ar )
+@@ -4460,9 +4455,6 @@ UBOOL UEditorEngine::Exec_Camera( const TCHAR* Str, FOutputDevice& Ar )
  
  			case REN_MeshView:
  			case REN_Animation:
@@ -38,7 +106,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..53ac4df59ccb248766079808e603f740
  			{
  				if( !Temp )
  				{
-@@ -4659,7 +4657,7 @@ UBOOL UEditorEngine::Exec_Level( const TCHAR* Str, FOutputDevice& Ar )
+@@ -4659,7 +4651,7 @@ UBOOL UEditorEngine::Exec_Level( const TCHAR* Str, FOutputDevice& Ar )
  			if( Cast<ATeleporter>(Level->Actors(i)) )
  			{
  				ATeleporter& Teleporter = *(ATeleporter *)Level->Actors(i);

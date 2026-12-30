@@ -1,11 +1,11 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnController.cpp b/src/Engine/Src/UnController.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnController.cpp
 rename to src/Engine/Src/UnController.cpp
-index 3513d928619019563531d3111ec1ae99a030b224..3c3bea5dfb3b8cceee2e8a1df2491877dfa26f26 100644
+index 3513d928619019563531d3111ec1ae99a030b224..15258d171dae3587f5d18c1de39e63374cb5313b 100644
 --- a/Avaris-UC2004/Engine/Src/UnController.cpp
 +++ b/src/Engine/Src/UnController.cpp
-@@ -9,7 +9,7 @@
+@@ -9,10 +9,10 @@
  	Revision history:
  		* Created by Steven Polge 4/00
  =============================================================================*/
@@ -13,7 +13,35 @@ index 3513d928619019563531d3111ec1ae99a030b224..3c3bea5dfb3b8cceee2e8a1df2491877
 +#include "Engine.h"
  #include "UnNet.h"
  #include "FConfigCacheIni.h"
- #include "UnPath.h"
+-#include "UnPath.h"
++#include "Navigation.h"
+ #include "ULoadSaveManager.h"
+ 
+ #ifdef _XBOX
+@@ -1225,19 +1225,19 @@ void APickup::execAddToNavigation( FFrame& Stack, RESULT_DECL )
+ 		return;
+ 
+ 	// find nearest path
+-	FSortedPathList EndPoints;
++	FNearestNodes EndPoints;
+ 	for ( ANavigationPoint *N=Level->NavigationPointList; N!=NULL; N=N->nextNavigationPoint )
+ 	{
+ 		INT dist = appTrunc((Location - N->Location).SizeSquared());
+ 		if ( (dist < MAXPATHDISTSQ) && (Location.Z - N->Location.Z < UCONST_MAXSTEPHEIGHT + MAXJUMPHEIGHT)
+ 			&& (!N->InventoryCache || N->InventoryCache->bDeleteMe || (N->InventoryCache->MaxDesireability <= MaxDesireability)) )
+ 		{
+-			EndPoints.addPath(N, dist);
++			EndPoints.Add(N, dist);
+ 		}
+ 	}
+ 
+-	if ( EndPoints.numPoints > 0 )
+-		PickupCache = EndPoints.findEndAnchor(Searcher,this,Location,false,false);
++	if ( EndPoints.Count > 0 )
++		PickupCache = EndPoints.FindEnd(Searcher,this,Location,false,false);
+ 
+ 	if ( PickupCache )
+ 	{
 @@ -3289,7 +3289,13 @@ void APlayerController::execWorldToScreen( FFrame& Stack, RESULT_DECL )
  		FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
  	CanvasUtil.ScreenToCanvas = CanvasUtil.CanvasToScreen.Inverse();
@@ -28,4 +56,34 @@ index 3513d928619019563531d3111ec1ae99a030b224..3c3bea5dfb3b8cceee2e8a1df2491877
 +	*(FVector*)Result = ScreenLocation;
  
  
+ 	unguard;
+@@ -3498,7 +3504,7 @@ INT AController::CanHear(const FVector& NoiseLoc, FLOAT Loudness, AActor *Other)
+ 	// check if around corner
+ 	// using navigation network
+ 	Perceived *= 0.125f; // distance to corner must be < 0.7 * max distance
+-	FSortedPathList SoundPoints;
++	FNearestNodes SoundPoints;
+ 
+ 	// find potential waypoints for sound propagation
+ 	for ( ANavigationPoint *Nav=Level->NavigationPointList; Nav; Nav=Nav->nextNavigationPoint )
+@@ -3507,15 +3513,15 @@ INT AController::CanHear(const FVector& NoiseLoc, FLOAT Loudness, AActor *Other)
+ 			FLOAT D1 = (Nav->Location - Pawn->Location).SizeSquared();
+ 			FLOAT D2 = (Nav->Location - Other->Location).SizeSquared();
+ 			if ( (D1 < Perceived) && (D2 < Perceived) )
+-				SoundPoints.addPath(Nav, D1+D2);
++				SoundPoints.Add(Nav, appTrunc(D1+D2));
+ 		}
+ 
+-	if ( SoundPoints.numPoints == 0 )
++	if ( SoundPoints.Count == 0 )
+ 		return 0;
+ 
+-	for ( INT i=0; i<SoundPoints.numPoints; i++ )
+-		if ( GetLevel()->Model->FastLineCheck(SoundPoints.Path[i]->Location, NoiseLoc)
+-			&& GetLevel()->Model->FastLineCheck(SoundPoints.Path[i]->Location, ViewLoc) )
++	for ( INT i=0; i<SoundPoints.Count; i++ )
++		if ( GetLevel()->Model->FastLineCheck(SoundPoints.Nodes[i]->Location, NoiseLoc)
++			&& GetLevel()->Model->FastLineCheck(SoundPoints.Nodes[i]->Location, ViewLoc) )
+ 			return 1;
+ 	return 0;
  	unguard;

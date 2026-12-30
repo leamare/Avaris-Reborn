@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp b/src/UnrealEd/Src/UnrealEdSrv.cpp
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp
+rename to src/UnrealEd/Src/UnrealEdSrv.cpp
+index dc6d0757d994e326f54014669e33f3438c9f55ce..481df3f228a33a09bfb143f199595e4952e6616e 100644
+--- a/Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp
++++ b/src/UnrealEd/Src/UnrealEdSrv.cpp
+@@ -7,7 +7,7 @@
+ =============================================================================*/
+ 
+ #include "UnrealEd.h"
+-#include "UnPath.h"
++#include "Navigation.h"
+ 
+ UModel* GBrush = NULL;
+ const TCHAR* GStream = NULL;

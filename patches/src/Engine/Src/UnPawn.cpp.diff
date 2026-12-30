@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/Engine/Src/UnPawn.cpp b/src/Engine/Src/UnPawn.cpp
 similarity index 96%
 rename from Avaris-UC2004/Engine/Src/UnPawn.cpp
 rename to src/Engine/Src/UnPawn.cpp
-index 68ef4d229a9b2f3c89bdcfd4c69d7dc925ec17b6..3019401e453039bbfd26739b16f205069e33a77c 100644
+index 68ef4d229a9b2f3c89bdcfd4c69d7dc925ec17b6..a481db13b21980558496bc6914ba8d315ccedab5 100644
 --- a/Avaris-UC2004/Engine/Src/UnPawn.cpp
 +++ b/src/Engine/Src/UnPawn.cpp
-@@ -10,7 +10,7 @@
+@@ -10,11 +10,11 @@
  		* Created by Steven Polge 3/97
  =============================================================================*/
  
@@ -14,6 +14,11 @@ index 68ef4d229a9b2f3c89bdcfd4c69d7dc925ec17b6..3019401e453039bbfd26739b16f20506
  #include "UnNet.h"
  //scion bcl - Not needed to compile 20030828
  //#include "FConfigCacheIni.h"
+-#include "UnPath.h"
++#include "Navigation.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	APawn object implementation.
 @@ -77,15 +77,6 @@ void APawn::NotifyAnimEnd( int Channel )
  		eventAnimEnd(Channel);
  }

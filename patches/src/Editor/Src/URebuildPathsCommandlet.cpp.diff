@@ -1,0 +1,26 @@
+diff --git a/Avaris-UC2004/Editor/Src/URebuildPathsCommandlet.cpp b/src/Editor/Src/URebuildPathsCommandlet.cpp
+similarity index 94%
+rename from Avaris-UC2004/Editor/Src/URebuildPathsCommandlet.cpp
+rename to src/Editor/Src/URebuildPathsCommandlet.cpp
+index 87bed61bf5a19b5842b279c5052d02fbe07020b0..296a9480babd2bc2b18a3cf6dc83c137fd0a8a81 100644
+--- a/Avaris-UC2004/Editor/Src/URebuildPathsCommandlet.cpp
++++ b/src/Editor/Src/URebuildPathsCommandlet.cpp
+@@ -7,7 +7,7 @@ Revision history:
+ =============================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "UnPath.h"
++#include "Navigation.h"
+ 
+ static FString GetDirName(const FString &Path)
+ {
+@@ -93,8 +93,7 @@ class URebuildPathsCommandlet : public UCommandlet
+ 					warnf(TEXT("Rebuilding paths..."));
+ 					Level->Engine = GEditor;
+ 					Level->SetActorCollision(1);
+-					FPathBuilder Builder;
+-					Builder.definePaths(Level);
++					FPathNetwork(Level).Connect();
+ 					Level->SetActorCollision(0, 1);
+ 					// save the map
+ 					warnf(TEXT("Saving %s..."), *PackageName);

@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/Engine/Src/UnLevTic.cpp b/src/Engine/Src/UnLevTic.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnLevTic.cpp
 rename to src/Engine/Src/UnLevTic.cpp
-index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..fd737033472061d6ce55f820b9fc2095b6108ace 100644
+index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..7558f80b858d77b484f97d70589a2fb8492d135b 100644
 --- a/Avaris-UC2004/Engine/Src/UnLevTic.cpp
 +++ b/src/Engine/Src/UnLevTic.cpp
-@@ -6,7 +6,11 @@
+@@ -6,9 +6,13 @@
  		* Created by Tim Sweeney
  =============================================================================*/
  
@@ -16,8 +16,11 @@ index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..fd737033472061d6ce55f820b9fc2095
 +#include "RigidPhysics.h"
 +#endif
  #include "UnNet.h"
- #include "UnPath.h"
+-#include "UnPath.h"
++#include "Navigation.h"
  
+ 
+ /*-----------------------------------------------------------------------------
 @@ -557,6 +561,23 @@ UBOOL AController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
  PlayerControllers
  Controllers are never animated, and do not look for an owner to be ticked before them

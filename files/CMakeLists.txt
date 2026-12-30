@@ -220,6 +220,11 @@ add_library(Engine SHARED
   Original/Engine/Src/AFileLog.cpp
   src/Engine/Render/Src/RenderTrace.cpp
   Original/Engine/Src/AUCComboSceneManager.cpp
+  src/Engine/Navigation/Src/NavigationPoint.cpp
+  src/Engine/Navigation/Src/PathNetwork.cpp
+  src/Engine/Navigation/Src/PathPlacement.cpp
+  src/Engine/Navigation/Src/ReachSpec.cpp
+  src/Engine/Navigation/Src/Route.cpp
   src/Engine/World/Src/WeatherEffect.cpp
   src/Engine/World/Src/LipSync.cpp
   src/Engine/World/Src/ScriptFixes.cpp
@@ -271,12 +276,10 @@ add_library(Engine SHARED
   Original/Engine/Src/UnModel.cpp
   Original/Engine/Src/UnModelLight.cpp
   Original/Engine/Src/UnMover.cpp
-  Original/Engine/Src/UnNavigationPoint.cpp
   Original/Engine/Src/UnOctree.cpp
   Original/Engine/Src/UnParams.cpp
   Original/Engine/Src/UnParticleEmitter.cpp
   Original/Engine/Src/UnParticleSystem.cpp
-  Original/Engine/Src/UnPath.cpp
   Original/Engine/Src/UnPawn.cpp
   Original/Engine/Src/UnPhysic.cpp
   Original/Engine/Src/UnPixelShaderMaterial.cpp
@@ -285,7 +288,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnPlayerStats.cpp
   Original/Engine/Src/UnPrim.cpp
   Original/Engine/Src/UnProjector.cpp
-  Original/Engine/Src/UnReach.cpp
   Original/Engine/Src/UnRebuildTools.cpp
   Original/Engine/Src/UnRender.cpp
   Original/Engine/Src/UnRenderActorLighting.cpp
@@ -298,7 +300,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRenderStaticMesh.cpp
   Original/Engine/Src/UnRenderUtil.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
-  Original/Engine/Src/UnRoute.cpp
   Original/Engine/Src/UnSceneManager.cpp
   Original/Engine/Src/UnScript.cpp
   Original/Engine/Src/UnScriptedTexture.cpp
@@ -334,7 +335,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -528,6 +529,10 @@ if(BUILD_TESTING)
   add_executable(ScriptFixTests tests/ScriptFixTests.cpp)
   target_link_libraries(ScriptFixTests PRIVATE avaris_build_flags Engine)
   add_test(NAME ScriptFixTests COMMAND ScriptFixTests)
+
+  add_executable(NavigationTests tests/NavigationTests.cpp)
+  target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME NavigationTests COMMAND NavigationTests)
 
   if(AVARIS_BULLET)
     add_executable(RigidBodyTests tests/RigidBodyTests.cpp)

@@ -204,10 +204,6 @@
     "to": "src/Editor/Src/UPkgCommandlet.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/URebuildPathsCommandlet.cpp",
-    "to": "src/Editor/Src/URebuildPathsCommandlet.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/URedigestAnimationsCommandlet.cpp",
     "to": "src/Editor/Src/URedigestAnimationsCommandlet.cpp"
   },
@@ -1380,16 +1376,8 @@
     "to": "src/Engine/Inc/ACamera.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AController.h",
-    "to": "src/Engine/Inc/AController.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/ADecoration.h",
     "to": "src/Engine/Inc/ADecoration.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ADoor.h",
-    "to": "src/Engine/Inc/ADoor.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/AEmitter.h",
@@ -1408,10 +1396,6 @@
     "to": "src/Engine/Inc/AInventory.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/ALiftCenter.h",
-    "to": "src/Engine/Inc/ALiftCenter.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/ALight.h",
     "to": "src/Engine/Inc/ALight.h"
   },
@@ -1422,10 +1406,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/AMover.h",
     "to": "src/Engine/Inc/AMover.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ANavigationPoint.h",
-    "to": "src/Engine/Inc/ANavigationPoint.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/ANote.h",
@@ -1448,10 +1428,6 @@
     "to": "src/Engine/Inc/APlayerReplicationInfo.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/APlayerStart.h",
-    "to": "src/Engine/Inc/APlayerStart.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/AProjectile.h",
     "to": "src/Engine/Inc/AProjectile.h"
   },
@@ -1460,16 +1436,8 @@
     "to": "src/Engine/Inc/ASceneManager.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AScout.h",
-    "to": "src/Engine/Inc/AScout.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/ATeamInfo.h",
     "to": "src/Engine/Inc/ATeamInfo.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ATeleporter.h",
-    "to": "src/Engine/Inc/ATeleporter.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/AUCComboSceneManager.h",
@@ -1656,10 +1624,6 @@
     "to": "src/Engine/Inc/UnParticleSystem.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnPath.h",
-    "to": "src/Engine/Inc/UnPath.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnPhysic.h",
     "to": "src/Engine/Inc/UnPhysic.h"
   },
@@ -1670,10 +1634,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnPlayer.h",
     "to": "src/Engine/Inc/UnPlayer.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnReach.h",
-    "to": "src/Engine/Inc/UnReach.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnRebuildTools.h",
@@ -10122,10 +10082,6 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnrealEdMisc.cpp",
     "to": "src/UnrealEd/Src/UnrealEdMisc.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp",
-    "to": "src/UnrealEd/Src/UnrealEdSrv.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/res/resource.h",

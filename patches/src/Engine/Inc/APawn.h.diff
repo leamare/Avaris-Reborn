@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/APawn.h b/src/Engine/Inc/APawn.h
-similarity index 95%
+similarity index 91%
 rename from Avaris-UC2004/Engine/Inc/APawn.h
 rename to src/Engine/Inc/APawn.h
-index a3cade0cf3e9785bf86decd6d8b0890b0d331204..027b9468d46e54ae62b23169e8debfd05b69816c 100644
+index a3cade0cf3e9785bf86decd6d8b0890b0d331204..0c71de2aff67acd201f0d436084e1f2a69379551 100644
 --- a/Avaris-UC2004/Engine/Inc/APawn.h
 +++ b/src/Engine/Inc/APawn.h
 @@ -19,9 +19,6 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
@@ -15,7 +15,16 @@ index a3cade0cf3e9785bf86decd6d8b0890b0d331204..027b9468d46e54ae62b23169e8debfd0
  
  	void NotifyBump(AActor *Other);
  	UBOOL CheckOwnerUpdated();
-@@ -101,15 +98,15 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
+@@ -73,8 +70,6 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
+ 	// Path finding
+ 	UBOOL ValidAnchor();
+ 	FLOAT findPathToward(AActor *goal, FVector GoalLocation, NodeEvaluator NodeEval, FLOAT BestWeight, UBOOL bWeightDetours);
+-	ANavigationPoint* breadthPathTo(NodeEvaluator NodeEval, ANavigationPoint *start, int moveFlags, FLOAT *Weight, UBOOL bWeightDetours);
+-	ANavigationPoint* CheckDetour(ANavigationPoint* BestDest, ANavigationPoint* Start, UBOOL bWeightDetours);
+ 	int calcMoveFlags();
+ 	void SetAnchor(ANavigationPoint *NewAnchor);
+ 
+@@ -101,15 +96,15 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
  	UBOOL IsSpectatorTarget();
  
  	// Controller interface

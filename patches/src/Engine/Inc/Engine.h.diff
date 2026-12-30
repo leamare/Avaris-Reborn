@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
 similarity index 91%
 rename from Avaris-UC2004/Engine/Inc/Engine.h
 rename to src/Engine/Inc/Engine.h
-index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..d0a1b5da3837a779e61b82ab02385113cc2540c0 100644
+index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..e1bcbeb446913ba06df89255e209289e5bd8bd4a 100644
 --- a/Avaris-UC2004/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -175,14 +175,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
@@ -115,7 +115,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..d0a1b5da3837a779e61b82ab02385113
  #include "UnRenderResource.h"	// Render resource objects.
  #include "PushBuffer.h"//jg -- Include our generic pushbuffer definition
  #include "UnRenDev.h"			// Rendering interface definition.
-@@ -510,19 +503,22 @@ struct ENGINE_API FPlayerNameInfo
+@@ -510,19 +503,21 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnParticleSystem.h"	// Particle System.
  #include "UnVolume.h"			// Volume brushes.
  #include "UnVoiceChat.h"		// Voice chat declarations.
@@ -124,7 +124,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..d0a1b5da3837a779e61b82ab02385113
  #include "UnPlayerStats.h"		// Xbox Live player statistics.
  #include "EngineClasses.h"		// All actor classes.
  #include "UnPhysic.h"			// Physics constants
- #include "UnReach.h"			// Reach specs.
+-#include "UnReach.h"			// Reach specs.
  #include "UnURL.h"				// Uniform resource locators.
  #include "UnLevel.h"			// Level object.
 -#include "UnIn.h"				// Input system.
@@ -140,7 +140,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..d0a1b5da3837a779e61b82ab02385113
  #include "UnCameraEffects.h"	// Camera effects.
  #include "UnRender.h"			// High-level rendering definitions.
  #include "UnProjector.h"		// Projected textures and Decals.
-@@ -531,7 +527,7 @@ struct ENGINE_API FPlayerNameInfo
+@@ -531,7 +526,7 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnSkeletalMesh.h"		// Skeletal animated mesh.
  #include "UnVertMesh.h"			// Vertex animated mesh.
  #include "UnActor.h"			// Actor inlines.
@@ -149,7 +149,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..d0a1b5da3837a779e61b82ab02385113
  #include "UnTerrain.h"			// Terrain objects.
  #include "UnTerrainTools.h"		// Terrain tools.
  #include "UnStaticMesh.h"		// Static T&L meshes.
-@@ -539,6 +535,10 @@ struct ENGINE_API FPlayerNameInfo
+@@ -539,6 +534,10 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnFluidSurface.h"		// Fluid Surface
  #include "UnStatGraph.h"		// Stat drawing utility.
  
