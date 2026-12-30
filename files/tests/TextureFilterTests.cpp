@@ -106,6 +106,23 @@ static void TestUpscale()
 		Require(Wrap ? Last > 0 : Last == 0, Wrap ? "a tiling texture got a seam" : "a clamped texture took colour from its other side");
 	}
 
+	// A result that is kept in a file is only taken for the same picture.
+	FTextureUpscaleJob Large;
+	Large.Width = 16;
+	Large.Height = 8;
+	Large.Passes = 2;
+	Large.Checksum = 7;
+	Large.Encoding = ETextureEncoding::RGBA8;
+	Large.Mips = {std::vector<uint8_t>(16 * 8 * 4, 100)};
+	FTextureUpscaleJob Again = Large, Other = Large;
+	UpscaleTexture(Large);
+	Require(Large.Width == 64 && Large.Height == 32 && Large.Mips.size() == 3 && Large.Mips[0].size() == 64 * 32 && Large.Mips[1].size() == 32 * 16, "two passes did not add two levels");
+	std::vector<uint8_t> File = PackUpscaled(Large);
+	Require(!UnpackUpscaled(Again, File.data(), File.size() - 1), "a file that is cut off was taken");
+	Require(UnpackUpscaled(Again, File.data(), File.size()) && Again.Loaded && Again.Width == 64 && Again.Mips == Large.Mips, "a kept result is not the same");
+	Other.Checksum = 8;
+	Require(!UnpackUpscaled(Other, File.data(), File.size()) && Other.Width == 16 && Other.Mips.size() == 1, "the file of another picture was taken");
+
 	// Threads give back every job once.
 	FTextureUpscaler Upscaler;
 	for (int Index = 0; Index < 20; ++Index)

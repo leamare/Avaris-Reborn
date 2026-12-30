@@ -240,14 +240,18 @@ void UGUIButton::Paint(UCanvas* Canvas)
 	if (!bVisible || !Style || !IsUsable())
 		return;
 	Super::Paint(Canvas);
-	Style->PaintBox(Canvas, MenuState, Frame(), OwnColor());
+	Style->PaintBoxFading(Canvas, MenuState, Frame(), this, TRANS_Box, OwnColor());
 	if (Caption.Len() > 0)
 		Style->PaintText(Canvas, MenuState, Interior(), TXTA_Center, *Caption, OwnColor());
-	if (!Graphic)
-		return;
+	if (Graphic)
+		PaintGraphic(Canvas, bClientBound ? Interior() : Area());
+	unguardobj;
+}
 
+void UGUIButton::PaintGraphic(UCanvas* Canvas, const FArea& Place)
+{
+	guard(UGUIButton::PaintGraphic);
 	Canvas->Color = ComponentColor;
-	const FArea Place = bClientBound ? Interior() : Area();
 	switch (Position)
 	{
 	case ICP_Stretched:
@@ -284,14 +288,40 @@ void UGUIButton::Paint(UCanvas* Canvas)
 	unguardobj;
 }
 
-// The picture is the tick.
+// The picture is the box with the tick in it: from the middle on, more and more of it appears. The empty box is drawn in the
+// same way as the picture, or its lines would jump when the tick is there.
 void UGUICheckBoxButton::Paint(UCanvas* Canvas)
 {
+	guard(UGUICheckBoxButton::Paint);
+	if (!bVisible || !Style || !IsUsable())
+		return;
 	UMaterial* const Tick = Graphic;
-	if (!bChecked)
-		Graphic = NULL;
+	BYTE& BoxStyle = Style->ImgStyle[Min<INT>(MenuState, MSAT_Disabled)];
+	const BYTE OwnBoxStyle = BoxStyle;
+	if (Tick && Position == ICP_Scaled && BoxStyle == ISTY_Stretched)
+		BoxStyle = ISTY_Scaled;
+	Graphic = NULL;
 	Super::Paint(Canvas);
 	Graphic = Tick;
+	BoxStyle = OwnBoxStyle;
+
+	const FLOAT Share = Transition(this, TRANS_Tick, bChecked, TickSeconds);
+	if (!Tick || Share <= 0.f)
+		return;
+	const FArea Place = bClientBound ? Interior() : Area();
+	if (Share >= 1.f || Position != ICP_Scaled)
+	{
+		FFade Fade(Canvas, Share);
+		PaintGraphic(Canvas, Place);
+		return;
+	}
+	const FLOAT Shown = 0.2f + 0.8f * Share, Edge = (1.f - Shown) / 2;
+	const FLOAT Width = Tick->MaterialUSize(), Height = Tick->MaterialVSize();
+	Canvas->Color = ComponentColor;
+	FFade Fade(Canvas, Share);
+	Canvas->DrawTile(Tick, Place.X + Place.W * Edge, Place.Y + Place.H * Edge, Place.W * Shown, Place.H * Shown,
+		Width * Edge, Height * Edge, Width * Shown, Height * Shown, 0, Canvas->Color.Plane());
+	unguardobj;
 }
 
 /*-----------------------------------------------------------------------------
@@ -456,6 +486,9 @@ void UGUIMenuOption::PlaceBelow(const FArea& Place)
 
 void UGUIMenuOption::PlaceBeside(const FArea& Place)
 {
+	// In the row of a list, a square keeps clear of the border around the row.
+	const FScriptedRow* const Row = bSquare ? FScriptedRow::Current : NULL;
+	const FLOAT Square = Row ? Clamp(Row->Place.H - 2 * RowBorder, 0.f, Max(Place.H, 0.f)) : Max(Place.H, 0.f);
 	MyLabel->WinTop = MyComponent->WinTop = Place.Y;
 	MyLabel->WinHeight = MyComponent->WinHeight = Place.H;
 	MyLabel->WinWidth = CaptionWidth <= 1.f ? Max(Place.W * CaptionWidth, 0.f) : CaptionWidth;
@@ -465,7 +498,12 @@ void UGUIMenuOption::PlaceBeside(const FArea& Place)
 		Width = Max(Place.W - MyLabel->ActualWidth(), 0.f);
 	else if (ComponentWidth > 0.f)
 		Width = Max(Place.W * ComponentWidth, 0.f);
-	MyComponent->WinWidth = bSquare ? Max(Place.H, 0.f) : Width;
+	MyComponent->WinWidth = bSquare ? Square : Width;
+	if (Row)
+	{
+		MyComponent->WinHeight = Square;
+		MyComponent->WinTop = Row->Place.Y + (Row->Place.H - Square) / 2;
+	}
 
 	if (bFlipped)
 	{

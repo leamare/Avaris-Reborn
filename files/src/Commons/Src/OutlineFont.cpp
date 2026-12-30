@@ -770,6 +770,105 @@ void BalanceOutline( FOutline& Outline, bool HalfTurn )
 	Outline = std::move( Result );
 }
 
+void SharpenSlants( FOutline& Outline, float Longest )
+{
+	for( auto& Contour : Outline.Contours )
+		for( size_t Start=0; Start<Contour.size(); Start++ )
+		{
+			// From the end of a level line to the start of a slanted one, or the other way.
+			const size_t Num = Contour.size();
+			const FPoint A = Contour[Start], B = Contour[(Start+1) % Num], First = B - A;
+			const auto IsLevel = [&]( FPoint Line ) { return std::fabs(Line.Y) < 0.02f * std::fabs(Line.X) && std::fabs(Line.X) > Longest * 0.4f; };
+			const auto IsSlanted = [&]( FPoint Line ) { return std::fabs(Line.Y) > 0.4f * std::fabs(Line.X) && std::fabs(Line.X) > 0.15f * std::fabs(Line.Y) && Length( Line ) > Longest; };
+			const bool Level = IsLevel( First );
+			if( !Level && !IsSlanted( First ) )
+				continue;
+			float Path = 0.f;
+			for( size_t Count=1; Count+3<=Num && Path<=Longest; Count++ )
+			{
+				const FPoint C = Contour[(Start+Count+1) % Num], D = Contour[(Start+Count+2) % Num], Second = D - C;
+				Path += Length( C - Contour[(Start+Count) % Num] );
+				if( Path > Longest || !(Level ? IsSlanted( Second ) : IsLevel( Second )) )
+					continue;
+				const float Turn = Cross( First, Second );
+				const float T = Cross( C - A, Second ) / Turn, U = Cross( C - A, First ) / Turn;
+				// Behind the end of the one and before the start of the other: a corner that was cut, not one that was filled.
+				if( T <= 1.f || U >= 0.f )
+					break;
+				const FPoint Corner = A + First * T;
+				if( Length( Corner - B ) > Longest || Length( Corner - C ) > Longest )
+					break;
+				std::vector<FPoint> Whole;
+				for( size_t i=Count+2; i<=Num; i++ )
+					Whole.push_back( Contour[(Start+i) % Num] );
+				Whole.push_back( Corner );
+				Contour.swap( Whole );
+				Start = size_t(-1);		// The points have other numbers now. There is one gap less.
+				break;
+			}
+		}
+}
+
+void ThickenBars( FOutline& Outline, float Least )
+{
+	struct FEdge
+	{
+		float	Left, Right, Y;
+		bool	Forward;
+		float	Move = 0.f;
+	};
+	std::vector<FEdge> Edges;
+	for( const auto& Contour : Outline.Contours )
+		for( size_t i=0; i<Contour.size(); i++ )
+		{
+			const FPoint A = Contour[i], B = Contour[(i+1) % Contour.size()];
+			if( std::fabs(B.Y - A.Y) < 0.05f && std::fabs(B.X - A.X) > Least * 1.5f )
+				Edges.push_back( { std::min( A.X, B.X ), std::max( A.X, B.X ), (A.Y + B.Y) * 0.5f, B.X > A.X } );
+		}
+	float MinX, MinY, MaxX, MaxY;
+	Outline.GetBounds( MinX, MinY, MaxX, MaxY );
+	for( FEdge& Top : Edges )
+		for( FEdge& Bottom : Edges )
+		{
+			const float High = Bottom.Y - Top.Y, Middle = (Top.Y + Bottom.Y) * 0.5f;
+			const float Both = std::min( Top.Right, Bottom.Right ) - std::max( Top.Left, Bottom.Left );
+			if( Top.Forward == Bottom.Forward || High <= 0.f || High >= Least || Both < Least * 1.5f )
+				continue;
+			// What is between the edges has to be the stroke and not a gap, and the ends of the letter stay in line.
+			const float X = std::max( Top.Left, Bottom.Left ) + Both * 0.5f;
+			if( FindDepth( Outline, { X, Middle } ) <= 0.f || Top.Y < MinY + Least * 0.5f || Bottom.Y > MaxY - Least * 0.5f )
+				continue;
+			Top.Move = -(Least - High) * 0.5f;
+			Bottom.Move = (Least - High) * 0.5f;
+		}
+
+	// All that lies between two edges moves with them, or the ends of a stroke would stay behind and stick out.
+	Edges.push_back( { MinX, MaxX, MinY, true } );
+	Edges.push_back( { MinX, MaxX, MaxY, true } );
+	std::sort( Edges.begin(), Edges.end(), []( const FEdge& A, const FEdge& B ) { return A.Y < B.Y; } );
+	std::vector<FEdge> Levels;
+	for( const FEdge& Edge : Edges )
+		if( Levels.empty() || Edge.Y - Levels.back().Y > Least * 0.1f )
+			Levels.push_back( Edge );
+		else if( std::fabs(Edge.Move) > std::fabs(Levels.back().Move) )
+			Levels.back() = Edge;
+	for( size_t i=1; i<Levels.size(); i++ )
+		if( Levels[i].Y + Levels[i].Move <= Levels[i-1].Y + Levels[i-1].Move )
+			return;
+	for( auto& Contour : Outline.Contours )
+		for( FPoint& Point : Contour )
+		{
+			size_t i = 1;
+			while( i + 1 < Levels.size() && Point.Y > Levels[i].Y )
+				i++;
+			if( i >= Levels.size() )
+				continue;
+			const FEdge &A = Levels[i-1], &B = Levels[i];
+			const float Part = std::min( std::max( (Point.Y - A.Y) / (B.Y - A.Y), 0.f ), 1.f );
+			Point.Y += A.Move + (B.Move - A.Move) * Part;
+		}
+}
+
 /*-----------------------------------------------------------------------------
 	FTrueTypeFont, after the OpenType specification. The file may come from a
 	mod or be damaged: what is outside of it reads as zero, and a letter has a

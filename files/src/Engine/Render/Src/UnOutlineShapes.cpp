@@ -9,9 +9,11 @@
 #include <array>
 #include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 static const TCHAR* ShapeConfig = TEXT("Shapes.ini");
+static const TCHAR* TracedConfig = TEXT("TracedShapes.ini");
 
 /*-----------------------------------------------------------------------------
 	FShapePicture.
@@ -33,12 +35,14 @@ struct FShapeLayer
 	std::vector<FShapeColor>					Colors;
 	std::vector<std::vector<FOutlinePoint>>		Polygons;
 	std::vector<FShapeCircle>					Circles;
+	FLOAT										Edge = 0.f;		// Only a line along the inside of the edge, this wide.
 };
 
 struct FShapePicture::FData
 {
 	INT							Width = 0, Height = 0;
 	UBOOL						KeepsBorders = 0;
+	UBOOL						Traced = 0;			// Has no lines between pixels.
 	DWORD						Replaces = 0;		// Checksum of the picture, 0 if it is to look like the shape.
 	std::vector<FShapeLayer>	Layers;
 };
@@ -79,6 +83,13 @@ static UBOOL ReadLayer( const TCHAR* Text, FShapeLayer& Layer )
 {
 	for( Text=SkipBlanks( Text ); *Text && *Text!='|'; Text=SkipBlanks( Text ) )
 	{
+		if( !appStrnicmp( Text, TEXT("edge"), 4 ) )
+		{
+			Text = SkipBlanks( Text + 4 );
+			if( !ReadNumber( Text, Layer.Edge ) || Layer.Edge <= 0.f )
+				return 0;
+			continue;
+		}
 		TCHAR* End;
 		const DWORD Value = strtoul( Text, &End, 16 );
 		if( End - Text != 8 )
@@ -133,6 +144,7 @@ UBOOL FShapePicture::Load( const TCHAR* Section, const TCHAR* Config )
 	Data->Width = appAtoi( *Value );
 	Data->Height = Value.InStr( TEXT("x") ) >= 0 ? appAtoi( *Value.Mid( Value.InStr( TEXT("x") ) + 1 ) ) : 0;
 	Data->KeepsBorders = GConfig->GetString( *Source, TEXT("Borders"), Value, Config ) && Value == TEXT("Keep");
+	Data->Traced = GConfig->GetString( *Source, TEXT("Traced"), Value, Config ) && appAtoi( *Value );
 	Data->Replaces = GConfig->GetString( Section, TEXT("Replaces"), Value, Config ) ? strtoul( *Value, NULL, 16 ) : 0;
 	UBOOL Good = Data->Width > 0 && Data->Height > 0;
 	for( INT i=0; Good && GConfig->GetString( *Source, *FString::Printf( TEXT("Layer%i"), i ), Value, Config ); i++ )
@@ -173,8 +185,8 @@ UBOOL FShapePicture::Load( const TCHAR* Section, const TCHAR* Config )
 				const FOutlinePoint& Next = Polygon[(i + 1) % Polygon.size()];
 				Area += Polygon[i].X * Next.Y - Next.X * Polygon[i].Y;
 			}
-			// One that runs the other way would be a hole.
-			if( Area < 0.f )
+			// One that runs the other way would be a hole. A traced picture has some.
+			if( Area < 0.f && !Data->Traced )
 				std::reverse( Polygon.begin(), Polygon.end() );
 		}
 	}
@@ -205,9 +217,9 @@ static FLOAT GetPlace( FLOAT Place, INT Size, INT Pixels, FLOAT Border )
 {
 	if( Border <= 0.f )
 		return SnapPlace( Place, Size, Pixels );
-	const INT Whole = ::Min( appRound( Size * Border ), Pixels );
-	const FLOAT Result = SnapPlace( Place, Size, Whole );
-	return Place > Size / 2.f ? Pixels - Whole + Result : Result;
+	const UBOOL bFar = Place > Size / 2.f;
+	const FLOAT Side = ::Min( SnapPlace( bFar ? Size - Place : Place, Size, appRound( Size * Border ) ), Pixels / 2.f );
+	return bFar ? Pixels - Side : Side;
 }
 
 static FShapeColor GetLayerColor( const FShapeLayer& Layer, FLOAT X, FLOAT Y )
@@ -232,6 +244,33 @@ static FShapeColor GetLayerColor( const FShapeLayer& Layer, FLOAT X, FLOAT Y )
 	return Colors.back();
 }
 
+//
+// Leaves only the pixels that are not farther than Thickness from the outline.
+//
+static void KeepEdge( const FOutline& Outline, FLOAT Thickness, std::vector<BYTE>& Cover, INT Width, INT Height )
+{
+	const FLOAT Reach = Thickness + 1.f;
+	std::vector<FLOAT> Distances( Cover.size(), Reach );
+	for( const std::vector<FOutlinePoint>& Contour : Outline.Contours )
+		for( size_t i=0; i<Contour.size(); i++ )
+		{
+			const FOutlinePoint &A = Contour[i], &B = Contour[(i + 1) % Contour.size()];
+			const FLOAT DirX = B.X - A.X, DirY = B.Y - A.Y, Length = DirX * DirX + DirY * DirY;
+			const INT MinX = ::Max( appFloor( ::Min( A.X, B.X ) - Reach ), 0 ), MaxX = ::Min( appCeil( ::Max( A.X, B.X ) + Reach ), Width );
+			const INT MinY = ::Max( appFloor( ::Min( A.Y, B.Y ) - Reach ), 0 ), MaxY = ::Min( appCeil( ::Max( A.Y, B.Y ) + Reach ), Height );
+			for( INT Y=MinY; Y<MaxY; Y++ )
+				for( INT X=MinX; X<MaxX; X++ )
+				{
+					const FLOAT PX = X + 0.5f - A.X, PY = Y + 0.5f - A.Y;
+					const FLOAT Along = Length > 0.f ? Clamp( (PX * DirX + PY * DirY) / Length, 0.f, 1.f ) : 0.f;
+					FLOAT& Distance = Distances[Y * Width + X];
+					Distance = ::Min( Distance, appSqrt( Square( PX - DirX * Along ) + Square( PY - DirY * Along ) ) );
+				}
+		}
+	for( size_t i=0; i<Cover.size(); i++ )
+		Cover[i] = appRound( Cover[i] * Clamp( Thickness + 0.5f - Distances[i], 0.f, 1.f ) );
+}
+
 void FShapePicture::Render( INT Width, INT Height, TArray<FColor>& Colors, FLOAT Border ) const
 {
 	guard(FShapePicture::Render);
@@ -247,8 +286,8 @@ void FShapePicture::Render( INT Width, INT Height, TArray<FColor>& Colors, FLOAT
 			Outline.Contours.push_back( Polygon );
 			for( FOutlinePoint& Point : Outline.Contours.back() )
 			{
-				Point.X = GetPlace( Point.X, Data->Width, Width, Border );
-				Point.Y = GetPlace( Point.Y, Data->Height, Height, Border );
+				Point.X = Data->Traced ? Point.X * ScaleX : GetPlace( Point.X, Data->Width, Width, Border );
+				Point.Y = Data->Traced ? Point.Y * ScaleY : GetPlace( Point.Y, Data->Height, Height, Border );
 			}
 		}
 		for( const FShapeCircle& Circle : Layer.Circles )
@@ -263,6 +302,8 @@ void FShapePicture::Render( INT Width, INT Height, TArray<FColor>& Colors, FLOAT
 		}
 		std::fill( Cover.begin(), Cover.end(), 0 );
 		DrawOutline( Outline, &Cover[0], Width, Width, Height );
+		if( Layer.Edge > 0.f )
+			KeepEdge( Outline, ::Max( Layer.Edge * (ScaleX + ScaleY) / 2.f, 1.f ), Cover, Width, Height );
 		for( INT Y=0; Y<Height; Y++ )
 			for( INT X=0; X<Width; X++ )
 				if( Cover[Y * Width + X] )
@@ -341,6 +382,10 @@ struct FMenuShape
 	FShapePicture							Picture;
 	std::map<FShapeSize,FDrawnShape>		Sizes;
 	INT										Generation = 0;
+
+	// A sheet of icons only has these, some may be missing.
+	INT										CellWidth = 0, CellHeight = 0, Columns = 0;
+	std::vector<std::unique_ptr<FMenuShape>>	Cells;
 };
 
 static UObject* GetPackage( UObject* Object )
@@ -348,6 +393,184 @@ static UObject* GetPackage( UObject* Object )
 	while( Object->GetOuter() )
 		Object = Object->GetOuter();
 	return Object;
+}
+
+/*-----------------------------------------------------------------------------
+	Icons of weapons.
+
+	Each one is there twice, side by side: as a line of one pixel and filled.
+	The line is the edge of the filled one, which is large enough to trace it.
+-----------------------------------------------------------------------------*/
+
+struct FIconSheet
+{
+	INT						Width, Height, CellWidth, CellHeight;
+	const TArray<FColor>&	Colors;
+
+	INT GetColumns() const { return Width / CellWidth; }
+	INT GetCount() const { return GetColumns() * (Height / CellHeight); }
+	BYTE GetAlpha( INT Cell, INT X, INT Y ) const
+	{
+		if( X < 0 || Y < 0 || X >= CellWidth || Y >= CellHeight )
+			return 0;
+		return Colors((Cell / GetColumns() * CellHeight + Y) * Width + Cell % GetColumns() * CellWidth + X).A;
+	}
+	UBOOL IsOpaque( INT Cell, INT X, INT Y ) const { return GetAlpha( Cell, X, Y ) > 127; }
+	UBOOL IsEdge( INT Cell, INT X, INT Y ) const
+	{
+		return IsOpaque( Cell, X, Y ) && !(IsOpaque( Cell, X - 1, Y ) && IsOpaque( Cell, X + 1, Y ) && IsOpaque( Cell, X, Y - 1 ) && IsOpaque( Cell, X, Y + 1 ));
+	}
+	UBOOL IsEmpty( INT Cell ) const
+	{
+		for( INT Y=0; Y<CellHeight; Y++ )
+			for( INT X=0; X<CellWidth; X++ )
+				if( IsOpaque( Cell, X, Y ) )
+					return 0;
+		return 1;
+	}
+	// Whether a cell is the edge of the other one, which may be a pixel beside its place.
+	UBOOL FindEdge( INT Line, INT Filled, INT& MoveX, INT& MoveY ) const
+	{
+		INT Best = 0, Most = 0;
+		for( INT DY=-1; DY<=1; DY++ )
+			for( INT DX=-1; DX<=1; DX++ )
+			{
+				INT Both = 0, Lines = 0, Edges = 0;
+				for( INT Y=0; Y<CellHeight; Y++ )
+					for( INT X=0; X<CellWidth; X++ )
+					{
+						const UBOOL A = IsOpaque( Line, X, Y ), B = IsEdge( Filled, X - DX, Y - DY );
+						Lines += A;
+						Edges += B;
+						Both += A && B;
+					}
+				if( Both > Best )
+				{
+					Best = Both;
+					Most = ::Max( Lines, Edges );
+					MoveX = DX;
+					MoveY = DY;
+				}
+			}
+		return Best > Most * 0.8f;
+	}
+	// How far the mean pixel is off, from 0 to 1.
+	FLOAT Compare( INT Cell, const FShapePicture& Picture ) const
+	{
+		TArray<FColor> Own;
+		Picture.Render( CellWidth, CellHeight, Own );
+		DOUBLE Sum = 0.0;
+		for( INT Y=0; Y<CellHeight; Y++ )
+			for( INT X=0; X<CellWidth; X++ )
+				Sum += Abs( Own((Y + 1) * (CellWidth + 2) + X + 1).A - GetAlpha( Cell, X, Y ) );
+		return Sum / (255.0 * CellWidth * CellHeight);
+	}
+};
+
+static FString GetCellSection( const TCHAR* Name, INT Cell )
+{
+	return FString::Printf( TEXT("%s.%i"), Name, Cell );
+}
+
+static void WriteTracedCell( const TCHAR* Section, const FIconSheet& Sheet, const FOutline& Outline, UBOOL bEdge, FLOAT MoveX, FLOAT MoveY, const TCHAR* Config )
+{
+	std::string Layer = bEdge ? "FFFFFFFF edge 1" : "FFFFFFFF";
+	for( const std::vector<FOutlinePoint>& Contour : Outline.Contours )
+	{
+		Layer += " |";
+		for( const FOutlinePoint& Point : Contour )
+		{
+			char Text[64];
+			snprintf( Text, sizeof(Text), " %.2f,%.2f", Point.X + MoveX, Point.Y + MoveY );
+			Layer += Text;
+		}
+	}
+	GConfig->SetString( Section, TEXT("Size"), *FString::Printf( TEXT("%ix%i"), Sheet.CellWidth, Sheet.CellHeight ), Config );
+	GConfig->SetString( Section, TEXT("Traced"), TEXT("1"), Config );
+	GConfig->SetString( Section, TEXT("Layer0"), Layer.c_str(), Config );
+}
+
+//
+// Made once and kept beside the other files, until the picture or the way to make them changes.
+//
+void FShapePicture::TraceIcons( const TCHAR* Name, INT Width, INT Height, const TArray<FColor>& Colors, INT CellWidth, INT CellHeight, const TCHAR* Config )
+{
+	guard(FShapePicture::TraceIcons);
+
+	const FIconSheet Sheet = { Width, Height, CellWidth, CellHeight, Colors };
+	const INT Version = 1;
+	const FString Revision = FString::Printf( TEXT("%i-%08X"), Version, FShapePicture::GetChecksum( Sheet.Width, Sheet.Height, Sheet.Colors ) );
+	FString Known;
+	if( GConfig->GetString( Name, TEXT("Revision"), Known, Config ) && Known == Revision )
+		return;
+
+	std::vector<BYTE> Alpha( Sheet.CellWidth * Sheet.CellHeight );
+	const auto Trace = [&]( INT Cell )
+	{
+		for( INT Y=0; Y<Sheet.CellHeight; Y++ )
+			for( INT X=0; X<Sheet.CellWidth; X++ )
+				Alpha[Y * Sheet.CellWidth + X] = Sheet.GetAlpha( Cell, X, Y );
+		return TraceOutline( &Alpha[0], Sheet.CellWidth, Sheet.CellWidth, Sheet.CellHeight );
+	};
+	FString Used;
+	for( INT Cell=0; Cell<Sheet.GetCount(); Cell++ )
+	{
+		if( Sheet.IsEmpty( Cell ) )
+			continue;
+		INT MoveX = 0, MoveY = 0;
+		const UBOOL bPair = Cell % Sheet.GetColumns() == 0 && Sheet.GetColumns() > 1 && !Sheet.IsEmpty( Cell + 1 ) && Sheet.FindEdge( Cell, Cell + 1, MoveX, MoveY );
+		const FOutline Outline = Trace( bPair ? Cell + 1 : Cell );
+		const INT Last = bPair ? Cell + 1 : Cell;
+		for( INT Written=Cell; Written<=Last && !Outline.IsEmpty(); Written++ )
+		{
+			const UBOOL bEdge = bPair && Written == Cell;
+			const FString Section = GetCellSection( Name, Written );
+			WriteTracedCell( *Section, Sheet, Outline, bEdge, bEdge ? MoveX : 0.f, bEdge ? MoveY : 0.f, Config );
+			// One that did not work out stays a picture.
+			FShapePicture Picture;
+			if( Picture.Load( *Section, Config ) && Sheet.Compare( Written, Picture ) < 0.04f )
+				Used += FString::Printf( TEXT("%s%i"), Used.Len() ? TEXT(",") : TEXT(""), Written );
+			else
+				debugf( NAME_Warning, TEXT("Shapes.ini: icon %s can not be traced"), *Section );
+		}
+		Cell = Last;
+	}
+	GConfig->SetString( Name, TEXT("Revision"), *Revision, Config );
+	GConfig->SetString( Name, TEXT("Icons"), *Used, Config );
+	GConfig->Flush( 0, Config );
+
+	unguard;
+}
+
+static UBOOL LoadIcons( FMenuShape& Shape, const TCHAR* Name, const FIconSheet& Sheet )
+{
+	guard(LoadIcons);
+
+	if( Sheet.CellWidth <= 0 || Sheet.CellHeight <= 0 || Sheet.Width % Sheet.CellWidth || Sheet.Height % Sheet.CellHeight )
+		return 0;
+	FShapePicture::TraceIcons( Name, Sheet.Width, Sheet.Height, Sheet.Colors, Sheet.CellWidth, Sheet.CellHeight, TracedConfig );
+	Shape.CellWidth = Sheet.CellWidth;
+	Shape.CellHeight = Sheet.CellHeight;
+	Shape.Columns = Sheet.GetColumns();
+	Shape.Cells.resize( Sheet.GetCount() );
+	FString Icons, Icon;
+	GConfig->GetString( Name, TEXT("Icons"), Icons, TracedConfig );
+	while( Icons.Len() )
+	{
+		if( !Icons.Split( TEXT(","), &Icon, &Icons ) )
+		{
+			Icon = Icons;
+			Icons = TEXT("");
+		}
+		const INT Cell = appAtoi( *Icon );
+		std::unique_ptr<FMenuShape> Part( new FMenuShape );
+		if( Cell >= 0 && Cell < Sheet.GetCount() && Part->Picture.Load( *GetCellSection( Name, Cell ), TracedConfig )
+			&& Part->Picture.GetWidth() == Sheet.CellWidth && Part->Picture.GetHeight() == Sheet.CellHeight )
+			Shape.Cells[Cell] = std::move( Part );
+	}
+	return 1;
+
+	unguard;
 }
 
 //
@@ -372,11 +595,24 @@ static FMenuShape* FindShape( UCanvas* Canvas, UMaterial* Material )
 	std::unique_ptr<FMenuShape>& Result = Shapes[Key];
 	const FString Name = FString::Printf( TEXT("%s.%s"), GetPackage( Material )->GetName(), Material->GetName() );
 	std::unique_ptr<FMenuShape> Shape( new FMenuShape );
+	INT Width = 0, Height = 0;
+	TArray<FColor> Colors;
+	FString Cells;
+	if( GConfig->GetString( *Name, TEXT("Icons"), Cells, ShapeConfig ) )
+	{
+		const INT Middle = Cells.InStr( TEXT("x") );
+		if( !ReadTexturePicture( (UTexture*)Material, Width, Height, Colors )
+			|| !LoadIcons( *Shape, *Name, FIconSheet{ Width, Height, appAtoi( *Cells ), Middle >= 0 ? appAtoi( *Cells.Mid( Middle + 1 ) ) : 0, Colors } ) )
+		{
+			debugf( NAME_Warning, TEXT("Shapes.ini: the icons of %s can not be read"), *Name );
+			return NULL;
+		}
+		Result = std::move( Shape );
+		return Result.get();
+	}
 	if( !Shape->Picture.Load( *Name, ShapeConfig ) )
 		return NULL;
 
-	INT Width = 0, Height = 0;
-	TArray<FColor> Colors;
 	if( !ReadTexturePicture( (UTexture*)Material, Width, Height, Colors ) || !Shape->Picture.IsFor( Width, Height, Colors, 0.08f ) )
 	{
 		debugf( NAME_Warning, TEXT("Shapes.ini: %s is another picture"), *Name );
@@ -470,16 +706,60 @@ static void DrawPart( UCanvas* Canvas, const FDrawnShape& Drawn, FLOAT X0, FLOAT
 	Canvas->DrawTile( Page, X0, Y0, X1 - X0, Y1 - Y0, U, V, UL, VL, 0.f, Color, FlipX, FlipY );
 }
 
+UBOOL FOutlineShapes::IsEnabled()
+{
+	return !GIsEditor && UGameEngine::GEngine && UGameEngine::GEngine->Client && UGameEngine::GEngine->Client->OutlineText;
+}
+
+INT FOutlineShapes::GetEnlargement( UTexture* Texture, FString& Name )
+{
+	guard(FOutlineShapes::GetEnlargement);
+
+	if( !Texture || !IsEnabled() )
+		return 1;
+	FString Value;
+	Name = FString::Printf( TEXT("%s.%s"), GetPackage( Texture )->GetName(), Texture->GetName() );
+	return GConfig->GetString( *Name, TEXT("Enlarge"), Value, ShapeConfig ) && appAtoi( *Value ) == 4 ? 4 : 1;
+
+	unguard;
+}
+
+// The elements of the HUD come with a matrix, which mostly only moves and scales them. FALSE if it turns the box.
+static UBOOL MoveBox( const FMatrix& Transform, FLOAT& X, FLOAT& Y, FLOAT& XL, FLOAT& YL )
+{
+	const FVector Start = Transform.TransformFVector( FVector( X, Y, 0.f ) ), End = Transform.TransformFVector( FVector( X + XL, Y + YL, 0.f ) ),
+		Corner = Transform.TransformFVector( FVector( X + XL, Y, 0.f ) );
+	if( Abs( Corner.X - End.X ) > 0.01f || Abs( Corner.Y - Start.Y ) > 0.01f )
+		return 0;
+	X = Start.X;
+	Y = Start.Y;
+	XL = End.X - Start.X;
+	YL = End.Y - Start.Y;
+	return 1;
+}
+
 UBOOL FOutlineShapes::Draw( UCanvas* Canvas, UMaterial* Material, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL,
-	FLOAT U, FLOAT V, FLOAT UL, FLOAT VL, FPlane Color, UBOOL FlipX, UBOOL FlipY )
+	FLOAT U, FLOAT V, FLOAT UL, FLOAT VL, FPlane Color, UBOOL FlipX, UBOOL FlipY, const FMatrix* Transform )
 {
 	guard(FOutlineShapes::Draw);
 
+	if( Transform && !MoveBox( *Transform, X, Y, XL, YL ) )
+		return 0;
 	if( !CanDraw( Canvas ) || XL <= 0.f || YL <= 0.f || UL <= 0.f || VL <= 0.f )
 		return 0;
 	FMenuShape* Shape = FindShape( Canvas, Material );
 	if( !Shape )
 		return 0;
+	if( Shape->Cells.size() )
+	{
+		// Only a part of a single icon can be drawn.
+		const INT Column = appFloor( U / Shape->CellWidth ), Row = appFloor( V / Shape->CellHeight ), Cell = Row * Shape->Columns + Column;
+		if( Column < 0 || Row < 0 || Column >= Shape->Columns || Cell >= (INT)Shape->Cells.size() || !Shape->Cells[Cell] )
+			return 0;
+		U -= Column * Shape->CellWidth;
+		V -= Row * Shape->CellHeight;
+		Shape = Shape->Cells[Cell].get();
+	}
 	const INT USize = Shape->Picture.GetWidth(), VSize = Shape->Picture.GetHeight();
 	if( U < 0.f || V < 0.f || U + UL > USize || V + VL > VSize )
 		return 0;
@@ -517,7 +797,7 @@ UBOOL FOutlineShapes::DrawStretched( UCanvas* Canvas, UMaterial* Material, FLOAT
 	if( !CanDraw( Canvas ) || XL <= 0.f || YL <= 0.f )
 		return 0;
 	FMenuShape* Shape = FindShape( Canvas, Material );
-	if( !Shape )
+	if( !Shape || Shape->Cells.size() )
 		return 0;
 
 	if( Shape->Picture.KeepsBorders() )

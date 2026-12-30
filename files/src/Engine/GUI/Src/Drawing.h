@@ -52,6 +52,41 @@ private:
 	FLOAT		Before;
 };
 
+// How far a part of a component has gone from off (0) to on (1). It takes the way in so many seconds, except when the part
+// has not been drawn lately: then it is where it belongs, or at Start if that is given.
+FLOAT Transition(const UObject* Owner, INT Part, UBOOL bOn, FLOAT Seconds, FLOAT Start = -1.f);
+
+enum ETransitionPart
+{
+	TRANS_Box,
+	TRANS_Tick,
+	TRANS_Prompt,
+	TRANS_FirstRow,		// Two for each row: whether it is selected, and whether the mouse is above it.
+};
+const FLOAT HighlightSeconds = 0.12f, TickSeconds = 0.18f;
+
+// How wide the border around the row of a list is at most.
+const FLOAT RowBorder = 3.f;
+
+// The row of a list that a script draws just now.
+struct FScriptedRow
+{
+	const UGUIListBase*		List;
+	const UGUIStyles*		Style;
+	INT						Item;
+	const FArea&			Place;
+	UBOOL					bBoxDrawn;
+	FScriptedRow*			Before;
+	static FScriptedRow*	Current;
+
+	FScriptedRow(const UGUIListBase* InList, INT InItem, const FArea& InPlace)
+	:	List(InList), Style(InList->ItemStyle ? InList->ItemStyle : InList->Style), Item(InItem), Place(InPlace), bBoxDrawn(0), Before(Current)
+	{
+		Current = this;
+	}
+	~FScriptedRow()		{ Current = Before; }
+};
+
 // Confines drawing to a rectangle: its corner becomes the origin, and what goes beyond the edges is not shown.
 class FDrawWithin
 {

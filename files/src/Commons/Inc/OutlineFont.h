@@ -41,6 +41,13 @@ FOutline TraceOutline( const uint8_t* Alpha, int Stride, int Width, int Height )
 // nothing if they are too different for that. Where a picture cuts a letter off, the other half is taken.
 void BalanceOutline( FOutline& Outline, bool HalfTurn );
 
+// Lengthens slanted strokes to the level line at their end, where the corner between them is missing. Longest is the
+// length of what may be missing.
+void SharpenSlants( FOutline& Outline, float Longest );
+
+// Makes level strokes inside of a letter at least this high.
+void ThickenBars( FOutline& Outline, float Least );
+
 // How much of each pixel an outline covers.
 void DrawOutline( const FOutline& Outline, uint8_t* Alpha, int Stride, int Width, int Height );
 

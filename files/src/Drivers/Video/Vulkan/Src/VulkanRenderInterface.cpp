@@ -1,6 +1,7 @@
 #include "Engine.h"
 #include "VulkanDrv.h"
 #include "VulkanRenderInterface.h"
+#include "EnlargedPictures.h"
 #include "MoviePlayback.h"
 #include "FFmpegMoviePlayer.h"
 #include "RenderTrace.h"
@@ -1859,7 +1860,7 @@ void FVulkanRenderInterface::ReleaseBoundTexture(const FVulkanTexture* Texture)
 }
 
 // The upscaled texture takes the place of this one when it is ready.
-void FVulkanRenderInterface::StartUpscale(FBaseTexture* Texture, const FVulkanTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips)
+void FVulkanRenderInterface::StartUpscale(FBaseTexture* Texture, const FVulkanTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips, const TCHAR* Enlarged)
 {
 	const INT MaxSize = 1024;
 	const_cast<FVulkanTexture*>(Original)->UpscaleId = ++LastUpscaleId;
@@ -1876,6 +1877,12 @@ void FVulkanRenderInterface::StartUpscale(FBaseTexture* Texture, const FVulkanTe
 	Job.WrapU = Original->SamplerState.AddressU == VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	Job.WrapV = Original->SamplerState.AddressV == VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	Job.Mips = std::move(Mips);
+	if (Enlarged)
+	{
+		Job.Passes = 2;
+		Job.Result = ETextureEncoding::BC7;
+		LoadEnlarged(Job, Enlarged);
+	}
 	Job.Source = Texture;
 	Job.Id = Original->UpscaleId;
 	Job.Revision = Original->Revision;
@@ -1889,6 +1896,7 @@ void FVulkanRenderInterface::UseUpscaledTextures()
 	FTextureUpscaleJob Job;
 	while (Budget && Upscaler.Take(Job))
 	{
+		SaveEnlarged(Job);
 		auto Entry = TextureCache.find((FBaseTexture*)Job.Source);
 		if (Entry == TextureCache.end())
 			continue;
@@ -1921,13 +1929,14 @@ void FVulkanRenderInterface::UseUpscaledTextures()
 void FVulkanRenderInterface::TextureSettingsChanged()
 {
 	const INT Anisotropy = Clamp<INT>(Device->LevelOfAnisotropy, 1, 16);
-	if (UsedAnisotropy == Anisotropy && UsedMipBias == Device->DefaultTexMipBias && UsedSceneMipBias == Device->GetSceneMipBias() && UsedUpscale == Device->UpscaleTextures &&
+	if (UsedAnisotropy == Anisotropy && UsedMipBias == Device->DefaultTexMipBias && UsedSceneMipBias == Device->GetSceneMipBias() && UsedUpscale == Device->UpscaleTextures && UsedEnlarge == FOutlineShapes::IsEnabled() &&
 		UsedSurfaceDetail == Device->SurfaceDetail)
 		return;
 	UsedAnisotropy = Anisotropy;
 	UsedMipBias = Device->DefaultTexMipBias;
 	UsedSceneMipBias = Device->GetSceneMipBias();
 	UsedUpscale = Device->UpscaleTextures;
+	UsedEnlarge = FOutlineShapes::IsEnabled();
 	UsedSurfaceDetail = Device->SurfaceDetail;
 	Device->Flush(nullptr);
 }
@@ -2234,8 +2243,10 @@ const FVulkanTexture* FVulkanRenderInterface::GetTexture(FBaseTexture* Texture, 
 		const_cast<FVulkanTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
 			? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
 		TextureCache[Texture].push_back(std::make_pair(SamplerState, Result));
-		if (Upscale)
-			StartUpscale(Texture, Result, Width, Height, std::move(Mips));
+		FString Name;
+		const UBOOL Enlarge = Device && !Movie && FOutlineShapes::GetEnlargement(Texture->GetTextureInterface()->GetUTexture(), Name) > 1;
+		if (Upscale || Enlarge)
+			StartUpscale(Texture, Result, Width, Height, std::move(Mips), Enlarge ? *Name : nullptr);
 	}
 	return Result;
 }

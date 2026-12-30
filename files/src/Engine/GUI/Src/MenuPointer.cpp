@@ -172,24 +172,54 @@ void FitPrompts(UGUIComponent* Root)
 			FitPrompts(Parent->Controls(Index));
 }
 
-// Shows that a prompt can be clicked.
+// Shows that a prompt can be clicked. The box around the prompt that the pointer has left stays until it has faded: only
+// its place is known then, the prompt itself may be gone.
 void UGUIController::DrawPromptUnderPointer(UCanvas* Canvas)
 {
-	UGUIComponent* Prompt = IsPointing() ? FindPrompt(ActivePage, MouseX, MouseY) : NULL;
-	UGUIStyles* Frame = Prompt ? GetStyle(TEXT("ListBoxItem")) : NULL;
+	struct FPromptBox
+	{
+		const UObject*	Prompt = NULL;
+		const UObject*	Page = NULL;
+		FArea			Place = FArea(0.f, 0.f, 0.f, 0.f);
+		FLOAT			Share = 0.f;
+	};
+	static FPromptBox Current, Left;
+
+	const UGUIComponent* Prompt = IsPointing() ? FindPrompt(ActivePage, MouseX, MouseY) : NULL;
+	if (Prompt != Current.Prompt)
+	{
+		if (Current.Prompt)
+			Left = Current;
+		if (Left.Prompt == Prompt)
+			Left = FPromptBox();
+		Current = FPromptBox();
+	}
+	if (Prompt)
+	{
+		const FLOAT Margin = 4.f;
+		const FArea Place = Prompt->Frame();
+		Current.Prompt = Prompt;
+		Current.Page = ActivePage;
+		Current.Place = FArea(Place.X - Margin, Place.Y - Margin, Place.W + 2.f * Margin, Place.H + 2.f * Margin);
+		Current.Share = 0.5f;
+		for (const UGUIComponent* Owner = Prompt; Owner; Owner = Owner->MenuOwner)
+			Current.Share *= Owner->ComponentColor.A / 255.f;
+	}
+
+	UGUIStyles* const Frame = Current.Prompt || Left.Prompt ? GetStyle(TEXT("ListBoxItem")) : NULL;
 	if (!Frame)
 		return;
-
-	FLOAT Share = 0.5f;
-	for (const UGUIComponent* Owner = Prompt; Owner; Owner = Owner->MenuOwner)
-		Share *= Owner->ComponentColor.A / 255.f;
-
-	const FLOAT Margin = 4.f;
-	const FArea Place = Prompt->Frame();
 	FKeepCanvas Keep(ActivePage, Canvas);
-	FFade Fade(Canvas, Share);
-	Frame->PaintBox(Canvas, MSAT_Focused,
-		FArea(Place.X - Margin, Place.Y - Margin, Place.W + 2.f * Margin, Place.H + 2.f * Margin));
+	for (const FPromptBox* Box : { &Left, &Current })
+	{
+		if (!Box->Prompt || Box->Page != ActivePage)
+			continue;
+		const FLOAT Lit = Transition(Box->Prompt, TRANS_Prompt, Box == &Current, HighlightSeconds, 0.f);
+		if (Lit <= 0.f)
+			continue;
+		FFade Fade(Canvas, Box->Share * Lit);
+		Frame->PaintBox(Canvas, MSAT_Focused, Box->Place);
+	}
 }
 
 // A click on a prompt is the button that it names.

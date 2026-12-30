@@ -137,6 +137,7 @@ bool FOpenGLContext::InitContext()
 	FogColorBits = glGetUniformLocation(PrimitiveProgram, "FogColorBits");
 	LodBiasLocation = glGetUniformLocation(PrimitiveProgram, "LodBias");
 	TextureFilterLocation = glGetUniformLocation(PrimitiveProgram, "TextureFilter");
+	Software = Renderer && strstr(Renderer, "llvmpipe");
 	BC7Textures = !ES || SDL_GL_ExtensionSupported("GL_EXT_texture_compression_bptc");
 	if (SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic"))
 		glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &MaxAnisotropy);

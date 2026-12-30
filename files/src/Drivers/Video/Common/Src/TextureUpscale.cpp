@@ -329,22 +329,23 @@ int Address(int Value, int Size, bool Wrap)
 	return Wrap ? (Value % Size + Size) % Size : std::min(std::max(Value, 0), Size - 1);
 }
 
-// The texels that are cut out are black. Around the shape they get its color, so that it has no dark edge.
-void SpreadColor(FImage& Image, bool WrapU, bool WrapV)
+// The texels that are cut out are black. Around the shape they get its color, so that it has no dark edge. Least is the
+// opacity of those that belong to the shape.
+void SpreadColor(FImage& Image, bool WrapU, bool WrapV, float Least)
 {
 	const FImage Source = Image;
 	for (int Y = 0; Y < Image.Height; ++Y)
 		for (int X = 0; X < Image.Width; ++X)
 		{
-			if (Source.At(X, Y)[3] >= 128.f)
+			if (Source.At(X, Y)[3] >= Least)
 				continue;
 			FColor4 Sum = Splat(0.f);
 			for (int DY = -1; DY <= 1; ++DY)
 				for (int DX = -1; DX <= 1; ++DX)
 				{
 					const FColor4 Near = Source.At(Address(X + DX, Image.Width, WrapU), Address(Y + DY, Image.Height, WrapV));
-					if (Near[3] >= 128.f)
-						Sum += Near;
+					if (Near[3] >= Least)
+						Sum += FColor4{Near[0], Near[1], Near[2], 255.f};
 				}
 			if (Sum[3] > 0.f)
 			{
@@ -461,17 +462,74 @@ void UpscaleTexture(FTextureUpscaleJob& Job)
 		FImage Source = Decode(Job.Mips[Level], std::max(Job.Width >> Level, 1), std::max(Job.Height >> Level, 1), Job.Encoding);
 		if (!Level)
 		{
-			FImage Spread = Source;
+			FImage Larger = Source;
 			if (Job.Encoding == ETextureEncoding::BC1Alpha)
-				SpreadColor(Spread, Job.WrapU, Job.WrapV);
-			Mips.push_back(Encode(Upscale(Spread, Job.WrapU, Job.WrapV), Job.Result));
+				SpreadColor(Larger, Job.WrapU, Job.WrapV, 128.f);
+			else if (Job.Encoding == ETextureEncoding::BC2 && Job.Passes > 1)
+				SpreadColor(Larger, Job.WrapU, Job.WrapV, 1.f);
+			for (int Pass = 0; Pass < Job.Passes; ++Pass)
+			{
+				Larger = Upscale(Larger, Job.WrapU, Job.WrapV);
+				Mips.insert(Mips.begin(), Encode(Larger, Job.Result));
+			}
 		}
 		Mips.push_back(Encode(Source, Job.Result));
 		Job.Mips[Level] = std::vector<uint8_t>();
 	}
 	Job.Mips = std::move(Mips);
-	Job.Width *= 2;
-	Job.Height *= 2;
+	Job.Width <<= Job.Passes;
+	Job.Height <<= Job.Passes;
+}
+
+namespace
+{
+struct FUpscaledHeader
+{
+	uint32_t Magic, Checksum;
+	int32_t Width, Height, Result, Encoding, WrapU, WrapV, Levels;
+};
+
+// Changes with the way pictures are upscaled.
+const uint32_t UpscaledMagic = 0x31505541;
+
+size_t LevelBytes(ETextureEncoding Encoding, int Width, int Height)
+{
+	return Encoding == ETextureEncoding::RGBA8 ? size_t(Width) * Height * 4 : size_t((Width + 3) / 4) * ((Height + 3) / 4) * BlockBytes(Encoding);
+}
+}
+
+std::vector<uint8_t> PackUpscaled(const FTextureUpscaleJob& Job)
+{
+	const FUpscaledHeader Header = {UpscaledMagic, Job.Checksum, Job.Width, Job.Height, int(Job.Result), int(Job.Encoding), Job.WrapU, Job.WrapV, int(Job.Mips.size())};
+	std::vector<uint8_t> Data((const uint8_t*)&Header, (const uint8_t*)(&Header + 1));
+	for (const std::vector<uint8_t>& Level : Job.Mips)
+		Data.insert(Data.end(), Level.begin(), Level.end());
+	return Data;
+}
+
+bool UnpackUpscaled(FTextureUpscaleJob& Job, const uint8_t* Data, size_t Size)
+{
+	const FUpscaledHeader Wanted = {UpscaledMagic, Job.Checksum, Job.Width << Job.Passes, Job.Height << Job.Passes, int(Job.Result), int(Job.Encoding),
+		Job.WrapU, Job.WrapV, int(Job.Mips.size()) + Job.Passes};
+	if (Size < sizeof(Wanted) || memcmp(Data, &Wanted, sizeof(Wanted)))
+		return false;
+	std::vector<std::vector<uint8_t>> Mips;
+	size_t Place = sizeof(Wanted);
+	for (int Level = 0; Level < Wanted.Levels; ++Level)
+	{
+		const size_t Bytes = LevelBytes(Job.Result, std::max(Wanted.Width >> Level, 1), std::max(Wanted.Height >> Level, 1));
+		if (Size - Place < Bytes)
+			return false;
+		Mips.emplace_back(Data + Place, Data + Place + Bytes);
+		Place += Bytes;
+	}
+	if (Place != Size)
+		return false;
+	Job.Mips = std::move(Mips);
+	Job.Width = Wanted.Width;
+	Job.Height = Wanted.Height;
+	Job.Loaded = true;
+	return true;
 }
 
 std::vector<uint8_t> DecodeTexture(const std::vector<uint8_t>& Data, int Width, int Height, ETextureEncoding Encoding)
@@ -492,6 +550,13 @@ FTextureUpscaler::~FTextureUpscaler()
 
 void FTextureUpscaler::Add(FTextureUpscaleJob&& Job)
 {
+	if (Job.Loaded)
+	{
+		std::lock_guard<std::mutex> Lock(Mutex);
+		FinishedBytes += Job.Mips[0].size();
+		Finished.push_back(std::move(Job));
+		return;
+	}
 	if (Workers.empty())
 		for (unsigned Count = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 8u); Count; --Count)
 			Workers.emplace_back([this] { Work(); });

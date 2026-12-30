@@ -491,6 +491,9 @@ public:
 	DECLARE_CLASS(UGUIButton, UGUIComponent, CLASS_Config, GUI)
 
 	void Paint(UCanvas* Canvas);
+
+protected:
+	void PaintGraphic(UCanvas* Canvas, const FArea& Place);
 };
 
 class GUI_API UGUICheckBoxButton : public UGUIButton
@@ -609,7 +612,7 @@ protected:
 
 private:
 	INT ItemAt(FLOAT Pointer, FLOAT Start) const;
-	void PaintHover(UCanvas* Canvas, const FArea& Place);
+	void PaintHover(UCanvas* Canvas, INT Item, const FArea& Place, UBOOL bSelected);
 };
 
 class GUI_API UGUIHorzList : public UGUIListBase
@@ -982,6 +985,7 @@ public:
 	void TextSize(UCanvas* Canvas, BYTE MenuState, FString Text, FLOAT& Width, FLOAT& Height, Script::Optional<FLOAT> ScaleX, Script::Optional<FLOAT> ScaleY);
 
 	void PaintBox(UCanvas* Canvas, BYTE MenuState, const FArea& Place, const FColor* OwnColor = NULL);
+	void PaintBoxFading(UCanvas* Canvas, BYTE MenuState, const FArea& Place, const UObject* Owner, INT Part, const FColor* OwnColor = NULL);
 	void PaintImage(UCanvas* Canvas, BYTE MenuState, const FArea& Place, UMaterial* Image, const FColor* OwnColor = NULL);
 	void PaintText(UCanvas* Canvas, BYTE MenuState, const FArea& Place, BYTE Align, const TCHAR* Text, const FColor* OwnColor = NULL);
 	void Measure(UCanvas* Canvas, BYTE MenuState, const TCHAR* Text, FLOAT& Width, FLOAT& Height, FLOAT ScaleX = 1.f, FLOAT ScaleY = 1.f);

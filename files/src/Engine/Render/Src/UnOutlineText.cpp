@@ -341,6 +341,10 @@ static void MakeTrueType( const FString& Fonts, const TCHAR* Name, DWORD Revisio
 				BalanceOutline( Letter.Outline, false );
 			else if( Letter.Character < 128 && strchr( "NSZsz", Letter.Character ) )
 				BalanceOutline( Letter.Outline, true );
+			if( Letter.Character < 128 && strchr( "AKVWXYkvwxy", Letter.Character ) )
+				SharpenSlants( Letter.Outline, Source->Capital * 0.25f );
+			if( Letter.Character < 128 && strchr( "aegs", Letter.Character ) )
+				ThickenBars( Letter.Outline, Source->Capital * 0.155f );
 			const FLOAT Scale = 1.f / Source->Capital;
 			Letter.Outline.Transform( Scale, Scale, 0.f, -Source->Line * Scale );
 			FLOAT MinX, MinY, MaxX, MaxY, OtherMinX, OtherMaxX, Advance;
@@ -395,7 +399,7 @@ static std::shared_ptr<FFontFamily> LoadFamily( const TCHAR* Name )
 	// Made once and kept beside the other files, until the settings or the way to make it change.
 	if( GConfig->GetString( Name, TEXT("Traced"), Fonts, FontConfig ) && Fonts.Len() )
 	{
-		const INT Version = 2;
+		const INT Version = 3;
 		const FString File = FString::Printf( TEXT("%s.ttf"), Name );
 		const DWORD Revision = appStrCrcCaps( *FString::Printf( TEXT("%i|%s|%s"), Version, *Fonts, *Other ) );
 		if( !LoadTrueType( *File, Result->Traced, Result->TracedFile ) || Result->Traced.GetRevision() != Revision )

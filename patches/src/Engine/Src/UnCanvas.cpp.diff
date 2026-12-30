@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-index 67512909c4bf08db82bb69596a9c84235a54d064..c5897137fd62702588801d066d3a97a65913a83f 100644
+index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa10820929e5f4e5 100644
 --- a/src/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
 @@ -8,8 +8,8 @@ Revision history:
@@ -53,7 +53,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..c5897137fd62702588801d066d3a97a6
  		if ( DrawColor.W != 1.0 )
  			Style = STY_Alpha;
  
-+		if( !pTransformMat && FOutlineShapes::Draw( this, Material, X, Y, XL, YL, U, V, UL, VL, DrawColor, bFlipUVsHoriz, bFlipUVsVert ) )
++		if( FOutlineShapes::Draw( this, Material, X, Y, XL, YL, U, V, UL, VL, DrawColor, bFlipUVsHoriz, bFlipUVsVert, pTransformMat ) )
 +			return;
 +
  		// scion sz - note that Z doesn't actually get used (it was always 0 anyway)

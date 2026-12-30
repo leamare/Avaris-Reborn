@@ -245,10 +245,16 @@ void UGUIListBase::Paint(UCanvas* Canvas)
 		const FArea Place = bVertical ? FArea(X, Y, Width, Size) : FArea(X, Y, Size, Height);
 		// Scripts change the state to draw a row differently.
 		const BYTE State = MenuState;
-		if (!DELEGATE_IS_SET(OnDrawItem) || !delegateOnDrawItem(Canvas, Item, Place.X, Place.Y, Place.W, Place.H, Item == Selected))
+		UBOOL bDrawn = 0;
+		if (DELEGATE_IS_SET(OnDrawItem))
+		{
+			FScriptedRow Row(this, Item, Place);
+			bDrawn = delegateOnDrawItem(Canvas, Item, Place.X, Place.Y, Place.W, Place.H, Item == Selected);
+		}
+		if (bDrawn)
+			PaintHover(Canvas, Item, Place, Item == Selected);
+		else
 			PaintItem(Canvas, Item, Place);
-		else if (Item == HoveredItem && Item != Selected)
-			PaintHover(Canvas, Place);
 		MenuState = State;
 		(bVertical ? Y : X) += Step;
 	}
@@ -256,12 +262,13 @@ void UGUIListBase::Paint(UCanvas* Canvas)
 	unguardobj;
 }
 
-void UGUIListBase::PaintHover(UCanvas* Canvas, const FArea& Place)
+void UGUIListBase::PaintHover(UCanvas* Canvas, INT Item, const FArea& Place, UBOOL bSelected)
 {
 	UGUIStyles* RowStyle = ItemStyle ? ItemStyle : Style;
-	if (!RowStyle)
+	const FLOAT Share = Transition(this, TRANS_FirstRow + Item * 2 + 1, Item == HoveredItem && !bSelected, HighlightSeconds);
+	if (!RowStyle || Share <= 0.f)
 		return;
-	FFade Fade(Canvas, 0.5f);
+	FFade Fade(Canvas, 0.5f * Share);
 	RowStyle->PaintBox(Canvas, MSAT_Focused, Place);
 }
 
@@ -280,14 +287,15 @@ void UGUIListBase::PaintItem(UCanvas* Canvas, INT Item, const FArea& Place)
 	}
 
 	ItemStyle->PaintBox(Canvas, State, Place);
-	if (Item == Index)
+	const FLOAT Share = Transition(this, TRANS_FirstRow + Item * 2, Item == Index, HighlightSeconds);
+	if (Share > 0.f)
 	{
-		State = MSAT_Focused;
-		FFade Fade(Canvas, 0.75f);
-		ItemStyle->PaintBox(Canvas, State, Place);
+		FFade Fade(Canvas, 0.75f * Share);
+		ItemStyle->PaintBox(Canvas, MSAT_Focused, Place);
 	}
-	else if (Item == HoveredItem)
-		PaintHover(Canvas, Place);
+	PaintHover(Canvas, Item, Place, Item == Index);
+	if (Item == Index)
+		State = MSAT_Focused;
 	ItemStyle->PaintText(Canvas, State, ItemStyle->WithoutBorder(Place), TextAlign, Text);
 	unguardobj;
 }

@@ -25,26 +25,42 @@ var transient MovieMaterial PageMovie;
 var color ScrollZoneColor;
 
 // The text of a row begins behind the portrait of the player, instead of beside it with a dark box in between.
-final function JoinRow( class<ScoreboardPanelBase> Panel, int Text, int Box, int Left )
+// The portrait is Size large and as far above the row as below it.
+final function JoinRow( class<ScoreboardPanelBase> Panel, int Text, int Box, int Left, int Size, int PortraitX )
 {
 	Panel.default.RowIcons[Text].W += Panel.default.RowPaddingX[Text] - Left;
 	Panel.default.RowPaddingX[Text] = Left;
 	Panel.default.RowIcons[Box].Icon = None;
 	Panel.default.RowIcons[2].DrawColor.A = 255;
+	Panel.default.RowIcons[2].W = Size;
+	Panel.default.RowIcons[2].H = Size;
+	Panel.default.RowPaddingX[2] = PortraitX;
+}
+
+// The rows of teams are higher, and so are their portraits: the names move out of the way. The row is as high as what can
+// be seen of the portrait.
+final function JoinTeamRow( class<ScoreboardPanelTeam> Panel )
+{
+	JoinRow( Panel, 0, 1, 27, 44, 1 );
+	Panel.default.RowPaddingY[0] = 3;
+	Panel.default.RowIcons[0].H = 38;
+	Panel.default.PlayerNameX += 4;
+	Panel.default.PlayerNameXL -= 4;
+	Panel.default.PlayerLocationX += 2;
 }
 
 event InitializeController()
 {
 	local int i;
 
-	JoinRow( class'ScoreboardPanelDM', 1, 0, 28 );
-	JoinRow( class'ScoreboardPanelSurvival', 1, 0, 28 );
+	JoinRow( class'ScoreboardPanelDM', 1, 0, 28, 33, 4 );
+	JoinRow( class'ScoreboardPanelSurvival', 1, 0, 28, 33, 4 );
 	class'ScoreboardPanelSurvival'.default.SpecRowPaddingX[1] = 42;
-	JoinRow( class'ScoreboardPanelTeam', 0, 1, 27 );
-	JoinRow( class'ScoreboardPanelTeamDM', 0, 1, 27 );
-	JoinRow( class'ScoreboardPanelCTF', 0, 1, 27 );
-	JoinRow( class'ScoreboardPanelDetailTeamDM', 0, 1, 27 );
-	JoinRow( class'ScoreboardPanelDetailCTF', 0, 1, 27 );
+	JoinTeamRow( class'ScoreboardPanelTeam' );
+	JoinTeamRow( class'ScoreboardPanelTeamDM' );
+	JoinTeamRow( class'ScoreboardPanelCTF' );
+	JoinTeamRow( class'ScoreboardPanelDetailTeamDM' );
+	JoinTeamRow( class'ScoreboardPanelDetailCTF' );
 
 	for ( i = 0; i < 5; i++ )
 		class'STY_ScrollZone'.default.ImgColors[i] = ScrollZoneColor;

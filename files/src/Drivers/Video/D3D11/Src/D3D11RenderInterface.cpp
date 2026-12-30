@@ -4,6 +4,7 @@
 #include "Engine.h"
 #include "D3D11Drv.h"
 #include "D3D11RenderInterface.h"
+#include "EnlargedPictures.h"
 #include "MoviePlayback.h"
 #include "FFmpegMoviePlayer.h"
 #include "RenderTrace.h"
@@ -1929,7 +1930,7 @@ void FD3D11RenderInterface::ReleaseBoundTexture(const FD3D11Texture* Texture)
 }
 
 // The upscaled texture takes the place of this one when it is ready.
-void FD3D11RenderInterface::StartUpscale(FBaseTexture* Texture, const FD3D11Texture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips)
+void FD3D11RenderInterface::StartUpscale(FBaseTexture* Texture, const FD3D11Texture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips, const TCHAR* Enlarged)
 {
 	const INT MaxSize = 1024;
 	const_cast<FD3D11Texture*>(Original)->UpscaleId = ++LastUpscaleId;
@@ -1946,6 +1947,12 @@ void FD3D11RenderInterface::StartUpscale(FBaseTexture* Texture, const FD3D11Text
 	Job.WrapU = Original->SamplerState.AddressU == D3D11_TEXTURE_ADDRESS_WRAP;
 	Job.WrapV = Original->SamplerState.AddressV == D3D11_TEXTURE_ADDRESS_WRAP;
 	Job.Mips = std::move(Mips);
+	if (Enlarged)
+	{
+		Job.Passes = 2;
+		Job.Result = ETextureEncoding::BC7;
+		LoadEnlarged(Job, Enlarged);
+	}
 	Job.Source = Texture;
 	Job.Id = Original->UpscaleId;
 	Job.Revision = Original->Revision;
@@ -1959,6 +1966,7 @@ void FD3D11RenderInterface::UseUpscaledTextures()
 	FTextureUpscaleJob Job;
 	while (Budget && Upscaler.Take(Job))
 	{
+		SaveEnlarged(Job);
 		auto Entry = TextureCache.find((FBaseTexture*)Job.Source);
 		if (Entry == TextureCache.end())
 			continue;
@@ -1991,13 +1999,14 @@ void FD3D11RenderInterface::UseUpscaledTextures()
 void FD3D11RenderInterface::TextureSettingsChanged()
 {
 	const INT Anisotropy = Clamp<INT>(Device->LevelOfAnisotropy, 1, 16);
-	if (UsedAnisotropy == Anisotropy && UsedMipBias == Device->DefaultTexMipBias && UsedSceneMipBias == Device->GetSceneMipBias() && UsedUpscale == Device->UpscaleTextures &&
+	if (UsedAnisotropy == Anisotropy && UsedMipBias == Device->DefaultTexMipBias && UsedSceneMipBias == Device->GetSceneMipBias() && UsedUpscale == Device->UpscaleTextures && UsedEnlarge == FOutlineShapes::IsEnabled() &&
 		UsedSurfaceDetail == Device->SurfaceDetail)
 		return;
 	UsedAnisotropy = Anisotropy;
 	UsedMipBias = Device->DefaultTexMipBias;
 	UsedSceneMipBias = Device->GetSceneMipBias();
 	UsedUpscale = Device->UpscaleTextures;
+	UsedEnlarge = FOutlineShapes::IsEnabled();
 	UsedSurfaceDetail = Device->SurfaceDetail;
 	Device->Flush(nullptr);
 }
@@ -2301,8 +2310,10 @@ const FD3D11Texture* FD3D11RenderInterface::GetTexture(FBaseTexture* Texture, UM
 		const_cast<FD3D11Texture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
 			? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
 		TextureCache[Texture].push_back(std::make_pair(SamplerState, Result));
-		if (Upscale)
-			StartUpscale(Texture, Result, Width, Height, std::move(Mips));
+		FString Name;
+		const UBOOL Enlarge = Device && !Movie && FOutlineShapes::GetEnlargement(Texture->GetTextureInterface()->GetUTexture(), Name) > 1;
+		if (Upscale || Enlarge)
+			StartUpscale(Texture, Result, Width, Height, std::move(Mips), Enlarge ? *Name : nullptr);
 	}
 	return Result;
 }

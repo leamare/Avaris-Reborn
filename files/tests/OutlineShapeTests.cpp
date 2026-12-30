@@ -107,7 +107,7 @@ static void TestLines(const char* Config)
 		for (INT X = 0; X < Width; X++)
 			if (Colors(26 * (Width + 2) + X + 1).A == 255)
 				(X < Width / 2 ? Left : Right)++;
-		Expect(Left == (Width < 32 ? 1 : 2) && Left == Right, "borders in a box of " + std::to_string(Width));
+		Expect(Left == 2 && Left == Right, "borders in a box of " + std::to_string(Width));
 	}
 	Slope.Render(80, 40, Colors);
 	Expect(Colors(82 + 1).R < 8 && Colors(82 + 80).R > 247 && Abs(Colors(82 + 41).R - 128) < 4, "a color goes over into another one");
@@ -126,6 +126,50 @@ static void TestLines(const char* Config)
 	Expect(Abs(Area - PI * 60.0 * 60.0) < 40.0, "a circle has its size");
 }
 
+// An icon and its edge, one pixel beside its place.
+static void TestIcons(const char* Config)
+{
+	const INT Width = 64, Height = 32;
+	const auto Inside = [](INT X, INT Y) { return Square(X + 0.5f - 16.f) + Square(Y + 0.5f - 16.f) < Square(12.f) && !(X >= 13 && X < 19 && Y >= 13 && Y < 19); };
+	TArray<FColor> Colors;
+	Colors.AddZeroed(Width * Height);
+	for (INT Y = 0; Y < 32; Y++)
+		for (INT X = 0; X < 32; X++)
+			if (Inside(X, Y))
+			{
+				Colors(Y * Width + 32 + X) = FColor(255, 255, 255, 255);
+				if (!Inside(X - 1, Y) || !Inside(X + 1, Y) || !Inside(X, Y - 1) || !Inside(X, Y + 1))
+					Colors(Y * Width + X - 1) = FColor(255, 255, 255, 255);
+			}
+	FShapePicture::TraceIcons("Test.Icons", Width, Height, Colors, 32, 32, Config);
+	Expect(!appStricmp(GConfig->GetStr("Test.Icons", "Icons", Config), "0,1"), "both icons are traced");
+	FShapePicture Line, Filled;
+	if (!Line.Load("Test.Icons.0", Config) || !Filled.Load("Test.Icons.1", Config))
+	{
+		Expect(false, "traced icons can be read");
+		return;
+	}
+	DOUBLE Areas[2] = { 0.0, 0.0 };
+	const FShapePicture* Pictures[2] = { &Line, &Filled };
+	INT First[2] = { 0, 0 }, Across[2] = { 0, 0 };
+	for (INT Kind = 0; Kind < 2; Kind++)
+	{
+		TArray<FColor> Large;
+		Pictures[Kind]->Render(320, 320, Large);
+		for (INT Y = 0; Y < 320; Y++)
+			for (INT X = 0; X < 320; X++)
+			{
+				const BYTE Alpha = Large((Y + 1) * 322 + X + 1).A;
+				Areas[Kind] += Alpha / 25500.0;
+				if (Y == 160 && X < 100 && Alpha > 127 && !Across[Kind]++)
+					First[Kind] = X;
+			}
+	}
+	Expect(Abs(Areas[1] - (PI * 144.0 - 36.0)) < 14.0, "a filled icon has its size");
+	Expect(Abs(Areas[0] - (PI * (144.0 - 121.0) + 32.0 - 4.0)) < 14.0, "the edge of an icon has its size");
+	Expect(Across[0] >= 8 && Across[0] <= 12 && Abs(First[1] - First[0] - 10) <= 1, "the edge of an icon is a line in its place");
+}
+
 int main(int Count, char** Arguments)
 {
 	if (Count < 2)
@@ -137,6 +181,7 @@ int main(int Count, char** Arguments)
 	GIsClient = GIsServer = 1;
 
 	TestLines("OutlineShapeTests.ini");
+	TestIcons("OutlineShapeTests.ini");
 
 	const char* Config = Arguments[1];
 	if (Count > 2)
@@ -151,6 +196,12 @@ int main(int Count, char** Arguments)
 	Expect(Sections.size() > 10, "there are shapes");
 	for (const std::string& Section : Sections)
 	{
+		const TCHAR* Enlarge = GConfig->GetStr(Section.c_str(), "Enlarge", Config);
+		if (*Enlarge || *GConfig->GetStr(Section.c_str(), "Icons", Config))
+		{
+			Expect(!*Enlarge || appAtoi(Enlarge) == 4, Section + " has a size that can be made");
+			continue;
+		}
 		FShapePicture Shape;
 		Expect(Shape.Load(Section.c_str(), Config), Section + " can be read");
 		if (!Shape.GetWidth())

@@ -86,6 +86,8 @@ public:
 	const FOpenGLTexture* CreateCubeTexture(int Width, const std::array<std::vector<std::vector<uint8_t>>, 6>& FaceMips, int Revision,
 		const FOpenGLSamplerState& SamplerState = FOpenGLSamplerState());
 	bool HasBC7Textures() const { return BC7Textures; }
+	// Without a graphics card, reading them takes far longer than reading plain ones.
+	bool PrefersBC7Textures() const { return BC7Textures && !Software; }
 	const FOpenGLTexture* CreateRenderTarget(int Width, int Height);
 	bool AddTextureMips(const FOpenGLTexture* Texture, const std::vector<std::vector<uint8_t>>& Mips);
 	bool UpdateTexture(const FOpenGLTexture* Texture, int Width, int Height, const void* Pixels, size_t Size, int Revision);
@@ -185,6 +187,7 @@ private:
 	int Anisotropy = 0;
 	float MaxAnisotropy = 1.f;
 	bool BC7Textures = false;
+	bool Software = false;
 	bool FloatTargets = false;
 	float LightmapLodBias = 0.f;
 

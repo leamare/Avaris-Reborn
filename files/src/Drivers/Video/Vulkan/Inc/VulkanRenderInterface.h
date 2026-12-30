@@ -328,6 +328,7 @@ private:
 	FLOAT UsedMipBias = -0.5f;
 	FLOAT UsedSceneMipBias = 0.f;
 	INT UsedUpscale = 0;
+	UBOOL UsedEnlarge = 0;
 	INT UsedSurfaceDetail = 0;
 	const FVulkanTexture* SurfaceDetailTexture = nullptr;
 	_WORD NextStreamCacheId = 0;
@@ -344,7 +345,7 @@ private:
 	INT DefaultViewport[4] = {};
 
 	void ReleaseBoundTexture(const FVulkanTexture* Texture);
-	void StartUpscale(FBaseTexture* Texture, const FVulkanTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips);
+	void StartUpscale(FBaseTexture* Texture, const FVulkanTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips, const TCHAR* Enlarged);
 	void UseUpscaledTextures();
 	const FVulkanTexture* GetSurfaceDetailTexture();
 	void PreserveVertexBindings();

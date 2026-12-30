@@ -86,6 +86,28 @@ int main( int Count, char** Arguments )
 	CheckBalance( "N with a wide stem", Paint( 32, [&]( double X, double Y ) { return InN( X, Y ) || (Y > 6 && Y < 26 && X > 21.6 && X < 26); } ), Paint( 32, InN ), true );
 	CheckBalance( "L", Paint( 32, InL ), Paint( 32, InL ), false );
 
+	// The corner of a slanted stroke comes back, a bar inside gets its height, and what is right stays.
+	const auto CheckPoints = []( const char* Name, FOutline Outline, float MinX, float MaxX, size_t Num )
+	{
+		float Left, Top, Right, Bottom;
+		SharpenSlants( Outline, 4 );
+		Outline.GetBounds( Left, Top, Right, Bottom );
+		std::printf( "%s: from %.2f to %.2f, %i points\n", Name, Left, Right, int(Outline.Contours[0].size()) );
+		CHECK( std::fabs( Left - MinX ) < 0.01 && std::fabs( Right - MaxX ) < 0.01 && Outline.Contours[0].size() == Num );
+	};
+	FOutline Slant;
+	Slant.Contours = { { { 2, 0 }, { 6, 0 }, { 12, 12 }, { 7, 12 }, { 2, 2 } } };
+	CheckPoints( "cut slant", Slant, 1, 12, 4 );
+	std::reverse( Slant.Contours[0].begin(), Slant.Contours[0].end() );
+	CheckPoints( "cut slant the other way", Slant, 1, 12, 4 );
+	Slant.Contours = { { { 0, 0 }, { 9, 0 }, { 9, 9 }, { 0, 9 } } };
+	CheckPoints( "box", Slant, 0, 9, 4 );
+	FOutline Bar;
+	Bar.Contours = { { { 0, 0 }, { 12, 0 }, { 12, 12 }, { 0, 12 } }, { { 3, 3 }, { 3, 6 }, { 9, 6 }, { 9, 3 } }, { { 3, 7 }, { 3, 9.5f }, { 9, 9.5f }, { 9, 7 } } };
+	ThickenBars( Bar, 2 );
+	CHECK( std::fabs( Bar.Contours[1][1].Y - 5.5 ) < 0.01 && std::fabs( Bar.Contours[2][0].Y - 7.5 ) < 0.01 );
+	CHECK( Bar.Contours[0][0].Y == 0 && Bar.Contours[0][2].Y == 12 && Bar.Contours[1][0].Y == 3 );
+
 	const std::vector<uint8_t> Nothing( 64 );
 	CHECK( TraceOutline( Nothing.data(), 8, 8, 8 ).IsEmpty() );
 

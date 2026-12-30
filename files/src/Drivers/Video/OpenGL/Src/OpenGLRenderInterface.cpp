@@ -2,6 +2,7 @@
 // independent of it since; a change of a material formula has to be made in both.
 #include "Engine.h"
 #include "OpenGLDrv.h"
+#include "EnlargedPictures.h"
 #include "MoviePlayback.h"
 #include "FFmpegMoviePlayer.h"
 #include "RenderTrace.h"
@@ -1849,7 +1850,7 @@ void FOpenGLRenderInterface::ReleaseBoundTexture(const FOpenGLTexture* Texture)
 }
 
 // The upscaled texture takes the place of this one when it is ready.
-void FOpenGLRenderInterface::StartUpscale(FBaseTexture* Texture, const FOpenGLTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips)
+void FOpenGLRenderInterface::StartUpscale(FBaseTexture* Texture, const FOpenGLTexture* Original, INT Width, INT Height, std::vector<std::vector<BYTE>>&& Mips, const TCHAR* Enlarged)
 {
 	const INT MaxSize = 1024;
 	const_cast<FOpenGLTexture*>(Original)->UpscaleId = ++LastUpscaleId;
@@ -1862,10 +1863,16 @@ void FOpenGLRenderInterface::StartUpscale(FBaseTexture* Texture, const FOpenGLTe
 	Job.Height = Height;
 	Job.Encoding = Original->Format == GL_COMPRESSED_RGB_S3TC_DXT1_EXT ? ETextureEncoding::BC1 : Original->Format == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ? ETextureEncoding::BC1Alpha :
 		Original->Format == GL_COMPRESSED_RGBA_S3TC_DXT3_EXT ? ETextureEncoding::BC2 : Original->Format == GL_COMPRESSED_RGBA_S3TC_DXT5_EXT ? ETextureEncoding::BC3 : ETextureEncoding::RGBA8;
-	Job.Result = Job.Encoding == ETextureEncoding::RGBA8 || !Device->GetContext()->HasBC7Textures() ? ETextureEncoding::RGBA8 : ETextureEncoding::BC7;
+	Job.Result = Job.Encoding == ETextureEncoding::RGBA8 || !Device->GetContext()->PrefersBC7Textures() ? ETextureEncoding::RGBA8 : ETextureEncoding::BC7;
 	Job.WrapU = Original->SamplerState.AddressU == GL_REPEAT;
 	Job.WrapV = Original->SamplerState.AddressV == GL_REPEAT;
 	Job.Mips = std::move(Mips);
+	if (Enlarged)
+	{
+		Job.Passes = 2;
+		Job.Result = Device->GetContext()->PrefersBC7Textures() ? ETextureEncoding::BC7 : ETextureEncoding::RGBA8;
+		LoadEnlarged(Job, Enlarged);
+	}
 	Job.Source = Texture;
 	Job.Id = Original->UpscaleId;
 	Job.Revision = Original->Revision;
@@ -1879,6 +1886,7 @@ void FOpenGLRenderInterface::UseUpscaledTextures()
 	FTextureUpscaleJob Job;
 	while (Budget && Upscaler.Take(Job))
 	{
+		SaveEnlarged(Job);
 		auto Entry = TextureCache.find((FBaseTexture*)Job.Source);
 		if (Entry == TextureCache.end())
 			continue;
@@ -1911,12 +1919,13 @@ void FOpenGLRenderInterface::UseUpscaledTextures()
 void FOpenGLRenderInterface::TextureSettingsChanged()
 {
 	const INT Anisotropy = Clamp<INT>(Device->LevelOfAnisotropy, 1, 16);
-	if (UsedAnisotropy == Anisotropy && UsedMipBias == Device->DefaultTexMipBias && UsedUpscale == Device->UpscaleTextures &&
+	if (UsedAnisotropy == Anisotropy && UsedMipBias == Device->DefaultTexMipBias && UsedUpscale == Device->UpscaleTextures && UsedEnlarge == FOutlineShapes::IsEnabled() &&
 		UsedSurfaceDetail == Device->SurfaceDetail)
 		return;
 	UsedAnisotropy = Anisotropy;
 	UsedMipBias = Device->DefaultTexMipBias;
 	UsedUpscale = Device->UpscaleTextures;
+	UsedEnlarge = FOutlineShapes::IsEnabled();
 	UsedSurfaceDetail = Device->SurfaceDetail;
 	Device->Flush(nullptr);
 }
@@ -2220,8 +2229,10 @@ const FOpenGLTexture* FOpenGLRenderInterface::GetTexture(FBaseTexture* Texture, 
 		const_cast<FOpenGLTexture*>(Result)->DebugName = Texture->GetTextureInterface()->GetUTexture()
 			? Texture->GetTextureInterface()->GetUTexture()->GetFullName() : RenderTrace::NativeTexture(Texture, Texture->GetWidth(), Texture->GetHeight(), Texture->GetFormat());
 		TextureCache[Texture].push_back(std::make_pair(SamplerState, Result));
-		if (Upscale)
-			StartUpscale(Texture, Result, Width, Height, std::move(Mips));
+		FString Name;
+		const UBOOL Enlarge = Device && !Movie && FOutlineShapes::GetEnlargement(Texture->GetTextureInterface()->GetUTexture(), Name) > 1;
+		if (Upscale || Enlarge)
+			StartUpscale(Texture, Result, Width, Height, std::move(Mips), Enlarge ? *Name : nullptr);
 	}
 	return Result;
 }

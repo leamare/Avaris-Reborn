@@ -3,6 +3,7 @@
 
 // Fonts and styles: how boxes, pictures and texts look in each state of a component.
 #include "Drawing.h"
+#include <map>
 
 IMPLEMENT_CLASS(UGUIFont);
 IMPLEMENT_CLASS(UGUIStyles);
@@ -34,6 +35,38 @@ UFont* UGUIFont::GetFont(INT XRes)
 }
 SCRIPT_BODY(UGUIFont, GetFont)
 
+FScriptedRow* FScriptedRow::Current = NULL;
+
+FLOAT Transition(const UObject* Owner, INT Part, UBOOL bOn, FLOAT Seconds, FLOAT Start)
+{
+	struct FState
+	{
+		FLOAT	Share;
+		DOUBLE	Time;
+		DWORD	Frame;
+	};
+	static std::map<std::pair<const UObject*, INT>, FState> States;
+
+	const DOUBLE Now = appSeconds();
+	const std::pair<const UObject*, INT> Key(Owner, Part);
+	// Scripts may leave out a frame.
+	const auto IsOld = [](const FState& State) { return (DWORD)GTicks - State.Frame > 2; };
+	auto Found = States.find(Key);
+	if (Found == States.end() || IsOld(Found->second))
+	{
+		if (States.size() >= 512)
+			for (auto It = States.begin(); It != States.end(); )
+				It = IsOld(It->second) ? States.erase(It) : std::next(It);
+		return (States[Key] = FState{ Start >= 0.f ? Start : bOn ? 1.f : 0.f, Now, (DWORD)GTicks }).Share;
+	}
+	FState& State = Found->second;
+	const FLOAT Step = (Now - State.Time) / Seconds;
+	State.Share = Clamp(State.Share + (bOn ? Step : -Step), 0.f, 1.f);
+	State.Time = Now;
+	State.Frame = (DWORD)GTicks;
+	return State.Share;
+}
+
 UFont* UGUIStyles::FontOf(BYTE MenuState, INT ScreenWidth) const
 {
 	UGUIFont* Font = MenuState < ARRAY_COUNT(Fonts) ? Fonts[MenuState] : NULL;
@@ -50,6 +83,27 @@ void UGUIStyles::PaintBox(UCanvas* Canvas, BYTE MenuState, const FArea& Place, c
 {
 	if (MenuState < ARRAY_COUNT(Images))
 		PaintImage(Canvas, MenuState, Place, Images[MenuState], OwnColor);
+}
+
+// The box of a component without the focus goes over into that of one with it, and back.
+void UGUIStyles::PaintBoxFading(UCanvas* Canvas, BYTE MenuState, const FArea& Place, const UObject* Owner, INT Part, const FColor* OwnColor)
+{
+	const UBOOL bLit = MenuState == MSAT_Watched || MenuState == MSAT_Focused || MenuState == MSAT_Pressed;
+	const BYTE Other = bLit ? MSAT_Blurry : MSAT_Focused;
+	const FLOAT Share = Transition(Owner, Part, bLit, HighlightSeconds);
+	const FLOAT Own = bLit ? Share : 1.f - Share;
+	if (Own >= 1.f || MenuState >= ARRAY_COUNT(Images)
+		|| (Images[MenuState] == Images[Other] && (OwnColor || ImgColors[MenuState] == ImgColors[Other])))
+	{
+		PaintBox(Canvas, MenuState, Place, OwnColor);
+		return;
+	}
+	{
+		FFade Fade(Canvas, 1.f - Own);
+		PaintBox(Canvas, Other, Place, OwnColor);
+	}
+	FFade Fade(Canvas, Own);
+	PaintBox(Canvas, MenuState, Place, OwnColor);
 }
 
 void UGUIStyles::PaintImage(UCanvas* Canvas, BYTE MenuState, const FArea& Place, UMaterial* Image, const FColor* OwnColor)
@@ -118,7 +172,15 @@ void UGUIStyles::Measure(UCanvas* Canvas, BYTE MenuState, const TCHAR* Text, FLO
 
 void UGUIStyles::Draw(UCanvas* Canvas, BYTE MenuState, FLOAT Left, FLOAT Top, FLOAT Width, FLOAT Height)
 {
-	PaintBox(Canvas, MenuState, FArea(Left, Top, Width, Height));
+	const FArea Place(Left, Top, Width, Height);
+	FScriptedRow* Row = FScriptedRow::Current;
+	if (!Row || Row->Style != this || Row->bBoxDrawn)
+	{
+		PaintBox(Canvas, MenuState, Place);
+		return;
+	}
+	Row->bBoxDrawn = 1;
+	PaintBoxFading(Canvas, MenuState, Place, Row->List, TRANS_FirstRow + Row->Item * 2);
 }
 void UGUIStyles::DrawText(UCanvas* Canvas, BYTE MenuState, FLOAT Left, FLOAT Top, FLOAT Width, FLOAT Height, BYTE Align,
 	FString Text, Script::Optional<FColor> OverrideColor)
