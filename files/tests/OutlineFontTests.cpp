@@ -1,9 +1,11 @@
 // Letters as outlines: tracing a picture, drawing in another size, the TrueType font.
 #include "OutlineFont.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
+#include <memory>
 
 static int Failures = 0;
 #define CHECK( Condition ) do { if( !(Condition) ) { std::printf( "%s:%d: %s\n", __FILE__, __LINE__, #Condition ); ++Failures; } } while( 0 )
@@ -97,6 +99,32 @@ int main( int Count, char** Arguments )
 
 	FTrueTypeFont Broken;
 	CHECK( !Broken.Load( Nothing.data(), Nothing.size() ) );
+
+	// A damaged or cut file is refused or read in part, but never read past its end. Each copy has its exact size.
+	unsigned Seed = 1;
+	const auto Random = [&Seed] { return Seed = Seed * 1103515245 + 12345, Seed >> 8; };
+	int Opened = 0;
+	for( int Run = 0; Run < 600 && !Bytes.empty(); ++Run )
+	{
+		const size_t Size = Run % 2 ? Bytes.size() : Random() % Bytes.size();
+		const std::unique_ptr<uint8_t[]> Copy( new uint8_t[Size] );
+		std::copy( Bytes.begin(), Bytes.begin() + Size, Copy.get() );
+		for( int Index = 0; Index < Run % 20 && Size; ++Index )
+			Copy[Random() % (Index % 2 ? Size : std::min<size_t>( Size, 600 ))] = uint8_t(Random());
+		FTrueTypeFont Damaged;
+		if( !Damaged.Load( Copy.get(), Size ) )
+			continue;
+		++Opened;
+		for( int Character = 0; Character < 0x180; ++Character )
+			if( Damaged.GetOutline( Character, Letter, Advance ) )
+			{
+				size_t Points = 0;
+				for( const auto& Contour : Letter.Contours )
+					Points += Contour.size();
+				CHECK( Points < 65536 * 13 );
+			}
+	}
+	CHECK( Opened > 100 );
 
 	std::printf( Failures ? "%d checks failed\n" : "Outline font tests passed\n", Failures );
 	return Failures != 0;

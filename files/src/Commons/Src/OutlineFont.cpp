@@ -12,17 +12,6 @@
 #include <cmath>
 #include <cstring>
 
-#define STBTT_STATIC
-#define STB_TRUETYPE_IMPLEMENTATION
-#if defined(__clang__) || defined(__GNUC__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-function"
-#endif
-#include "../../ThirdParty/stb/stb_truetype.h"
-#if defined(__clang__) || defined(__GNUC__)
-#pragma GCC diagnostic pop
-#endif
-
 /*-----------------------------------------------------------------------------
 	Points.
 -----------------------------------------------------------------------------*/
@@ -693,14 +682,282 @@ FOutline TraceOutline( const uint8_t* Alpha, int Stride, int Width, int Height )
 }
 
 /*-----------------------------------------------------------------------------
-	FTrueTypeFont.
+	FTrueTypeFont, after the OpenType specification. The file may come from a
+	mod or be damaged: what is outside of it reads as zero, and a letter has a
+	limited number of points and parts.
 -----------------------------------------------------------------------------*/
 
 struct FTrueTypeFont::FData
 {
-	stbtt_fontinfo	Info;
-	float			Scale;
+	struct FTable
+	{
+		const uint8_t*	Start = nullptr;
+		size_t			Size = 0;
+
+		int Byte( size_t At ) const { return At < Size ? Start[At] : 0; }
+		int Word( size_t At ) const { return Byte( At ) << 8 | Byte( At + 1 ); }
+		int Short( size_t At ) const { return int16_t( Word( At ) ); }
+		uint32_t Long( size_t At ) const { return uint32_t( Word( At ) ) << 16 | uint32_t( Word( At + 2 ) ); }
+
+		// What is left from a place on.
+		FTable From( size_t At ) const { return Part( At, Size ); }
+		FTable Part( size_t At, size_t Length ) const
+		{
+			FTable Result;
+			if( At < Size )
+			{
+				Result.Start = Start + At;
+				Result.Size = (std::min)( Length, Size - At );
+			}
+			return Result;
+		}
+	};
+	struct FGlyphPoint
+	{
+		FPoint	At;
+		bool	OnCurve, Last;
+	};
+	enum { MaxPoints = 65536, MaxParts = 256, MaxDepth = 8 };
+
+	FTable	Characters, Glyphs, Places, Widths;
+	int		NumGlyphs = 0, NumWidths = 0;
+	bool	LongPlaces = false;
+	float	Scale = 1.f;
+
+	bool Read( FTable File );
+	int FindGlyph( uint32_t Character ) const;
+	FTable GetGlyph( int Glyph ) const;
+	bool AddPoints( int Glyph, std::vector<FGlyphPoint>& Points, int Depth, int& Parts ) const;
 };
+
+bool FTrueTypeFont::FData::Read( FTable File )
+{
+	// The first font of a collection.
+	const size_t Start = File.Long( 0 ) == 0x74746366 ? File.Long( 12 ) : 0;
+	const uint32_t Kind = File.Long( Start );
+	if( Kind != 0x00010000 && Kind != 0x74727565 )
+		return false;
+	const auto Find = [&]( const char* Name )
+	{
+		const uint32_t Tag = uint32_t(Name[0]) << 24 | uint32_t(Name[1]) << 16 | uint32_t(Name[2]) << 8 | uint32_t(Name[3]);
+		for( int i=0, Num=File.Word( Start + 4 ); i<Num; i++ )
+		{
+			const size_t Entry = Start + 12 + size_t(i) * 16;
+			if( File.Long( Entry ) != Tag )
+				continue;
+			// A table that is cut off counts as missing.
+			const FTable Table = File.Part( File.Long( Entry + 8 ), File.Long( Entry + 12 ) );
+			return Table.Size == File.Long( Entry + 12 ) ? Table : FTable();
+		}
+		return FTable();
+	};
+	const FTable Head = Find( "head" ), Horizontal = Find( "hhea" ), Limits = Find( "maxp" ), Maps = Find( "cmap" );
+	Glyphs = Find( "glyf" );
+	Places = Find( "loca" );
+	Widths = Find( "hmtx" );
+	if( Head.Size < 54 || Horizontal.Size < 36 || Limits.Size < 6 || !Maps.Size || !Glyphs.Size || !Places.Size || !Widths.Size )
+		return false;
+	LongPlaces = Head.Word( 50 ) != 0;
+	NumGlyphs = Limits.Word( 4 );
+	NumWidths = Horizontal.Word( 34 );
+
+	// Unicode. Format 12 has characters above 65535 as well.
+	int Best = -1;
+	for( int i=0, Num=Maps.Word( 2 ); i<Num; i++ )
+	{
+		const int Platform = Maps.Word( 4 + i * 8 ), Encoding = Maps.Word( 6 + i * 8 );
+		if( Platform != 0 && !(Platform == 3 && (Encoding == 1 || Encoding == 10)) )
+			continue;
+		const FTable Map = Maps.From( Maps.Long( 8 + i * 8 ) );
+		const int Format = Map.Size ? Map.Word( 0 ) : -1;
+		if( (Format == 0 || Format == 4 || Format == 6 || Format == 12) && Format > Best )
+		{
+			Best = Format;
+			Characters = Map;
+		}
+	}
+	return Best >= 0 && NumWidths > 0;
+}
+
+int FTrueTypeFont::FData::FindGlyph( uint32_t Character ) const
+{
+	const int Format = Characters.Word( 0 );
+	int Glyph = 0;
+	if( Format == 12 )
+	{
+		// Groups in the order of their characters.
+		size_t First = 0, End = (std::min)( size_t(Characters.Long( 12 )), Characters.Size / 12 );
+		while( First < End )
+		{
+			const size_t Middle = (First + End) / 2, Group = 16 + Middle * 12;
+			if( Character < Characters.Long( Group ) )
+				End = Middle;
+			else if( Character > Characters.Long( Group + 4 ) )
+				First = Middle + 1;
+			else
+			{
+				const uint32_t Found = Characters.Long( Group + 8 ) + (Character - Characters.Long( Group ));
+				return Found < uint32_t(NumGlyphs) ? int(Found) : 0;
+			}
+		}
+	}
+	else if( Character > 0xFFFF )
+		return 0;
+	else if( Format == 4 )
+	{
+		const size_t Bytes = Characters.Word( 6 ) & ~1, Ends = 14, Starts = Ends + Bytes + 2, Deltas = Starts + Bytes, Offsets = Deltas + Bytes;
+		for( size_t i=0; i<Bytes; i+=2 )
+		{
+			if( int(Character) > Characters.Word( Ends + i ) )
+				continue;
+			const int Start = Characters.Word( Starts + i ), Offset = Characters.Word( Offsets + i );
+			if( int(Character) < Start )
+				break;
+			Glyph = Offset ? Characters.Word( Offsets + i + Offset + (Character - Start) * 2 ) : int(Character);
+			if( Glyph || !Offset )
+				Glyph = (Glyph + Characters.Word( Deltas + i )) & 0xFFFF;
+			break;
+		}
+	}
+	else if( Format == 6 )
+	{
+		const int Index = int(Character) - Characters.Word( 6 );
+		Glyph = Index >= 0 && Index < Characters.Word( 8 ) ? Characters.Word( 10 + Index * 2 ) : 0;
+	}
+	else
+		Glyph = Character < 256 ? Characters.Byte( 6 + Character ) : 0;
+	return Glyph < NumGlyphs ? Glyph : 0;
+}
+
+FTrueTypeFont::FData::FTable FTrueTypeFont::FData::GetGlyph( int Glyph ) const
+{
+	const size_t Entry = LongPlaces ? 4 : 2;
+	if( Glyph < 0 || Glyph >= NumGlyphs || (size_t(Glyph) + 2) * Entry > Places.Size )
+		return FTable();
+	const size_t Start = LongPlaces ? Places.Long( Glyph * Entry ) : Places.Word( Glyph * Entry ) * 2;
+	const size_t End = LongPlaces ? Places.Long( (Glyph + 1) * Entry ) : Places.Word( (Glyph + 1) * Entry ) * 2;
+	return End > Start && End <= Glyphs.Size ? Glyphs.Part( Start, End - Start ) : FTable();
+}
+
+// Returns false if the glyph is damaged.
+bool FTrueTypeFont::FData::AddPoints( int Glyph, std::vector<FGlyphPoint>& Points, int Depth, int& Parts ) const
+{
+	if( Depth > MaxDepth || ++Parts > MaxParts )
+		return false;
+	const FTable Data = GetGlyph( Glyph );
+	if( !Data.Size )
+		return true;
+	const int NumContours = Data.Short( 0 );
+	size_t At = 10;
+	if( NumContours >= 0 )
+	{
+		if( !NumContours )
+			return true;
+		const size_t Ends = At;
+		const int Num = Data.Word( Ends + (NumContours - 1) * 2 ) + 1;
+		At += NumContours * 2;
+		At += 2 + Data.Word( At );
+		if( At >= Data.Size || Points.size() + Num > MaxPoints )
+			return false;
+
+		std::vector<uint8_t> Flags;
+		while( int(Flags.size()) < Num )
+		{
+			if( At >= Data.Size )
+				return false;
+			const uint8_t Flag = uint8_t( Data.Byte( At++ ) );
+			Flags.insert( Flags.end(), Flag & 8 ? 1 + Data.Byte( At++ ) : 1, Flag );
+		}
+
+		const size_t First = Points.size();
+		Points.resize( First + Num );
+		for( int Axis=0; Axis<2; Axis++ )
+		{
+			const int IsByte = 2 << Axis, IsSame = 16 << Axis;
+			int Value = 0;
+			for( int i=0; i<Num; i++ )
+			{
+				if( Flags[i] & IsByte )
+					Value += Flags[i] & IsSame ? Data.Byte( At ) : -Data.Byte( At );
+				else if( !(Flags[i] & IsSame) )
+					Value += Data.Short( At );
+				At += Flags[i] & IsByte ? 1 : Flags[i] & IsSame ? 0 : 2;
+				(Axis ? Points[First + i].At.Y : Points[First + i].At.X) = float( Value );
+			}
+		}
+		if( At > Data.Size )
+			return false;
+		for( int i=0; i<Num; i++ )
+		{
+			Points[First + i].OnCurve = (Flags[i] & 1) != 0;
+			Points[First + i].Last = false;
+		}
+		for( int i=0, Before=-1; i<NumContours; i++ )
+		{
+			const int End = Data.Word( Ends + i * 2 );
+			if( End < Before || End >= Num )
+				return false;
+			Points[First + End].Last = true;
+			Before = End;
+		}
+		return true;
+	}
+
+	// Put together from other glyphs.
+	const size_t Own = Points.size();
+	for( int Flags=32; Flags & 32; )
+	{
+		if( At + 4 > Data.Size )
+			return false;
+		Flags = Data.Word( At );
+		const int Part = Data.Word( At + 2 );
+		At += 4;
+		int Move[2];
+		for( int& Value : Move )
+		{
+			const bool IsPlace = (Flags & 2) != 0;
+			if( Flags & 1 )
+				Value = IsPlace ? Data.Short( At ) : Data.Word( At );
+			else
+				Value = IsPlace ? int8_t( Data.Byte( At ) ) : Data.Byte( At );
+			At += Flags & 1 ? 2 : 1;
+		}
+		float Matrix[4] = { 1.f, 0.f, 0.f, 1.f };
+		const auto Next = [&] { At += 2; return Data.Short( At - 2 ) / 16384.f; };
+		if( Flags & 8 )
+			Matrix[0] = Matrix[3] = Next();
+		else if( Flags & 64 )
+		{
+			Matrix[0] = Next();
+			Matrix[3] = Next();
+		}
+		else if( Flags & 128 )
+			for( float& Value : Matrix )
+				Value = Next();
+		if( At > Data.Size )
+			return false;
+
+		const size_t First = Points.size();
+		if( !AddPoints( Part, Points, Depth + 1, Parts ) )
+			return false;
+		for( size_t i=First; i<Points.size(); i++ )
+		{
+			const FPoint P = Points[i].At;
+			Points[i].At = { Matrix[0] * P.X + Matrix[2] * P.Y, Matrix[1] * P.X + Matrix[3] * P.Y };
+		}
+		FPoint Offset = { float( Move[0] ), float( Move[1] ) };
+		if( !(Flags & 2) )
+		{
+			// A point of this part lies on one of the parts before.
+			if( Own + Move[0] >= First || First + Move[1] >= Points.size() )
+				return false;
+			Offset = Points[Own + Move[0]].At - Points[First + Move[1]].At;
+		}
+		for( size_t i=First; i<Points.size(); i++ )
+			Points[i].At = Points[i].At + Offset;
+	}
+	return true;
+}
 
 FTrueTypeFont::FTrueTypeFont() {}
 FTrueTypeFont::~FTrueTypeFont() {}
@@ -709,13 +966,15 @@ bool FTrueTypeFont::Load( const uint8_t* File, size_t Size )
 {
 	Data.reset();
 	std::unique_ptr<FData> New( new FData );
-	const int Start = Size > 12 ? stbtt_GetFontOffsetForIndex( File, 0 ) : -1;
-	if( Start < 0 || !stbtt_InitFont( &New->Info, File, Start ) )
+	FData::FTable Whole;
+	Whole.Start = File;
+	Whole.Size = Size;
+	if( !New->Read( Whole ) )
 		return false;
-	int X0, Y0, X1, Y1;
-	if( !stbtt_GetCodepointBox( &New->Info, 'H', &X0, &Y0, &X1, &Y1 ) || Y1 <= 0 )
+	const int Height = New->GetGlyph( New->FindGlyph( 'H' ) ).Short( 8 );
+	if( Height <= 0 )
 		return false;
-	New->Scale = 1.f / Y1;
+	New->Scale = 1.f / Height;
 	Data = std::move( New );
 	return true;
 }
@@ -724,43 +983,58 @@ bool FTrueTypeFont::GetOutline( int Character, FOutline& Outline, float& Advance
 {
 	Outline.Contours.clear();
 	Advance = 0.f;
-	const int Glyph = Data ? stbtt_FindGlyphIndex( &Data->Info, Character ) : 0;
+	const int Glyph = Data ? Data->FindGlyph( Character ) : 0;
 	if( !Glyph )
 		return false;
-
-	int Width, Left;
-	stbtt_GetGlyphHMetrics( &Data->Info, Glyph, &Width, &Left );
-	Advance = Width * Data->Scale;
-	stbtt_vertex* Vertices = nullptr;
-	const int Num = stbtt_GetGlyphShape( &Data->Info, Glyph, &Vertices );
+	std::vector<FData::FGlyphPoint> Points;
+	int Parts = 0;
+	if( !Data->AddPoints( Glyph, Points, 0, Parts ) )
+		return false;
 	const float Scale = Data->Scale;
-	const auto Point = [Scale]( float X, float Y ) { return FPoint{ X * Scale, -Y * Scale }; };
-	for( int i=0; i<Num; i++ )
+	Advance = Data->Widths.Word( (std::min)( Glyph, Data->NumWidths - 1 ) * 4 ) * Scale;
+	for( FData::FGlyphPoint& P : Points )
+		P.At = { P.At.X * Scale, -P.At.Y * Scale };
+
+	for( size_t First=0, End; First<Points.size(); First=End )
 	{
-		const stbtt_vertex& V = Vertices[i];
-		const FPoint To = Point( V.x, V.y );
-		if( V.type == STBTT_vmove )
-			Outline.Contours.push_back( {} );
-		if( Outline.Contours.empty() )
-			break;
-		std::vector<FPoint>& Contour = Outline.Contours.back();
-		if( V.type == STBTT_vcurve )
+		for( End=First; End<Points.size() && !Points[End].Last; )
+			End++;
+		End = (std::min)( End + 1, Points.size() );
+		const size_t Num = End - First;
+		if( Num < 2 )
+			continue;
+
+		// Start on the curve. Between two points that are not on it, the middle is.
+		size_t Start = 0;
+		while( Start < Num && !Points[First + Start].OnCurve )
+			Start++;
+		const bool NoneOnCurve = Start == Num;
+		if( NoneOnCurve )
+			Start = 0;
+		std::vector<FPoint> Contour;
+		Contour.push_back( NoneOnCurve ? (Points[End - 1].At + Points[First].At) * 0.5f : Points[First + Start].At );
+		const FPoint Begin = Contour[0];
+		const FData::FGlyphPoint* Handle = nullptr;
+		const auto Curve = [&]( FPoint To )
 		{
-			const FPoint From = Contour.back(), Handle = Point( V.cx, V.cy );
-			const FPoint P[] = { From, From + (Handle - From) * (2.f/3.f), To + (Handle - To) * (2.f/3.f), To };
+			const FPoint From = Contour.back();
+			const FPoint P[] = { From, From + (Handle->At - From) * (2.f/3.f), To + (Handle->At - To) * (2.f/3.f), To };
 			AddCubic( Contour, P, 12 );
-		}
-		else if( V.type == STBTT_vcubic )
+		};
+		for( size_t i=NoneOnCurve ? 0 : 1; i<Num; i++ )
 		{
-			const FPoint P[] = { Contour.back(), Point( V.cx, V.cy ), Point( V.cx1, V.cy1 ), To };
-			AddCubic( Contour, P, 12 );
+			const FData::FGlyphPoint& P = Points[First + (Start + i) % Num];
+			if( Handle )
+				Curve( P.OnCurve ? P.At : (Handle->At + P.At) * 0.5f );
+			else if( P.OnCurve )
+				Contour.push_back( P.At );
+			Handle = P.OnCurve ? nullptr : &P;
 		}
-		else
-			Contour.push_back( To );
-	}
-	stbtt_FreeShape( &Data->Info, Vertices );
-	for( auto& Contour : Outline.Contours )
+		if( Handle )
+			Curve( Begin );
 		while( Contour.size() > 1 && Length( Contour.front() - Contour.back() ) < 1e-5f )
 			Contour.pop_back();
+		Outline.Contours.push_back( std::move( Contour ) );
+	}
 	return true;
 }

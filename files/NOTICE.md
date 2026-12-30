@@ -45,7 +45,7 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 
 `src/ThirdParty/bcdec` decodes compressed textures. Copyright (c) 2022 Sergii Kudlai, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/bcdec/LICENSE`.
 
-`src/ThirdParty/stb` compresses textures (`stb_dxt.h`), reads TrueType fonts (`stb_truetype.h`) and makes the terrain noise of UnrealEd (`stb_perlin.h`). Copyright (c) 2017 Sean Barrett, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/stb/LICENSE`.
+`src/ThirdParty/stb` compresses textures (`stb_dxt.h`) and makes the terrain noise of UnrealEd (`stb_perlin.h`). Copyright (c) 2017 Sean Barrett, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/stb/LICENSE`.
 
 `src/ThirdParty/libunibreak` finds the places where a line of text can break. Copyright (C) Wu Yongwei, Tom Hacohen, Petr Filipsky and Andreas Röver, zlib License, the text is in `src/ThirdParty/libunibreak/LICENSE`.
 
