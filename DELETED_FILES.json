@@ -47,6 +47,7 @@
   "Avaris-UC2004/Bundler/volumetexture.cpp",
   "Avaris-UC2004/Bundler/volumetexture.h",
   "Avaris-UC2004/Core/Inc/FCodec.h",
+  "Avaris-UC2004/Core/Inc/FConfigCacheIni.h",
   "Avaris-UC2004/Core/Inc/FContiguousMalloc.h",
   "Avaris-UC2004/Core/Inc/FContiguousMallocDebug.h",
   "Avaris-UC2004/Core/Inc/FFileCacheManager.h",

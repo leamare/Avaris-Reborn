@@ -6,7 +6,6 @@
   "src/Core/Classes/Subsystem.uc",
   "src/Core/Core.ucproject",
   "src/Core/Inc/Core.h",
-  "src/Core/Inc/FConfigCacheIni.h",
   "src/Core/Inc/FFeedbackContextAnsi.h",
   "src/Core/Inc/FFeedbackContextWindows.h",
   "src/Core/Inc/FFileManagerArc.h",

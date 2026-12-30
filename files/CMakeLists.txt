@@ -183,6 +183,7 @@ add_library(Core SHARED
   src/Engine/Core/Src/MemoryStack.cpp
   src/Engine/Core/Src/SystemFiles.cpp
   Original/Core/Src/UnMisc.cpp
+  src/Engine/Core/Src/ConfigFiles.cpp
   src/Engine/Core/Src/UnMods.cpp
   Original/Core/Src/UnName.cpp
   Original/Core/Src/UnObj.cpp
@@ -544,6 +545,10 @@ if(BUILD_TESTING)
   target_include_directories(FileManagerTests PRIVATE Original/Core/Src)
   target_link_libraries(FileManagerTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME FileManagerTests COMMAND FileManagerTests)
+  add_executable(ConfigFileTests tests/ConfigFileTests.cpp)
+  target_include_directories(ConfigFileTests PRIVATE Original/Core/Src)
+  target_link_libraries(ConfigFileTests PRIVATE avaris_build_flags avaris_zlib Core)
+  add_test(NAME ConfigFileTests COMMAND ConfigFileTests)
 
   add_executable(AssetInstallProbe tests/AssetInstallProbe.cpp)
   target_link_libraries(AssetInstallProbe PRIVATE avaris_build_flags avaris_setup)
