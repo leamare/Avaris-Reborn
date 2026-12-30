@@ -151,6 +151,261 @@ static void ExpectCommand(const TCHAR* Command, const char* Expected)
 	std::fprintf(stderr, "FAIL: command %s\n  expected: %s\n  told:     %s\n", appToAnsi(Command), Expected, Told.c_str());
 }
 
+IMPLEMENT_PACKAGE(InputTests)
+
+// A player with some of the variables that keys can change.
+class ATestPlayer : public APlayerController
+{
+	DECLARE_CLASS(ATestPlayer, APlayerController, 0, InputTests)
+	BYTE bPress, bSteps;
+	BYTE bSecret;		// Not for keys.
+	FLOAT aWalk;
+	ATestPlayer() {}
+	void StaticConstructor()
+	{
+		UClass* const Class = GetClass();
+		new(Class, TEXT("bPress"), RF_Public) UByteProperty(CPP_PROPERTY(bPress), TEXT("Input"), CPF_Input);
+		new(Class, TEXT("bSteps"), RF_Public) UByteProperty(CPP_PROPERTY(bSteps), TEXT("Input"), CPF_Input);
+		new(Class, TEXT("bSecret"), RF_Public) UByteProperty(CPP_PROPERTY(bSecret), TEXT("Input"), 0);
+		new(Class, TEXT("aWalk"), RF_Public) UFloatProperty(CPP_PROPERTY(aWalk), TEXT("Input"), CPF_Input);
+		new(Class, TEXT("aMouseX"), RF_Public) UFloatProperty(CPP_PROPERTY(aMouseX), TEXT("Input"), CPF_Input);
+		new(Class, TEXT("aBaseY"), RF_Public) UFloatProperty(CPP_PROPERTY(aBaseY), TEXT("Input"), CPF_Input);
+		new(Class, TEXT("aForward"), RF_Public) UFloatProperty(CPP_PROPERTY(aForward), TEXT("Input"), CPF_Input);
+	}
+};
+IMPLEMENT_CLASS(ATestPlayer)
+
+// There is no level to take the commands that are not for the input.
+class UTestViewport : public USDLViewport
+{
+	DECLARE_CLASS(UTestViewport, USDLViewport, CLASS_Transient, InputTests)
+	std::string Passed;
+	UBOOL Exec(const TCHAR* Command, FOutputDevice& Ar) override
+	{
+		if (!Actor)
+			return USDLViewport::Exec(Command, Ar);
+		if (Input->Exec(Command, Ar))
+			return 1;
+		Passed += std::string(Command) + ";";
+		return 0;
+	}
+};
+IMPLEMENT_CLASS(UTestViewport)
+
+static void Near(const char* What, FLOAT Value, FLOAT Expected)
+{
+	if (Abs(Value - Expected) <= 0.0001f * Max(1.f, Abs(Expected)))
+		return;
+	++Failures;
+	std::fprintf(stderr, "FAIL: %s\n  expected: %g\n  is:       %g\n", What, Expected, Value);
+}
+
+// What keys do: the commands that they are bound to.
+static void TestCommands()
+{
+	UInput* const Input = View->Input;
+	ATestPlayer* const Player = new(UObject::CreatePackage(NULL, TEXT("InputTests"))) ATestPlayer;
+	View->Actor = Player;
+	Input->Viewport = View;
+	for (INT i = 0; i < IK_MAX; ++i)
+		Input->Bindings[i] = TEXT("");
+	Input->ResetInput();
+
+	FStringOutputDevice Out;
+	const auto Do = [&](EInputKey Key, EInputAction Action, FLOAT Delta = 0.f)
+	{
+		return Input->PreProcess(Key, Action, Delta) && Input->Process(Out, Key, Action, Delta);
+	};
+	Check("a key without a command is left to others", !Do(IK_A, IST_Press) && Input->KeyDown(IK_A) && !Do(IK_A, IST_Release) && !Input->KeyDown(IK_A));
+
+	Input->Bindings[IK_A] = TEXT("Button bPress");
+	Check("a button is pressed", Do(IK_A, IST_Press) && Player->bPress == 1);
+	Check("a second press is no news", !Do(IK_A, IST_Press));
+	Do(IK_A, IST_Hold, 0.1f);
+	Check("a button is held", Player->bPress == 1);
+	Check("a button is let go", Do(IK_A, IST_Release) && Player->bPress == 0 && !Do(IK_A, IST_Release));
+
+	Input->Bindings[IK_B] = TEXT("Pulse bPress");
+	Do(IK_B, IST_Press);
+	Do(IK_B, IST_Release);
+	Check("a pulse stays until somebody has seen it", Player->bPress == 1);
+	Player->bPress = 0;
+	Input->Bindings[IK_C] = TEXT("Toggle bPress");
+	Do(IK_C, IST_Press);
+	Do(IK_C, IST_Release);
+	Check("a switch is on", Player->bPress == 0x80);
+	Do(IK_C, IST_Press);
+	Do(IK_C, IST_Release);
+	Check("a switch is off", Player->bPress == 0);
+	Input->Bindings[IK_D] = TEXT("Count bSteps");
+	Do(IK_D, IST_Press);
+	Do(IK_D, IST_Hold, 0.1f);
+	Do(IK_D, IST_Release);
+	Check("everything is counted", Player->bSteps == 3);
+
+	Input->Bindings[IK_E] = TEXT("Button bPress | OnRelease Pulse bSteps | Count bSteps");
+	Player->bSteps = 0;
+	Do(IK_E, IST_Press);
+	Check("several commands", Player->bPress == 1 && Player->bSteps == 1);
+	Check("the others are for somebody else", ((UTestViewport*)View)->Passed.find("OnRelease Pulse bSteps") != std::string::npos);
+	Do(IK_E, IST_Release);
+	Check("several commands let go", Player->bPress == 0 && Player->bSteps == 2);
+
+	Input->Aliases[3].Alias = FName(TEXT("Hop"));
+	Input->Aliases[3].Command = TEXT("Button bPress | Axis aWalk Speed=+30");
+	Input->Aliases[4].Alias = FName(TEXT("HopTwice"));
+	Input->Aliases[4].Command = TEXT("Hop");
+	Input->Bindings[IK_F] = TEXT("Hop");
+	Do(IK_F, IST_Press);
+	Check("a command can be the name of others", Player->bPress == 1);
+	Do(IK_F, IST_Hold, 0.5f);
+	Near("a key that is held moves", Player->aWalk, 15.f);
+	Do(IK_F, IST_Release);
+	Check("and let go", Player->bPress == 0);
+	Input->Bindings[IK_G] = TEXT("HopTwice");
+	Do(IK_G, IST_Press);
+	Do(IK_G, IST_Hold, 0.5f);
+	Near("names do not lead to names", Player->aWalk, 15.f);
+	Do(IK_G, IST_Release);
+
+	Player->aWalk = 0.f;
+	Input->Bindings[IK_H] = TEXT("Axis aWalk Speed=2 Invert=-1");
+	Do(IK_H, IST_Axis, 50.f);
+	Near("a movement", Player->aWalk, -1.f);
+	Do(IK_H, IST_Press);
+	Near("pressing does not move", Player->aWalk, -1.f);
+	Do(IK_H, IST_Release);
+
+	// The mouse does not go through the curve of the sticks.
+	FLOAT X, Y;
+	UInput::ConsumeMouseLook(View, X, Y);
+	Input->Bindings[IK_MouseX] = TEXT("Count bSteps | Axis aMouseX Speed=6");
+	Player->bSteps = 0;
+	Do(IK_MouseX, IST_Axis, 10.f);
+	Do(IK_MouseX, IST_Axis, 5.f);
+	Check("looking around with the mouse", UInput::ConsumeMouseLook(View, X, Y) && Player->bSteps == 2 && !Player->aMouseX);
+	Near("by how much", X, 0.9f);
+	Check("it is given out once", !UInput::ConsumeMouseLook(View, X, Y) && !X && !Y);
+	Input->Bindings[IK_I] = TEXT("Axis aMouseX Speed=6");
+	Do(IK_I, IST_Hold, 0.5f);
+	Near("keys look around in the other way", Player->aMouseX, 3.f);
+
+	// Sticks.
+	Player->aWalk = 0.f;
+	Input->Bindings[IK_JoyX] = TEXT("Count bSteps | Axis aWalk SpeedBase=100 DeadZone=0.5");
+	Player->bSteps = 0;
+	Input->DirectAxis(IK_JoyX, 0.75f, 0.1f);
+	Near("a stick", Player->aWalk, 0.25f);
+	Check("the other command of a stick", Player->bSteps == 1);
+	Input->DirectAxis(IK_JoyX, -1.f, 0.1f);
+	Near("a stick to the other side", Player->aWalk, -0.25f);
+	Input->DirectAxis(IK_JoyX, 0.4f, 0.1f);
+	Near("a stick near its middle", Player->aWalk, -0.25f);
+
+	// The whole frame.
+	Input->ResetInput();
+	Check("nothing is pressed after a reset", !Player->aWalk && !Player->aMouseX && !Player->bSteps && !Player->bPress);
+	Player->bSecret = 5;
+	Player->aForward = 1.f;
+	GIsRunning = 1;
+	Do(IK_F, IST_Press);
+	Input->ReadInput(0.02f, Out);
+	Near("held keys, for each second", Player->aWalk, 600.f);
+	Near("the sticks move as fast as the keys", Player->aBaseY, 240000.f);
+	Input->ReadInput(-1.f, Out);
+	Near("no time, no movement", Player->aWalk, 0.f);
+	GIsRunning = 0;
+	Input->ResetInput();
+	Check("what is not for keys stays", Player->bSecret == 5 && !Input->KeyDown(IK_F) && !Player->bPress);
+	const UBOOL Known = Input->Exec(TEXT("Button bSecret"), Out) && !Input->Exec(TEXT("Jump"), Out);
+	Check("a variable that is not for keys", Known && Player->bSecret == 5);
+
+	Input->Bindings[IK_J] = TEXT("Fly | OnRelease Land");
+	Input->Bindings[IK_Joy2] = TEXT("Fly");
+	Input->Bindings[IK_Up] = TEXT("Fly");
+	Check("the main command", UInput::MainCommand(Input->Bindings[IK_J]) == TEXT("Fly"));
+	Check("which key flies", Input->FindCommandKey(TEXT("Fly")) == IK_J && Input->FindCommandKey(TEXT("Swim")) == IK_None);
+	Input->Bindings[IK_J] = TEXT("");
+	Check("arrows are the second choice", Input->FindCommandKey(TEXT("Fly")) == IK_Up);
+	Input->PreProcess(IK_Up, IST_Press, 0.f);
+	Check("another key with the same command is down", Input->IsCommandDown(IK_Joy2) && !Input->IsCommandDown(IK_J));
+	Input->ResetInput();
+	Check("keys of a gamepad", UInput::IsGamepadKey(IK_Joy1) && UInput::IsGamepadKey(IK_JoyX) && UInput::IsGamepadKey(IK_JoyV) && !UInput::IsGamepadKey(IK_A));
+
+	// Names of keys.
+	ExpectCommand(TEXT("KEYNAME 13"), "Enter");
+	ExpectCommand(TEXT("KEYNAME 999"), "");
+	ExpectCommand(TEXT("LOCALIZEDKEYNAME 103"), "Keypad 7");
+	ExpectCommand(TEXT("LOCALIZEDKEYNAME 1"), "LeftMouse");
+	ExpectCommand(TEXT("KEYLABEL 65"), "A");
+	ExpectCommand(TEXT("BINDKEY K Wave | OnRelease Stop waving"), "");
+	ExpectCommand(TEXT("KEYBINDING K"), "Wave | OnRelease Stop waving");
+	ExpectCommand(TEXT("KEYBINDING NoSuchKey"), "");
+	FString Saved;
+	Check("the choice is kept", GConfig->GetString(TEXT("Engine.Input"), TEXT("K"), Saved, *Input->GetClass()->ClassConfigName)
+		&& Saved == TEXT("Wave | OnRelease Stop waving"));
+
+	// What the game's own files bind to keys does not fit in some places.
+	for (INT i = 0; i < IK_MAX; ++i)
+		Input->Bindings[i] = TEXT("");
+	Input->Bindings[IK_MouseWheelUp] = TEXT("NextSkill");
+	Input->Bindings[IK_MiddleMouse] = TEXT("Zoom");
+	Input->Bindings[IK_L] = TEXT("Lock 1 | onrelease Lock 0");
+	Input->Bindings[IK_Q] = TEXT("AllAmmo");
+	Input->Bindings[IK_O] = TEXT("ShowDebug");
+	Input->Bindings[IK_P] = TEXT("Mine");
+	Input->Bindings[IK_NumPad3] = TEXT("set playercontroller x 1");
+	Input->Aliases[7].Alias = FName(TEXT("MoveForward"));
+	Input->Aliases[7].Command = TEXT("Axis aBaseY  Speed=+1200.0");
+	Input->Init(View);
+	Check("the wheel changes weapons", Input->Bindings[IK_MouseWheelUp] == TEXT("CycleWeaponBack") && !Input->Bindings[IK_MouseWheelDown].Len());
+	Check("the middle button locks", Input->Bindings[IK_MiddleMouse] == TEXT("Lock 1 | onrelease Lock 0") && !Input->Bindings[IK_L].Len());
+	Check("keys for testing get another use", Input->Bindings[IK_Q] == TEXT("MeleeFinishAttack | NextWeapon") && !Input->Bindings[IK_O].Len()
+		&& Input->Bindings[IK_P] == TEXT("Mine") && Input->Bindings[IK_E].Len() && !Input->Bindings[IK_NumPad3].Len());
+	Check("moving also gives a direction", Input->Aliases[7].Command == TEXT("Axis aBaseY  Speed=+1200.0 | Button bDpad_Up"));
+	Check("sticks have a use", Input->Bindings[IK_JoyU] == TEXT("Axis aMouseX SpeedBase=100.0 DeadZone=0.3 | Count bXAxis"));
+	View->Actor = NULL;
+}
+
+// The motors of a gamepad.
+static void TestVibration()
+{
+	UForceFeedbackWaveform* const Wave = ConstructObject<UForceFeedbackWaveform>(UForceFeedbackWaveform::StaticClass());
+	const FWaveformSample Samples[] = { { 50, 100, WF_Constant, WF_LinearIncreasing, 1.f }, { 100, 100, WF_LinearDecreasing, WF_Sin0to180, 2.f } };
+	for (const FWaveformSample& Sample : Samples)
+		Wave->Samples.AddItem(Sample);
+	UWaveformManager* const Manager = ConstructObject<UWaveformManager>(UWaveformManager::StaticClass());
+	Manager->ScaleAllWaveformsBy = 1.f;
+	const auto Expect = [&](const char* What, FLOAT Seconds, INT Left, INT Right)
+	{
+		_WORD L = 1, R = 1;
+		Manager->GetRumbleState(Seconds, L, R);
+		if (Abs(L - Left) <= 1 && Abs(R - Right) <= 1)
+			return;
+		++Failures;
+		std::fprintf(stderr, "FAIL: %s\n  expected: %i %i\n  is:       %i %i\n", What, Left, Right, L, R);
+	};
+	Expect("no vibration", 0.5f, 0, 0);
+	Manager->FFWaveform = Wave;
+	Expect("even and rising", 0.5f, 32750, 32750);
+	Manager->bIsPaused = 1;
+	Expect("a pause", 0.5f, 0, 0);
+	Manager->bIsPaused = 0;
+	Manager->ScaleAllWaveformsBy = 0.5f;
+	Expect("half as strong", 0.25f, 16375, 24562);
+	Manager->ScaleAllWaveformsBy = 1.f;
+	Expect("the next part, falling and like a hill", 0.75f, 49125, (INT)(65500 * appSin(PI * 0.375f)));
+	Expect("the rest of the time counts", 1.f, 16375, 65500);
+	Expect("the end", 0.5f, 0, 0);
+	Check("it is over", !Manager->FFWaveform);
+	Wave->bIsLooping = 1;
+	Manager->FFWaveform = Wave;
+	Manager->CurrentSample = 1;
+	Manager->ElapsedTime = 1.9f;
+	Expect("from the start again", 0.2f, 32750, 0);
+	Check("and again", Manager->FFWaveform == Wave && Manager->CurrentSample == 0);
+}
+
 int main()
 {
 	GFileManager = &FileManager;
@@ -175,10 +430,17 @@ int main()
 	}
 	UPackage* FontPackage = UObject::CreatePackage(NULL, TEXT("WarfareFonts"));
 	ConstructObject<UFont>(UFont::StaticClass(), FontPackage, TEXT("DefaultFont"), RF_Public | RF_Standalone);
+	// The names of the keys are in the scripts of the game.
+	UEnum* const Keys = new(UInteractions::StaticClass(), TEXT("EInputKey"), RF_Public) UEnum(NULL);
+	for (INT i = 0; i < IK_MAX; ++i)
+		Keys->Names.AddItem(FName(*FString::Printf(i >= 'A' && i <= 'Z' ? TEXT("IK_%c") : TEXT("IK_Unknown%02X"), i)));
+	Keys->Names(IK_Enter) = FName(TEXT("IK_Enter"));
+	Keys->Names(IK_LeftMouse) = FName(TEXT("IK_LeftMouse"));
+	Keys->Names(IK_NumPad7) = FName(TEXT("IK_NumPad7"));
 	USDLClient* Client = new USDLClient;
 	Client->Engine = new FRecordingEngine;
 	GIsEditor = 1;
-	View = new(Client) USDLViewport;
+	View = new(Client) UTestViewport;
 	GIsEditor = 0;
 	View->SizeX = 640;
 	View->SizeY = 480;
@@ -275,6 +537,9 @@ int main()
 	ExpectCommand(TEXT("OPENLINK file:///etc/passwd"), "");
 	ExpectCommand(TEXT("NOSUCHCOMMAND"), "(unknown)");
 
+	TestCommands();
+	TestVibration();
+
 	SDL_Joystick* Device = AttachController();
 	if (!Device)
 	{
@@ -344,6 +609,7 @@ int main()
 	SDL_free(Copied);
 
 	std::remove("InputTests.ini");
+	std::remove("InputTestsUser.ini");
 	if (!Failures)
 		std::puts("InputTests: keys, mouse and controllers arrive as expected");
 	// The classes of the packages have no orderly end without the engine.

@@ -239,7 +239,10 @@ add_library(Engine SHARED
   Original/Engine/Src/UnActor.cpp
   Original/Engine/Src/UnAudio.cpp
   Original/Engine/Src/UnBeamEmitter.cpp
+  src/Engine/Input/Src/InputSystem.cpp
+  src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
+  src/Engine/Input/Src/Vibration.cpp
   Original/Engine/Src/UnCamera.cpp
   Original/Engine/Src/UnCameraEffects.cpp
   Original/Engine/Src/UnCamMgr.cpp
@@ -250,13 +253,9 @@ add_library(Engine SHARED
   Original/Engine/Src/UnErrorChecking.cpp
   Original/Engine/Src/UnFluidSurface.cpp
   Original/Engine/Src/UnFont.cpp
-  Original/Engine/Src/UnForceFeedbackWaveform.cpp
   Original/Engine/Src/UnFPoly.cpp
   Original/Engine/Src/UnGame.cpp
   Original/Engine/Src/UnGameUtilities.cpp
-  Original/Engine/Src/UnIn.cpp
-  Original/Engine/Src/UnInteraction.cpp
-  Original/Engine/Src/UnInteractionMaster.cpp
   Original/Engine/Src/UnkDOP.cpp
   Original/Engine/Src/UnLevAct.cpp
   Original/Engine/Src/UnLevel.cpp

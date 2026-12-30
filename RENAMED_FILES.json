@@ -1524,14 +1524,6 @@
     "to": "src/Engine/Inc/UFinalBlend.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UInteraction.h",
-    "to": "src/Engine/Inc/UInteraction.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UInteractionMaster.h",
-    "to": "src/Engine/Inc/UInteractionMaster.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/ULevelSummary.h",
     "to": "src/Engine/Inc/ULevelSummary.h"
   },
@@ -1608,10 +1600,6 @@
     "to": "src/Engine/Inc/UUCTrailEmitter.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UWaveformManager.h",
-    "to": "src/Engine/Inc/UWaveformManager.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnAnim.h",
     "to": "src/Engine/Inc/UnAnim.h"
   },
@@ -1642,10 +1630,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnEngineWin.h",
     "to": "src/Engine/Inc/UnEngineWin.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnForceFeedbackWaveform.h",
-    "to": "src/Engine/Inc/UnForceFeedbackWaveform.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnGame.h",
@@ -1750,10 +1734,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnGame.cpp",
     "to": "src/Engine/Src/UnGame.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnIn.cpp",
-    "to": "src/Engine/Src/UnIn.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnLevel.cpp",
