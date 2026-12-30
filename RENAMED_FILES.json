@@ -1508,10 +1508,6 @@
     "to": "src/Engine/Inc/PushBuffer.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/ScriptPatches.h",
-    "to": "src/Engine/Inc/ScriptPatches.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UBeamEmitter.h",
     "to": "src/Engine/Inc/UBeamEmitter.h"
   },
@@ -1682,10 +1678,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnRebuildTools.h",
     "to": "src/Engine/Inc/UnRebuildTools.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnScriptPatcher.h",
-    "to": "src/Engine/Inc/UnScriptPatcher.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h",

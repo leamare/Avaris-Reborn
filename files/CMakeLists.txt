@@ -222,6 +222,7 @@ add_library(Engine SHARED
   Original/Engine/Src/AUCComboSceneManager.cpp
   src/Engine/World/Src/WeatherEffect.cpp
   src/Engine/World/Src/LipSync.cpp
+  src/Engine/World/Src/ScriptFixes.cpp
   Original/Engine/Src/Engine.cpp
   Original/Engine/Src/FContentManager.cpp
   src/Commons/Src/LineBreaking.cpp
@@ -300,7 +301,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRoute.cpp
   Original/Engine/Src/UnSceneManager.cpp
   Original/Engine/Src/UnScript.cpp
-  Original/Engine/Src/UnScriptPatcher.cpp
   Original/Engine/Src/UnScriptedTexture.cpp
   Original/Engine/Src/UnShadowProjector.cpp
   Original/Engine/Src/UnSkeletalMesh.cpp
@@ -524,6 +524,10 @@ if(BUILD_TESTING)
   add_executable(EngineDataTests tests/EngineDataTests.cpp)
   target_link_libraries(EngineDataTests PRIVATE avaris_build_flags Engine)
   add_test(NAME EngineDataTests COMMAND EngineDataTests)
+
+  add_executable(ScriptFixTests tests/ScriptFixTests.cpp)
+  target_link_libraries(ScriptFixTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME ScriptFixTests COMMAND ScriptFixTests)
 
   if(AVARIS_BULLET)
     add_executable(RigidBodyTests tests/RigidBodyTests.cpp)

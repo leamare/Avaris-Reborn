@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94542f8e0c 100644
+index fdcfddf793fa0a03555f567939e1298ee1456030..6a2bfde5e678d28eb9e173859cd02b9f90c7e4ad 100644
 --- a/src/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
-@@ -6,14 +6,13 @@
+@@ -6,21 +6,21 @@
  		* Created by Tim Sweeney
  =============================================================================*/
  
@@ -19,10 +19,11 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  #endif
  
  #ifdef _XBOX
-@@ -21,6 +20,7 @@
+ #include "XboxLive.h"
  #endif // _XBOX
  
- #include "UnScriptPatcher.h"
+-#include "UnScriptPatcher.h"
++#include "ScriptFixes.h"
 +#include "UnMovieScreen.h"
  
  /*-----------------------------------------------------------------------------
@@ -363,7 +364,26 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  	}
  
  #ifndef FINAL_RELEASE
-@@ -2231,10 +2226,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2207,9 +2202,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 		GStatGraph->Reset();
+ #endif
+ 
+-	// Apply any script fixups
+-	FScriptPatcher Patcher;
+-
+ 	Secs = appSeconds();
+ 	// Init level gameplay info.
+ 	guard(BeginPlay);
+@@ -2219,7 +2211,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 		// fix up level problems
+ 		FixUpLevel();
+ 		if ( !bIsEntry )
+-			Patcher.ApplyPatches();
++			ApplyScriptFixes();
+ 
+ 		// Check that paths are valid
+ 		if ( !GLevel->GetLevelInfo()->bPathsRebuilt )
+@@ -2231,10 +2223,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  		GLevel->GetLevelInfo()->TimeSeconds = 0;
  		GLevel->GetLevelInfo()->GetDefaultPhysicsVolume()->bNoDelete = true;
  
@@ -374,7 +394,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  
  		// Kill off actors that aren't interesting to the client.
  		if( !GLevel->IsServer() )
-@@ -2607,11 +2598,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2607,11 +2595,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  			Viewport->Input->ResetInput();
  		}
  
@@ -386,7 +406,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  	}
  	unguard;
  
-@@ -2656,6 +2642,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2656,6 +2639,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	debugf(TEXT("Loading of %s took %f seconds"),*URL.Map,TotalTime);
  #endif
  
@@ -405,7 +425,19 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// If there was a specified cinematic, stop the loading movie
  	// and play it instead
-@@ -2935,11 +2933,6 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -2671,9 +2666,9 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+ 	// Have another go at fixing up the level after all actors have had their beginplay events called
+ 	PostFixupLevel( GameClassName );
+ 
+-	// apply any patches that couldn't be successfully applied prior to game initialization
++	// Packages that came with the game and its mutators.
+ 	if ( !bIsEntry )
+-		Patcher.ApplyPatches(TRUE);
++		ApplyScriptFixes();
+ 
+ 	// Successfully started local level.
+ 	return GLevel;
+@@ -2935,11 +2930,6 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  				{
  					Audio->Update();
  				}
@@ -417,7 +449,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  			}
  
  			SceneNode.Render(Viewport->RI);
-@@ -2967,15 +2960,11 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -2967,15 +2957,11 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  			{
  				Audio->Update();
  			}
@@ -435,7 +467,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  		
  		Viewport->Precaching = 1;
  
-@@ -3114,14 +3103,16 @@ FLOAT UGameEngine::GetMaxTickRate()
+@@ -3114,14 +3100,16 @@ FLOAT UGameEngine::GetMaxTickRate()
  		// We're a dedicated server, use the LAN or Net tick rate.
  		return Clamp( LanPlay ? GLevel->NetDriver->LanServerMaxTickRate : GLevel->NetDriver->NetServerMaxTickRate, 10, 120 );
  	}
@@ -456,7 +488,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  	unguard;
  }
  
-@@ -3144,6 +3135,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3144,6 +3132,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  		return;
  	}
  
@@ -466,7 +498,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  	// If game is paused, release the cursor.
  	static UBOOL WasPaused=1;
  	if
-@@ -3165,7 +3159,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3165,7 +3156,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  
  	// Update subsystems.
  	UObject::StaticTick();				
@@ -474,7 +506,7 @@ index fdcfddf793fa0a03555f567939e1298ee1456030..db3cf76a331a46d65be97d16f6166f94
  
  	// Update the level.
  	guard(TickLevel);
-@@ -3418,10 +3411,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3418,10 +3408,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  	unguard;
  
  	GTicks++;
