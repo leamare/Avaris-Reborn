@@ -24,20 +24,8 @@
     "to": "src/Core/Core.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UExporter.h",
-    "to": "src/Core/Inc/UExporter.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UFactory.h",
-    "to": "src/Core/Inc/UFactory.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnClass.h",
     "to": "src/Core/Inc/UnClass.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnCorObj.h",
-    "to": "src/Core/Inc/UnCorObj.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/UnObjBas.h",
@@ -50,10 +38,6 @@
   {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
     "to": "src/UnrealEd/Src/res/afxres.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UFactory.cpp",
-    "to": "src/Core/Src/UFactory.cpp"
   },
   {
     "from": "Avaris-UC2004/Core/Src/UnObj.cpp",

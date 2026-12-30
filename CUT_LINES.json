@@ -1,8 +1,11 @@
 [
   {"path": "src/Core/Inc/UnObjBas.h", "first": 418, "count": 26},
   {"path": "src/Core/Inc/UnObjBas.h", "first": 470, "count": 37},
+  {"path": "src/Core/Inc/UnObjBas.h", "first": 1498, "count": 35},
   {"path": "src/Core/Src/UnObj.cpp", "first": 3287, "count": 14},
+  {"path": "src/Core/Src/UnObj.cpp", "first": 5732, "count": 22},
   {"path": "src/Core/Src/UnObj.cpp", "first": 5770, "count": 68},
+  {"path": "src/Core/Src/UnObj.cpp", "first": 5845, "count": 135},
   {"path": "src/Editor/Inc/EditorClasses.h", "first": 127, "count": 207},
   {"path": "src/Editor/Src/UnEdExp.cpp", "first": 625, "count": 14},
   {"path": "src/Editor/Src/UnEdExp.cpp", "first": 640, "count": 74},

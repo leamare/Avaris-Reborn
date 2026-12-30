@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 SOURCES = (
-    "Globals.cpp", "Archive.cpp", "UExporter.cpp", "UFactory.cpp", "BitStream.cpp", "DynamicArray.cpp", "TextString.cpp",
+    "Globals.cpp", "Archive.cpp", "CoreObjects.cpp", "ImportExport.cpp", "BitStream.cpp", "DynamicArray.cpp", "TextString.cpp",
     "MemoryCache.cpp", "UnClass.cpp", "PackageMap.cpp", "UnCorSc.cpp",
     "UnLinker.cpp", "Mathematics.cpp", "MemoryStack.cpp", "SystemFiles.cpp", "ConfigFiles.cpp", "Messages.cpp", "LibraryFunctions.cpp", "TextParsing.cpp", "Localization.cpp", "FileUtilities.cpp",
     "Startup.cpp", "UnMods.cpp",
@@ -21,7 +21,7 @@ def core_source(root, name):
 
 
 def core_includes(root):
-    return [root / path for path in ("src/Commons/Inc", "src/Engine/Core/Inc", "src/ThirdParty/zlib", "Original/Core/Inc", "Original/Core/Src")]
+    return [root / path for path in ("src/Commons/Inc", "src/Engine/Core/Inc", "src/ThirdParty/zlib", "Original/Core/Inc")]
 
 
 def main():

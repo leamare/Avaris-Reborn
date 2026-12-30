@@ -168,8 +168,8 @@ add_library(Core SHARED
   src/Engine/Core/Src/Globals.cpp
   src/Engine/Core/Src/Archive.cpp
   src/Commons/Src/Guid.cpp
-  Original/Core/Src/UExporter.cpp
-  Original/Core/Src/UFactory.cpp
+  src/Engine/Core/Src/CoreObjects.cpp
+  src/Engine/Core/Src/ImportExport.cpp
   src/Engine/Core/Src/BitStream.cpp
   src/Engine/Core/Src/DynamicArray.cpp
   src/Engine/Core/Src/TextString.cpp
@@ -194,7 +194,7 @@ add_library(Core SHARED
   src/Engine/Core/Src/Names.cpp
   src/Engine/Core/Src/Platform.cpp
   src/Engine/Core/Src/SystemCommands.cpp)
-target_include_directories(Core PUBLIC src/Commons/Inc src/Engine/Core/Inc src/ThirdParty/zlib Original/Core/Inc PRIVATE Original/Core/Src)
+target_include_directories(Core PUBLIC src/Commons/Inc src/Engine/Core/Inc src/ThirdParty/zlib Original/Core/Inc)
 target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
 target_link_libraries(Core PRIVATE avaris_build_flags avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
 set_target_properties(Core PROPERTIES PREFIX "")
@@ -500,7 +500,6 @@ target_link_libraries(Editor PRIVATE avaris_build_flags PUBLIC Engine)
 set_target_properties(Editor PROPERTIES PREFIX "")
 
 add_executable(UCC src/Editor/UCC/Src/UCC.cpp)
-target_include_directories(UCC PRIVATE Original/Core/Src)
 target_link_libraries(UCC PRIVATE avaris_build_flags Engine)
 set_target_properties(UCC PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 
@@ -517,57 +516,45 @@ if(BUILD_TESTING)
   endif()
 
   add_executable(GuidTests tests/GuidTests.cpp)
-  target_include_directories(GuidTests PRIVATE Original/Core/Src)
   target_link_libraries(GuidTests PRIVATE avaris_build_flags Core)
   add_test(NAME GuidTests COMMAND GuidTests)
 
   add_executable(NativeBindingTests tests/NativeBindingTests.cpp)
-  target_include_directories(NativeBindingTests PRIVATE Original/Core/Src)
   target_link_libraries(NativeBindingTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME NativeBindingTests COMMAND NativeBindingTests)
 
   add_executable(ContainerTests tests/ContainerTests.cpp)
-  target_include_directories(ContainerTests PRIVATE Original/Core/Src)
   target_link_libraries(ContainerTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME ContainerTests COMMAND ContainerTests)
 
   add_executable(MathTests tests/MathTests.cpp)
-  target_include_directories(MathTests PRIVATE Original/Core/Src)
   target_link_libraries(MathTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME MathTests COMMAND MathTests)
 
   add_executable(MemoryTests tests/MemoryTests.cpp)
-  target_include_directories(MemoryTests PRIVATE Original/Core/Src)
   target_link_libraries(MemoryTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME MemoryTests COMMAND MemoryTests)
 
   add_executable(PackageMapTests tests/PackageMapTests.cpp)
-  target_include_directories(PackageMapTests PRIVATE Original/Core/Src)
   target_link_libraries(PackageMapTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME PackageMapTests COMMAND PackageMapTests)
 
   add_executable(FileManagerTests tests/FileManagerTests.cpp)
-  target_include_directories(FileManagerTests PRIVATE Original/Core/Src)
   target_link_libraries(FileManagerTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME FileManagerTests COMMAND FileManagerTests)
   add_executable(ConfigFileTests tests/ConfigFileTests.cpp)
-  target_include_directories(ConfigFileTests PRIVATE Original/Core/Src)
   target_link_libraries(ConfigFileTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME ConfigFileTests COMMAND ConfigFileTests)
   add_executable(MessageTests tests/MessageTests.cpp)
-  target_include_directories(MessageTests PRIVATE Original/Core/Src)
   target_link_libraries(MessageTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME MessageTests COMMAND MessageTests)
   add_executable(TextParsingTests tests/TextParsingTests.cpp)
-  target_include_directories(TextParsingTests PRIVATE Original/Core/Src)
   target_link_libraries(TextParsingTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME TextParsingTests COMMAND TextParsingTests)
   add_executable(FileUtilityTests tests/FileUtilityTests.cpp)
-  target_include_directories(FileUtilityTests PRIVATE Original/Core/Src)
   target_link_libraries(FileUtilityTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME FileUtilityTests COMMAND FileUtilityTests)
   add_executable(PlatformTests tests/PlatformTests.cpp)
-  target_include_directories(PlatformTests PRIVATE Original/Core/Src)
   target_link_libraries(PlatformTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME PlatformTests COMMAND PlatformTests)
 
@@ -575,7 +562,6 @@ if(BUILD_TESTING)
   target_link_libraries(AssetInstallProbe PRIVATE avaris_build_flags avaris_setup)
 
   add_executable(ModTests tests/ModTests.cpp)
-  target_include_directories(ModTests PRIVATE Original/Core/Src)
   target_link_libraries(ModTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME ModTests COMMAND ModTests)
 
@@ -590,7 +576,6 @@ if(BUILD_TESTING)
   add_test(NAME NetworkTests COMMAND NetworkTests)
 
   add_executable(ConnectionTests tests/ConnectionTests.cpp)
-  target_include_directories(ConnectionTests PRIVATE Original/Core/Src)
   target_link_libraries(ConnectionTests PRIVATE avaris_build_flags Engine avaris_zlib)
   add_test(NAME ConnectionTests COMMAND ConnectionTests)
 
@@ -631,17 +616,18 @@ if(BUILD_TESTING)
   add_test(NAME BitmapTests COMMAND BitmapTests ${CMAKE_CURRENT_BINARY_DIR}/BitmapTest.bmp)
 
   add_executable(NameTests tests/NameTests.cpp)
-  target_include_directories(NameTests PRIVATE Original/Core/Src)
   target_link_libraries(NameTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME NameTests COMMAND NameTests)
 
   add_executable(BasicTests tests/BasicTests.cpp)
-  target_include_directories(BasicTests PRIVATE Original/Core/Src)
   target_link_libraries(BasicTests PRIVATE avaris_build_flags Core)
   add_test(NAME BasicTests COMMAND BasicTests)
 
+  add_executable(ObjectTests tests/ObjectTests.cpp)
+  target_link_libraries(ObjectTests PRIVATE avaris_build_flags Core)
+  add_test(NAME ObjectTests COMMAND ObjectTests)
+
   add_executable(HandleTests tests/HandleTests.cpp)
-  target_include_directories(HandleTests PRIVATE Original/Core/Src)
   target_link_libraries(HandleTests PRIVATE avaris_build_flags Core)
   add_test(NAME HandleTests COMMAND HandleTests)
 

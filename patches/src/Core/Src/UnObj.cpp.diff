@@ -1,5 +1,5 @@
 diff --git a/src/Core/Src/UnObj.cpp b/src/Core/Src/UnObj.cpp
-index 65b00770fea1381783fb969bccdaf583fce3cabb..0deca709389f78d1f5e6d2004f973d9edabc687e 100644
+index 96c2558081c1d975f1eda62c22a34fd6b2e6e5c6..8a953df8fa17e299df0c10dca0b75f66520f895b 100644
 --- a/src/Core/Src/UnObj.cpp
 +++ b/src/Core/Src/UnObj.cpp
 @@ -7,6 +7,7 @@
@@ -332,39 +332,15 @@ index 65b00770fea1381783fb969bccdaf583fce3cabb..0deca709389f78d1f5e6d2004f973d9e
  		// For each file in the list
  		for( INT j = 0; j < Files.Num(); j++ )
  		{
-@@ -5814,9 +5866,7 @@ void UPackage::Destroy()
- 	guard(UPackage::Destroy);
- 	if( DllHandle )
- 	{
--		#if !__STATIC_LINK
- 		debugf( NAME_Log, TEXT("Unbound to %s%s"), GetName(), DLLEXT );
--		#endif
- 		//Danger: If package is garbage collected before its autoregistered classes,
- 		//the autoregistered classes will be unmapped from memory.
- 		//appFreeDllHandle( DllHandle );
-@@ -5828,7 +5878,6 @@ void* UPackage::GetDllExport( const TCHAR* ExportName, UBOOL Checked )
- {
- 	guard(UPackage::GetDllExport);
- 	void* Result;
--	#if !__STATIC_LINK
- 	if( !DllHandle )
- 	{
- 		if( Checked && !ParseParam(appCmdLine(),TEXT("nobind")) )
-@@ -5836,13 +5885,8 @@ void* UPackage::GetDllExport( const TCHAR* ExportName, UBOOL Checked )
- 		Result = NULL;
- 	}
- 	else
--	#endif
- 	{
--		#if __STATIC_LINK
--		Result = FindNative( (TCHAR*) ExportName );
--		#else
- 		Result = appGetDllExport( DllHandle, ExportName );
--		#endif
- 		if( !Result && Checked && !ParseParam(appCmdLine(),TEXT("nobind")) )
- 			appErrorf( LocalizeError(TEXT("NotInDll"),TEXT("Core")), ExportName, GetName() );
- 		if( Result )
-@@ -5987,7 +6031,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+@@ -5819,7 +5871,6 @@ const TCHAR* UObject::GetDefaultLocalizationFolder()
+ 	unguard;
+ }
+ 
+-IMPLEMENT_CLASS(ULanguage);
+ 
+ //scion rwd - object precaching
+ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
+@@ -5830,7 +5881,7 @@ void UObject::Precache(UObject *src,TMap<UObject*,BYTE> *masterPrecacheList)
  // Singleton object pool
  FObjectPool UObject::GObjPool;
  // Singleton list node pool
