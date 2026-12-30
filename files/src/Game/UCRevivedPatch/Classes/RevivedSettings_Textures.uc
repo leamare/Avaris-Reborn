@@ -4,6 +4,7 @@
 class RevivedSettings_Textures extends RevivedSettings_PageBase;
 
 var() moTextOption	txt_Filter, txt_Upscale, txt_Anisotropy, txt_Sharpness, txt_Surface;
+var() moCheckbox	chk_OutlineText;
 
 function InitOptions()
 {
@@ -13,6 +14,7 @@ function InitOptions()
 	AddEngineOption(txt_Anisotropy, "LevelOfAnisotropy");
 	AddEngineOption(txt_Sharpness, "DefaultTexMipBias");
 	AddEngineOption(txt_Surface, "SurfaceDetail");
+	pnl_Options.AddItem( chk_OutlineText );
 
 	Super.InitOptions();
 }
@@ -44,6 +46,7 @@ function ShowSettings()
 	ShowEngineOption(txt_Anisotropy, "LevelOfAnisotropy", "1");
 	ShowEngineOption(txt_Sharpness, "DefaultTexMipBias", "-0.500000");
 	ShowEngineOption(txt_Surface, "SurfaceDetail", "0");
+	ShowEngineCheck(chk_OutlineText, CLIENT, "OutlineText");
 }
 
 function SaveSettings( optional bool bNoWrite )
@@ -54,6 +57,7 @@ function SaveSettings( optional bool bNoWrite )
 	SaveEngineOption(txt_Anisotropy, "LevelOfAnisotropy");
 	SaveEngineOption(txt_Sharpness, "DefaultTexMipBias");
 	SaveEngineOption(txt_Surface, "SurfaceDetail");
+	SetEngineSetting(CLIENT, "OutlineText", chk_OutlineText.IsChecked());
 	PlayerOwner().ConsoleCommand("savedisplay");
 
 	// Nothing here belongs to the player's profile.
@@ -67,6 +71,7 @@ event Free()
 	txt_Anisotropy = None;
 	txt_Sharpness = None;
 	txt_Surface = None;
+	chk_OutlineText = None;
 
 	Super.Free();
 }
@@ -182,4 +187,20 @@ defaultproperties
 		CaptionWidth=0.5
 	End Object
 	txt_Surface=SurfaceOption
+
+	Begin Object Class=moCheckbox Name=OutlineTextCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=5
+		Caption="SHARP TEXT"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="LETTERS ARE DRAWN IN THE SIZE OF THE SCREEN"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_OutlineText=OutlineTextCheckbox
 }

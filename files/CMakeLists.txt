@@ -204,6 +204,8 @@ add_library(Engine SHARED
   Original/Engine/Src/FContentManager.cpp
   src/Commons/Src/LineBreaking.cpp
   src/Engine/Render/Src/MeshIndices.cpp
+  src/Engine/Render/Src/UnOutlineText.cpp
+  src/Commons/Src/OutlineFont.cpp
   Original/Engine/Src/NullDrv.cpp
   src/Commons/Src/TextureBlocks.cpp
   Original/Engine/Src/ULoadSaveManager.cpp
@@ -397,14 +399,15 @@ endif()
 set_target_properties(GUI PROPERTIES PREFIX "")
 
 # Installs the original content and opens before the game.
-foreach(picture SetupFont Logo)
-  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/${picture}.h
-    COMMAND ${XXD} -i -n ${picture}Png ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/${picture}.png ${CMAKE_CURRENT_BINARY_DIR}/generated/${picture}.h
-    DEPENDS src/Assets/${picture}.png)
-endforeach()
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h
+  COMMAND ${XXD} -i -n LogoPng ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Logo.png ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h
+  DEPENDS src/Assets/Logo.png)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h
+  COMMAND ${XXD} -i -n MichromaTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Michroma-Regular.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h
+  DEPENDS src/Assets/Michroma-Regular.ttf)
 add_library(avaris_setup STATIC src/Launcher/Src/AssetInstall.cpp src/Launcher/Src/DiscSource.cpp src/Launcher/Src/SetupWindow.cpp
-  ${CMAKE_CURRENT_BINARY_DIR}/generated/SetupFont.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
-target_include_directories(avaris_setup PUBLIC src/Launcher/Src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  src/Commons/Src/OutlineFont.cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
+target_include_directories(avaris_setup PUBLIC src/Launcher/Src PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(avaris_setup PRIVATE avaris_build_flags PUBLIC avaris_zlib SDL3::SDL3)
 
 add_executable(Avaris src/Launcher/Src/SDLLaunch.cpp)
@@ -572,6 +575,10 @@ if(BUILD_TESTING)
     add_test(NAME ScriptPackageTests COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build-scripts.sh ${AVARIS_TEST_ASSETS})
     set_tests_properties(ScriptPackageTests PROPERTIES ENVIRONMENT "AVARIS_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}")
   endif()
+
+  add_executable(OutlineFontTests tests/OutlineFontTests.cpp src/Commons/Src/OutlineFont.cpp)
+  target_include_directories(OutlineFontTests PRIVATE src/Commons/Inc src/ThirdParty/stb)
+  add_test(NAME OutlineFontTests COMMAND OutlineFontTests ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Michroma-Regular.ttf)
 
   add_executable(BitmapTests tests/BitmapTests.cpp)
   target_link_libraries(BitmapTests PRIVATE avaris_build_flags Core avaris_zlib)

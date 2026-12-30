@@ -1,0 +1,103 @@
+// Letters as outlines: tracing a picture, drawing in another size, the TrueType font.
+#include "OutlineFont.h"
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+
+static int Failures = 0;
+#define CHECK( Condition ) do { if( !(Condition) ) { std::printf( "%s:%d: %s\n", __FILE__, __LINE__, #Condition ); ++Failures; } } while( 0 )
+
+static double Sum( const std::vector<uint8_t>& Picture )
+{
+	double Result = 0;
+	for( uint8_t Value : Picture )
+		Result += Value / 255.0;
+	return Result;
+}
+
+// Coverage of a shape given by a test for one place, 16 samples in each direction.
+template<class TShape> static std::vector<uint8_t> Paint( int Size, TShape Inside )
+{
+	std::vector<uint8_t> Picture( Size * Size );
+	for( int Y = 0; Y < Size; ++Y )
+		for( int X = 0; X < Size; ++X )
+		{
+			int Count = 0;
+			for( int Sample = 0; Sample < 256; ++Sample )
+				Count += Inside( X + (Sample % 16 + 0.5) / 16, Y + (Sample / 16 + 0.5) / 16 );
+			Picture[Y * Size + X] = uint8_t(Count * 255 / 256);
+		}
+	return Picture;
+}
+
+static double Difference( const std::vector<uint8_t>& A, const std::vector<uint8_t>& B )
+{
+	double Total = 0;
+	for( size_t Index = 0; Index < A.size(); ++Index )
+		Total += std::pow( double(A[Index]) - B[Index], 2 );
+	return std::sqrt( Total / A.size() );
+}
+
+template<class TShape> static void CheckShape( const char* Name, TShape Inside, double Limit )
+{
+	const int Size = 32, Scale = 4;
+	const std::vector<uint8_t> Small = Paint( Size, Inside );
+	FOutline Outline = TraceOutline( Small.data(), Size, Size, Size );
+	CHECK( !Outline.IsEmpty() );
+
+	std::vector<uint8_t> Again( Size * Size );
+	DrawOutline( Outline, Again.data(), Size, Size, Size );
+	const double Same = Difference( Small, Again );
+
+	// Four times the size has to look like the shape painted in that size.
+	Outline.Transform( Scale, Scale, 0, 0 );
+	std::vector<uint8_t> Large( Size * Size * Scale * Scale );
+	DrawOutline( Outline, Large.data(), Size * Scale, Size * Scale, Size * Scale );
+	const double Grown = Difference( Large, Paint( Size * Scale, [&]( double X, double Y ) { return Inside( X / Scale, Y / Scale ); } ) );
+
+	std::printf( "%s: %.1f in the same size, %.1f in four times the size\n", Name, Same, Grown );
+	CHECK( Same < Limit );
+	CHECK( Grown < Limit * 2 );
+}
+
+int main( int Count, char** Arguments )
+{
+	CheckShape( "box", []( double X, double Y ) { return X > 6.3 && X < 24.6 && Y > 5.5 && Y < 27.2; }, 6 );
+	CheckShape( "ring", []( double X, double Y ) { const double R = std::hypot( X - 16, Y - 16 ); return R < 12.4 && R > 7.2; }, 8 );
+	CheckShape( "slope", []( double X, double Y ) { return Y > 4 && Y < 28 && X > 4 + (28 - Y) * 0.5 && X < 10 + (28 - Y) * 0.5; }, 8 );
+
+	const std::vector<uint8_t> Nothing( 64 );
+	CHECK( TraceOutline( Nothing.data(), 8, 8, 8 ).IsEmpty() );
+
+	// A letter that touches the border of its picture.
+	const std::vector<uint8_t> Full( 64, 255 );
+	std::vector<uint8_t> FullAgain( 64 );
+	DrawOutline( TraceOutline( Full.data(), 8, 8, 8 ), FullAgain.data(), 8, 8, 8 );
+	CHECK( Difference( Full, FullAgain ) < 8 );
+
+	// Outlines that leave the picture are cut off.
+	FOutline Outside;
+	Outside.Contours = { { { -100, -100 }, { 100, -100 }, { 100, 100 }, { -100, 100 } } };
+	DrawOutline( Outside, FullAgain.data(), 8, 8, 8 );
+	CHECK( Sum( FullAgain ) > 63 );
+
+	CHECK( Count == 2 );
+	std::ifstream File( Count == 2 ? Arguments[1] : "", std::ios::binary );
+	const std::vector<char> Bytes( (std::istreambuf_iterator<char>( File )), std::istreambuf_iterator<char>() );
+	FTrueTypeFont Font;
+	CHECK( Font.Load( reinterpret_cast<const uint8_t*>(Bytes.data()), Bytes.size() ) );
+	FOutline Letter;
+	float Advance = 0, MinX, MinY, MaxX, MaxY;
+	CHECK( Font.GetOutline( 'H', Letter, Advance ) && Advance > 0 );
+	Letter.GetBounds( MinX, MinY, MaxX, MaxY );
+	CHECK( std::fabs( MaxY ) < 0.02 && std::fabs( MinY + 1 ) < 0.02 );
+	CHECK( Font.GetOutline( 0xA9, Letter, Advance ) );
+	CHECK( !Font.GetOutline( 0x4E2D, Letter, Advance ) );
+
+	FTrueTypeFont Broken;
+	CHECK( !Broken.Load( Nothing.data(), Nothing.size() ) );
+
+	std::printf( Failures ? "%d checks failed\n" : "Outline font tests passed\n", Failures );
+	return Failures != 0;
+}

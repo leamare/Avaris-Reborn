@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnFont.cpp b/src/Engine/Src/UnFont.cpp
-similarity index 90%
+similarity index 88%
 rename from Avaris-UC2004/Engine/Src/UnFont.cpp
 rename to src/Engine/Src/UnFont.cpp
-index 9e27655fb09e3201b108184585414f69749160ed..be603bfa9c66b6106eedcf3fc603c359d31b9711 100644
+index 9e27655fb09e3201b108184585414f69749160ed..eba14e4bcb0c36f65cb12b6e47b07a864b2236a5 100644
 --- a/Avaris-UC2004/Engine/Src/UnFont.cpp
 +++ b/src/Engine/Src/UnFont.cpp
 @@ -7,7 +7,7 @@
@@ -14,7 +14,7 @@ index 9e27655fb09e3201b108184585414f69749160ed..be603bfa9c66b6106eedcf3fc603c359
  //#include "UnRender.h"
  
  /*------------------------------------------------------------------------------
-@@ -108,13 +108,20 @@ void UFont::Serialize( FArchive& Ar )
+@@ -108,18 +108,26 @@ void UFont::Serialize( FArchive& Ar )
  	unguardobj;
  }
  
@@ -36,3 +36,10 @@ index 9e27655fb09e3201b108184585414f69749160ed..be603bfa9c66b6106eedcf3fc603c359
  	INT Ch = (TCHARU)RemapChar(InCh);
  	if ( Ch >= Characters.Num() )
  		Ch = NULLCHARACTER;
+ 
+-	FFontCharacter &Char = Characters(Ch);
++	FFontCharacter Char = Characters(Ch);
++	FOutlineText::GetMissing(this, InCh, Char);
+ 	Width = Char.USize;
+ 	Height = Char.VSize;
+ 

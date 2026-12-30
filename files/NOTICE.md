@@ -45,7 +45,7 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 
 `src/ThirdParty/bcdec` decodes compressed textures. Copyright (c) 2022 Sergii Kudlai, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/bcdec/LICENSE`.
 
-`src/ThirdParty/stb` compresses textures (`stb_dxt.h`) and makes the terrain noise of UnrealEd (`stb_perlin.h`). Copyright (c) 2017 Sean Barrett, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/stb/LICENSE`.
+`src/ThirdParty/stb` compresses textures (`stb_dxt.h`), reads TrueType fonts (`stb_truetype.h`) and makes the terrain noise of UnrealEd (`stb_perlin.h`). Copyright (c) 2017 Sean Barrett, MIT License or public domain (The Unlicense), the text is in `src/ThirdParty/stb/LICENSE`.
 
 `src/ThirdParty/libunibreak` finds the places where a line of text can break. Copyright (C) Wu Yongwei, Tom Hacohen, Petr Filipsky and Andreas Röver, zlib License, the text is in `src/ThirdParty/libunibreak/LICENSE`.
 
@@ -55,7 +55,7 @@ Builds contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib Lic
 
 Builds contain [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) (commit f20ff1b) and its model of English phonemes, which find the shapes of a mouth for a voice. Copyright (c) 1999-2016 Carnegie Mellon University, the model Copyright (c) 2015 Alpha Cephei Inc., BSD License; the texts are `LICENSE` and `README` in `System/Speech` of a build. `tools/fetch_pocketsphinx.py` fetches the unmodified source, it is not in this repository. The option `AVARIS_SPEECH=OFF` builds the Linux version without it. How it is set up follows [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) by Daniel S. Wolf.
 
-The font of the installation window, `src/Assets/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/SetupFont-OFL.txt`.
+`src/Assets/Michroma-Regular.ttf` is the font Michroma. The installation window uses it, and the game takes letters from it that its own fonts do not have. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/Michroma-OFL.txt`.
 
 The logo of the game (`src/Assets/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/Assets/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
 

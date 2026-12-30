@@ -1,8 +1,12 @@
 #include "SetupWindow.h"
 #include "AssetInstall.h"
 #include "../../Drivers/Platform/SDL/Inc/RendererList.h"
-#include "SetupFont.h"
+#include "OutlineFont.h"
+#include "Michroma.h"
 #include "Logo.h"
+#include <algorithm>
+#include <cmath>
+#include <map>
 #include <stdio.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -16,10 +20,9 @@
 	Window.
 -----------------------------------------------------------------------------*/
 
-static const int LetterWidths[] =
-{
-#include "SetupFontWidths.inc"
-};
+// Of text with the scale 1: the height of capitals, how far below the top of the text its line is, and the
+// thickness that makes the letters more like those of the game, as a part of the height.
+static const float CapitalHeight = 21, TextLine = 33, BoldX = 0.045f, BoldY = 0.025f;
 
 static const float Width = 960, Height = 540, RowHeight = 44, ListLeft = 90, ListWidth = 500, PanelRight = ListLeft + ListWidth + 20;
 static const SDL_FRect LogoPlace = { 628, 92, 315, 300 };
@@ -44,7 +47,7 @@ public:
 		for( SDL_Gamepad* Gamepad : Gamepads )
 			SDL_CloseGamepad( Gamepad );
 		SDL_DestroyTexture( Logo );
-		SDL_DestroyTexture( Font );
+		ClearLetters();
 		SDL_DestroyRenderer( Renderer );
 		SDL_DestroyWindow( Window );
 		// The engine starts it again with its own settings.
@@ -72,20 +75,7 @@ public:
 		Logo = Picture ? SDL_CreateTextureFromSurface( Renderer, Picture ) : nullptr;
 		SDL_DestroySurface( Picture );
 
-		Picture = SDL_LoadPNG_IO( SDL_IOFromConstMem( SetupFontPng, SetupFontPng_len ), true );
-		SDL_Surface* Letters = Picture ? SDL_ConvertSurface( Picture, SDL_PIXELFORMAT_ARGB8888 ) : nullptr;
-		SDL_DestroySurface( Picture );
-		if( !Letters )
-			return false;
-		for( int Y = 0; Y < Letters->h; Y++ )
-		{
-			Uint32* Pixels = (Uint32*)((Uint8*)Letters->pixels + Y * Letters->pitch);
-			for( int X = 0; X < Letters->w; X++ )
-				Pixels[X] = Pixels[X] << 24 | 0xFFFFFF;
-		}
-		Font = SDL_CreateTextureFromSurface( Renderer, Letters );
-		SDL_DestroySurface( Letters );
-		return Font != nullptr;
+		return Font.Load( MichromaTtf, MichromaTtf_len );
 	}
 
 	// Handles what has happened since the last frame. Rows can be chosen with everything a player may have.
@@ -286,33 +276,115 @@ private:
 		SDL_RenderGeometry( Renderer, nullptr, Corners, 4, Order, 6 );
 	}
 
-	static int GetLetter( char Letter )
+	struct FLetter
 	{
-		return Letter >= 32 && Letter < 127 ? Letter - 32 : '?' - 32;
+		SDL_Texture*	Texture = nullptr;
+		float			Left = 0, Top = 0;		// From the start of the letter on the line, in pixels.
+	};
+
+	void ClearLetters()
+	{
+		for( const auto& Letter : Letters )
+			SDL_DestroyTexture( Letter.second.Texture );
+		Letters.clear();
 	}
 
-	static float GetTextWidth( const std::string& Text, float Scale )
+	// What the font has for a character. Paths may have others.
+	const FOutline& GetOutline( char Character, float& Advance )
 	{
-		float Sum = 0;
+		const int Code = Character >= 32 && Character < 127 ? Character : '?';
+		auto Known = Outlines.find( Code );
+		if( Known == Outlines.end() )
+		{
+			auto& New = Outlines[Code];
+			Font.GetOutline( Code, New.first, New.second );
+			if( !New.first.IsEmpty() )
+				New.first.Embolden( BoldX, BoldY );
+			Known = Outlines.find( Code );
+		}
+		Advance = Known->second.second * CapitalHeight;
+		return Known->second.first;
+	}
+
+	float GetTextWidth( const std::string& Text, float Scale )
+	{
+		float Sum = 0, Advance;
 		for( char Letter : Text )
-			Sum += LetterWidths[GetLetter( Letter )] * Scale;
+		{
+			GetOutline( Letter, Advance );
+			Sum += Advance * Scale;
+		}
 		return Sum;
+	}
+
+	// Letters are drawn once in the size they have on the screen.
+	const FLetter& GetLetter( char Character, int Capital, int Quarter )
+	{
+		const int Key = Capital * 1024 + Quarter * 256 + (unsigned char)Character;
+		auto Known = Letters.find( Key );
+		if( Known != Letters.end() )
+			return Known->second;
+
+		FLetter& Letter = Letters[Key];
+		float Advance, MinX, MinY, MaxX, MaxY;
+		FOutline Outline = GetOutline( Character, Advance );
+		if( Outline.IsEmpty() )
+			return Letter;
+		Outline.Transform( (float)Capital, (float)Capital, Quarter / 4.f, 0 );
+		Outline.GetBounds( MinX, MinY, MaxX, MaxY );
+		Letter.Left = std::floor( MinX );
+		Letter.Top = std::floor( MinY );
+		const int Wide = (int)std::ceil( MaxX - Letter.Left ), High = (int)std::ceil( MaxY - Letter.Top );
+		if( Wide <= 0 || High <= 0 )
+			return Letter;
+		Outline.Transform( 1, 1, -Letter.Left, -Letter.Top );
+		std::vector<uint8_t> Alpha( Wide * High, 0 );
+		DrawOutline( Outline, Alpha.data(), Wide, Wide, High );
+		std::vector<Uint32> Pixels( Wide * High );
+		for( size_t i=0; i<Pixels.size(); i++ )
+			Pixels[i] = (Uint32)Alpha[i] << 24 | 0xFFFFFF;
+		Letter.Texture = SDL_CreateTexture( Renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, Wide, High );
+		if( Letter.Texture )
+		{
+			SDL_UpdateTexture( Letter.Texture, nullptr, Pixels.data(), Wide * 4 );
+			SDL_SetTextureBlendMode( Letter.Texture, SDL_BLENDMODE_BLEND );
+		}
+		return Letter;
 	}
 
 	void Print( const std::string& Text, float X, float Y, float Scale, SDL_FColor Color )
 	{
-		SDL_SetTextureColorModFloat( Font, Color.r, Color.g, Color.b );
-		for( char Letter : Text )
+		SDL_FRect Place = { 0, 0, Width, Height };
+		SDL_GetRenderLogicalPresentationRect( Renderer, &Place );
+		const float Pixels = Place.w / Width;
+		if( Pixels <= 0 )
+			return;
+		if( Pixels != LettersFor )
 		{
-			const int Index = GetLetter( Letter );
-			const SDL_FRect From = { Index % 16 * 64.f, Index / 16 * 42.f, 64, 42 }, To = { X - 4 * Scale, Y, 64 * Scale, 42 * Scale };
-			SDL_RenderTexture( Renderer, Font, &From, &To );
-			X += LetterWidths[Index] * Scale;
+			ClearLetters();
+			LettersFor = Pixels;
+		}
+		const int Capital = (std::max)( (int)std::lround( CapitalHeight * Scale * Pixels ), 1 );
+		// The window may stand on a part of a pixel in the logical size, the letters must not.
+		const float Row = std::round( Place.y + (Y + TextLine * Scale) * Pixels ) - Place.y;
+		for( char Character : Text )
+		{
+			const int Quarter = (int)std::floor( (Place.x + X * Pixels) * 4 + 0.5f );
+			const FLetter& Letter = GetLetter( Character, Capital, Quarter & 3 );
+			if( Letter.Texture )
+			{
+				SDL_SetTextureColorModFloat( Letter.Texture, Color.r, Color.g, Color.b );
+				const SDL_FRect To = { ((Quarter >> 2) + Letter.Left - Place.x) / Pixels, (Row + Letter.Top) / Pixels, Letter.Texture->w / Pixels, Letter.Texture->h / Pixels };
+				SDL_RenderTexture( Renderer, Letter.Texture, nullptr, &To );
+			}
+			float Advance;
+			GetOutline( Character, Advance );
+			X += Advance * Scale;
 		}
 	}
 
 	// Paths can be longer than a line, so words break as well.
-	static std::vector<std::string> Wrap( const std::string& Text, float Scale, float Limit )
+	std::vector<std::string> Wrap( const std::string& Text, float Scale, float Limit )
 	{
 		std::vector<std::string> Lines( 1 );
 		size_t Space = std::string::npos;
@@ -338,7 +410,10 @@ private:
 
 	SDL_Window*					Window = nullptr;
 	SDL_Renderer*				Renderer = nullptr;
-	SDL_Texture*				Font = nullptr;
+	FTrueTypeFont				Font;
+	std::map<int,std::pair<FOutline,float>>	Outlines;		// By character, with the advance, for capitals of the height 1.
+	std::map<int,FLetter>		Letters;
+	float						LettersFor = 0;		// Pixels of the screen for one of the logical size.
 	SDL_Texture*				Logo = nullptr;
 	std::vector<SDL_Gamepad*>	Gamepads;
 	int							Stick[2] = {};

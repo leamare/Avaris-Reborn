@@ -2201,7 +2201,7 @@ const FD3D11Texture* FD3D11RenderInterface::GetTexture(FBaseTexture* Texture, UM
 			// One that the world used first is loaded again to upscale it.
 			if (Variant.second->Revision == Texture->GetRevision() && (!Upscale || Variant.second->UpscaleId))
 				return Variant.second;
-			if (Movie)
+			if (Movie || Texture->GetTextureInterface()->GrowsInPlace())
 			{
 				const INT Width = Texture->GetWidth(), Height = Texture->GetHeight();
 				if (Width > 0 && Height > 0)

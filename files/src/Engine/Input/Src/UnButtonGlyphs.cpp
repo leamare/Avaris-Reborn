@@ -305,7 +305,9 @@ void FButtonGlyph::Draw( UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT ScaleX, FLOAT 
 		for( const TCHAR* Text=*Label; *Text; Text++ )
 		{
 			const FFontCharacter& Cell = Font->Characters( (TCHARU)Font->RemapChar( *Text ) );
-			if( Font->Textures.IsValidIndex( Cell.TextureIndex ) )
+			if( Font->Textures.IsValidIndex( Cell.TextureIndex ) &&
+				!FOutlineText::Draw( Canvas, Font, *Text, TextX, TextY, Cell.USize * Scale * ScaleX, Cell.VSize * Scale * ScaleY,
+					0.f, 0.f, Cell.USize, Cell.VSize, Color ) )
 				Canvas->DrawTile( Font->Textures( Cell.TextureIndex ), TextX, TextY, Cell.USize * Scale * ScaleX, Cell.VSize * Scale * ScaleY,
 					Cell.StartU, Cell.StartV, Cell.USize, Cell.VSize, 0.f, Color );
 			TextX += (Cell.USize + Font->Kerning) * Scale * ScaleX;

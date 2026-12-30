@@ -1,4 +1,4 @@
-<p align="center"><img src="src/SDLLaunch/Res/Logo.png" alt="Unreal Championship 2: The Liandri Conflict" width="380"></p>
+<p align="center"><img src="src/Assets/Logo.png" alt="Unreal Championship 2: The Liandri Conflict" width="380"></p>
 
 # Avaris Reborn
 

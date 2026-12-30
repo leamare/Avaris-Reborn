@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f2c8d9614 100644
+index 67512909c4bf08db82bb69596a9c84235a54d064..9845286779a14dca57066c838124c1274e5a784e 100644
 --- a/src/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
 @@ -8,8 +8,8 @@ Revision history:
@@ -76,10 +76,14 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  	}
  }
  
-@@ -172,6 +207,15 @@ static FLOAT DrawString
+@@ -170,13 +205,23 @@ static FLOAT DrawString
+ 	for( i=0; Text[i]; i++ )
+ 	{
  		UBOOL bUnderlineNext = 0;
- 		INT Ch = (TCHARU)Font->RemapChar(Text[i]);
- 
+-		INT Ch = (TCHARU)Font->RemapChar(Text[i]);
++		TCHAR Shown = Text[i];
++		INT Ch = (TCHARU)Font->RemapChar(Shown);
++
 +		if ( const FButtonGlyph* Glyph = FButtonGlyph::Find(Font, Text[i]) )
 +		{
 +			const FLOAT GlyphX = DrawX + LineX;
@@ -88,11 +92,48 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
 +			LineX += (Glyph->Width + Canvas->SpaceX + Font->Kerning) * ScaleX;
 +			continue;
 +		}
-+
+ 
  		// Handle ampersand underlining.
  		if( bHandleApersand )
  		{
-@@ -285,53 +329,66 @@ static FLOAT DrawString
+ 			if( bDrawUnderline )
+-				Ch = (TCHARU)Font->RemapChar('_');
++				Ch = (TCHARU)Font->RemapChar(Shown = '_');
+ 			if( Text[i]=='&' )
+ 			{
+ 				if( !Text[i+1] )
+@@ -184,14 +229,15 @@ static FLOAT DrawString
+ 				if( Text[i+1]!='&' )
+ 				{
+ 					bUnderlineNext = 1;
+-					Ch = (TCHARU)Font->RemapChar(Text[i+1]);
++					Ch = (TCHARU)Font->RemapChar(Shown = Text[i+1]);
+ 				}
+ 			}
+ 		}
+ 
+ 		{
+ 			UTexture* Tex;
+-			FFontCharacter& Char = Font->Characters(Ch);
++			FFontCharacter Char = Font->Characters(Ch);
++			FOutlineText::GetMissing(Font, Shown, Char);
+ 			if( Char.TextureIndex < Font->Textures.Num() && (Tex=Font->Textures(Char.TextureIndex))!=NULL )
+ 			{
+ 				// Compute character width.
+@@ -263,8 +309,10 @@ static FLOAT DrawString
+ 					FLOAT		TileX = Canvas->OrgX + X,
+ 								TileY = Canvas->OrgY + Y;
+ 
+-                    Canvas->DrawTile( Tex, TileX, TileY, AdjustedCharUSize, AdjustedCharVSize,
+-                                      CU, CV, CUSize, CVSize, 0.f, Color);
++                    if( !FOutlineText::Draw( Canvas, Font, Shown, TileX, TileY, AdjustedCharUSize, AdjustedCharVSize,
++                                             CU - Char.StartU, CV - Char.StartV, CUSize, CVSize, Color ) )
++                        Canvas->DrawTile( Tex, TileX, TileY, AdjustedCharUSize, AdjustedCharVSize,
++                                          CU, CV, CUSize, CVSize, 0.f, Color);
+ 				}
+ 				// Update underline status.
+ 				if( bDrawUnderline )
+@@ -285,53 +333,66 @@ static FLOAT DrawString
  	unguardSlow;
  }
  
@@ -194,7 +235,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  	unguardSlow;
  }
  
-@@ -569,18 +626,33 @@ void UCanvas::Init( UViewport* InViewport )
+@@ -569,18 +630,33 @@ void UCanvas::Init( UViewport* InViewport )
  
  		XBoxButtonFont = Cast<UFont>(StaticLoadObject(UFont::StaticClass(),NULL,*XBoxButtonFontName,NULL,LOAD_NoWarn,NULL));
  		checkSlow(XBoxButtonFont);
@@ -229,7 +270,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
  	// Copy size parameters from viewport.
  	ClipX = Viewport->SizeX;
-@@ -589,16 +661,16 @@ void UCanvas::Update()
+@@ -589,16 +665,16 @@ void UCanvas::Update()
  	SizeY = appTrunc( ClipY );
  
  	// offset top left corner to center of viewport (0,0)
@@ -250,7 +291,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
  	unguard;
  }
-@@ -705,11 +777,14 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
+@@ -705,11 +781,14 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
  	}
  //	unclock(GScriptCycles);
  //	clock(GStats.DWORDStats(GEngineStats.STATS_Game_CanvasCycles));
@@ -267,7 +308,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  		}
  		else
  		{
-@@ -789,7 +864,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
+@@ -789,7 +868,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
  		return;
  
  	// draw any pending canvas primitives
@@ -276,7 +317,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
  	// save viewport state
  	FVector		SavedLocation = Viewport->Actor->Location;
-@@ -853,7 +928,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
+@@ -853,7 +932,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
      guard(UCanvas::DrawActor)
  
      if ( pCanvasUtil )
@@ -285,7 +326,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
      if (!Actor || Actor->bDeleteMe)
  	{
-@@ -1082,7 +1157,13 @@ void UCanvas::execDrawTileStretched( FFrame& Stack, RESULT_DECL )
+@@ -1082,7 +1161,13 @@ void UCanvas::execDrawTileStretched( FFrame& Stack, RESULT_DECL )
  	P_GET_FLOAT(AHeight);
  	P_FINISH;
  
@@ -300,7 +341,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
  	unguard;
  
-@@ -1669,11 +1750,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
+@@ -1669,11 +1754,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
  	// just rebuild the util matrices
  	if (pCanvasUtil != NULL)
  	{
@@ -316,7 +357,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  	}
  	else
  	{
-@@ -1688,7 +1769,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
+@@ -1688,7 +1773,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
  	P_FINISH;
  	if (pCanvasUtil != NULL)
  	{
@@ -325,7 +366,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  	}
  }
  IMPLEMENT_FUNCTION(UCanvas,-1,execForceFlush);
-@@ -1698,7 +1779,7 @@ void UCanvas::Flush()
+@@ -1698,7 +1783,7 @@ void UCanvas::Flush()
  {
  	if (pCanvasUtil != NULL)
  	{
@@ -334,7 +375,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  	}
  }
  
-@@ -1743,7 +1824,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1743,7 +1828,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		return;
  
  	// draw any pending canvas primitives
@@ -343,7 +384,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
  	// z buffer clear of entire viewport to the closest z value possible (z=0)
  	const FLOAT CLOSEST_Z = 0.f;
-@@ -1759,7 +1840,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1759,7 +1844,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  
  	// draw tile to clear z values
  	// z writes are enabled for STY_AlphaZ and color writes are disabled
@@ -352,7 +393,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  		X1, Y1,
  		X2, Y2,
  		0,0,1,1,
-@@ -1768,14 +1849,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1768,14 +1853,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		ConstantColor->Color,
  		STY_AlphaZ
  	);
@@ -369,7 +410,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
  	unguard;
  }
-@@ -1813,10 +1894,10 @@ void UCanvas::ClearCanvasMask()
+@@ -1813,10 +1898,10 @@ void UCanvas::ClearCanvasMask()
  		return;
  
  	// draw any pending canvas primitives in masked region
@@ -382,7 +423,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..9b1af4bbd800033a9878a90d141a290f
  
  	// clear depth values again
  	Viewport->RI->Clear(0,FColor(0,0,0),1,1.f,0);
-@@ -1879,6 +1960,28 @@ void UCanvas::execDrawTextDualFont(FFrame& Stack, RESULT_DECL)
+@@ -1879,6 +1964,28 @@ void UCanvas::execDrawTextDualFont(FFrame& Stack, RESULT_DECL)
  		FLOAT EdgeX = CurX + XL; // right edge of each line
  		UFont* PrimaryFont = Font; // remember primary font for switching between it and secondary font
  

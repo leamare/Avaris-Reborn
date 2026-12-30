@@ -634,10 +634,10 @@ def main():
             link_dll(module, objects, dependencies, ["/nodefaultlib:libcpmt"])
         pictures = output / "objects/Setup"
         pictures.mkdir(parents=True, exist_ok=True)
-        for name in ("SetupFont", "Logo"):
-            subprocess.run(["xxd", "-i", "-n", f"{name}Png", str(root / f"src/Assets/{name}.png"), str(pictures / f"{name}.h")], check=True)
+        for array, name in (("MichromaTtf", "Michroma-Regular.ttf"), ("LogoPng", "Logo.png")):
+            subprocess.run(["xxd", "-i", "-n", array, str(root / "src/Assets" / name), str(pictures / f"{array[:-3]}.h")], check=True)
         setup = compile_sources("Setup", cmake_sources(root, "avaris_setup", "STATIC"),
-                                [pictures, root / "src/ThirdParty/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)
+                                [pictures, root / "src/Commons/Inc", root / "src/ThirdParty/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)
         launch = compile_sources("SDLLaunch", [root / "src/Launcher/Src/SDLLaunch.cpp"], includes + [sdl / "include"] + msvc_includes,
                                  extra_flags=cpp17)
         launch.append(output / "objects/SDLLaunch/Avaris.res")
