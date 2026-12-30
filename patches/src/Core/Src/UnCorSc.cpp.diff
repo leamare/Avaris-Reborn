@@ -2,9 +2,22 @@ diff --git a/Avaris-UC2004/Core/Src/UnCorSc.cpp b/src/Core/Src/UnCorSc.cpp
 similarity index 95%
 rename from Avaris-UC2004/Core/Src/UnCorSc.cpp
 rename to src/Core/Src/UnCorSc.cpp
-index 07c194dc4d21a21045677ef481fec89191dfd7cc..eb945a9f6bea99a79b6937736a92f6ff632b078e 100644
+index 07c194dc4d21a21045677ef481fec89191dfd7cc..4e377ccc3696d69c94d85762b9e3ba2828020053 100644
 --- a/Avaris-UC2004/Core/Src/UnCorSc.cpp
 +++ b/src/Core/Src/UnCorSc.cpp
+@@ -11,10 +11,10 @@ Revision history:
+ =============================================================================*/
+ 
+ #include "CorePrivate.h"
+-#include "UnColor.h" //scion bcl -- need FColor to define ColorLerp
++#include "Color.h"
+ 
+ #ifndef _XBOX
+-#include "OpCode.h"
++#include "DebugCodes.h"
+ #endif
+ 
+ /*-----------------------------------------------------------------------------
 @@ -230,15 +230,7 @@ void FScriptCallGraph::Serialize( FArchive& Ar )
  			TCHAR*		Name		= (TCHAR*) Functions(FunctionIndex)->GetPathName();
  			DWORD		Length		= appStrlen(Name);

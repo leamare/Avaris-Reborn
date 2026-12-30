@@ -11,9 +11,7 @@
 #include "Messages.h"
 #include "OutlinePages.h"
 #include "SystemFiles.h"
-#include "SystemMalloc.h"
 
-static FSystemMalloc Malloc;
 static FLogFile Log;
 static FConsoleErrors Error;
 static FConsoleMessages Warn;
@@ -174,9 +172,8 @@ int main(int Count, char** Arguments)
 {
 	if (Count < 2)
 		return 2;
-	GMalloc = &Malloc;
 	GIsClient = GIsServer = 1;
-	appInit("Avaris", "-NOHOMEDIR", &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0);
+	appInit("Avaris", "-NOHOMEDIR", &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0);
 	UObject::SetLanguage("int");
 	GIsClient = GIsServer = 1;
 

@@ -2,7 +2,6 @@
 #include "Engine.h"
 #include "UnNet.h"
 #include "UnLinker.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "Messages.h"
 #include "SystemFiles.h"
@@ -549,10 +548,8 @@ static void AddRole(const TCHAR* Name)
 
 int main(int Count, char** Arguments)
 {
-	static FSystemMalloc Malloc;
 	static FConsoleMessages Warn;
 	static FSystemFileManager FileManager;
-	GMalloc = &Malloc;
 	GFileManager = &FileManager;
 	GWarn = &Warn;
 	static FTestError Error;

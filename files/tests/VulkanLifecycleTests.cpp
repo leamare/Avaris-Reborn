@@ -1,5 +1,4 @@
 #include "Engine.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #define private public
 #include "VulkanDrv.h"
@@ -7,8 +6,6 @@
 
 #include <SDL3/SDL.h>
 #include <cstdio>
-
-static FSystemMalloc Malloc;
 
 class FLifecycleCanvasStream : public FVertexStream
 {
@@ -1036,8 +1033,6 @@ int RunTests()
 
 int main()
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	GLog = GNull;
 	FName::StaticInit();
 	GConfig = new FConfigCacheIni;

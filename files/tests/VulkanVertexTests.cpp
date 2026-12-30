@@ -3,14 +3,11 @@
 #include "VulkanRenderInterface.h"
 #undef private
 #include "VulkanDrv.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-
-static FSystemMalloc Malloc;
 
 class FTestCanvasStream : public FVertexStream
 {
@@ -2852,8 +2849,6 @@ int RunTests(int argc, char** argv)
 
 int main(int argc, char** argv)
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	FName::StaticInit();
 	GConfig = new FConfigCacheIni;
 	GConfig->Init(TEXT("Default.ini"), TEXT("User.ini"), 0);

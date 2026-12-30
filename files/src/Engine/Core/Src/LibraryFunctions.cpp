@@ -6,6 +6,24 @@
 
 // ---- Memory ----
 
+// From the C library of the system. Today's are quick with small blocks, and tools that look for mistakes with memory know them.
+static void* Resize(void* Block, SIZE_T Size)
+{
+	void* const Result = realloc(Block, Size ? Size : 1);
+	if (!Result)
+		appErrorf(TEXT("Out of memory: %.0f more bytes are needed"), (DOUBLE)Size);
+	return Result;
+}
+void* appMalloc(SIZE_T Size)										{ return Resize(NULL, Size); }
+void* appRealloc(void* Block, SIZE_T Size)
+{
+	if (Size)
+		return Resize(Block, Size);
+	free(Block);
+	return NULL;
+}
+void appFree(void* Block)											{ free(Block); }
+
 void* appMemmove(void* Dest, const void* Src, INT Count)			{ return memmove(Dest, Src, Count); }
 INT appMemcmp(const void* A, const void* B, INT Count)				{ return memcmp(A, B, Count); }
 void appMemset(void* Dest, INT Value, INT Count)					{ memset(Dest, Value, Count); }

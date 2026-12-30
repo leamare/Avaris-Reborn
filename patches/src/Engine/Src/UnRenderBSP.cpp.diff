@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp b/src/Engine/Src/UnRenderB
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
 rename to src/Engine/Src/UnRenderBSP.cpp
-index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..598c8ed5741d7ed942e0ab7ae266ec788afb6e58 100644
+index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..58c005cf93d8a89ea9588ef04868b9e210ac6578 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
 +++ b/src/Engine/Src/UnRenderBSP.cpp
 @@ -6,7 +6,7 @@
@@ -26,3 +26,11 @@ index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..598c8ed5741d7ed942e0ab7ae266ec78
  					LightMap = &LightMapTexture->StaticTexture;
  				else
  					LightMap = LightMapTexture;
+@@ -953,7 +956,6 @@ public:
+ 				Color = FColor(appSqrt(1.0f - Abs(PlaneDot) / Light->Radius) * Light->Color);
+ 
+ 			Color.A = 255;
+-			Color	= Color.RenderColor();
+ 
+ 			Node.Plane.FindBestAxisVectors(U,V);
+ 

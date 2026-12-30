@@ -15,12 +15,10 @@
 #include "SystemFiles.h"
 #ifdef _WIN32
 #endif
-#include "SystemMalloc.h"
 
 extern "C" { TCHAR GPackage[64] = TEXT("SDLLaunch"); }
 
 // What Core gets from the program.
-static FSystemMalloc Malloc;
 static FLogFile Log;
 static FConsoleErrors Error;
 static FConsoleMessages Warn;
@@ -245,7 +243,7 @@ static void Play(const TCHAR* CommandLine, UBOOL DedicatedServer)
 {
 	GIsServer = DedicatedServer;
 	GIsClient = !DedicatedServer;
-	appInit(GPackage, CommandLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1);
+	appInit(GPackage, CommandLine, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1);
 
 	// A player's game is a server as well: others can join it.
 	GIsServer = 1;
@@ -277,7 +275,6 @@ static void Play(const TCHAR* CommandLine, UBOOL DedicatedServer)
 int main(int argc, char** argv)
 {
 	// The setup allocates memory before the engine does.
-	GMalloc = &Malloc;
 	UBOOL DedicatedServer = 0;
 	for (int Index = 1; Index < argc; ++Index)
 		DedicatedServer |= ParseParam(appFromAnsi(argv[Index]), TEXT("SERVER"));

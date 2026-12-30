@@ -348,7 +348,7 @@ const TCHAR* appGetSystemErrorMessage(INT Error)
 }
 
 // Type 1 asks yes or no, 2 asks whether to go on. Where nobody can be asked the answer is yes.
-const UBOOL appMsgf(INT Type, const TCHAR* Format, ...)
+UBOOL appMsgf(INT Type, const TCHAR* Format, ...)
 {
 	TCHAR Text[4096];
 	GET_VARARGS(Text, ARRAY_COUNT(Text), Format, Format);
@@ -361,7 +361,7 @@ const UBOOL appMsgf(INT Type, const TCHAR* Format, ...)
 #endif
 }
 
-const void appGetLastError()
+void appGetLastError()
 {
 #ifdef _WIN32
 	const INT Error = GetLastError();
@@ -587,7 +587,6 @@ void appPlatformPreInit()
 {
 #ifdef _WIN32
 	GRunningOS = OS_WINNT;
-	GUnicodeOS = 1;
 #elif defined(__x86_64__)
 	GRunningOS = OS_LINUX_X86_64;
 #elif defined(__i386__)

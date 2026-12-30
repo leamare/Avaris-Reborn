@@ -1,7 +1,6 @@
 #include "Engine.h"
 #include "ALAudio.h"
 #include "SDLDrv.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "SystemFiles.h"
 
@@ -14,7 +13,6 @@
 #include <new>
 #include <vector>
 
-static FSystemMalloc Malloc;
 static FSystemFileManager FileManager;
 
 static void Put16(std::vector<uint8_t>& Data, size_t Offset, uint16_t Value)
@@ -211,8 +209,6 @@ static bool WriteSequenceFixtures(const std::filesystem::path& Root)
 
 int main(int argc, char** argv)
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	GFileManager = &FileManager;
 	GLog = GNull;
 	FName::StaticInit();

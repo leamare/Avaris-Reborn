@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/UnTerrain.h b/src/Engine/Inc/UnTerrain.h
 similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/UnTerrain.h
 rename to src/Engine/Inc/UnTerrain.h
-index ef08c84960707a3cb4bab190db326f92bb29a02e..ef18718dd7b52a5d1556265a27536fc6a2a0cc2e 100644
+index ef08c84960707a3cb4bab190db326f92bb29a02e..7505c86d57d730247ac47760a6430e8490afb232 100644
 --- a/Avaris-UC2004/Engine/Inc/UnTerrain.h
 +++ b/src/Engine/Inc/UnTerrain.h
 @@ -382,6 +382,20 @@ class ENGINE_API UTerrainSector : public UObject
@@ -51,3 +51,12 @@ index ef08c84960707a3cb4bab190db326f92bb29a02e..ef18718dd7b52a5d1556265a27536fc6
  	FORCEINLINE INT GetSectorBlockSize();
  	FORCEINLINE INT GetSectorBlockSpanX();
  	FORCEINLINE INT GetSectorBlockSpanY();
+@@ -585,7 +603,7 @@ class ENGINE_API ATerrainInfo : public AInfo
+ 
+ 
+ 
+-#if __STATIC_LINK || __LINUX__
++#if __LINUX__
+ 	BYTE GetLayerAlpha( INT x, INT y, INT Layer, UTexture* InAlphaMap = NULL );
+ 	void SetLayerAlpha( FLOAT x, FLOAT y, INT Layer, BYTE Alpha, UTexture* InAlphaMap = NULL );
+ 	_WORD GetHeightmap( INT x, INT y );

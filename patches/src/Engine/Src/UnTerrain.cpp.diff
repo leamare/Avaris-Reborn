@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnTerrain.cpp b/src/Engine/Src/UnTerrain.c
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnTerrain.cpp
 rename to src/Engine/Src/UnTerrain.cpp
-index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..35c1de8f82031b95c373d8a94dc5f8895c8cb706 100644
+index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..428881518219fabb41aa42b5cd8069386f915e39 100644
 --- a/Avaris-UC2004/Engine/Src/UnTerrain.cpp
 +++ b/src/Engine/Src/UnTerrain.cpp
 @@ -6,7 +6,7 @@
@@ -57,6 +57,42 @@ index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..35c1de8f82031b95c373d8a94dc5f889
  	// Stuff not saved to disk
  	if( !Ar.IsSaving() && !Ar.IsLoading() )
  	{
+@@ -1376,7 +1403,7 @@ void ATerrainInfo::CalcCoords()
+ 	ToHeightmap = ToWorld.Inverse();
+ }
+ 
+-#if __STATIC_LINK ||  __LINUX__
++#if __LINUX__
+ BYTE ATerrainInfo::GetLayerAlpha( INT x, INT y, INT Layer, UTexture* InAlphaMap )
+ #else
+ inline BYTE ATerrainInfo::GetLayerAlpha( INT x, INT y, INT Layer, UTexture* InAlphaMap )
+@@ -1423,7 +1450,7 @@ inline BYTE ATerrainInfo::GetLayerAlpha( INT x, INT y, INT Layer, UTexture* InAl
+ 	unguard;
+ }
+ 
+-#if __STATIC_LINK || __LINUX__
++#if __LINUX__
+ FColor ATerrainInfo::GetTextureColor( INT x, INT y, UTexture* Texture )
+ #else
+ inline FColor ATerrainInfo::GetTextureColor( INT x, INT y, UTexture* Texture )
+@@ -1449,7 +1476,7 @@ inline FColor ATerrainInfo::GetTextureColor( INT x, INT y, UTexture* Texture )
+ 	return Color;
+ }
+ 
+-#if __STATIC_LINK || __LINUX__
++#if __LINUX__
+ void ATerrainInfo::SetTextureColor( INT x, INT y, UTexture* Texture, FColor& Color )
+ #else
+ inline void ATerrainInfo::SetTextureColor( INT x, INT y, UTexture* Texture, FColor& Color )
+@@ -1477,7 +1504,7 @@ inline void ATerrainInfo::SetTextureColor( INT x, INT y, UTexture* Texture, FCol
+ 	}
+ }
+ 
+-#if __STATIC_LINK || __LINUX__
++#if __LINUX__
+ void ATerrainInfo::SetLayerAlpha( FLOAT x, FLOAT y, INT Layer, BYTE Alpha, UTexture* InAlphaMap )
+ #else
+ inline void ATerrainInfo::SetLayerAlpha( FLOAT x, FLOAT y, INT Layer, BYTE Alpha, UTexture* InAlphaMap )
 @@ -1535,6 +1562,53 @@ void ATerrainInfo::SetHeightmap( INT x, INT y, _WORD w )
  	}
  }

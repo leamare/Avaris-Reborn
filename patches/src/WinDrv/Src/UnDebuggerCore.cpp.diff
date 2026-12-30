@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/WinDrv/Src/UnDebuggerCore.cpp b/src/WinDrv/Src/UnDebuggerCore.cpp
+similarity index 96%
+rename from Avaris-UC2004/WinDrv/Src/UnDebuggerCore.cpp
+rename to src/WinDrv/Src/UnDebuggerCore.cpp
+index 7e269823ebaee57efdabce89993cbd9805ba6bc7..46dd3bdfe5054251831553d04a03cdbe176511f6 100644
+--- a/Avaris-UC2004/WinDrv/Src/UnDebuggerCore.cpp
++++ b/src/WinDrv/Src/UnDebuggerCore.cpp
+@@ -11,7 +11,7 @@ Revision history:
+ #include "UnDebuggerCore.h"
+ #include "UnDebuggerInterface.h"
+ #include "UnDelphiInterface.h"
+-#include "OpCode.h"
++#include "DebugCodes.h"
+ 
+ static UBOOL IsNumeric( FString& Test )
+ {

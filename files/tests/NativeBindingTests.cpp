@@ -4,7 +4,6 @@
 #endif
 #include "CorePrivate.h"
 #include "NativeBinding.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "Messages.h"
 #include "SystemFiles.h"
@@ -182,10 +181,8 @@ static void TestEvents()
 
 int main()
 {
-	static FSystemMalloc Malloc;
 	static FConsoleMessages Warn;
 	static FSystemFileManager FileManager;
-	GMalloc = &Malloc;
 	GFileManager = &FileManager;
 	GWarn = &Warn;
 	GLog = GNull;

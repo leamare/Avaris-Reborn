@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Src/Main.cpp
 rename to src/UnrealEd/Src/Main.cpp
-index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5e543bbcc 100644
+index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400e5ee312e 100644
 --- a/Avaris-UC2004/UnrealEd/Src/Main.cpp
 +++ b/src/UnrealEd/Src/Main.cpp
 @@ -18,9 +18,6 @@
@@ -20,11 +20,11 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5
  #include "BrowserMesh.h"
  #include "BrowserPrefab.h"
 -#include "..\..\core\inc\unmsg.h"
-+#include "../../Core/Inc/UnMsg.h"
++#include "EditorMessages.h"
  
  // The last viewport to get the focus.  The main editor
  // app uses this to draw a white outline around the current viewport.
-@@ -183,29 +180,18 @@ class WMdiDockingFrame;
+@@ -183,29 +180,16 @@ class WMdiDockingFrame;
  class WLevelFrame;
  
  // Memory allocator.
@@ -39,8 +39,6 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5
 -// Log file.
 -#include "FOutputDeviceFile.h"
 -FOutputDeviceFile Log;
-+#include "SystemMalloc.h"
-+FSystemMalloc Malloc;
  
 -// Error handler.
 -#include "FOutputDeviceWindowsError.h"
@@ -63,7 +61,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5
  
  // Config.
  #include "FConfigCacheIni.h"
-@@ -853,7 +839,7 @@ class WLevelFrame : public WWindow
+@@ -853,7 +837,7 @@ class WLevelFrame : public WWindow
  				SizeY = pVC->ViewportFrame->Viewport->SizeY;
  
  				GConfig->GetString( l_chName, TEXT("Device"), Device, TEXT("UnrealEd.ini") );
@@ -72,7 +70,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5
  
  				pVC->ViewportFrame->Viewport->TryRenderDevice( *Device, SizeX, SizeY, 0 );
  			}
-@@ -3127,6 +3113,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -3127,6 +3111,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  
  			case WM_EDC_MAPCHANGE:
  			{
@@ -81,7 +79,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5
  				GPrefabLevel = NULL;
  				GBrowserPrefab->RefreshLevel();
  				GBrowserPrefab->RefreshViewport();
-@@ -3140,7 +3128,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -3140,7 +3126,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  				// Rebuild the collision hash if necessary
  				// A "1" will be in the lParam if this map change is something major ("new", "open", etc).  Minor things like 
  				// brush subtraction will set it to "0".
@@ -90,7 +88,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5
  				{
  					GUnrealEd->Level->SetActorCollision(0, 1);
  					GUnrealEd->Level->SetActorCollision(1);
-@@ -4228,10 +4216,6 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+@@ -4228,11 +4214,7 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
  		appSprintf( chLogFilename, TEXT("%s%s"), appBaseDir(), TEXT("Editor.log"));
  		appStrcpy( Log.Filename, chLogFilename );
  
@@ -98,6 +96,8 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..5da28cf29dd41c71890193aedbaaaca5
 -		GSynchronizeFactory = &SynchFactory;
 -		GThreadFactory = &ThreadFactory;
 -
- 		appInit( TEXT("avaris"), GetCommandLine(), &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
+-		appInit( TEXT("avaris"), GetCommandLine(), &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
++		appInit( TEXT("avaris"), GetCommandLine(), &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
  
  		// Init windowing.
+ 		InitWindowing();

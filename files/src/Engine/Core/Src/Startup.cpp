@@ -1,11 +1,7 @@
 // How the engine starts and ends.
 #include "CorePrivate.h"
 
-#ifndef FINAL_RELEASE
-TCHAR GCmdLine[4096] = TEXT("");
-#else
-TCHAR GCmdLine[256] = TEXT("");
-#endif
+static TCHAR GCmdLine[4096] = TEXT("");
 
 const TCHAR* appCmdLine()
 {
@@ -25,7 +21,7 @@ static void FindSettings(const TCHAR* Match, const TCHAR* Name, const TCHAR* Def
 	appSaveStringToFile(Text, Result);
 }
 
-void appInit(const TCHAR* Package, const TCHAR* CommandLine, FMalloc* Malloc, FOutputDevice* Log, FOutputDeviceError* Error,
+void appInit(const TCHAR* Package, const TCHAR* CommandLine, FOutputDevice* Log, FOutputDeviceError* Error,
 	FFeedbackContext* Warn, FFileManager* FileManager, FConfigCache* (*ConfigFactory)(), UBOOL RequireConfig)
 {
 	guard(appInit);
@@ -36,8 +32,6 @@ void appInit(const TCHAR* Package, const TCHAR* CommandLine, FMalloc* Malloc, FO
 	GLog = Log;
 	GError = Error;
 	GWarn = Warn;
-	GMalloc = Malloc;
-	GMalloc->Init();
 	FName::StaticInit();
 	appPlatformPreInit();
 
@@ -88,8 +82,6 @@ void appExit()
 		GConfig = NULL;
 	}
 	FName::StaticExit();
-	if (!GIsCriticalError)
-		GMalloc->DumpAllocs();
 	appRelaunch();
 	unguard;
 }

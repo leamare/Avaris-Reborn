@@ -1,6 +1,12 @@
 // Results that take a while to work out.
 #include "CorePrivate.h"
 
+QWORD MakeCacheID(ECacheIDBase Kind)
+{
+	static QWORD Number = 0;
+	return Kind | Number++ << 8;
+}
+
 void FMemCache::Init(INT Bytes)
 {
 	appMemzero(this, sizeof(*this));

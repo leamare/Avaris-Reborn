@@ -3,20 +3,6 @@
 #include <cstdio>
 #include <cstdlib>
 
-class FTestMalloc : public FMalloc
-{
-public:
-	void* Malloc(DWORD Size, const ANSICHAR* = __FILE__, INT = __LINE__) { return malloc(Size); }
-	void* Realloc(void* Ptr, DWORD Size, const ANSICHAR* = __FILE__, INT = __LINE__) { return realloc(Ptr, Size); }
-	void Free(void* Ptr) { free(Ptr); }
-	void DumpAllocs() {}
-	void HeapCheck() {}
-	void Init() {}
-	void Exit() {}
-};
-
-static FTestMalloc Malloc;
-
 static int Failures = 0;
 static void Expect(bool Condition, const char* What)
 {
@@ -93,8 +79,6 @@ static void TestFiles()
 
 int main()
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	HMODULE Core = GetModuleHandleA("Core.dll");
 	if (!Core)
 		return 4;

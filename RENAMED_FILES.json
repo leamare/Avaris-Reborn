@@ -24,14 +24,6 @@
     "to": "src/Core/Core.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/Core.h",
-    "to": "src/Core/Inc/Core.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/OpCode.h",
-    "to": "src/Core/Inc/OpCode.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UExporter.h",
     "to": "src/Core/Inc/UExporter.h"
   },
@@ -40,40 +32,16 @@
     "to": "src/Core/Inc/UFactory.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnArc.h",
-    "to": "src/Core/Inc/UnArc.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnBuild.h",
-    "to": "src/Core/Inc/UnBuild.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnCId.h",
-    "to": "src/Core/Inc/UnCId.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnClass.h",
     "to": "src/Core/Inc/UnClass.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnColor.h",
-    "to": "src/Core/Inc/UnColor.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/UnCorObj.h",
     "to": "src/Core/Inc/UnCorObj.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnCoreNative.h",
-    "to": "src/Core/Inc/UnCoreNative.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnFile.h",
-    "to": "src/Core/Inc/UnFile.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/UnObjVer.h",
-    "to": "src/Core/Inc/UnObjVer.h"
+    "from": "Avaris-UC2004/Core/Inc/UnObjBas.h",
+    "to": "src/Core/Inc/UnObjBas.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/UnType.h",
@@ -84,16 +52,12 @@
     "to": "src/UnrealEd/Src/res/afxres.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/Core.cpp",
-    "to": "src/Core/Src/Core.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Core/Src/UFactory.cpp",
     "to": "src/Core/Src/UFactory.cpp"
   },
   {
-    "from": "Avaris-UC2004/Core/Src/UnCoreNative.cpp",
-    "to": "src/Core/Src/UnCoreNative.cpp"
+    "from": "Avaris-UC2004/Core/Src/UnObj.cpp",
+    "to": "src/Core/Src/UnObj.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Classes/AnimNotifyProps.uc",
@@ -318,6 +282,10 @@
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdCnst.cpp",
     "to": "src/Editor/Src/UnEdCnst.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Editor/Src/UnEdExp.cpp",
+    "to": "src/Editor/Src/UnEdExp.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdFact.cpp",
@@ -1566,10 +1534,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/EngineClasses.h",
     "to": "src/Engine/Inc/EngineClasses.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/FContentManager.h",
-    "to": "src/Engine/Inc/FContentManager.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/LinLoadDLOs.h",
@@ -10330,10 +10294,6 @@
   {
     "from": "Avaris-UC2004/WinDrv/Src/Res/WinDrvRes.h",
     "to": "src/WinDrv/Src/Res/WinDrvRes.h"
-  },
-  {
-    "from": "Avaris-UC2004/WinDrv/Src/UnDebuggerCore.cpp",
-    "to": "src/WinDrv/Src/UnDebuggerCore.cpp"
   },
   {
     "from": "Avaris-UC2004/WinDrv/Src/UnDelphiInterface.cpp",

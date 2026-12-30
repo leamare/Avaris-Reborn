@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp b/src/Engine/Src/UnBeamE
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
 rename to src/Engine/Src/UnBeamEmitter.cpp
-index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..e7d8287b48dc4b85b78567e8f1329e20b3ea9f30 100644
+index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..c4faef45e1ff4d776cfdf06ddd49887bf02ba83f 100644
 --- a/Avaris-UC2004/Engine/Src/UnBeamEmitter.cpp
 +++ b/src/Engine/Src/UnBeamEmitter.cpp
 @@ -6,7 +6,7 @@
@@ -59,7 +59,7 @@ index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..e7d8287b48dc4b85b78567e8f1329e20
  
  			if( Particle == NULL || !(Particle->Flags & PTF_Active) )
  				continue;
-@@ -632,7 +632,7 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT SheetInde
+@@ -632,12 +632,12 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT SheetInde
  	guard(UBeamEmitter::FillVertexBuffer);	
  
  	FBeamVertex* Vertex = (FBeamVertex*) *pVertices;
@@ -68,6 +68,12 @@ index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..e7d8287b48dc4b85b78567e8f1329e20
  
  	check(Particle && (Particle->Flags & PTF_Active));
  
+ 	// Color.
+-	FColor Color = Particle->Color.RenderColor();
++	FColor Color = Particle->Color;
+ 
+ 	// Time.
+ 	FLOAT Time			= Particle->Time;
 @@ -773,7 +773,7 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT NumPartic
  	INT RenderedParticles = 0;
  	for (INT Index=0; Index<NumParticles; Index++)
@@ -77,7 +83,15 @@ index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..e7d8287b48dc4b85b78567e8f1329e20
  		if (Particle == NULL || !(Particle->Flags & PTF_Active))
  			continue;
  
-@@ -868,7 +868,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+@@ -802,7 +802,6 @@ INT UBeamEmitter::FillVertexBuffer( class FBeamVertex** pVertices, INT NumPartic
+ 			TimeSinceLastDynamicNoise	= fmodf( TimeSinceLastDynamicNoise, Divisor );
+ 		}
+ 
+-		Color = Color.RenderColor();
+ 
+ 		// Rendering.
+ 		for (INT r=0; r<SheetsUsed; r++)
+@@ -868,7 +867,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
  		// Calculate the number of active particles.
  		for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
  		{
@@ -86,7 +100,7 @@ index 265cb4dfaa75d0afff446f65e820ebbb0e91c938..e7d8287b48dc4b85b78567e8f1329e20
  
  			if(Particle != NULL && Particle->Flags & PTF_Active)
  				RenderedParticles++;
-@@ -928,7 +928,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
+@@ -928,7 +927,7 @@ INT UBeamEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Scene
  		DWORD dwParticleSize, dwSizeNeeded, *pdwPushBuffer;
  		for(INT ParticleIndex = 0;ParticleIndex < RenderedParticles;ParticleIndex++)
  		{

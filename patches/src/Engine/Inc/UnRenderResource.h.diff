@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Inc/UnRenderResource.h b/src/Engine/Inc/UnRend
 similarity index 94%
 rename from Avaris-UC2004/Engine/Inc/UnRenderResource.h
 rename to src/Engine/Inc/UnRenderResource.h
-index 7994f69257551fd494672e4e2347f111db966087..3f180984da7037183de8128e4698f1e4c9779e0b 100644
+index 7994f69257551fd494672e4e2347f111db966087..4090e8c5dad1ccc43608e6f48978bf4a0301ea77 100644
 --- a/Avaris-UC2004/Engine/Inc/UnRenderResource.h
 +++ b/src/Engine/Inc/UnRenderResource.h
+@@ -19,7 +19,7 @@ class FRenderTarget;
+ class FCompositeTexture;
+ 
+ 
+-#include "UnColor.h"
++#include "Color.h"
+ 
+ //scion jg -- This class handles packing UV coordinates into a smaller memory
+ // footprint. They are packed into shorts using half their normal space
 @@ -29,7 +29,7 @@ class FPackedUVCoord
  	SWORD Coord;
  

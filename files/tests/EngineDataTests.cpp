@@ -2,7 +2,6 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include "Engine.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "Messages.h"
 #include "SystemFiles.h"
@@ -145,7 +144,6 @@ static void TestStrings()
 	Expect( appStrcmp(appItoa(-2147483647 - 1),TEXT("-2147483648"))==0, "integer conversion supports the minimum 32-bit value" );
 }
 
-static FSystemMalloc Malloc;
 static FLogFile Log;
 static FConsoleErrors Error;
 static FConsoleMessages Warn;
@@ -153,9 +151,8 @@ static FSystemFileManager FileManager;
 
 int main()
 {
-	GMalloc = &Malloc;
 	setbuf( stdout, NULL );
-	appInit( TEXT("Avaris"), TEXT("-NOHOMEDIR"), &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0 );
+	appInit( TEXT("Avaris"), TEXT("-NOHOMEDIR"), &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 0 );
 	static_assert( sizeof(INT)==4 && sizeof(DWORD)==4 && sizeof(QWORD)==8 && sizeof(UNICHAR)==2, "sizes that the packages rely on" );
 	TestLines();
 	TestStrings();

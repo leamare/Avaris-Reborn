@@ -3,9 +3,9 @@
 #include <errno.h>
 #endif
 #include "CorePrivate.h"
-#include "SystemMalloc.h"
 #include "Messages.h"
 
+#include <dlfcn.h>
 #include <stdio.h>
 #include <vector>
 
@@ -27,21 +27,27 @@ static INT Random(INT Limit)
 	return (RandomState >> 8) % Limit;
 }
 
-// Counts what is taken from the system.
-class FCountingMalloc : public FSystemMalloc
+// Counts what is taken from the system. The functions of the program come before those of Core, in Core as well.
+static INT Taken = 0, Calls = 0;
+void* appMalloc(SIZE_T Size)
 {
-public:
-	INT Taken, Calls;
-	FCountingMalloc() : Taken(0), Calls(0) {}
-	void* Malloc(DWORD Size, const ANSICHAR*, INT)				{ ++Taken; ++Calls; return FSystemMalloc::Malloc(Size); }
-	void* Realloc(void* Block, DWORD Size, const ANSICHAR*, INT)
-	{
-		Taken += (Size != 0) - (Block != NULL);
-		++Calls;
-		return FSystemMalloc::Realloc(Block, Size);
-	}
-	void Free(void* Block)										{ Taken -= Block != NULL; FSystemMalloc::Free(Block); }
-};
+	static void* (*const Original)(SIZE_T) = (void* (*)(SIZE_T))dlsym(RTLD_NEXT, "_Z9appMallocm");
+	++Taken;
+	++Calls;
+	return Original(Size);
+}
+void* appRealloc(void* Block, SIZE_T Size)
+{
+	static void* (*const Original)(void*, SIZE_T) = (void* (*)(void*, SIZE_T))dlsym(RTLD_NEXT, "_Z10appReallocPvm");
+	Taken += (Size != 0) - (Block != NULL);
+	++Calls;
+	return Original(Block, Size);
+}
+void appFree(void* Block)
+{
+	Taken -= Block != NULL;
+	free(Block);
+}
 
 // A mistake ends the game. Here it only leaves the function.
 struct FMistake {};
@@ -64,7 +70,6 @@ template <class T> static bool IsMistake(T Function)
 	return false;
 }
 
-static FCountingMalloc Malloc;
 static FThrowingError Error;
 static FConsoleMessages Warn;
 
@@ -82,15 +87,14 @@ static void TestAllocator()
 	Expect(Same, "a block keeps what is in it when it grows");
 	Expect(appRealloc(Block, 0) == NULL && appRealloc(NULL, 0) == NULL, "a block of size 0 is given back");
 	appFree(NULL);
-	GMalloc->HeapCheck();
 }
 
 static void TestStack()
 {
-	const INT Before = Malloc.Taken;
+	const INT Before = Taken;
 	FMemStack Stack;
 	Stack.Init(1024);
-	Expect(Stack.GetByteCount() == 0 && Malloc.Taken == Before, "an empty stack takes nothing");
+	Expect(Stack.GetByteCount() == 0 && Taken == Before, "an empty stack takes nothing");
 	{
 		FMemMark Empty(Stack);
 		INT* const Numbers = New<INT>(Stack, 10);
@@ -126,7 +130,7 @@ static void TestStack()
 			Kept &= Numbers[i] == i;
 		Expect(Kept, "what is below a mark stays");
 
-		const INT Calls = Malloc.Calls;
+		const INT Earlier = Calls;
 		for (INT Frame = 0; Frame < 10; Frame++)
 		{
 			for (INT i = 0; i < 100; i++)
@@ -134,7 +138,7 @@ static void TestStack()
 			New<BYTE>(Stack, 900000);
 			Mark.Pop();
 		}
-		Expect(Malloc.Calls == Calls, "blocks that were given back are used again");
+		Expect(Calls == Earlier, "blocks that were given back are used again");
 		Empty.Pop();
 		Expect(Stack.GetByteCount() == 0, "a mark of an empty stack empties it");
 	}
@@ -143,12 +147,12 @@ static void TestStack()
 	FItem* const Zeroed = new(Stack, MEM_Zeroed) FItem;
 	Expect(Items->A == 7 && Zeroed->A == 7, "items are constructed in it");
 	Stack.Exit();
-	Expect(Malloc.Taken == Before, "in the end everything is given back");
+	Expect(Taken == Before, "in the end everything is given back");
 }
 
 static void TestCache()
 {
-	const INT Before = Malloc.Taken;
+	const INT Before = Taken;
 	static FMemCache Cache;
 	Cache.Flush();
 	Cache.Init(1000);
@@ -183,7 +187,7 @@ static void TestCache()
 	B->Unlock();
 	Item->Unlock();
 	Cache.Flush();
-	Expect(!Cache.Get(3, A) && !Cache.Get(4, A) && Malloc.Taken == Before, "all can be forgotten");
+	Expect(!Cache.Get(3, A) && !Cache.Get(4, A) && Taken == Before, "all can be forgotten");
 
 	// Against a plain list, the most recent last.
 	struct FEntry { QWORD Id; INT Size; };
@@ -232,12 +236,11 @@ static void TestCache()
 	Cache.Get(List.back().Id, Item);
 	std::vector<FEntry>().swap(List);		// Its memory is counted as well.
 	Cache.Exit();
-	Expect(Malloc.Taken == Before, "in the end everything is freed, locked or not");
+	Expect(Taken == Before, "in the end everything is freed, locked or not");
 }
 
 int main()
 {
-	GMalloc = &Malloc;
 	GError = &Error;
 	GWarn = &Warn;
 	TestAllocator();

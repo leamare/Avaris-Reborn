@@ -7,7 +7,6 @@
 
 #include "FConfigCacheIni.h"
 #include "Messages.h"
-#include "SystemMalloc.h"
 #include "SystemFiles.h"
 #ifdef _WIN32
 #else
@@ -18,7 +17,6 @@
 extern "C" { TCHAR GPackage[64] = TEXT("UCC"); }
 
 // What Core gets from the program.
-static FSystemMalloc Malloc;
 static FLogFile Log;
 static FConsoleErrors Error;
 static FConsoleMessages Warn;
@@ -162,7 +160,7 @@ static void RunCommandlet(UClass* Class)
 static UBOOL Run(FString Command, const TCHAR* Parameters)
 {
 	guard(Run);
-	appInit(TEXT("Avaris"), Parameters, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1);
+	appInit(TEXT("Avaris"), Parameters, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1);
 	UObject::SetLanguage(TEXT("int"));
 
 	TArray<FRegistryObjectInfo> Known;
@@ -230,7 +228,6 @@ int main(int argc, char* argv[])
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
 	setvbuf(stderr, NULL, _IONBF, 0);
-	GMalloc = &Malloc;
 
 	TCHAR Parameters[4096] = TEXT("");		// As long as the command line of Core.
 	for (int Index = 2; Index < argc; ++Index)

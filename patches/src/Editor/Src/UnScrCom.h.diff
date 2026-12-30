@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Editor/Src/UnScrCom.h b/src/Editor/Src/UnScrCom.h
 similarity index 93%
 rename from Avaris-UC2004/Editor/Src/UnScrCom.h
 rename to src/Editor/Src/UnScrCom.h
-index f2aaded5a722a602958a19c819ab4ba8b36f073b..5ff50b2ce371d6bbcec6f2bef45b501d0aebf782 100644
+index f2aaded5a722a602958a19c819ab4ba8b36f073b..17841e9e263620f1b4379616b3acda6cd8d947a2 100644
 --- a/Avaris-UC2004/Editor/Src/UnScrCom.h
 +++ b/src/Editor/Src/UnScrCom.h
+@@ -6,7 +6,7 @@
+ 		* Created by Tim Sweeney
+ =============================================================================*/
+ 
+-#include "OpCode.h"
++#include "DebugCodes.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Constants & types.
 @@ -137,7 +137,7 @@ public:
  
  	// Constructors.

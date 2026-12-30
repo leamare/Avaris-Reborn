@@ -180,6 +180,8 @@ def export(modern, original_files, directory):
         check=True,
     )
     modern, originals = with_originals(modern, original_files, directory)
+    # Only their changes are exported, however little is left of them.
+    still_original = set(originals)
 
     patches_root = root / "patches"
     files_root = root / "files"
@@ -294,6 +296,7 @@ def export(modern, original_files, directory):
             original
             and original != new_value
             and status != "R100"
+            and new_value not in still_original
             and is_rewritten(
                 new_value, git(modern, "show", f"{baseline}:{original}"), (modern / new_path).read_bytes()
             )

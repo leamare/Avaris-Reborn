@@ -1,5 +1,4 @@
 #include "CorePrivate.h"
-#include "SystemMalloc.h"
 
 #include <cstdio>
 #include <set>
@@ -8,8 +7,6 @@
 // Packages are saved with an identifier of 16 bytes and found by it, so no two may be the same.
 int main()
 {
-    static FSystemMalloc Malloc; // Outlives main, the strings of Core are freed after it.
-    GMalloc = &Malloc;
     static_assert(sizeof(FGuid) == 16);
     std::set<std::string> Seen;
     for (INT i = 0; i < 1000; ++i)

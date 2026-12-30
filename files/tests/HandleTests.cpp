@@ -1,14 +1,12 @@
 // Containers of the script, texts, handles of pointers and the end of the byte code.
 #include "CorePrivate.h"
-#include "SystemMalloc.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <new>
 
-static FSystemMalloc Malloc;
-
 static INT Failures = 0;
+static INT Marker = 0;
 
 static void Expect( UBOOL Condition, const ANSICHAR* Message )
 {
@@ -21,9 +19,6 @@ static void Expect( UBOOL Condition, const ANSICHAR* Message )
 
 int main()
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
-
 	{
 		alignas(UArrayProperty) BYTE ArrayStorage[sizeof(UArrayProperty)] = {};
 		alignas(UStrProperty) BYTE StringStorage[sizeof(UStrProperty)] = {};
@@ -52,10 +47,10 @@ int main()
 
 	Expect(appPointerIndex(NULL) == 0, "null pointer has a null handle");
 	Expect(appPointerFromIndex(0) == NULL, "null handle resolves to null");
-	INT FirstPointer = appPointerIndex(&Malloc);
+	INT FirstPointer = appPointerIndex(&Marker);
 	INT SecondPointer = appPointerIndex(&Failures);
 	Expect(FirstPointer != SecondPointer, "live pointers have distinct handles");
-	Expect(appPointerFromIndex(FirstPointer) == &Malloc, "first handle resolves to its pointer");
+	Expect(appPointerFromIndex(FirstPointer) == &Marker, "first handle resolves to its pointer");
 	Expect(appPointerFromIndex(SecondPointer) == &Failures, "second handle resolves to its pointer");
 #if SERIAL_POINTER_INDEX
 	appPointerClear(FirstPointer);
@@ -64,19 +59,19 @@ int main()
 	Expect(appPointerIndex(&Failures) == SecondPointer, "existing pointers keep stable handles after another slot is freed");
 	appPointerClear(SecondPointer);
 	Expect(appPointerFromIndex(SecondPointer) == NULL, "deleting a pointer leaves no resolving alias");
-	Expect(appPointerIndex(&Malloc) == FirstPointer, "first freed slot is reused for a new allocation");
+	Expect(appPointerIndex(&Marker) == FirstPointer, "first freed slot is reused for a new allocation");
 	INT SerializedNull = SerialPointerIndex(NULL);
 	INT RegistrationMarker = 0;
 	Expect(GSerializedPointers[SerializedNull] == NULL, "registration null entry remains null");
 	Expect(SerializedNull != SerialPointerIndex(&RegistrationMarker), "registration pointers never reuse a null entry");
-	TPointerHandle<UObject> TypedHandle((UObject*)&Malloc);
-	Expect(TypedHandle.Get() == (UObject*)&Malloc, "typed handle resolves its pointer");
-	Expect(TypedHandle == (UObject*)&Malloc, "typed handle supports pointer comparison");
+	TPointerHandle<UObject> TypedHandle((UObject*)&Marker);
+	Expect(TypedHandle.Get() == (UObject*)&Marker, "typed handle resolves its pointer");
+	Expect(TypedHandle == (UObject*)&Marker, "typed handle supports pointer comparison");
 	TypedHandle = (UObject*)&Failures;
 	Expect(TypedHandle.Get() == (UObject*)&Failures, "typed handle assignment updates its pointer");
 	TypedHandle = NULL;
 	Expect(TypedHandle.Get() == NULL, "typed handle supports null assignment");
-	INT Repeated = appPointerIndex(&Malloc);
+	INT Repeated = appPointerIndex(&Marker);
 	appPointerClear(Repeated);
 	appPointerClear(Repeated);
 	INT FreshA = 0, FreshB = 0;

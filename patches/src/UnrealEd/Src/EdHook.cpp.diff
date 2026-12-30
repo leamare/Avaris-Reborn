@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/EdHook.cpp b/src/UnrealEd/Src/EdHook.cpp
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Src/EdHook.cpp
 rename to src/UnrealEd/Src/EdHook.cpp
-index d85c62cc5d3598b0ff5ffa3ebd8894628e8cecad..3f2e0333f000767e2a996bff924bd59874ef721e 100644
+index d85c62cc5d3598b0ff5ffa3ebd8894628e8cecad..f2f9c7ede07313b3f49b2ac8791973f3002ca883 100644
 --- a/Avaris-UC2004/UnrealEd/Src/EdHook.cpp
 +++ b/src/UnrealEd/Src/EdHook.cpp
 @@ -14,7 +14,7 @@ Revision history:
@@ -10,7 +10,7 @@ index d85c62cc5d3598b0ff5ffa3ebd8894628e8cecad..3f2e0333f000767e2a996bff924bd598
  #include "UnrealEd.h"
  #include "UnRender.h"
 -#include "..\..\Core\Inc\UnMsg.h"
-+#include "../../Core/Inc/UnMsg.h"
++#include "EditorMessages.h"
  
  // Thread exchange.
  HANDLE			hEngineThreadStarted;

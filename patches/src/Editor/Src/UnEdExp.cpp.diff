@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
-similarity index 95%
-rename from Avaris-UC2004/Editor/Src/UnEdExp.cpp
-rename to src/Editor/Src/UnEdExp.cpp
-index dc0f864bf13608d99bf2b0dae27dc08dcf805050..42547e30430e8285cb09ac796f9478d8f3786cd4 100644
---- a/Avaris-UC2004/Editor/Src/UnEdExp.cpp
+diff --git a/src/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
+index 908e7db6d15de8b9574603b819ebdf510a67ec62..34fc6ec350aba005872391f0c55fab5ee5c5fe98 100644
+--- a/src/Editor/Src/UnEdExp.cpp
 +++ b/src/Editor/Src/UnEdExp.cpp
 @@ -15,8 +15,8 @@ static int Compare(UClass* A, UClass* B)
  }

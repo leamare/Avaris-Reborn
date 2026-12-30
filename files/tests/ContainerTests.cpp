@@ -3,7 +3,6 @@
 #include <errno.h>
 #endif
 #include "CorePrivate.h"
-#include "SystemMalloc.h"
 #include "Messages.h"
 #include "SystemFiles.h"
 
@@ -425,12 +424,10 @@ static void TestLimits()
 }
 #endif
 
-static FSystemMalloc Malloc;
 static FConsoleMessages Warn;
 
 int main()
 {
-	GMalloc = &Malloc;
 	GWarn = &Warn;
 	TestArrays();
 	TestMaps();

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Core/Src/UnClass.cpp b/src/Core/Src/UnClass.cpp
 similarity index 89%
 rename from Avaris-UC2004/Core/Src/UnClass.cpp
 rename to src/Core/Src/UnClass.cpp
-index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c29199049ded 100644
+index 164dbccca429dfb99bc87cc88c30e7aa280f088c..34df526cb0060f6778806beece6e55eb225e8969 100644
 --- a/Avaris-UC2004/Core/Src/UnClass.cpp
 +++ b/src/Core/Src/UnClass.cpp
 @@ -4,6 +4,8 @@
@@ -23,7 +23,24 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
  
  	// Link the references, structs, and arrays for optimized cleanup.
  	// Note: Could optimize further by adding UProperty::NeedsDynamicRefCleanup, excluding things like arrays of ints.
-@@ -741,7 +743,7 @@ public:
+@@ -684,16 +686,6 @@ public:
+ 	{
+ 		return LinkerAr->MapObject( Object );
+ 	}
+-	virtual UBOOL AtStopper()
+-	{
+-		return LinkerAr->AtStopper();
+-	}
+-
+-	virtual void SetStopper( INT InStopper=INDEX_NONE )
+-	{
+-		LinkerAr->SetStopper( InStopper );
+-	}
+-
+ 	virtual void AttachLazyLoader( FLazyLoader* LazyLoader )
+ 	{
+ 		LinkerAr->AttachLazyLoader( LazyLoader );
+@@ -741,7 +733,7 @@ public:
  
  	virtual FArchive& operator<<( class FName& N )
  	{
@@ -32,7 +49,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
  		*LinkerAr << AR_INDEX(NameIndex);
  		N = LoadingClass->GetLinker()->IndexToName( NameIndex );		
  		return *this;
-@@ -1269,7 +1271,13 @@ void UClass::Register()
+@@ -1269,7 +1261,13 @@ void UClass::Register()
  	Super::Register();
  
  	// Get stashed registration info.
@@ -46,7 +63,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
  	ClassConfigName = InClassConfigName;
  
  	// Init default object.
-@@ -1770,7 +1778,11 @@ UClass::UClass
+@@ -1770,7 +1768,11 @@ UClass::UClass
  ,	ClassStaticConstructor	( InClassStaticConstructor )
  ,	bPrecached				(0)								//scion rwd - mark this class as not precached
  {
@@ -58,7 +75,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
  }
  
  // Called when statically linked.
-@@ -1801,7 +1813,11 @@ UClass::UClass
+@@ -1801,7 +1803,11 @@ UClass::UClass
  ,	ClassStaticConstructor	( InClassStaticConstructor )
  ,	bPrecached				(0)								//scion rwd - mark this class as not precached
  {
@@ -70,7 +87,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
  }
  
  UBOOL CORE_API ShouldPrecacheClass(UClass *testClass)
-@@ -2086,19 +2102,135 @@ CORE_API FArchive& operator<<( FArchive& Ar, FLabelEntry &Label )
+@@ -2086,19 +2092,135 @@ CORE_API FArchive& operator<<( FArchive& Ar, FLabelEntry &Label )
  void *GSerializedPointers[MAX_SERIALIZED_POINTERS];
  INT GTotalSerializedPointers = 0;
  
@@ -167,12 +184,16 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
 +            GPointerHashKeys[Slot] = ptr;
 +            GPointerHashValues[Slot] = Index;
 +        }
-+    }
+     }
 +    else
 +        GSerializedNullIndex = Index;
 +    return Index;
 +}
-+
+ 
+-    check(GTotalSerializedPointers < MAX_SERIALIZED_POINTERS);
+-    GSerializedPointers[GTotalSerializedPointers] = ptr;
+-    //printf("Added new serialized pointer: number (%d) at (%p).\n", GTotalSerializedPointers, ptr);
+-    return(GTotalSerializedPointers++);
 +INT SerialPointerIndex(void *ptr)
 +{
 +    if (!ptr && GSerializedNullIndex >= 0 && GSerializedNullIndex < GTotalSerializedPointers &&
@@ -192,12 +213,8 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
 +            if (Index >= 0 && Index < GTotalSerializedPointers && GSerializedPointers[Index] == ptr)
 +                return Index;
 +        }
-     }
- 
--    check(GTotalSerializedPointers < MAX_SERIALIZED_POINTERS);
--    GSerializedPointers[GTotalSerializedPointers] = ptr;
--    //printf("Added new serialized pointer: number (%d) at (%p).\n", GTotalSerializedPointers, ptr);
--    return(GTotalSerializedPointers++);
++    }
++
 +    INT Index = ptr ? AllocatePointer(ptr) : SerialPointerIndexLinear(ptr);
 +    if (!ptr)
 +        GSerializedNullIndex = Index;
@@ -214,7 +231,7 @@ index 164dbccca429dfb99bc87cc88c30e7aa280f088c..43e497d4822030230e32c418f7a6c291
  }
  #endif
  
-@@ -2576,7 +2708,16 @@ void UFunction::Bind()
+@@ -2576,7 +2698,16 @@ void UFunction::Bind()
  		TCHAR Proc[256];
  		appSprintf( Proc, TEXT("int%sexec%s"), GetOwnerClass()->GetNameCPP(), GetName() );
  		UPackage* ClassPackage = GetOwnerClass()->GetOuterUPackage();

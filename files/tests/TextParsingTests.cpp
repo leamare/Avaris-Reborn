@@ -1,7 +1,6 @@
 // Command lines, texts, checksums, and the random numbers that must be the same everywhere.
 #include "CorePrivate.h"
 #include "SystemFiles.h"
-#include "SystemMalloc.h"
 
 #include <cmath>
 #include <cstdio>
@@ -254,9 +253,7 @@ namespace
 
 int main()
 {
-    static FSystemMalloc Malloc;
     static FSystemFileManager Files;
-    GMalloc = &Malloc;
     GLog = GNull;
     GFileManager = &Files;
     FName::StaticInit();

@@ -1,6 +1,5 @@
 #include "Core.h"
 #include <cerrno>
-#include "SystemMalloc.h"
 #include "SystemFiles.h"
 
 #include <cstdio>
@@ -39,8 +38,6 @@ int main(int argc, char** argv)
     if (argc != 2)
         return 2;
     std::remove(argv[1]);
-    FSystemMalloc Malloc;
-    GMalloc = &Malloc;
     FSystemFileManager Files;
     DWORD Pixels[] = {0xff030201, 0x80060504, 0xff090807, 0xff0c0b0a};
     if (!appSaveBitmap(argv[1], 2, 2, Pixels, &Files))

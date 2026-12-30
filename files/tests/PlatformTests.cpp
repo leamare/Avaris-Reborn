@@ -1,7 +1,6 @@
 // The layer over the operating system: time, modules, clipboard, console commands, downloaded files, signals.
 #include "CorePrivate.h"
 #include "SystemFiles.h"
-#include "SystemMalloc.h"
 #include "Messages.h"
 #include "FConfigCacheIni.h"
 
@@ -220,7 +219,6 @@ namespace
 
 int main()
 {
-    static FSystemMalloc Malloc;
     static FSystemFileManager Files;
     static FLogFile Log;
     static FConsoleErrors Error;
@@ -234,7 +232,7 @@ int main()
     Put("DefUser.ini", "[Player]\nName=x\n");
 
     GIsStarted = 1;
-    appInit(TEXT("Test"), TEXT("Test -NOHOMEDIR LOG=Test.log"), &Malloc, &Log, &Error, &Messages, &Files, FConfigCacheIni::Factory, 1);
+    appInit(TEXT("Test"), TEXT("Test -NOHOMEDIR LOG=Test.log"), &Log, &Error, &Messages, &Files, FConfigCacheIni::Factory, 1);
     const std::string Begin = Get("Test.log");
     Expect(Begin.find("System: Linux ") != std::string::npos && Begin.find("Processor: ") != std::string::npos && Begin.find("Memory: ") != std::string::npos, "the computer is not described");
     Expect(std::string(appBaseDir()) == std::filesystem::current_path().string() + "/", "the directory of the program is wrong");

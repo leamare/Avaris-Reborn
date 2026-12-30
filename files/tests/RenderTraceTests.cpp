@@ -1,6 +1,5 @@
 #include "Engine.h"
 #include "RenderTrace.h"
-#include "SystemMalloc.h"
 
 #include <cmath>
 #include <cstdio>
@@ -9,12 +8,8 @@
 #include <limits>
 #include <string>
 
-static FSystemMalloc Malloc;
-
 int main(int argc, char** argv)
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	if (argc != 2)
 		return 2;
 	RenderTrace::Start(argv[1]);

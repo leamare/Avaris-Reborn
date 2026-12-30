@@ -2,7 +2,6 @@
 
 #include "CorePrivate.h"
 #include "SystemFiles.h"
-#include "SystemMalloc.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -256,8 +255,6 @@ namespace
 // link, which must replace the link and leave the supplied file alone.
 int main()
 {
-    static FSystemMalloc Malloc;
-    GMalloc = &Malloc;
     GLog = GNull;
     // Not in /tmp: what a directory looks like when opened as a file depends on the file system.
     std::string Name = (std::filesystem::current_path() / "avaris-files-XXXXXX").string();

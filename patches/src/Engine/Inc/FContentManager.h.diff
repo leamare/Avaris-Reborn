@@ -1,0 +1,20 @@
+diff --git a/Avaris-UC2004/Engine/Inc/FContentManager.h b/src/Engine/Inc/FContentManager.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/FContentManager.h
+rename to src/Engine/Inc/FContentManager.h
+index 6ff518ad6ef644b9fc63c13c6cdcede597ddd5b3..a4002e5ae5ad61b3d0cebfe65ddc1fa2a5437e29 100644
+--- a/Avaris-UC2004/Engine/Inc/FContentManager.h
++++ b/src/Engine/Inc/FContentManager.h
+@@ -233,6 +233,12 @@ private:
+ 	TArray<FString> CorruptedDirectories;
+ 
+ 	// The table of contents for all non-corrupted/verified files in the title-specific region.
++	struct FFileData
++	{
++		const TCHAR*	PathName;
++		const TCHAR*	FileName;
++		INT				FileSize;
++	};
+ 	TArray<FFileData> TOC;
+ 
+ 	// The list of activated/unlocked features (character skins, maps, etc).

@@ -1,6 +1,5 @@
 #include "Engine.h"
 #include "SDLDrv.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "UnNet.h"
 #include <cerrno>
@@ -38,7 +37,6 @@ public:
 	}
 };
 
-static FSystemMalloc Malloc;
 static FSystemFileManager FileManager;
 
 static UBOOL CheckCanvasScaling(INT Width, INT Height, FLOAT Scale, FLOAT Offset)
@@ -187,8 +185,6 @@ CHECK_OFFSET(ATerrainInfo, DecoDetailLevel, 4456, 4984);
 
 int main()
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	GFileManager = &FileManager;
 	FName::StaticInit();
 	GConfig = new FConfigCacheIni;

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp b/src/Engine/Src/UnSpr
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp
 rename to src/Engine/Src/UnSpriteEmitter.cpp
-index 5a2533ccc4f04f4fc2a2eaa9c85d9e2891107ba9..a0e7b567abfd3ac544f5523b917b50a35d11e542 100644
+index 5a2533ccc4f04f4fc2a2eaa9c85d9e2891107ba9..1a2165af84c3feb7c8c9beed2ececa980b1a2227 100644
 --- a/Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp
 +++ b/src/Engine/Src/UnSpriteEmitter.cpp
 @@ -6,7 +6,7 @@
@@ -23,7 +23,15 @@ index 5a2533ccc4f04f4fc2a2eaa9c85d9e2891107ba9..a0e7b567abfd3ac544f5523b917b50a3
  
  		if(Particle == NULL || !(Particle->Flags & PTF_Active))
  			continue;
-@@ -569,7 +569,7 @@ INT USpriteEmitter::FillVertexBuffer( FSpriteParticleVertex* Vertices, FLevelSce
+@@ -455,7 +455,6 @@ INT USpriteEmitter::FillPushBuffer(FSpriteParticleVertex** Vertices,
+ 			}
+ 		}	
+ 
+-		Color = Color.RenderColor();
+ 
+ 		// TODO: add option to flip up
+ 
+@@ -569,7 +568,7 @@ INT USpriteEmitter::FillVertexBuffer( FSpriteParticleVertex* Vertices, FLevelSce
  
  	for(INT Index=0; Index<ActiveParticles; Index++)
  	{
@@ -32,7 +40,15 @@ index 5a2533ccc4f04f4fc2a2eaa9c85d9e2891107ba9..a0e7b567abfd3ac544f5523b917b50a3
  
  		if(Particle == NULL || !(Particle->Flags & PTF_Active))
  			continue;
-@@ -839,7 +839,7 @@ INT USpriteEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sce
+@@ -778,7 +777,6 @@ INT USpriteEmitter::FillVertexBuffer( FSpriteParticleVertex* Vertices, FLevelSce
+ 			}
+ 		}	
+ 
+-		Color = Color.RenderColor();
+ 
+ 		// TODO: add option to flip up
+ 
+@@ -839,7 +837,7 @@ INT USpriteEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sce
  		// Calculate the number of active particles.
  		for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
  		{

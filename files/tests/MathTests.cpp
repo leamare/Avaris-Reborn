@@ -6,7 +6,6 @@
 #include <math.h>
 #include <initializer_list>
 #include "CorePrivate.h"
-#include "SystemMalloc.h"
 #include "Messages.h"
 
 #include <stdio.h>
@@ -367,12 +366,10 @@ static void TestCorners()
 #endif
 }
 
-static FSystemMalloc Malloc;
 static FConsoleMessages Warn;
 
 int main()
 {
-	GMalloc = &Malloc;
 	GWarn = &Warn;
 	TestSameNumbers();
 	TestRotations();

@@ -1,5 +1,4 @@
 #include "UnIpDrv.h"
-#include "SystemMalloc.h"
 
 #include <stdio.h>
 #include <string>
@@ -20,9 +19,6 @@ static void Expect( const std::string& Challenge, const ANSICHAR* Answer )
 
 int main()
 {
-	static FSystemMalloc Malloc;
-	GMalloc = &Malloc;
-
 	// Calculated with another implementation of the algorithm.
 	Expect( "ABCDEF", "nDhJM2/V" );
 	Expect( "wookie", "ho4Ek2Hg" );

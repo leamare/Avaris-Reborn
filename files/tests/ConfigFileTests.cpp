@@ -3,7 +3,6 @@
 
 #include "CorePrivate.h"
 #include "SystemFiles.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 
 #include <cstdio>
@@ -173,9 +172,7 @@ namespace
 
 int main()
 {
-    static FSystemMalloc Malloc;
     static FSystemFileManager Files;
-    GMalloc = &Malloc;
     GLog = GNull;
     GFileManager = &Files;
     FName::StaticInit();

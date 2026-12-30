@@ -165,7 +165,8 @@ add_library(avaris_meshoptimizer STATIC
 target_include_directories(avaris_meshoptimizer PUBLIC src/ThirdParty/meshoptimizer)
 
 add_library(Core SHARED
-  Original/Core/Src/Core.cpp
+  src/Engine/Core/Src/Globals.cpp
+  src/Engine/Core/Src/Archive.cpp
   src/Commons/Src/Guid.cpp
   Original/Core/Src/UExporter.cpp
   Original/Core/Src/UFactory.cpp
@@ -174,7 +175,6 @@ add_library(Core SHARED
   src/Engine/Core/Src/TextString.cpp
   src/Engine/Core/Src/MemoryCache.cpp
   Original/Core/Src/UnClass.cpp
-  Original/Core/Src/UnCoreNative.cpp
   src/Engine/Core/Src/PackageMap.cpp
   Original/Core/Src/UnCorSc.cpp
   Original/Core/Src/UnLinker.cpp
@@ -634,6 +634,11 @@ if(BUILD_TESTING)
   target_include_directories(NameTests PRIVATE Original/Core/Src)
   target_link_libraries(NameTests PRIVATE avaris_build_flags avaris_zlib Core)
   add_test(NAME NameTests COMMAND NameTests)
+
+  add_executable(BasicTests tests/BasicTests.cpp)
+  target_include_directories(BasicTests PRIVATE Original/Core/Src)
+  target_link_libraries(BasicTests PRIVATE avaris_build_flags Core)
+  add_test(NAME BasicTests COMMAND BasicTests)
 
   add_executable(HandleTests tests/HandleTests.cpp)
   target_include_directories(HandleTests PRIVATE Original/Core/Src)

@@ -1,5 +1,4 @@
 #include "Engine.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include <cerrno>
 #include "SystemFiles.h"
@@ -14,7 +13,6 @@
 #include <filesystem>
 #include <vector>
 
-static FSystemMalloc Malloc;
 static FSystemFileManager FileManager;
 
 class FMissingTexture : public FBaseTexture
@@ -54,8 +52,6 @@ int main(int argc, char** argv)
 {
 	if (argc != 2)
 		return 2;
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	GLog = GNull;
 	GFileManager = &FileManager;
 	FName::StaticInit();

@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47130afff0 100644
+index 276165c7b96f64b7d154db9e251cd25fd2510cb2..1ae7f0dd0b2715f73de3562e3c876d54422ccb09 100644
 --- a/src/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -6,14 +6,13 @@
@@ -153,7 +153,18 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  		UBOOL MapRet = LoadMap(URL, NULL, TravelInfo, Error )!=NULL;
  		return MapRet;
  		unguard;
-@@ -1758,10 +1820,6 @@ void UGameEngine::UnloadMap()
+@@ -1698,10 +1760,6 @@ void UGameEngine::UnloadMap()
+ 	extern void DumpLoadedXPRInfo();
+ 	// Check for leaked XPRs
+ 	DumpLoadedXPRInfo();
+-#ifdef USE_GCONTIG
+-	// Log the current state of the contiguous allocator
+-	GContigMalloc->DumpAllocs();
+-#endif
+ #endif
+ #endif
+ 
+@@ -1758,10 +1816,6 @@ void UGameEngine::UnloadMap()
  #endif
  
  
@@ -164,7 +175,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  
  //
  // Load a map.
-@@ -1774,13 +1832,14 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1774,13 +1828,14 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  #endif
  	//jg -- Determine where we are going to or coming from
  	UBOOL bIsEntry = appStrnicmp(*URL.Map,TEXT("entry"),5) == 0;	
@@ -182,7 +193,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// Check to see if we have intro or outr movies to show
  	UBOOL bHasIntroMovie = URL.GetOption(TEXT("StartCinematic"),NULL) != NULL;
-@@ -1822,6 +1881,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1822,6 +1877,10 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	// Verify that we can load all packages we need.
  	UObject* MapParent = NULL;
  
@@ -193,7 +204,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  	// scion sz - unload the previous map (GLevel=GEntry)
  	UnloadMap();
  
-@@ -1838,7 +1901,8 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1838,7 +1897,8 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	{
  		GLevel->GetLevelInfo()->LevelAction = LEVACT_Loading;
  		GLevel->GetLevelInfo()->Pauser = NULL;
@@ -203,7 +214,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  		GLevel->GetLevelInfo()->LevelAction = LEVACT_None;
  	}
  	unguard;
-@@ -1904,7 +1968,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -1904,7 +1964,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	// are loaded for gameplay
  	StaticExec(TEXT("EMPTYLOADS"));
  	unguard;	
@@ -211,7 +222,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  
  #ifndef _XBOX
  	// Verify classes.
-@@ -2074,14 +2137,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2074,14 +2133,6 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	unguard;
  #endif //!_XBOX
  
@@ -226,7 +237,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  
  	// Tell the audio driver to clean up.
  	if( Audio )
-@@ -2161,35 +2216,13 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2161,35 +2212,13 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  		Info->Game = (AGameInfo*)GLevel->SpawnActor( GameClass );
  		check(Info->Game!=NULL);		
  	}
@@ -262,7 +273,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  	Info->bBegunPlay = bOldBegunPlay;
  
  	Secs = appSeconds();
-@@ -2207,12 +2240,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2207,12 +2236,7 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	Info->DetailMode = DM_SuperHigh;
  	if(Client && Client->Viewports.Num() && Client->Viewports(0)->RenDev)
  	{
@@ -276,7 +287,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  	}
  
  #ifndef FINAL_RELEASE
-@@ -2670,6 +2698,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
+@@ -2670,6 +2694,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
  	debugf(TEXT("Loading of %s took %f seconds"),*URL.Map,TotalTime);
  #endif
  
@@ -295,7 +306,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  #if defined(_XBOX) && !defined(_DEBUG) && !defined(LIN_SAVE)
  	// If there was a specified cinematic, stop the loading movie
  	// and play it instead
-@@ -2988,8 +3028,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
+@@ -2988,8 +3024,8 @@ void UGameEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYT
  			MenuSceneNode.Render( Viewport->RI );
  		}
  		
@@ -306,7 +317,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  		
  		Viewport->Precaching = 1;
  
-@@ -3128,14 +3168,16 @@ FLOAT UGameEngine::GetMaxTickRate()
+@@ -3128,14 +3164,16 @@ FLOAT UGameEngine::GetMaxTickRate()
  		// We're a dedicated server, use the LAN or Net tick rate.
  		return Clamp( LanPlay ? GLevel->NetDriver->LanServerMaxTickRate : GLevel->NetDriver->NetServerMaxTickRate, 10, 120 );
  	}
@@ -327,7 +338,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  	unguard;
  }
  
-@@ -3158,6 +3200,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3158,6 +3196,9 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  		return;
  	}
  
@@ -337,7 +348,7 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..7d96c6965d3425bc6b486ec0bbbb7b47
  	// If game is paused, release the cursor.
  	static UBOOL WasPaused=1;
  	if
-@@ -3179,7 +3224,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+@@ -3179,7 +3220,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
  
  	// Update subsystems.
  	UObject::StaticTick();				

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp b/src/Engine/Src/UnUC
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
 rename to src/Engine/Src/UnUCTrailEmitter.cpp
-index 0a01b8c9668e7e92220105f09c11f79953956200..a64313c2bdc47891cbfe5e19e128c900b2487ce2 100644
+index 0a01b8c9668e7e92220105f09c11f79953956200..4e61a621876ba40a6b8da77640d5f5568a4fb51b 100644
 --- a/Avaris-UC2004/Engine/Src/UnUCTrailEmitter.cpp
 +++ b/src/Engine/Src/UnUCTrailEmitter.cpp
 @@ -5,7 +5,7 @@
@@ -68,7 +68,15 @@ index 0a01b8c9668e7e92220105f09c11f79953956200..a64313c2bdc47891cbfe5e19e128c900
  
  	check(Particle != NULL && (Particle->Flags & PTF_Active));	
  
-@@ -568,7 +568,7 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, FLevel
+@@ -440,7 +440,6 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, INT Sh
+ 		TrailIndex += MaxPointsPerTrail;			
+ 	FVector NextLocation	= TrailData(ParticleIndex * MaxPointsPerTrail + TrailIndex).Location;
+ 
+-	Color = Color.RenderColor();
+ 
+ 	INT NumPoints = TrailInfo(ParticleIndex).NumPoints;
+ 
+@@ -568,7 +567,7 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, FLevel
  	FUCTrailVertex*	Vertex = (FUCTrailVertex*) *pVertices;
  	for(INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++)
  	{
@@ -77,7 +85,15 @@ index 0a01b8c9668e7e92220105f09c11f79953956200..a64313c2bdc47891cbfe5e19e128c900
  
  		if( Particle == NULL || !(Particle->Flags & PTF_Active) )
  			continue;
-@@ -684,7 +684,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
+@@ -595,7 +594,6 @@ INT UUCTrailEmitter::FillVertexBuffer( struct FUCTrailVertex** pVertices, FLevel
+ 				TrailIndex += MaxPointsPerTrail;			
+ 			FVector NextLocation	= TrailData(ParticleIndex * MaxPointsPerTrail + TrailIndex).Location;
+ 
+-			Color = Color.RenderColor();
+ 
+ 			// Generate vertices.
+ 			for( INT i=0; i<NumPoints; i++ )
+@@ -684,7 +682,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
  			NumIndices	= 0;
  		for( INT ParticleIndex = 0;ParticleIndex < ActiveParticles;ParticleIndex++ )
  		{
@@ -86,7 +102,7 @@ index 0a01b8c9668e7e92220105f09c11f79953956200..a64313c2bdc47891cbfe5e19e128c900
  
  			if( Particle != NULL && Particle->Flags & PTF_Active)
  			{
-@@ -747,7 +747,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
+@@ -747,7 +745,7 @@ INT UUCTrailEmitter::RenderParticles(FDynamicActor* DynActor,FLevelSceneNode* Sc
  		DWORD dwParticleSize, dwSizeNeeded, *pdwPushBuffer;
  		for(INT ParticleIndex = 0; ParticleIndex < RenderedParticles; ParticleIndex++)
  		{

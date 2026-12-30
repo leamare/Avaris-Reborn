@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
-index 05376aebb35fa2f706c88aea1a36a14036389f51..bb8dd571e3cd4c8d189dac8ed535e7a245b50b27 100644
+index 05376aebb35fa2f706c88aea1a36a14036389f51..f6f7c14f183042edd7274eaca33de0edee5b26be 100644
 --- a/src/Engine/Src/UnScript.cpp
 +++ b/src/Engine/Src/UnScript.cpp
-@@ -9,7 +9,7 @@ Revision history:
+@@ -9,12 +9,12 @@ Revision history:
  	* Created by Tim Sweeney
  =============================================================================*/
  
@@ -11,6 +11,12 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..bb8dd571e3cd4c8d189dac8ed535e7a2
  #include "UnRender.h"
  #include "UnNet.h"
  
+ #ifndef _XBOX
+-#include "OpCode.h"
++#include "DebugCodes.h"
+ #endif
+ 
+ //scion rwd - added forward declaration of this func to be used by funcs like RadiusPlaySoundCue
 @@ -3350,7 +3350,7 @@ static inline void InternalProcessRemoteFunction
  	}
  

@@ -1,7 +1,6 @@
 // The start of the engine, whole files at once, the search for packages, and texts of a language.
 #include "CorePrivate.h"
 #include "SystemFiles.h"
-#include "SystemMalloc.h"
 #include "Messages.h"
 #include "FConfigCacheIni.h"
 
@@ -153,7 +152,6 @@ namespace
 
 int main()
 {
-    static FSystemMalloc Malloc;
     static FSystemFileManager Files;
     static FLogFile Log;
     static FConsoleErrors Error;
@@ -167,7 +165,7 @@ int main()
     Put("DefUser.ini", "[Player]\nName=x\n");
 
     GIsStarted = 1;
-    appInit(TEXT("Test"), TEXT("Test -STRICT -NOHOMEDIR USERINI=Player.ini LOG=Test.log"), &Malloc, &Log, &Error, &Messages, &Files, FConfigCacheIni::Factory, 1);
+    appInit(TEXT("Test"), TEXT("Test -STRICT -NOHOMEDIR USERINI=Player.ini LOG=Test.log"), &Log, &Error, &Messages, &Files, FConfigCacheIni::Factory, 1);
     Expect(!std::strcmp(appCmdLine(), "Test -STRICT -NOHOMEDIR USERINI=Player.ini LOG=Test.log") && GIsStrict, "the command line is wrong");
     Expect(!std::strcmp(GIni, "Test.ini") && Get("Test.ini") == Get("Default.ini"), "the settings were not made");
     Expect(!std::strcmp(GUserIni, "Player.ini") && Get("Player.ini") == Get("DefUser.ini"), "the settings of the player were not made");

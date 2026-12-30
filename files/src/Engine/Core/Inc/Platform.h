@@ -81,6 +81,7 @@ enum { DEFAULT_ALIGNMENT = 8 };		// Of memory, unless something else is asked fo
 
 #undef CDECL
 #undef FORCEINLINE
+#define __FUNC_NAME__			__func__
 #define ZEROARRAY
 
 #ifdef _WIN32
@@ -111,7 +112,6 @@ enum { DEFAULT_ALIGNMENT = 8 };		// Of memory, unless something else is asked fo
 	#define DISABLE_OPTIMIZATION
 	#define ENABLE_OPTIMIZATION
 	#define __noop(...)			((void)0)
-	#define __FUNC_NAME__		__func__
 #endif
 
 // What a module needs besides its classes.
@@ -167,8 +167,6 @@ enum { DEFAULT_ALIGNMENT = 8 };		// Of memory, unless something else is asked fo
 /*-----------------------------------------------------------------------------
 	Memory, time and numbers.
 -----------------------------------------------------------------------------*/
-
-#define PLATFORM_NEEDS_ARRAY_NEW 1
 
 // Memory that is given back when the function ends.
 #define appAlloca(Size) ((Size) == 0 ? 0 : alloca(((Size) + 7) & ~7))

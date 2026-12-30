@@ -1,6 +1,5 @@
 // The table of names: spelling, numbers, deleting, growing, files.
 #include "CorePrivate.h"
-#include "SystemMalloc.h"
 
 #include <cstdio>
 #include <string>
@@ -33,9 +32,6 @@ public:
 
 int main()
 {
-	static FSystemMalloc Malloc;
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	GLog = GNull;
 	Expect(!appStrcmp(FName::SafeString(NAME_Log), TEXT("Uninitialized")) && !FName::SafeSuppressed(NAME_Log), "the log works without names");
 	FName::StaticInit();

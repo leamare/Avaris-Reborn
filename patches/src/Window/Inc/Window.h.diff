@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Window/Inc/Window.h b/src/Window/Inc/Window.h
 similarity index 95%
 rename from Avaris-UC2004/Window/Inc/Window.h
 rename to src/Window/Inc/Window.h
-index 522dbdd28a13c5ed254102559b13be95dc01b8c8..b067135cfce356b5205be342efcff38967cbbc9d 100644
+index 522dbdd28a13c5ed254102559b13be95dc01b8c8..413774c8db672f5f43b4754ee9d57238289fd386 100644
 --- a/Avaris-UC2004/Window/Inc/Window.h
 +++ b/src/Window/Inc/Window.h
 @@ -7,8 +7,8 @@
@@ -12,7 +12,7 @@ index 522dbdd28a13c5ed254102559b13be95dc01b8c8..b067135cfce356b5205be342efcff389
 -#include "..\Src\Res\WindowRes.h"
 -#include "..\..\core\inc\unmsg.h"
 +#include "../Src/Res/WindowRes.h"
-+#include "../../Core/Inc/UnMsg.h"
++#include "EditorMessages.h"
  #include <richedit.h>
  
  #ifndef SM_CXVIRTUALSCREEN

@@ -2,7 +2,6 @@
 #include "Engine.h"
 #include "SDLDrv.h"
 #include "Messages.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include <cerrno>
 #include "SystemFiles.h"
@@ -12,7 +11,6 @@
 #include <cstdlib>
 #include <string>
 
-static FSystemMalloc Malloc;
 static FSystemFileManager FileManager;
 
 static std::string Seen;
@@ -155,8 +153,6 @@ static void ExpectCommand(const TCHAR* Command, const char* Expected)
 
 int main()
 {
-	GMalloc = &Malloc;
-	GMalloc->Init();
 	GFileManager = &FileManager;
 	FName::StaticInit();
 	GConfig = new FConfigCacheIni;

@@ -4,7 +4,6 @@
 #include "CorePrivate.h"
 #include "Messages.h"
 #include "SystemFiles.h"
-#include "SystemMalloc.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -200,9 +199,7 @@ namespace
 
 int main()
 {
-    static FSystemMalloc Malloc;
     static FSystemFileManager Files;
-    GMalloc = &Malloc;
     GLog = GNull;
     GFileManager = &Files;
     FName::StaticInit();

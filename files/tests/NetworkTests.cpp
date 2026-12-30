@@ -3,7 +3,6 @@
 #include <errno.h>
 #endif
 #include "UnIpDrv.h"
-#include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
 #include "Messages.h"
 #include "SystemFiles.h"
@@ -261,10 +260,8 @@ static void TestDownloadError()
 
 int main()
 {
-	static FSystemMalloc Malloc;
 	static FConsoleMessages Warn;
 	static FSystemFileManager FileManager;
-	GMalloc = &Malloc;
 	GFileManager = &FileManager;
 	GWarn = &Warn;
 	GLog = GNull;

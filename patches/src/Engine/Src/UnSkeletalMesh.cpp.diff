@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnSkeletalMesh.cpp b/src/Engine/Src/UnSkeletalMesh.cpp
-index a9ba00eeccac00206e256396b25a2113d7ad4ecf..7d2ae81c4fc6ae6e2465df9d054caa1cc74e45c4 100644
+index f25c0330310993c53b6594b06bca70727495a465..6b2870606ef8257723c28020a17b031a28c3063f 100644
 --- a/src/Engine/Src/UnSkeletalMesh.cpp
 +++ b/src/Engine/Src/UnSkeletalMesh.cpp
 @@ -35,7 +35,7 @@
@@ -99,3 +99,11 @@ index a9ba00eeccac00206e256396b25a2113d7ad4ecf..7d2ae81c4fc6ae6e2465df9d054caa1c
  
  		Ar << DebugPivots;
  		Ar << DebugParents;
+@@ -5435,6 +5474,7 @@ void USkeletalMeshInstance::Render( FDynamicActor* Owner, FLevelSceneNode* Scene
+ 		LOCAL_CLOCK(IdxCycles);
+ 		SkinStream.MeshInstance = this;  // Make aware of current mesh/Instance
+ 
++		if (  SkelMesh->LODModels(CurrentLODLevel).SmoothSections.Num() > 0 )    // Regular software smooth skinning if sections available.
+ 		{
+ 
+ 			//  Calling the SetDynamicStream causes ComputeSkinVerts to generate the vertices directly into stream buffer memory.

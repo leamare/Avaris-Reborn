@@ -328,8 +328,8 @@ void VARARGS appUnwindf(const TCHAR* Format, ...)
 	debugf(NAME_Critical, TEXT("%s"), Text);
 }
 
-#ifdef DEBUG_LOGGING
-static void WriteTrace(FOutputDevice* Device, EName Type, const TCHAR* Format, va_list Arguments)
+// Suppressed kinds are left out before their text is made.
+static void Write(FOutputDevice* Device, EName Type, const TCHAR* Format, va_list Arguments)
 {
 	TCHAR Text[4096];
 	if (!Device || FName::SafeSuppressed(Type))
@@ -338,34 +338,29 @@ static void WriteTrace(FOutputDevice* Device, EName Type, const TCHAR* Format, v
 	Text[ARRAY_COUNT(Text) - 1] = 0;
 	Device->Serialize(Text, Type);
 }
-
-void CDECL FTraceLog::operator()(const TCHAR* Format, ...) const
-{
-	va_list Arguments;
-	va_start(Arguments, Format);
-	WriteTrace(pDev, NAME_Log, Format, Arguments);
-	va_end(Arguments);
+#define WRITE_TO(Device, Type) \
+{ \
+	va_list Arguments; \
+	va_start(Arguments, Format); \
+	Write(Device, Type, Format, Arguments); \
+	va_end(Arguments); \
 }
-
-void CDECL FTraceLog::operator()(EName Type, const TCHAR* Format, ...) const
-{
-	va_list Arguments;
-	va_start(Arguments, Format);
-	WriteTrace(pDev, Type, Format, Arguments);
-	va_end(Arguments);
-}
-#endif
+void VARARGS debugf(const TCHAR* Format, ...)					WRITE_TO(GLog, NAME_Log)
+void VARARGS debugf(EName Event, const TCHAR* Format, ...)		WRITE_TO(GLog, Event)
+void VARARGS appErrorf(const TCHAR* Format, ...)				WRITE_TO(GError, NAME_Log)
+void VARARGS appErrorf(EName Event, const TCHAR* Format, ...)	WRITE_TO(GError, Event)
+#undef WRITE_TO
 
 /*-----------------------------------------------------------------------------
 	What the editor could not load. Each is listed once.
 -----------------------------------------------------------------------------*/
 
-const void EdClearLoadErrors()
+void EdClearLoadErrors()
 {
 	GEdLoadErrors.Empty();
 }
 
-const void EdLoadErrorf(INT Type, const TCHAR* Format, ...)
+void EdLoadErrorf(INT Type, const TCHAR* Format, ...)
 {
 	TCHAR Text[4096];
 	GET_VARARGS(Text, ARRAY_COUNT(Text), Format, Format);
