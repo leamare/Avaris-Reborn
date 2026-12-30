@@ -23,6 +23,18 @@ struct FPictureSize
 	INT X, Y;
 };
 
+// What is connected in a texture.
+struct FPictureParts
+{
+	struct FPart
+	{
+		INT		MinX, MinY, MaxX, MaxY;
+		DWORD	Ink;
+	};
+	std::vector<INT>	Numbers;	// Of the part each pixel belongs to, INDEX_NONE for empty ones.
+	std::vector<FPart>	Parts;
+};
+
 // A size of the pictures.
 struct FPictureFont
 {
@@ -33,16 +45,16 @@ struct FPictureFont
 	FColor								Color;
 	FLOAT								Capital, Line;	// How high capitals are, and where the text stands in the cell.
 	INT									CellHeight;
-	std::map<INT,FOutline>				Outlines;		// In units of this font, from the corner of the cell.
+	std::vector<std::shared_ptr<FPictureParts>>	Parts;	// Of the textures, made when a letter is traced.
 };
 
 // Several sizes of the same letters.
 struct FFontFamily
 {
-	std::vector<std::shared_ptr<FPictureFont>>	Traced;	// The first that has a letter gives its outline.
-	FTrueTypeFont						TrueType;
+	FTrueTypeFont						Traced;			// Made from the pictures.
+	TArray<BYTE>						TracedFile;
+	FTrueTypeFont						TrueType;		// For the letters the pictures do not have.
 	TArray<BYTE>						TrueTypeFile;
-	UBOOL								HasTrueType;
 	FLOAT								BoldX, BoldY, Width;
 };
 
@@ -51,6 +63,8 @@ struct FTextFont
 	std::shared_ptr<FPictureFont>		Pictures;
 	std::shared_ptr<FFontFamily>		Family;
 	std::map<INT,FOutline>				Outlines;		// In units of this font, on the line of the text.
+	FLOAT								Tracking = 0.f;	// What letters get in addition, for texts as long as with the pictures.
+	FLOAT								Widths[256];	// Below 0 if not known yet.
 };
 
 // A letter in the texture.
@@ -91,13 +105,121 @@ static const FFontCharacter* FindCell( UFont* Font, TCHAR Character )
 	return Cell.VSize > 0 && Font->Textures.IsValidIndex( Cell.TextureIndex ) && Font->Textures(Cell.TextureIndex) ? &Cell : NULL;
 }
 
-static FOutline Trace( const FPictureFont& Pictures, const FFontCharacter& Cell )
+static std::shared_ptr<FPictureParts> FindParts( const std::vector<BYTE>& Alpha, FPictureSize Size )
 {
+	guard(FindParts);
+
+	auto Result = std::make_shared<FPictureParts>();
+	Result->Numbers.assign( Alpha.size(), INDEX_NONE );
+	std::vector<INT> Open;
+	for( INT Start=0; Start<(INT)Alpha.size(); Start++ )
+	{
+		if( !Alpha[Start] || Result->Numbers[Start] != INDEX_NONE )
+			continue;
+		const INT Number = (INT)Result->Parts.size();
+		FPictureParts::FPart Part = { Size.X, Size.Y, 0, 0, 0 };
+		Result->Numbers[Start] = Number;
+		Open.push_back( Start );
+		while( !Open.empty() )
+		{
+			const INT X = Open.back() % Size.X, Y = Open.back() / Size.X;
+			Part.Ink += Alpha[Open.back()];
+			Open.pop_back();
+			Part.MinX = ::Min( Part.MinX, X );
+			Part.MinY = ::Min( Part.MinY, Y );
+			Part.MaxX = ::Max( Part.MaxX, X );
+			Part.MaxY = ::Max( Part.MaxY, Y );
+			for( INT NextY=::Max( Y - 1, 0 ); NextY<=::Min( Y + 1, Size.Y - 1 ); NextY++ )
+				for( INT NextX=::Max( X - 1, 0 ); NextX<=::Min( X + 1, Size.X - 1 ); NextX++ )
+				{
+					const INT Next = NextY * Size.X + NextX;
+					if( Alpha[Next] && Result->Numbers[Next] == INDEX_NONE )
+					{
+						Result->Numbers[Next] = Number;
+						Open.push_back( Next );
+					}
+				}
+		}
+		Result->Parts.push_back( Part );
+	}
+	return Result;
+
+	unguard;
+}
+
+//
+// The outline of a letter in pixels, from the corner of its cell. Letters reach a little out of their cells, and those of
+// their neighbours into them.
+//
+static FOutline Trace( FPictureFont& Pictures, const FFontCharacter& Cell )
+{
+	guard(Trace);
+
+	const INT Reach = 3;
 	const FPictureSize Size = Pictures.Sizes[Cell.TextureIndex];
-	const INT Width = ::Min<INT>( Cell.USize, Size.X - Cell.StartU ), Height = ::Min<INT>( Cell.VSize, Size.Y - Cell.StartV );
-	if( Width <= 0 || Height <= 0 )
+	const std::vector<BYTE>& Alpha = Pictures.Alpha[Cell.TextureIndex];
+	if( Cell.USize <= 0 || Cell.VSize <= 0 || Cell.USize > Size.X || Cell.VSize > Size.Y || Cell.StartU < 0 || Cell.StartV < 0 )
 		return FOutline();
-	return TraceOutline( &Pictures.Alpha[Cell.TextureIndex][Cell.StartV * Size.X + Cell.StartU], Size.X, Width, Height );
+	std::shared_ptr<FPictureParts>& Parts = Pictures.Parts[Cell.TextureIndex];
+	if( !Parts )
+		Parts = FindParts( Alpha, Size );
+
+	const INT Width = Cell.USize + 2 * Reach, Height = Cell.VSize + 2 * Reach;
+	const auto GetPixel = [&]( INT X, INT Y )
+	{
+		X += Cell.StartU - Reach;
+		Y += Cell.StartV - Reach;
+		return X >= 0 && Y >= 0 && X < Size.X && Y < Size.Y ? Y * Size.X + X : INDEX_NONE;
+	};
+	struct FInside
+	{
+		INT		MinX = MAXINT, MaxX = -1;
+		DWORD	Ink = 0;
+	};
+	std::map<INT,FInside> Insides;
+	for( INT Y=Reach; Y<Height-Reach; Y++ )
+		for( INT X=Reach; X<Width-Reach; X++ )
+		{
+			const INT Pixel = GetPixel( X, Y );
+			if( Pixel == INDEX_NONE || !Alpha[Pixel] )
+				continue;
+			FInside& Inside = Insides[Parts->Numbers[Pixel]];
+			Inside.MinX = ::Min( Inside.MinX, X );
+			Inside.MaxX = ::Max( Inside.MaxX, X );
+			Inside.Ink += Alpha[Pixel];
+		}
+
+	// Each part belongs to the letter or to a neighbour. Those of letters that touch are divided between the cells.
+	enum { PART_Other, PART_Own, PART_Shared };
+	std::map<INT,INT> Kinds;
+	for( const auto& Inside : Insides )
+	{
+		const FPictureParts::FPart& Part = Parts->Parts[Inside.first];
+		const FLOAT Share = (FLOAT)Inside.second.Ink / Part.Ink;
+		const UBOOL IsNear = Part.MinX >= Cell.StartU - Reach && Part.MaxX < Cell.StartU + Cell.USize + Reach &&
+			Part.MinY >= Cell.StartV - Reach && Part.MaxY < Cell.StartV + Cell.VSize + Reach;
+		const UBOOL IsAtSide = Inside.second.MaxX < 2 * Reach || Inside.second.MinX >= Width - 2 * Reach;
+		Kinds[Inside.first] = Share >= 0.75f && IsNear ? PART_Own : Share <= 0.25f && IsAtSide ? PART_Other : PART_Shared;
+	}
+	std::vector<BYTE> Letter( Width * Height, 0 );
+	for( INT Y=0; Y<Height; Y++ )
+		for( INT X=0; X<Width; X++ )
+		{
+			const INT Pixel = GetPixel( X, Y );
+			if( Pixel == INDEX_NONE || !Alpha[Pixel] )
+				continue;
+			const auto Kind = Kinds.find( Parts->Numbers[Pixel] );
+			if( Kind == Kinds.end() || Kind->second == PART_Other )
+				continue;
+			const UBOOL IsInside = X >= Reach - 1 && X <= Width - Reach && Y >= Reach && Y < Height - Reach;
+			if( Kind->second == PART_Own || IsInside )
+				Letter[Y * Width + X] = Alpha[Pixel];
+		}
+	FOutline Outline = TraceOutline( &Letter[0], Width, Width, Height );
+	Outline.Transform( 1.f, 1.f, -Reach, -Reach );
+	return Outline;
+
+	unguard;
 }
 
 static std::shared_ptr<FPictureFont> LoadPictures( const TCHAR* Name )
@@ -129,6 +251,7 @@ static std::shared_ptr<FPictureFont> LoadPictures( const TCHAR* Name )
 	{
 		Pictures->Alpha.emplace_back();
 		Pictures->Sizes.push_back( FPictureSize{ 0, 0 } );
+		Pictures->Parts.emplace_back();
 		if( !Font->Textures(i) || !Font->Textures(i)->Mips.Num() )
 			continue;
 		INT Width, Height;
@@ -182,6 +305,71 @@ static FLOAT ReadLimited( const TCHAR* Section, const TCHAR* Key, FLOAT Default,
 	return Value >= Low ? ::Min( Value, High ) : Value < Low ? Low : Default;
 }
 
+//
+// Makes a TrueType font from the pictures of the game. The space beside the letters is that of the other font, since the
+// cells of the pictures only know whole pixels.
+//
+static void MakeTrueType( const FString& Fonts, const TCHAR* Name, DWORD Revision, const FFontFamily& Family, TArray<BYTE>& File )
+{
+	guard(MakeTrueType);
+
+	std::vector<std::shared_ptr<FPictureFont>> Sources;
+	for( FString Left=Fonts, Font, Rest; Left.Len(); Left=Rest )
+	{
+		Rest.Empty();
+		if( !Left.Split( TEXT(","), &Font, &Rest ) )
+			Font = Left;
+		if( Font.Len() )
+			if( auto Pictures = LoadPictures( *Font ) )
+				Sources.push_back( Pictures );
+	}
+
+	std::vector<FOutlineLetter> Letters;
+	for( INT Code=33; Code<256; Code++ )
+		for( const auto& Source : Sources )
+		{
+			const FFontCharacter* Cell = GetUnicode( Code ) ? FindCell( Source->Font, Code ) : NULL;
+			if( !Cell || Cell->TextureIndex >= (INT)Source->Sizes.size() )
+				continue;
+			FOutlineLetter Letter;
+			Letter.Character = GetUnicode( Code );
+			Letter.Outline = Trace( *Source, *Cell );
+			if( Letter.Outline.IsEmpty() )
+				continue;
+			const FLOAT Scale = 1.f / Source->Capital;
+			Letter.Outline.Transform( Scale, Scale, 0.f, -Source->Line * Scale );
+			FLOAT MinX, MinY, MaxX, MaxY, OtherMinX, OtherMaxX, Advance;
+			Letter.Outline.GetBounds( MinX, MinY, MaxX, MaxY );
+			FLOAT Before = MinX, After = Cell->USize * Scale - MaxX;
+			FOutline Other;
+			if( Family.TrueType.GetOutline( Letter.Character, Other, Advance ) && !Other.IsEmpty() )
+			{
+				Other.GetBounds( OtherMinX, MinY, OtherMaxX, MaxY );
+				Before = OtherMinX;
+				After = Advance - OtherMaxX;
+			}
+			Letter.Outline.Transform( 1.f, 1.f, Before - MinX, 0.f );
+			Letter.Advance = Before + MaxX - MinX + After;
+			Letters.push_back( Letter );
+			break;
+		}
+	std::sort( Letters.begin(), Letters.end(), []( const FOutlineLetter& A, const FOutlineLetter& B ) { return A.Character < B.Character; } );
+
+	File.Empty();
+	if( Letters.empty() )
+		return;
+	const std::vector<uint8_t> Bytes = SaveTrueType( Letters, TCHAR_TO_ANSI(Name), Revision );
+	File.Add( Bytes.size() );
+	appMemcpy( &File(0), &Bytes[0], Bytes.size() );
+
+	unguard;
+}
+
+static UBOOL LoadTrueType( const TCHAR* Name, FTrueTypeFont& Font, TArray<BYTE>& File )
+{
+	return GFileManager->FileSize( Name ) > 0 && appLoadFileToArray( File, Name ) && File.Num() && Font.Load( &File(0), File.Num() );
+}
+
 static std::shared_ptr<FFontFamily> LoadFamily( const TCHAR* Name )
 {
 	guard(LoadFamily);
@@ -192,31 +380,84 @@ static std::shared_ptr<FFontFamily> LoadFamily( const TCHAR* Name )
 		return Result;
 	Result = std::make_shared<FFontFamily>();
 
-	FString Value;
-	GConfig->GetString( Name, TEXT("Traced"), Value, FontConfig );
-	while( Value.Len() )
-	{
-		FString Font, Rest;
-		if( !Value.Split( TEXT(","), &Font, &Rest ) )
-			Font = Value;
-		Value = Rest;
-		if( Font.Len() )
-			if( auto Pictures = LoadPictures( *Font ) )
-				Result->Traced.push_back( Pictures );
-	}
-
 	Result->BoldX = ReadLimited( Name, TEXT("BoldX"), 0.f, -1.f, 1.f );
 	Result->BoldY = ReadLimited( Name, TEXT("BoldY"), 0.f, -1.f, 1.f );
 	Result->Width = ReadLimited( Name, TEXT("Width"), 1.f, 0.1f, 10.f );
-	Result->HasTrueType = 0;
-	if( GConfig->GetString( Name, TEXT("TrueType"), Value, FontConfig ) && Value.Len() )
+	FString Fonts, Other;
+	if( GConfig->GetString( Name, TEXT("TrueType"), Other, FontConfig ) && Other.Len() && !LoadTrueType( *Other, Result->TrueType, Result->TrueTypeFile ) )
+		debugf( NAME_Warning, TEXT("Fonts.ini: the font %s can not be read"), *Other );
+
+	// Made once and kept beside the other files, until the settings or the way to make it change.
+	if( GConfig->GetString( Name, TEXT("Traced"), Fonts, FontConfig ) && Fonts.Len() )
 	{
-		Result->HasTrueType = appLoadFileToArray( Result->TrueTypeFile, *Value ) && Result->TrueTypeFile.Num() &&
-			Result->TrueType.Load( &Result->TrueTypeFile(0), Result->TrueTypeFile.Num() );
-		if( !Result->HasTrueType )
-			debugf( NAME_Warning, TEXT("Fonts.ini: the font %s can not be read"), *Value );
+		const INT Version = 1;
+		const FString File = FString::Printf( TEXT("%s.ttf"), Name );
+		const DWORD Revision = appStrCrcCaps( *FString::Printf( TEXT("%i|%s|%s"), Version, *Fonts, *Other ) );
+		if( !LoadTrueType( *File, Result->Traced, Result->TracedFile ) || Result->Traced.GetRevision() != Revision )
+		{
+			MakeTrueType( Fonts, Name, Revision, *Result, Result->TracedFile );
+			if( !Result->TracedFile.Num() || !Result->Traced.Load( &Result->TracedFile(0), Result->TracedFile.Num() ) )
+				debugf( NAME_Warning, TEXT("Fonts.ini: no font can be made from the pictures of %s"), Name );
+			else if( appSaveArrayToFile( Result->TracedFile, *File ) )
+				debugf( NAME_Init, TEXT("Made the font %s from the pictures of the game"), *File );
+			else
+				debugf( NAME_Warning, TEXT("%s can not be written, so the font is made again at the next start"), *File );
+		}
 	}
 	return Result;
+
+	unguard;
+}
+
+//
+// The outline of a letter in units of the font, from where it begins on the line of the text. Returns its width.
+//
+static FLOAT GetOutline( const FTextFont& Font, TCHAR Character, FOutline& Outline )
+{
+	guard(GetOutline);
+
+	const FFontFamily& Family = *Font.Family;
+	const FLOAT Capital = Font.Pictures->Capital;
+	const INT Code = GetUnicode( Character );
+	FLOAT Advance = 0.f, Width = Capital;
+	if( !Code )
+		return 0.f;
+	if( !Family.Traced.GetOutline( Code, Outline, Advance ) )
+	{
+		if( !Family.TrueType.GetOutline( Code, Outline, Advance ) )
+			return 0.f;
+		if( Family.BoldX != 0.f || Family.BoldY != 0.f )
+			Outline.Embolden( Family.BoldX, Family.BoldY );
+		Width *= Family.Width;
+	}
+	Outline.Transform( Width, Capital, 0.f, 0.f );
+	return Advance * Width;
+
+	unguard;
+}
+
+static void SetWidths( FTextFont& Font )
+{
+	guard(SetWidths);
+
+	FLOAT Cells = 0.f, Letters = 0.f;
+	INT Count = 0;
+	FOutline Outline;
+	for( INT Code=0; Code<256; Code++ )
+	{
+		Font.Widths[Code] = -1.f;
+		const FFontCharacter* Cell = FindCell( Font.Pictures->Font, Code );
+		const UBOOL IsPlain = (Code >= '0' && Code <= '9') || (Code >= 'A' && Code <= 'Z') || (Code >= 'a' && Code <= 'z');
+		const FLOAT Width = Cell && IsPlain ? GetOutline( Font, Code, Outline ) : 0.f;
+		if( Width > 0.f )
+		{
+			Cells += Cell->USize;
+			Letters += Width;
+			Count++;
+		}
+	}
+	if( Count )
+		Font.Tracking = (Cells - Letters) / Count;
 
 	unguard;
 }
@@ -249,6 +490,7 @@ static FTextFont* FindFont( UFont* Font )
 			New = std::make_unique<FTextFont>();
 			New->Pictures = Pictures;
 			New->Family = LoadFamily( *Family );
+			SetWidths( *New );
 		}
 		return New.get();
 	}
@@ -257,86 +499,58 @@ static FTextFont* FindFont( UFont* Font )
 	unguard;
 }
 
-//
-// The outline of a letter in units of the font, with the line of the text at 0. Empty if there is none.
-//
-static const FOutline& FindOutline( FTextFont& Font, TCHAR Character, FLOAT* Advance=NULL )
+static const FOutline& FindOutline( FTextFont& Font, TCHAR Character )
 {
 	guard(FindOutline);
 
-	const FPictureFont& Pictures = *Font.Pictures;
-	const FFontFamily& Family = *Font.Family;
-	const INT Code = (TCHARU)Character;
-	auto Known = Font.Outlines.find( Code );
-	if( Known != Font.Outlines.end() && !Advance )
+	const auto Known = Font.Outlines.find( (TCHARU)Character );
+	if( Known != Font.Outlines.end() )
 		return Known->second;
-	FOutline& Outline = Font.Outlines[Code];
-	Outline = FOutline();
-
-	const FFontCharacter* Cell = FindCell( Pictures.Font, Character );
-	for( const auto& Source : Family.Traced )
-		if( const FFontCharacter* From = FindCell( Source->Font, Character ) )
-		{
-			auto Traced = Source->Outlines.find( Code );
-			if( Traced == Source->Outlines.end() )
-				Traced = Source->Outlines.emplace( Code, Trace( *Source, *From ) ).first;
-			Outline = Traced->second;
-			const FLOAT Scale = Pictures.Capital / Source->Capital;
-			Outline.Transform( Scale, Scale, 0.f, -Source->Line * Scale );
-			if( Advance )
-				*Advance = From->USize * Scale;
-			break;
-		}
-	FLOAT Natural;
-	if( Outline.IsEmpty() && Family.HasTrueType && GetUnicode( Character ) && Family.TrueType.GetOutline( GetUnicode( Character ), Outline, Natural ) )
-	{
-		if( Family.BoldX != 0.f || Family.BoldY != 0.f )
-			Outline.Embolden( Family.BoldX, Family.BoldY );
-		Outline.Transform( Family.Width * Pictures.Capital, Pictures.Capital, 0.f, 0.f );
-		if( Advance )
-			*Advance = Natural * Family.Width * Pictures.Capital;
-	}
-
-	// In the middle of where the letter is in the picture of this size.
-	if( Cell && !Outline.IsEmpty() )
-	{
-		FLOAT MinX, MinY, MaxX, MaxY, Left = 0.f, Right = Cell->USize;
-		const FOutline Own = Trace( Pictures, *Cell );
-		if( !Own.IsEmpty() )
-			Own.GetBounds( Left, MinY, Right, MaxY );
-		Outline.GetBounds( MinX, MinY, MaxX, MaxY );
-		Outline.Transform( 1.f, 1.f, (Left + Right - MinX - MaxX) / 2.f, 0.f );
-	}
+	FOutline& Outline = Font.Outlines[(TCHARU)Character];
+	GetOutline( Font, Character, Outline );
+	Outline.Transform( 1.f, 1.f, Font.Tracking / 2.f, 0.f );
 	return Outline;
 
 	unguard;
 }
 
-UBOOL FOutlineText::GetMissing( UFont* Font, TCHAR Character, FFontCharacter& Cell )
+// In units of the font. The space keeps the width it has in the pictures.
+static FLOAT GetWidth( FTextFont& Font, TCHAR Character )
 {
-	guard(FOutlineText::GetMissing);
+	FLOAT& Width = Font.Widths[(TCHARU)Character];
+	if( Width < 0.f )
+	{
+		FOutline Outline;
+		const FFontCharacter* Cell = FindCell( Font.Pictures->Font, Character );
+		Width = (TCHARU)Character > ' ' ? GetOutline( Font, Character, Outline ) : 0.f;
+		if( Width > 0.f )
+			Width = ::Max( Width + Font.Tracking, 0.f );
+		else if( Cell )
+			Width = Cell->USize;
+	}
+	return Width;
+}
 
-	if( !Font || Font->IsRemapped || (TCHARU)Character < 33 || FindCell( Font, Character ) )
+UBOOL FOutlineText::GetCell( UFont* Font, TCHAR Character, FFontCharacter& Cell, FLOAT& Width )
+{
+	guard(FOutlineText::GetCell);
+
+	Width = Cell.USize;
+	if( !Font || Font->IsRemapped )
 		return 0;
 	FTextFont* Text = FindFont( Font );
 	if( !Text )
 		return 0;
-
-	// Asked for in every frame while a text is on the screen.
-	static std::unordered_map<QWORD,INT> Widths;
-	const QWORD Key = (QWORD)(size_t)Text * 256 + (TCHARU)Character;
-	auto Known = Widths.find( Key );
-	if( Known == Widths.end() )
-	{
-		FLOAT Advance = 0.f;
-		FindOutline( *Text, Character, &Advance );
-		Known = Widths.emplace( Key, appCeil( Advance ) ).first;
-	}
-	if( Known->second <= 0 )
+	const FLOAT Own = GetWidth( *Text, Character );
+	if( Own <= 0.f )
 		return 0;
-	Cell.StartU = Cell.StartV = Cell.TextureIndex = 0;
-	Cell.USize = Known->second;
-	Cell.VSize = Text->Pictures->CellHeight;
+	Width = Own;
+	if( !FindCell( Font, Character ) )
+	{
+		Cell.StartU = Cell.StartV = Cell.TextureIndex = 0;
+		Cell.USize = appCeil( Own );
+		Cell.VSize = Text->Pictures->CellHeight;
+	}
 	return 1;
 
 	unguard;
@@ -430,7 +644,8 @@ UBOOL FOutlineText::Draw( UCanvas* Canvas, UFont* Font, TCHAR Character, FLOAT X
 	FLOAT X0 = Column + Letter->Left, Y0 = Row + Letter->Top, X1 = X0 + Letter->UL, Y1 = Y0 + Letter->VL;
 	FLOAT U0 = Letter->U, V0 = Letter->V, U1 = U0 + Letter->UL, V1 = V0 + Letter->VL;
 	const FFontCharacter* Cell = FindCell( Font, Character );
-	if( U > 0.f || V > 0.f || (Cell && (UL < Cell->USize || VL < Cell->VSize)) )
+	const FLOAT Width = GetWidth( *Text, Character ), Height = Cell ? Cell->VSize : Pictures.CellHeight;
+	if( U > 0.f || V > 0.f || U + UL < Width - 0.01f || V + VL < Height )
 	{
 		// Only a part of it is inside of what the canvas shows.
 		FLOAT ClipX0 = X, ClipY0 = Y, ClipX1 = X + XL, ClipY1 = Y + YL;
@@ -438,8 +653,8 @@ UBOOL FOutlineText::Draw( UCanvas* Canvas, UFont* Font, TCHAR Character, FLOAT X
 		Util->MapToPhysical( ClipX1, ClipY1 );
 		if( ClipX0 > X0 && U > 0.f )							{ U0 += ClipX0 - X0; X0 = ClipX0; }
 		if( ClipY0 > Y0 && V > 0.f )							{ V0 += ClipY0 - Y0; Y0 = ClipY0; }
-		if( ClipX1 < X1 && Cell && U + UL < Cell->USize )		{ U1 -= X1 - ClipX1; X1 = ClipX1; }
-		if( ClipY1 < Y1 && Cell && V + VL < Cell->VSize )		{ V1 -= Y1 - ClipY1; Y1 = ClipY1; }
+		if( ClipX1 < X1 && U + UL < Width - 0.01f )			{ U1 -= X1 - ClipX1; X1 = ClipX1; }
+		if( ClipY1 < Y1 && V + VL < Height )				{ V1 -= Y1 - ClipY1; Y1 = ClipY1; }
 		if( X1 <= X0 || Y1 <= Y0 )
 			return 1;
 	}

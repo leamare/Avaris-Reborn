@@ -30,10 +30,16 @@ public:
 	INT GetHeight() const;
 
 	// Draws it in a size. There is a border around the picture with the colors at its edge.
-	void Render( INT Width, INT Height, TArray<FColor>& Colors ) const;
+	// With a border scale above 0 the borders and corners get this scale, whatever the size is.
+	void Render( INT Width, INT Height, TArray<FColor>& Colors, FLOAT Border=0.f ) const;
 
 	// How much it differs from the real picture, from 0 to 1.
 	FLOAT Compare( const TArray<FColor>& Colors ) const;
+
+	// Whether the shape is for this picture: it is the one the shape replaces, or does not differ more than the limit.
+	UBOOL IsFor( INT Width, INT Height, const TArray<FColor>& Colors, FLOAT Limit ) const;
+	static DWORD GetChecksum( INT Width, INT Height, const TArray<FColor>& Colors );
+	UBOOL KeepsBorders() const;
 
 private:
 	struct FData;

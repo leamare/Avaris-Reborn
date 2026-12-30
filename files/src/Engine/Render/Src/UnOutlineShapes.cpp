@@ -6,6 +6,7 @@
 #include "OutlineFont.h"
 #include "OutlinePages.h"
 #include <algorithm>
+#include <array>
 #include <map>
 #include <memory>
 #include <vector>
@@ -37,6 +38,8 @@ struct FShapeLayer
 struct FShapePicture::FData
 {
 	INT							Width = 0, Height = 0;
+	UBOOL						KeepsBorders = 0;
+	DWORD						Replaces = 0;		// Checksum of the picture, 0 if it is to look like the shape.
 	std::vector<FShapeLayer>	Layers;
 };
 
@@ -44,6 +47,7 @@ FShapePicture::FShapePicture() : Data( new FData ) {}
 FShapePicture::~FShapePicture() { delete Data; }
 INT FShapePicture::GetWidth() const { return Data->Width; }
 INT FShapePicture::GetHeight() const { return Data->Height; }
+UBOOL FShapePicture::KeepsBorders() const { return Data->KeepsBorders; }
 
 static const TCHAR* SkipBlanks( const TCHAR* Text )
 {
@@ -128,6 +132,8 @@ UBOOL FShapePicture::Load( const TCHAR* Section, const TCHAR* Config )
 		return 0;
 	Data->Width = appAtoi( *Value );
 	Data->Height = Value.InStr( TEXT("x") ) >= 0 ? appAtoi( *Value.Mid( Value.InStr( TEXT("x") ) + 1 ) ) : 0;
+	Data->KeepsBorders = GConfig->GetString( *Source, TEXT("Borders"), Value, Config ) && Value == TEXT("Keep");
+	Data->Replaces = GConfig->GetString( Section, TEXT("Replaces"), Value, Config ) ? strtoul( *Value, NULL, 16 ) : 0;
 	UBOOL Good = Data->Width > 0 && Data->Height > 0;
 	for( INT i=0; Good && GConfig->GetString( *Source, *FString::Printf( TEXT("Layer%i"), i ), Value, Config ); i++ )
 	{
@@ -194,6 +200,16 @@ static FLOAT SnapPlace( FLOAT Place, INT Size, INT Pixels )
 	return Low + (Place - Whole) * (High - Low);
 }
 
+// With borders of their own size, the halves of the shape stay at the sides and what is between them gets longer.
+static FLOAT GetPlace( FLOAT Place, INT Size, INT Pixels, FLOAT Border )
+{
+	if( Border <= 0.f )
+		return SnapPlace( Place, Size, Pixels );
+	const INT Whole = ::Min( appRound( Size * Border ), Pixels );
+	const FLOAT Result = SnapPlace( Place, Size, Whole );
+	return Place > Size / 2.f ? Pixels - Whole + Result : Result;
+}
+
 static FShapeColor GetLayerColor( const FShapeLayer& Layer, FLOAT X, FLOAT Y )
 {
 	const std::vector<FShapeColor>& Colors = Layer.Colors;
@@ -216,7 +232,7 @@ static FShapeColor GetLayerColor( const FShapeLayer& Layer, FLOAT X, FLOAT Y )
 	return Colors.back();
 }
 
-void FShapePicture::Render( INT Width, INT Height, TArray<FColor>& Colors ) const
+void FShapePicture::Render( INT Width, INT Height, TArray<FColor>& Colors, FLOAT Border ) const
 {
 	guard(FShapePicture::Render);
 
@@ -231,8 +247,8 @@ void FShapePicture::Render( INT Width, INT Height, TArray<FColor>& Colors ) cons
 			Outline.Contours.push_back( Polygon );
 			for( FOutlinePoint& Point : Outline.Contours.back() )
 			{
-				Point.X = SnapPlace( Point.X, Data->Width, Width );
-				Point.Y = SnapPlace( Point.Y, Data->Height, Height );
+				Point.X = GetPlace( Point.X, Data->Width, Width, Border );
+				Point.Y = GetPlace( Point.Y, Data->Height, Height, Border );
 			}
 		}
 		for( const FShapeCircle& Circle : Layer.Circles )
@@ -294,6 +310,18 @@ FLOAT FShapePicture::Compare( const TArray<FColor>& Colors ) const
 	unguard;
 }
 
+UBOOL FShapePicture::IsFor( INT Width, INT Height, const TArray<FColor>& Colors, FLOAT Limit ) const
+{
+	if( Width != Data->Width || Height != Data->Height || Colors.Num() < Width * Height )
+		return 0;
+	return Data->Replaces ? GetChecksum( Width, Height, Colors ) == Data->Replaces : Compare( Colors ) <= Limit;
+}
+
+DWORD FShapePicture::GetChecksum( INT Width, INT Height, const TArray<FColor>& Colors )
+{
+	return appMemCrc( &Colors(0), Width * Height * sizeof(FColor) );
+}
+
 /*-----------------------------------------------------------------------------
 	Drawing.
 -----------------------------------------------------------------------------*/
@@ -305,10 +333,13 @@ struct FDrawnShape
 	QWORD	Asked = 0;			// The frame that needed this size first.
 };
 
+// Width, height, and the size of the borders in 64ths, 0 if they are scaled with the rest.
+typedef std::array<INT,3> FShapeSize;
+
 struct FMenuShape
 {
 	FShapePicture							Picture;
-	std::map<std::pair<INT,INT>,FDrawnShape>	Sizes;
+	std::map<FShapeSize,FDrawnShape>		Sizes;
 	INT										Generation = 0;
 };
 
@@ -346,15 +377,9 @@ static FMenuShape* FindShape( UCanvas* Canvas, UMaterial* Material )
 
 	INT Width = 0, Height = 0;
 	TArray<FColor> Colors;
-	if( !ReadTexturePicture( (UTexture*)Material, Width, Height, Colors ) || Width != Shape->Picture.GetWidth() || Height != Shape->Picture.GetHeight() )
+	if( !ReadTexturePicture( (UTexture*)Material, Width, Height, Colors ) || !Shape->Picture.IsFor( Width, Height, Colors, 0.08f ) )
 	{
-		debugf( NAME_Warning, TEXT("Shapes.ini: the picture %s has another size"), *Name );
-		return NULL;
-	}
-	const FLOAT Difference = Shape->Picture.Compare( Colors );
-	if( Difference > 0.08f )
-	{
-		debugf( NAME_Warning, TEXT("Shapes.ini: the picture %s looks different (%f)"), *Name, Difference );
+		debugf( NAME_Warning, TEXT("Shapes.ini: %s is another picture"), *Name );
 		return NULL;
 	}
 	Result = std::move( Shape );
@@ -366,7 +391,7 @@ static FMenuShape* FindShape( UCanvas* Canvas, UMaterial* Material )
 //
 // The shape in a size, or in the nearest one there is while the size changes from frame to frame.
 //
-static const FDrawnShape* GetDrawnShape( FMenuShape& Shape, INT& Width, INT& Height )
+static const FDrawnShape* GetDrawnShape( FMenuShape& Shape, INT& Width, INT& Height, FLOAT Border=0.f )
 {
 	guard(GetDrawnShape);
 
@@ -376,7 +401,7 @@ static const FDrawnShape* GetDrawnShape( FMenuShape& Shape, INT& Width, INT& Hei
 		Shape.Generation = Generation;
 		Shape.Sizes.clear();
 	}
-	FDrawnShape& Exact = Shape.Sizes[std::make_pair( Width, Height )];
+	FDrawnShape& Exact = Shape.Sizes[FShapeSize{ Width, Height, appRound( Border * 64.f ) }];
 	if( Exact.Page != INDEX_NONE )
 		return &Exact;
 	if( !Exact.Asked )
@@ -387,12 +412,12 @@ static const FDrawnShape* GetDrawnShape( FMenuShape& Shape, INT& Width, INT& Hei
 		INT BestWidth = 0, BestHeight = 0, BestOff = 0;
 		for( const auto& Size : Shape.Sizes )
 		{
-			const INT Off = Abs( Size.first.first - Width ) + Abs( Size.first.second - Height );
-			if( Size.second.Page != INDEX_NONE && (!Nearest || Off < BestOff) )
+			const INT Off = Abs( Size.first[0] - Width ) + Abs( Size.first[1] - Height );
+			if( Size.second.Page != INDEX_NONE && Size.first[2] == appRound( Border * 64.f ) && (!Nearest || Off < BestOff) )
 			{
 				Nearest = &Size.second;
-				BestWidth = Size.first.first;
-				BestHeight = Size.first.second;
+				BestWidth = Size.first[0];
+				BestHeight = Size.first[1];
 				BestOff = Off;
 			}
 		}
@@ -407,11 +432,17 @@ static const FDrawnShape* GetDrawnShape( FMenuShape& Shape, INT& Width, INT& Hei
 	if( Exact.Page == INDEX_NONE )
 		return NULL;
 	TArray<FColor> Colors;
-	Shape.Picture.Render( Width, Height, Colors );
+	Shape.Picture.Render( Width, Height, Colors, Border );
 	FOutlinePages::Write( Exact.Page, Exact.U, Exact.V, Width, Height, &Colors(0) );
 	return &Exact;
 
 	unguard;
+}
+
+static FLOAT GetScale( UCanvas* Canvas )
+{
+	const FLOAT Scale = Canvas->GetCanvasUtil()->VirtualScale;
+	return Scale > 0.f ? Scale : 1.f;
 }
 
 static UBOOL CanDraw( UCanvas* Canvas )
@@ -428,7 +459,15 @@ static void DrawPart( UCanvas* Canvas, const FDrawnShape& Drawn, FLOAT X0, FLOAT
 	const FCanvasUtil* Util = Canvas->GetCanvasUtil();
 	Util->MapToLogical( X0, Y0 );
 	Util->MapToLogical( X1, Y1 );
-	Canvas->DrawTile( FOutlinePages::GetMaterial( Drawn.Page ), X0, Y0, X1 - X0, Y1 - Y0, Drawn.U + U, Drawn.V + V, UL, VL, 0.f, Color, FlipX, FlipY );
+	UMaterial* Page = FOutlinePages::GetMaterial( Drawn.Page );
+	U += Drawn.U;
+	V += Drawn.V;
+	// The canvas mirrors around the middle of the texture, which is the whole page here.
+	if( FlipX )
+		U = Page->MaterialUSize() - U - UL;
+	if( FlipY )
+		V = Page->MaterialVSize() - V - VL;
+	Canvas->DrawTile( Page, X0, Y0, X1 - X0, Y1 - Y0, U, V, UL, VL, 0.f, Color, FlipX, FlipY );
 }
 
 UBOOL FOutlineShapes::Draw( UCanvas* Canvas, UMaterial* Material, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL,
@@ -444,6 +483,7 @@ UBOOL FOutlineShapes::Draw( UCanvas* Canvas, UMaterial* Material, FLOAT X, FLOAT
 	const INT USize = Shape->Picture.GetWidth(), VSize = Shape->Picture.GetHeight();
 	if( U < 0.f || V < 0.f || U + UL > USize || V + VL > VSize )
 		return 0;
+	const FLOAT Border = Shape->Picture.KeepsBorders() ? GetScale( Canvas ) : 0.f;
 
 	FLOAT X0 = X, Y0 = Y, X1 = X + XL, Y1 = Y + YL;
 	Canvas->GetCanvasUtil()->MapToPhysical( X0, Y0 );
@@ -453,10 +493,14 @@ UBOOL FOutlineShapes::Draw( UCanvas* Canvas, UMaterial* Material, FLOAT X, FLOAT
 	X1 = ::Max<FLOAT>( appRound( X1 ), X0 + 1.f );
 	Y1 = ::Max<FLOAT>( appRound( Y1 ), Y0 + 1.f );
 	INT Width = ::Max( appRound( (X1 - X0) * USize / UL ), 1 ), Height = ::Max( appRound( (Y1 - Y0) * VSize / VL ), 1 );
-	const FDrawnShape* Drawn = GetDrawnShape( *Shape, Width, Height );
+	const FDrawnShape* Drawn = GetDrawnShape( *Shape, Width, Height, Border );
 	if( !Drawn )
 		return 0;
 	const FLOAT ScaleX = (FLOAT)Width / USize, ScaleY = (FLOAT)Height / VSize;
+	if( FlipX )
+		U = USize - U - UL;
+	if( FlipY )
+		V = VSize - V - VL;
 	const BYTE Style = Canvas->Style;
 	Canvas->Style = STY_Alpha;
 	DrawPart( Canvas, *Drawn, X0, Y0, X1, Y1, U * ScaleX, V * ScaleY, UL * ScaleX, VL * ScaleY, Color, FlipX, FlipY );
@@ -476,12 +520,21 @@ UBOOL FOutlineShapes::DrawStretched( UCanvas* Canvas, UMaterial* Material, FLOAT
 	if( !Shape )
 		return 0;
 
+	if( Shape->Picture.KeepsBorders() )
+		return Draw( Canvas, Material, X, Y, XL, YL, 0.f, 0.f, Shape->Picture.GetWidth(), Shape->Picture.GetHeight(), Color, 0, 0 );
+
 	const FCanvasUtil* Util = Canvas->GetCanvasUtil();
-	const FLOAT Scale = Util->VirtualScale > 0.f ? Util->VirtualScale : 1.f;
+	const FLOAT Scale = GetScale( Canvas );
 	FLOAT X0 = X, Y0 = Y, X1 = X + XL, Y1 = Y + YL;
 	Util->MapToPhysical( X0, Y0 );
 	Util->MapToPhysical( X1, Y1 );
 	INT Width = ::Max( appRound( Shape->Picture.GetWidth() * Scale ), 2 ), Height = ::Max( appRound( Shape->Picture.GetHeight() * Scale ), 2 );
+	// A box that only differs by the rounding has no middle, which would break slanted lines.
+	const INT BoxWidth = appRound( X1 ) - appRound( X0 ), BoxHeight = appRound( Y1 ) - appRound( Y0 );
+	if( BoxWidth > 0 && Abs( BoxWidth - Width ) <= 2 )
+		Width = BoxWidth;
+	if( BoxHeight > 0 && Abs( BoxHeight - Height ) <= 2 )
+		Height = BoxHeight;
 	const FDrawnShape* Drawn = GetDrawnShape( *Shape, Width, Height );
 	if( !Drawn )
 		return 0;

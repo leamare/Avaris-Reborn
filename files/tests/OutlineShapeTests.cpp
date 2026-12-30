@@ -99,6 +99,16 @@ static void TestLines(const char* Config)
 		}
 		Expect(!Blurred && Left == Right && Left == appRound(Size / 16.f), "lines in a size of " + std::to_string(Size));
 	}
+	// Borders keep their size in any box.
+	for (INT Width : { 16, 40, 333 })
+	{
+		Frame.Render(Width, 50, Colors, 2.f);
+		INT Left = 0, Right = 0;
+		for (INT X = 0; X < Width; X++)
+			if (Colors(26 * (Width + 2) + X + 1).A == 255)
+				(X < Width / 2 ? Left : Right)++;
+		Expect(Left == (Width < 32 ? 1 : 2) && Left == Right, "borders in a box of " + std::to_string(Width));
+	}
 	Slope.Render(80, 40, Colors);
 	Expect(Colors(82 + 1).R < 8 && Colors(82 + 80).R > 247 && Abs(Colors(82 + 41).R - 128) < 4, "a color goes over into another one");
 	Turned.Render(80, 40, Colors);
@@ -166,8 +176,13 @@ int main(int Count, char** Arguments)
 		if (Read && Width == Shape.GetWidth() && Height == Shape.GetHeight())
 		{
 			const FLOAT Difference = Shape.Compare(Colors);
-			printf("%-45s %.4f\n", Section.c_str(), Difference);
-			Expect(Difference < 0.065f, Section + " looks like the picture");
+			printf("%-45s %.4f %08X\n", Section.c_str(), Difference, FShapePicture::GetChecksum(Width, Height, Colors));
+			Expect(Shape.IsFor(Width, Height, Colors, 0.065f), Section + " is for the picture");
+			Colors(0).R ^= 255;
+			Colors(0).A ^= 255;
+			Expect(!GConfig->GetStr(Section.c_str(), "Replaces", Config)[0] || !Shape.IsFor(Width, Height, Colors, 1.f), Section + " is not for another picture");
+			Colors(0).R ^= 255;
+			Colors(0).A ^= 255;
 			if (Count > 3)
 				Save(std::string(Arguments[3]) + "/" + Section + ".old.pam", Width, Height, Colors, 0);
 		}

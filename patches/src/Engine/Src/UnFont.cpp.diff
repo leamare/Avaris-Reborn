@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnFont.cpp b/src/Engine/Src/UnFont.cpp
 similarity index 88%
 rename from Avaris-UC2004/Engine/Src/UnFont.cpp
 rename to src/Engine/Src/UnFont.cpp
-index 9e27655fb09e3201b108184585414f69749160ed..eba14e4bcb0c36f65cb12b6e47b07a864b2236a5 100644
+index 9e27655fb09e3201b108184585414f69749160ed..511991c12cbc852e5a7e20c22eb37ba01be2b1f1 100644
 --- a/Avaris-UC2004/Engine/Src/UnFont.cpp
 +++ b/src/Engine/Src/UnFont.cpp
 @@ -7,7 +7,7 @@
@@ -14,7 +14,7 @@ index 9e27655fb09e3201b108184585414f69749160ed..eba14e4bcb0c36f65cb12b6e47b07a86
  //#include "UnRender.h"
  
  /*------------------------------------------------------------------------------
-@@ -108,18 +108,26 @@ void UFont::Serialize( FArchive& Ar )
+@@ -108,19 +108,26 @@ void UFont::Serialize( FArchive& Ar )
  	unguardobj;
  }
  
@@ -38,8 +38,9 @@ index 9e27655fb09e3201b108184585414f69749160ed..eba14e4bcb0c36f65cb12b6e47b07a86
  		Ch = NULLCHARACTER;
  
 -	FFontCharacter &Char = Characters(Ch);
+-	Width = Char.USize;
 +	FFontCharacter Char = Characters(Ch);
-+	FOutlineText::GetMissing(this, InCh, Char);
- 	Width = Char.USize;
++	FOutlineText::GetCell(this, InCh, Char, Width);
  	Height = Char.VSize;
  
+ 	unguardSlow;

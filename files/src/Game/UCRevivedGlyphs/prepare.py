@@ -74,7 +74,7 @@ def main():
     output = Path(sys.argv[1])
     (output / "Classes").mkdir(parents=True)
     imports = []
-    for folder in ("Xbox", "PlayStation", "Keyboard", "HUD"):
+    for folder in ("Xbox", "PlayStation", "Keyboard", "Arrows", "HUD"):
         (output / "Textures" / folder).mkdir(parents=True)
         for picture in sorted((textures / folder).glob("*.png")):
             target = Path("Textures") / folder / (picture.stem + ".tga")

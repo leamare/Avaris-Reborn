@@ -40,6 +40,17 @@ FOutline TraceOutline( const uint8_t* Alpha, int Stride, int Width, int Height )
 // How much of each pixel an outline covers.
 void DrawOutline( const FOutline& Outline, uint8_t* Alpha, int Stride, int Width, int Height );
 
+// A letter in the units of FTrueTypeFont::GetOutline.
+struct FOutlineLetter
+{
+	int			Character;		// In Unicode, up to 65534.
+	FOutline	Outline;
+	float		Advance;
+};
+
+// The data of a TrueType file with these letters, which are in the order of their characters.
+std::vector<uint8_t> SaveTrueType( const std::vector<FOutlineLetter>& Letters, const char* Name, uint32_t Revision );
+
 class FTrueTypeFont
 {
 public:
@@ -51,6 +62,9 @@ public:
 
 	// For capitals that are one unit high, the line of the text is at 0. Returns false if the font does not have it.
 	bool GetOutline( int Character, FOutline& Outline, float& Advance ) const;
+
+	// The number SaveTrueType got, or the revision of another font.
+	uint32_t GetRevision() const;
 
 private:
 	struct FData;

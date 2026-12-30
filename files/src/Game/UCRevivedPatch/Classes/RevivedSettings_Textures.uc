@@ -194,7 +194,7 @@ defaultproperties
 		WinWidth=370
 		WinHeight=0.045833
 		TabOrder=5
-		Caption="SHARP TEXT AND MENUS"
+		Caption="VECTOR UI ELEMENTS"
 		LabelStyleName="Sui24pt_C8C8C8FF"
 		Hint="LETTERS AND MENU SHAPES ARE DRAWN IN THE SIZE OF THE SCREEN"
 		OnChange=ValueChange

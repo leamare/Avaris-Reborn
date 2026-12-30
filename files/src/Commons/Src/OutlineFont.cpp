@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <initializer_list>
+#include <utility>
 
 /*-----------------------------------------------------------------------------
 	Points.
@@ -733,6 +735,8 @@ struct FTrueTypeFont::FData
 	int		NumGlyphs = 0, NumWidths = 0;
 	bool	LongPlaces = false;
 	float	Scale = 1.f;
+	uint32_t Revision = 0;
+	int		CapitalHeight = 0;
 
 	bool Read( FTable File );
 	int FindGlyph( uint32_t Character ) const;
@@ -768,6 +772,9 @@ bool FTrueTypeFont::FData::Read( FTable File )
 	if( Head.Size < 54 || Horizontal.Size < 36 || Limits.Size < 6 || !Maps.Size || !Glyphs.Size || !Places.Size || !Widths.Size )
 		return false;
 	LongPlaces = Head.Word( 50 ) != 0;
+	Revision = Head.Long( 4 );
+	const FTable Metrics = Find( "OS/2" );
+	CapitalHeight = Metrics.Word( 0 ) >= 2 ? Metrics.Short( 88 ) : 0;
 	NumGlyphs = Limits.Word( 4 );
 	NumWidths = Horizontal.Word( 34 );
 
@@ -981,7 +988,9 @@ bool FTrueTypeFont::Load( const uint8_t* File, size_t Size )
 	Whole.Size = Size;
 	if( !New->Read( Whole ) )
 		return false;
-	const int Height = New->GetGlyph( New->FindGlyph( 'H' ) ).Short( 8 );
+	int Height = New->GetGlyph( New->FindGlyph( 'H' ) ).Short( 8 );
+	if( Height <= 0 )
+		Height = New->CapitalHeight;
 	if( Height <= 0 )
 		return false;
 	New->Scale = 1.f / Height;
@@ -1047,4 +1056,195 @@ bool FTrueTypeFont::GetOutline( int Character, FOutline& Outline, float& Advance
 		Outline.Contours.push_back( std::move( Contour ) );
 	}
 	return true;
+}
+
+uint32_t FTrueTypeFont::GetRevision() const
+{
+	return Data ? Data->Revision : 0;
+}
+
+/*-----------------------------------------------------------------------------
+	SaveTrueType, after the OpenType specification.
+-----------------------------------------------------------------------------*/
+
+struct FTrueTypeTable
+{
+	std::vector<uint8_t> Bytes;
+
+	void Word( int Value )
+	{
+		Bytes.push_back( uint8_t(Value >> 8) );
+		Bytes.push_back( uint8_t(Value) );
+	}
+	void Long( uint32_t Value )
+	{
+		Word( Value >> 16 );
+		Word( Value & 0xFFFF );
+	}
+	void Words( std::initializer_list<int> Values )
+	{
+		for( int Value : Values )
+			Word( Value );
+	}
+	uint32_t Sum() const
+	{
+		uint32_t Result = 0;
+		for( size_t i=0; i<Bytes.size(); i++ )
+			Result += uint32_t(Bytes[i]) << (24 - 8 * (i & 3));
+		return Result;
+	}
+};
+
+std::vector<uint8_t> SaveTrueType( const std::vector<FOutlineLetter>& Letters, const char* Name, uint32_t Revision )
+{
+	const int Capital = 1400, Em = 2048, Num = int(Letters.size()) + 1;
+	const auto Whole = []( float Value ) { return int(std::lround( (std::max)( -16000.f, (std::min)( 16000.f, Value * Capital ) ) )); };
+
+	// The first glyph is the one for missing characters, which is empty here.
+	FTrueTypeTable Glyphs, Places, Widths;
+	int Bounds[4] = { 32767, 32767, -32768, -32768 }, MaxAdvance = Em / 2, MaxPoints = 0, MaxContours = 0, AdvanceSum = 0;
+	Places.Long( 0 );
+	Places.Long( 0 );
+	Widths.Words( { Em / 2, 0 } );
+	for( const FOutlineLetter& Letter : Letters )
+	{
+		std::vector<std::vector<std::pair<int,int>>> Contours;
+		int Box[4] = { 32767, 32767, -32768, -32768 }, Points = 0;
+		for( const auto& From : Letter.Outline.Contours )
+		{
+			std::vector<std::pair<int,int>> To;
+			for( const FPoint& Point : From )
+			{
+				const std::pair<int,int> At( Whole( Point.X ), Whole( -Point.Y ) );
+				if( To.empty() || (At != To.back() && At != To.front()) )
+					To.push_back( At );
+			}
+			if( To.size() < 3 )
+				continue;
+			for( const auto& At : To )
+			{
+				Box[0] = (std::min)( Box[0], At.first );
+				Box[1] = (std::min)( Box[1], At.second );
+				Box[2] = (std::max)( Box[2], At.first );
+				Box[3] = (std::max)( Box[3], At.second );
+			}
+			Points += int(To.size());
+			Contours.push_back( std::move( To ) );
+		}
+		const int Advance = (std::max)( Whole( Letter.Advance ), 0 );
+		Widths.Words( { Advance, Contours.empty() ? 0 : Box[0] } );
+		MaxAdvance = (std::max)( MaxAdvance, Advance );
+		AdvanceSum += Advance;
+		if( !Contours.empty() )
+		{
+			Glyphs.Words( { int(Contours.size()), Box[0], Box[1], Box[2], Box[3] } );
+			int End = -1;
+			for( const auto& Contour : Contours )
+				Glyphs.Word( End += int(Contour.size()) );
+			Glyphs.Word( 0 );
+			Glyphs.Bytes.insert( Glyphs.Bytes.end(), Points, 1 );		// All points are on the outline and take two bytes.
+			int Last = 0;
+			for( const auto& Contour : Contours )
+				for( const auto& At : Contour )
+				{
+					Glyphs.Word( At.first - Last );
+					Last = At.first;
+				}
+			Last = 0;
+			for( const auto& Contour : Contours )
+				for( const auto& At : Contour )
+				{
+					Glyphs.Word( At.second - Last );
+					Last = At.second;
+				}
+			while( Glyphs.Bytes.size() & 3 )
+				Glyphs.Bytes.push_back( 0 );
+			for( int i=0; i<4; i++ )
+				Bounds[i] = i < 2 ? (std::min)( Bounds[i], Box[i] ) : (std::max)( Bounds[i], Box[i] );
+		}
+		Places.Long( uint32_t(Glyphs.Bytes.size()) );
+		MaxPoints = (std::max)( MaxPoints, Points );
+		MaxContours = (std::max)( MaxContours, int(Contours.size()) );
+	}
+	if( Bounds[0] > Bounds[2] )
+		Bounds[0] = Bounds[1] = Bounds[2] = Bounds[3] = 0;
+
+	// Characters that follow each other are one segment.
+	struct FSegment { int First, Last, Glyph; };
+	std::vector<FSegment> Segments;
+	for( int i=0; i<int(Letters.size()); i++ )
+	{
+		if( Segments.empty() || Letters[i].Character != Segments.back().Last + 1 )
+			Segments.push_back( FSegment{ Letters[i].Character, Letters[i].Character, i + 1 } );
+		Segments.back().Last = Letters[i].Character;
+	}
+	Segments.push_back( FSegment{ 0xFFFF, 0xFFFF, 0 } );
+	const int NumSegments = int(Segments.size());
+	int Power = 1, Log = 0;
+	for( ; Power * 2 <= NumSegments; Power *= 2 )
+		Log++;
+	FTrueTypeTable Map;
+	Map.Words( { 0, 1, 3, 1, 0, 12, 4, 16 + NumSegments * 8, 0, NumSegments * 2, Power * 2, Log, (NumSegments - Power) * 2 } );
+	for( const FSegment& Segment : Segments )
+		Map.Word( Segment.Last );
+	Map.Word( 0 );
+	for( const FSegment& Segment : Segments )
+		Map.Word( Segment.First );
+	for( const FSegment& Segment : Segments )
+		Map.Word( Segment.Glyph ? Segment.Glyph - Segment.First : 1 );
+	for( int i=0; i<NumSegments; i++ )
+		Map.Word( 0 );
+
+	const int Top = (std::max)( Bounds[3], Capital ), Bottom = (std::min)( Bounds[1], 0 );
+	FTrueTypeTable Head, Horizontal, Limits, Metrics, Names, Post;
+	Head.Long( 0x00010000 );
+	Head.Long( Revision );
+	Head.Long( 0 );
+	Head.Long( 0x5F0F3CF5 );
+	Head.Words( { 3, Em, 0, 0, 0, 0, 0, 0, 0, 0, Bounds[0], Bounds[1], Bounds[2], Bounds[3], 0, 8, 2, 1, 0 } );
+	Horizontal.Words( { 1, 0, Top, Bottom, 0, MaxAdvance, 0, 0, Bounds[2], 1, 0, 0, 0, 0, 0, 0, 0, Num } );
+	Limits.Words( { 1, 0, Num, MaxPoints, MaxContours, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0 } );
+	Metrics.Words( { 2, AdvanceSum / (std::max)( Num - 1, 1 ), 400, 5, 0, 1300, 1400, 0, 0, 1300, 1400, 0, 900, 100, 600, 0 } );
+	Metrics.Words( { 0, 0, 0, 0, 0 } );
+	Metrics.Words( { 0, 3, 0, 0, 0, 0, 0, 0 } );
+	Metrics.Words( { 0, 0, 64, Letters.empty() ? 0 : Letters.front().Character, Letters.empty() ? 0 : Letters.back().Character } );
+	Metrics.Words( { Top, Bottom, 0, Top, -Bottom, 0, 1, 0, 0, Capital * 3 / 4, Capital, 0, 32, 0 } );
+	const int NameLength = int(strlen( Name ));
+	const std::pair<int,const char*> Texts[] = { { 1, Name }, { 2, "Regular" }, { 4, Name }, { 6, Name } };
+	Names.Words( { 0, 4, 6 + 4 * 12 } );
+	for( const auto& Text : Texts )
+		Names.Words( { 3, 1, 0x409, Text.first, Text.first == 2 ? 14 : NameLength * 2, Text.first == 2 ? NameLength * 2 : 0 } );
+	for( const char* Text : { Name, "Regular" } )
+		for( ; *Text; Text++ )
+			Names.Word( uint8_t(*Text) );
+	Post.Long( 0x00030000 );
+	Post.Words( { 0, 0, -Capital / 10, Capital / 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } );
+
+	const std::pair<const char*,const FTrueTypeTable*> Tables[] =
+	{
+		{ "OS/2", &Metrics }, { "cmap", &Map }, { "glyf", &Glyphs }, { "head", &Head }, { "hhea", &Horizontal }, { "hmtx", &Widths },
+		{ "loca", &Places }, { "maxp", &Limits }, { "name", &Names }, { "post", &Post }
+	};
+	FTrueTypeTable File, Data;
+	const int NumTables = int(sizeof(Tables) / sizeof(Tables[0]));
+	size_t HeadAt = 0;
+	File.Long( 0x00010000 );
+	File.Words( { NumTables, 128, 3, NumTables * 16 - 128 } );
+	for( const auto& Table : Tables )
+	{
+		const size_t At = 12 + NumTables * 16 + Data.Bytes.size();
+		if( Table.second == &Head )
+			HeadAt = At;
+		File.Bytes.insert( File.Bytes.end(), Table.first, Table.first + 4 );
+		File.Long( Table.second->Sum() );
+		File.Long( uint32_t(At) );
+		File.Long( uint32_t(Table.second->Bytes.size()) );
+		Data.Bytes.insert( Data.Bytes.end(), Table.second->Bytes.begin(), Table.second->Bytes.end() );
+		Data.Bytes.resize( (Data.Bytes.size() + 3) & ~size_t(3) );
+	}
+	File.Bytes.insert( File.Bytes.end(), Data.Bytes.begin(), Data.Bytes.end() );
+	const uint32_t Adjust = 0xB1B0AFBA - File.Sum();
+	for( int i=0; i<4; i++ )
+		File.Bytes[HeadAt + 8 + i] = uint8_t(Adjust >> (24 - 8 * i));
+	return File.Bytes;
 }

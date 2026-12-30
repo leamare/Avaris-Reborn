@@ -112,6 +112,34 @@ int main( int Count, char** Arguments )
 	CHECK( Font.GetOutline( 0xA9, Letter, Advance ) );
 	CHECK( !Font.GetOutline( 0x4E2D, Letter, Advance ) );
 
+	// Letters come back from a file made of them, and characters between them are missing.
+	std::vector<FOutlineLetter> Letters;
+	for( int Character : { 0x41, 0x42, 0x48, 0x4F, 0xE9, 0x2026 } )
+	{
+		FOutlineLetter From;
+		From.Character = Character;
+		CHECK( Font.GetOutline( Character, From.Outline, From.Advance ) );
+		Letters.push_back( From );
+	}
+	const std::vector<uint8_t> Made = SaveTrueType( Letters, "Test", 0x12345678 );
+	FTrueTypeFont Again;
+	CHECK( Again.Load( Made.data(), Made.size() ) && Again.GetRevision() == 0x12345678 );
+	for( const FOutlineLetter& From : Letters )
+	{
+		std::vector<uint8_t> Old( 64 * 64 ), New( 64 * 64 );
+		CHECK( Again.GetOutline( From.Character, Letter, Advance ) && std::fabs( Advance - From.Advance ) < 0.01 );
+		FOutline Source = From.Outline;
+		Source.Transform( 40, 40, 4, 54 );
+		Letter.Transform( 40, 40, 4, 54 );
+		DrawOutline( Source, Old.data(), 64, 64, 64 );
+		DrawOutline( Letter, New.data(), 64, 64, 64 );
+		CHECK( Difference( Old, New ) < 4 );
+	}
+	CHECK( !Again.GetOutline( 'C', Letter, Advance ) && !Again.GetOutline( 0xFFFF, Letter, Advance ) );
+	Letters.erase( Letters.begin() + 2 );
+	const std::vector<uint8_t> WithoutH = SaveTrueType( Letters, "Test", 1 );
+	CHECK( Again.Load( WithoutH.data(), WithoutH.size() ) && Again.GetOutline( 'A', Letter, Advance ) );
+
 	FTrueTypeFont Broken;
 	CHECK( !Broken.Load( Nothing.data(), Nothing.size() ) );
 

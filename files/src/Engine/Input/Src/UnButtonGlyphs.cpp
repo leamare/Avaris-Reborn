@@ -37,6 +37,7 @@ static const FPromptButton PromptButtons[] =
 	{ TEXT("1"),		TEXT("Left"),			IK_None,	IK_None,			TEXT("StrafeLeft") },
 	{ TEXT("3"),		TEXT("Down"),			IK_None,	IK_None,			TEXT("MoveBackward") },
 	{ TEXT("5"),		TEXT("Right"),			IK_None,	IK_None,			TEXT("StrafeRight") },
+	{ TEXT("9"),		TEXT("All"),			IK_None,	IK_None,			NULL },
 };
 
 static const FPromptButton* FindPromptButton( TCHAR Character )
@@ -129,7 +130,7 @@ static void FindKeys( UViewport* Viewport, UBOOL InMenu, const FPromptButton& Bu
 			Glyph.Label += Move;
 		}
 	}
-	else
+	else if( Button.Button != IK_None )
 	{
 		Key = Input->FindCommandKey( *UInput::MainCommand( Input->Bindings[Button.Button] ) );
 		if( Key == IK_None && Button.Button == IK_Joy16 )
@@ -198,6 +199,12 @@ const FButtonGlyph* FButtonGlyph::Find( UFont* Font, TCHAR Character )
 			if( PlayStation || Character == *Button->Characters )
 				Glyph.Picture = FindPicture( PlayStation ? TEXT("PlayStation") : TEXT("Xbox"), Button->Name );
 		}
+
+		// The arrows of the button font are blurred and end early.
+		if( !Glyph.Picture && !Glyph.Label.Len() )
+			if( const FPromptButton* Arrow = FindPromptButton( Glyph.Character ) )
+				if( Arrow->Button == IK_None )
+					Glyph.Picture = FindPicture( TEXT("Arrows"), Arrow->Name );
 
 		// Not through UFont::GetCharSize, which asks here.
 		const FFontCharacter& Cell = Font->Characters( (TCHARU)Font->RemapChar( Glyph.Character ) );
@@ -304,13 +311,15 @@ void FButtonGlyph::Draw( UCanvas* Canvas, FLOAT X, FLOAT Y, FLOAT ScaleX, FLOAT 
 		const FLOAT TextY = KeyY + KeyYL * (Picture ? KeyFaceMiddle : 0.5f) - YL * CapitalMiddle;
 		for( const TCHAR* Text=*Label; *Text; Text++ )
 		{
-			const FFontCharacter& Cell = Font->Characters( (TCHARU)Font->RemapChar( *Text ) );
+			FFontCharacter Cell = Font->Characters( (TCHARU)Font->RemapChar( *Text ) );
+			FLOAT CellWidth;
+			FOutlineText::GetCell( Font, *Text, Cell, CellWidth );
 			if( Font->Textures.IsValidIndex( Cell.TextureIndex ) &&
-				!FOutlineText::Draw( Canvas, Font, *Text, TextX, TextY, Cell.USize * Scale * ScaleX, Cell.VSize * Scale * ScaleY,
-					0.f, 0.f, Cell.USize, Cell.VSize, Color ) )
+				!FOutlineText::Draw( Canvas, Font, *Text, TextX, TextY, CellWidth * Scale * ScaleX, Cell.VSize * Scale * ScaleY,
+					0.f, 0.f, CellWidth, Cell.VSize, Color ) )
 				Canvas->DrawTile( Font->Textures( Cell.TextureIndex ), TextX, TextY, Cell.USize * Scale * ScaleX, Cell.VSize * Scale * ScaleY,
 					Cell.StartU, Cell.StartV, Cell.USize, Cell.VSize, 0.f, Color );
-			TextX += (Cell.USize + Font->Kerning) * Scale * ScaleX;
+			TextX += (CellWidth + Font->Kerning) * Scale * ScaleX;
 		}
 	}
 	Canvas->Style = LastStyle;
