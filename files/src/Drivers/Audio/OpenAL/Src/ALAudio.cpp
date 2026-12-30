@@ -620,25 +620,28 @@ FLOAT UALAudioSubsystem::GetSoundCueRadius(FName SoundCue)
 	return Cue == Bank->Cues.end() ? 2500.f : Cue->MinDistance * (2.f + 2.f / Cue->Rolloff);
 }
 
-FLOAT UALAudioSubsystem::GetSoundCueLoudness(AActor* SrcActor, FName SoundCue)
+INT UALAudioSubsystem::GetSoundCueViseme(AActor* SrcActor, FName SoundCue, FLOAT Ahead, FLOAT& Loudness)
 {
+	Loudness = 0.f;
 	for (const FEffect& Effect : Effects)
 	{
 		if (Effect.Actor != SrcActor || Effect.Cue != SoundCue)
 			continue;
-		auto Loudness = Effect.Bank->Loudness.find(Effect.Wave);
-		if (Loudness == Effect.Bank->Loudness.end())
+		auto Voice = Effect.Bank->Voices.find(Effect.Wave);
+		if (Voice == Effect.Bank->Voices.end())
 		{
 			FXactMusic Sound;
 			std::string Error;
 			DecodeXactEffect(Effect.Bank->Waves, Effect.Wave, Sound, Error);
-			Loudness = Effect.Bank->Loudness.emplace(Effect.Wave, FVoiceLoudness(Sound)).first;
+			Voice = Effect.Bank->Voices.emplace(Effect.Wave, FVoiceShapes(std::move(Sound), std::string(TCHAR_TO_ANSI(appBaseDir())) + "Speech")).first;
 		}
 		ALfloat Seconds = 0.f;
 		alGetSourcef(Effect.Source, AL_SEC_OFFSET, &Seconds);
-		return Loudness->second.At(Seconds);
+		const FVoiceShapes::FFrame Frame = Voice->second.At(Seconds + Ahead);
+		Loudness = Frame.Loudness;
+		return Frame.Viseme;
 	}
-	return 0.f;
+	return VIS_sil;
 }
 
 FLOAT UALAudioSubsystem::GetSoundCueDuration(FName SoundCue)

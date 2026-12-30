@@ -77,6 +77,7 @@ for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so
 	fi
 	cp -f "$build_dir/System/$name" "$runtime_dir/System/$name"
 done
+cp -rf "$build_dir/System/Speech" "$runtime_dir/System/"
 if [[ ! -f "$runtime_dir/System/Default.ini" ]]; then
 	cp "$root"/src/Game/Config/{Default,DefUser}.ini "$runtime_dir/System/"
 elif ! grep -q '^FrameRateLimit=' "$runtime_dir/System/Default.ini"; then

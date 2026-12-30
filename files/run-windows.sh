@@ -146,7 +146,7 @@ headers = [path for pattern in ("src/**/Inc/*.h", "src/**/Src/*.h", "src/**/Src/
 newest_header = max((path.stat().st_mtime for path in headers), default=0)
 if objects and min(path.stat().st_mtime for path in objects) < newest_header:
     missing.append(runtime / "objects")
-for name in ["../Avaris.exe", *names]:
+for name in ["../Avaris.exe", "Speech/Mouths.ini", "Speech/phones.lm.bin", *names]:
     path = runtime / "System" / name
     if not path.is_file():
         missing.append(path)

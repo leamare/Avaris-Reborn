@@ -3,6 +3,7 @@ project(Avaris LANGUAGES C CXX)
 
 option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
 option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" ON)
+option(AVARIS_SPEECH "Mouths move by the phonemes of a voice, found by PocketSphinx (fetched when it is missing)" ON)
 
 if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Engine/Src/Engine.cpp)
   message(FATAL_ERROR "Original/ is missing: the folder with the original files that are not replaced yet, or a link to it")
@@ -79,10 +80,29 @@ add_library(avaris_alcuedistance STATIC src/Drivers/Audio/OpenAL/Src/ALCueDistan
 target_include_directories(avaris_alcuedistance PUBLIC src/Drivers/Audio/OpenAL/Inc)
 target_link_libraries(avaris_alcuedistance PRIVATE avaris_build_flags PUBLIC avaris_xact OpenAL::OpenAL)
 
+# Shapes of the mouth for a recorded voice.
+add_library(avaris_voice STATIC src/Drivers/Audio/Voice/Src/VoiceShapes.cpp)
+target_include_directories(avaris_voice PUBLIC src/Drivers/Audio/Voice/Inc src/Commons/Inc)
+target_link_libraries(avaris_voice PRIVATE avaris_build_flags PUBLIC avaris_xact)
+configure_file(src/Engine/World/Config/Mouths.ini ${CMAKE_BINARY_DIR}/System/Speech/Mouths.ini COPYONLY)
+if(AVARIS_SPEECH)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/fetch_pocketsphinx.py ${CMAKE_CURRENT_SOURCE_DIR}/build/dependencies
+    OUTPUT_VARIABLE AVARIS_SPEECH_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+  file(GLOB_RECURSE AVARIS_SPEECH_SOURCES ${AVARIS_SPEECH_DIR}/src/*.c)
+  add_library(avaris_pocketsphinx STATIC ${AVARIS_SPEECH_SOURCES})
+  target_include_directories(avaris_pocketsphinx PUBLIC src/ThirdParty/pocketsphinx ${AVARIS_SPEECH_DIR}/include PRIVATE ${AVARIS_SPEECH_DIR}/src)
+  target_compile_definitions(avaris_pocketsphinx PRIVATE HAVE_CONFIG_H)
+  target_compile_options(avaris_pocketsphinx PRIVATE -w -fvisibility=hidden $<$<BOOL:${AVARIS_32BIT}>:-m32>)
+  target_compile_definitions(avaris_voice PRIVATE WITH_POCKETSPHINX)
+  target_link_libraries(avaris_voice PRIVATE avaris_pocketsphinx)
+  file(COPY ${AVARIS_SPEECH_DIR}/model/ DESTINATION ${CMAKE_BINARY_DIR}/System/Speech)
+endif()
+
 add_library(ALAudio SHARED src/Drivers/Audio/OpenAL/Src/ALAudio.cpp)
 target_include_directories(ALAudio PUBLIC src/Drivers/Audio/OpenAL/Inc)
 target_compile_definitions(ALAudio PRIVATE GPackage=GPackageALAudio ThisPackage=ALAudio)
-target_link_libraries(ALAudio PRIVATE avaris_build_flags PUBLIC Engine avaris_xact avaris_alcuedistance OpenAL::OpenAL)
+target_link_libraries(ALAudio PRIVATE avaris_build_flags PUBLIC Engine avaris_xact avaris_alcuedistance avaris_voice OpenAL::OpenAL)
 set_target_properties(ALAudio PROPERTIES PREFIX "")
 
 add_library(VulkanDrv SHARED src/Drivers/Video/Vulkan/Src/VulkanDrv.cpp src/Drivers/Video/Vulkan/Src/VulkanRenderInterface.cpp src/Drivers/Video/Movie/Src/MoviePlayback.cpp)
@@ -573,6 +593,10 @@ if(BUILD_TESTING)
   target_link_libraries(XactAudioTests PRIVATE avaris_build_flags avaris_xact)
   add_test(NAME XactAudioTests COMMAND XactAudioTests --cue-fixture ${CMAKE_CURRENT_BINARY_DIR}/XactCueFixture.xsb)
 
+  add_executable(VoiceShapesTests tests/VoiceShapesTests.cpp)
+  target_link_libraries(VoiceShapesTests PRIVATE avaris_build_flags avaris_voice)
+  add_test(NAME VoiceShapesTests COMMAND VoiceShapesTests $<$<BOOL:${AVARIS_SPEECH}>:${CMAKE_BINARY_DIR}/System/Speech>)
+
   add_executable(AudioAttenuationTests tests/AudioAttenuationTests.cpp)
   target_link_libraries(AudioAttenuationTests PRIVATE avaris_build_flags avaris_alcuedistance avaris_xact OpenAL::OpenAL)
   add_test(NAME AudioAttenuationTests COMMAND AudioAttenuationTests)
@@ -585,7 +609,7 @@ if(BUILD_TESTING)
 
   add_executable(ALAudioTests tests/ALAudioTests.cpp)
   target_include_directories(ALAudioTests PRIVATE Original/Engine/Src src/Drivers/Audio/OpenAL/Inc)
-  target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib avaris_xact)
+  target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib avaris_xact avaris_voice)
   add_dependencies(ALAudioTests ALAudio)
   add_test(NAME ALAudioTests COMMAND ALAudioTests $<TARGET_FILE:ALAudio> ${CMAKE_CURRENT_BINARY_DIR}/ALAudioFixture)
   set_tests_properties(ALAudioTests PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")

@@ -14,6 +14,7 @@ from compile_windows_core import SOURCES as CORE_SOURCES, core_includes, core_so
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
 from fetch_bullet import ensure_bullet
+from fetch_pocketsphinx import ensure_pocketsphinx, pocketsphinx_sources
 
 
 def run_logged(command, log, cwd, environment=None):
@@ -39,7 +40,7 @@ OPENAL_SHA256 = "67a0c4b800bd860c93c04f38caf8cbe4875f9c84700ac430efc451f70e26543
 MOVIE_SOURCES = ("src/Drivers/Video/Movie/Src/MoviePlayback.cpp", "src/Drivers/Video/Movie/Src/FFmpegMoviePlayer.cpp", "src/Drivers/Video/Movie/Src/FFmpegLoader.cpp")
 SDL_MOVIE_SOURCES = (*MOVIE_SOURCES[1:], "src/Drivers/Audio/Xact/Src/XactFFmpeg.cpp")
 AUDIO_SOURCES = ("src/Drivers/Audio/OpenAL/Src/ALAudio.cpp", "src/Drivers/Audio/OpenAL/Src/ALCueDistance.cpp", "src/Drivers/Audio/Xact/Src/XactAudio.cpp",
-                 "src/Drivers/Audio/Xact/Src/XactSoundBank.cpp", "src/Drivers/Audio/Xact/Src/XactFFmpeg.cpp", "src/Drivers/Video/Movie/Src/FFmpegLoader.cpp")
+                 "src/Drivers/Audio/Xact/Src/XactSoundBank.cpp", "src/Drivers/Audio/Xact/Src/XactFFmpeg.cpp", "src/Drivers/Video/Movie/Src/FFmpegLoader.cpp", "src/Drivers/Audio/Voice/Src/VoiceShapes.cpp")
 
 
 def build_shaders(root, output):
@@ -594,10 +595,17 @@ def main():
                                            includes + [ffmpeg / "include"] + msvc_includes, package="SDLDrv", extra_flags=("/std:c++17",))
             link_dll(module, objects, dependencies, ["/nodefaultlib:libcpmt"])
         openal = ensure_openal(root)
+        speech = ensure_pocketsphinx(root / "build/dependencies")
+        speech_includes = [root / "src/ThirdParty/pocketsphinx", speech / "include"]
         audio = compile_sources("ALAudio", [root / source for source in AUDIO_SOURCES],
-                                includes + [openal / "include", ffmpeg / "include"] + msvc_includes, extra_flags=("/std:c++17",))
+                                includes + [openal / "include", ffmpeg / "include"] + speech_includes + msvc_includes,
+                                extra_flags=("/std:c++17", "/DWITH_POCKETSPHINX"))
+        audio += compile_sources("PocketSphinx", pocketsphinx_sources(speech), [*speech_includes, speech / "src"] + msvc_includes,
+                                 package="ALAudio", c_sources=True, extra_flags=("/DHAVE_CONFIG_H",))
         link_dll("ALAudio", audio, [engine, core, str(openal / "OpenAL32.lib")], ["/nodefaultlib:libcpmt"])
         shutil.copy2(openal / "OpenAL32.dll", system / "OpenAL32.dll")
+        shutil.copytree(speech / "model", system / "Speech", dirs_exist_ok=True)
+        shutil.copy2(root / "src/Engine/World/Config/Mouths.ini", system / "Speech/Mouths.ini")
         shaders = build_shaders(root, output)
         headers = api_headers(output)
         renderer_includes = [root / "src/Drivers/Video/Vulkan/Inc", root / "src/Drivers/Video/OpenGL/Inc", root / "src/Drivers/Video/D3D11/Inc", *includes, shaders, headers,

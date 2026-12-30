@@ -17,7 +17,7 @@ The project's files carry no additional license header. This notice takes its pl
 - [ZooLSmith/avaris-fixes](https://github.com/ZooLSmith/avaris-fixes): reference for minimal D3D, ALAudio, FFmpeg, PC input, and settings patch approaches. No direct source code has been imported at the time of writing.
 - [K-Adam/UT2004](https://github.com/K-Adam/UT2004): reference for SDL3/OpenAL and portable-platform architecture. `src/Drivers/Video/OpenGL` started from its `OpenGLDrv` (commit 0f3cb76, Mozilla Public License 2.0) and was modified here; its files name the origin at the top.
 - [GloriousEggroll/OpenUT2k4](https://github.com/GloriousEggroll/OpenUT2k4): reference for the behaviour of Unreal Engine 2 in modules rewritten here. `src/Engine/Net` started from its network code (commit a3e35ed) and was changed and completed here; the files name the origin at the top. Copyright (c) 2026 OpenUT2k4 contributors, MIT License, the same text as for AMD FidelityFX Super Resolution 1 below.
-- [dpjudas/SurrealEngine](https://github.com/dpjudas/SurrealEngine): `src/Engine/World/Src/LipSync.cpp` and `src/Drivers/Audio/OpenAL/Inc/VoiceLoudness.h` started from its lip sync (commit 8291c70) and were modified here; the files name the origin at the top. Copyright (c) 2021-2026 Magnus Norddahl, Lupert Everett and contributors, zlib License:
+- [dpjudas/SurrealEngine](https://github.com/dpjudas/SurrealEngine): `src/Engine/World/Src/LipSync.cpp` started from its lip sync (commit 8291c70) and was modified here; the file names the origin at the top. Copyright (c) 2021-2026 Magnus Norddahl, Lupert Everett and contributors, zlib License:
 
   > This software is provided 'as-is', without any express or implied warranty. In no event will the authors be held liable for any damages arising from the use of this software. Permission is granted to anyone to use this software for any purpose, including commercial applications, and to alter it and redistribute it freely, subject to the following restrictions:
   >
@@ -52,6 +52,8 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 `src/ThirdParty/meshoptimizer` makes strips of triangles and orders them for the graphics card. Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License, the text is in `src/ThirdParty/meshoptimizer/LICENSE`.
 
 Builds contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib License. `tools/fetch_bullet.py` fetches its unmodified source, it is not in this repository. The option `AVARIS_BULLET=OFF`, or `--no-bullet` for Windows, builds without it.
+
+Builds contain [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) (commit f20ff1b) and its model of English phonemes, which find the shapes of a mouth for a voice. Copyright (c) 1999-2016 Carnegie Mellon University, the model Copyright (c) 2015 Alpha Cephei Inc., BSD License; the texts are `LICENSE` and `README` in `System/Speech` of a build. `tools/fetch_pocketsphinx.py` fetches the unmodified source, it is not in this repository. The option `AVARIS_SPEECH=OFF` builds the Linux version without it. How it is set up follows [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) by Daniel S. Wolf.
 
 The font of the installation window, `src/Assets/SetupFont.png`, is drawn from Michroma. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/SetupFont-OFL.txt`.
 

@@ -1,5 +1,4 @@
 #include "ALCueDistance.h"
-#include "VoiceLoudness.h"
 
 #define AL_ALEXT_PROTOTYPES
 #include <AL/alext.h>
@@ -23,30 +22,8 @@ static double RenderRms(ALCdevice* Device, ALuint Source, const FXactCue& Cue, f
 	return std::sqrt(Energy / 512.0);
 }
 
-// A mouth opens with the loud part of a voice and stays closed in a pause and after the end.
-static bool TestVoiceLoudness()
-{
-	FXactMusic Voice;
-	Voice.Channels = 1;
-	Voice.SampleRate = 24000;
-	for (int Index = 0; Index < 72000; ++Index)
-	{
-		const int Level = Index < 24000 ? 16000 : Index < 48000 ? 100 : 4000;
-		Voice.Samples.push_back(int16_t(Index % 100 < 50 ? Level : -Level));
-	}
-	const FVoiceLoudness Loudness(Voice);
-	const bool Good = std::fabs(Loudness.At(0.5f) - 1.f) < 0.01f && Loudness.At(1.5f) == 0.f &&
-		std::fabs(Loudness.At(2.5f) - 0.25f) < 0.01f && Loudness.At(3.5f) == 0.f && Loudness.At(-1.f) == 0.f &&
-		FVoiceLoudness(FXactMusic()).At(0.f) == 0.f;
-	if (!Good)
-		printf("VOICE loud=%f pause=%f quiet=%f\n", Loudness.At(0.5f), Loudness.At(1.5f), Loudness.At(2.5f));
-	return Good;
-}
-
 int main(int argc, char** argv)
 {
-	if (!TestVoiceLoudness())
-		return 1;
 	ALCdevice* Device = alcLoopbackOpenDeviceSOFT(nullptr);
 	const ALCenum Format = ALC_SHORT_SOFT;
 	if (!Device || !alcIsRenderFormatSupportedSOFT(Device, 22050, ALC_STEREO_SOFT, Format))

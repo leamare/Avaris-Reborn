@@ -117,6 +117,7 @@ PY
 	for name in Avaris {Core,Engine,IpDrv,UnrealGame,UCGameplay,GUI,UCElements,SDLDrv,VulkanDrv,OpenGLDrv,ALAudio}.so; do
 		cp "$build/System/$name" "$target/System/"
 	done
+	cp -r "$build/System/Speech" "$target/System/"
 	for name in libSDL3.so.0 libopenal.so.1; do
 		cp -L "$(find_library "$name")" "$target/System/$name"
 	done
@@ -139,6 +140,7 @@ package_windows() {
 		cp "$system/$name.dll" "$target/System/"
 	done
 	cp "$root/build/dependencies/openal-soft-x86/COPYING.OpenAL-Soft" "$target/Help/"
+	cp -r "$system/Speech" "$target/System/"
 	cp "$system"/{avcodec,avformat,avutil,swresample,swscale}-*.dll "$target/System/"
 	add_common
 	python3 - "$root" "$target/System/Default.ini" <<'PY'
