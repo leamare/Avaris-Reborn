@@ -289,6 +289,10 @@ static bool IsStraight( const std::vector<FPoint>& Points, FLine& Line, bool Lev
 {
 	const size_t Num = Points.size();
 	float Exact = 0.1f;
+	// Letters have no lines that are only a little slanted.
+	const float Slant = std::min( std::fabs(Line.Direction.X), std::fabs(Line.Direction.Y) );
+	if( !Level && Slant < 0.2f )
+		return false;
 	if( Level )
 	{
 		if( Error > (Line.Count > 2 ? 0.16f : 0.05f) || Long < 0.8f )
@@ -296,18 +300,22 @@ static bool IsStraight( const std::vector<FPoint>& Points, FLine& Line, bool Lev
 	}
 	else if( Error > 0.14f )
 	{
-		// Steep lines often have steps, which lie on both sides by turns. A curve does not.
+		// The steps of a slanted line are often moved to whole pixels. The points of a steep one then lie on both sides
+		// by turns. In any case they have no bend, while the middle of a curve is on one side and its ends are on the other.
 		int Turns = 0;
-		float Side = 0.f;
+		float Side = 0.f, Bend = 0.f, Sum = 0.f;
 		for( size_t i=0; i<Line.Count; i++ )
 		{
-			const float Now = Off( Line, Points[(Line.First+i) % Num] );
+			const FPoint Point = Points[(Line.First+i) % Num];
+			const float Now = Off( Line, Point ), T = Dot( Point - Line.Middle, Line.Direction ) * 2.f / Long, Arc = T * T - 1.f / 3.f;
+			Bend += Now * Arc;
+			Sum += Arc * Arc;
 			if( std::fabs(Now) < 0.05f )
 				continue;
 			Turns += Now * Side < 0.f;
 			Side = Now;
 		}
-		if( Long < 7.f || Turns < 4 )
+		if( (Long < 7.f || Turns < 4) && (Long < 4.f || Slant < 0.45f || std::fabs(Bend) > 0.15f * Sum) )
 			return false;
 		Exact = 0.4f;
 	}

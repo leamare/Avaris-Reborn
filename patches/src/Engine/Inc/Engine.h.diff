@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
 similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/Engine.h
 rename to src/Engine/Inc/Engine.h
-index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..7d10955719691e611e204743aec93b87478cdb14 100644
+index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..6adee3e761c24e9b49b6354f9997d0b6edf75b32 100644
 --- a/Avaris-UC2004/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -175,14 +175,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
@@ -115,16 +115,17 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..7d10955719691e611e204743aec93b87
  #include "UnRenderResource.h"	// Render resource objects.
  #include "PushBuffer.h"//jg -- Include our generic pushbuffer definition
  #include "UnRenDev.h"			// Rendering interface definition.
-@@ -523,6 +516,8 @@ struct ENGINE_API FPlayerNameInfo
+@@ -523,6 +516,9 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnGame.h"				// Unreal game engine.
  #include "UnCanvas.h"			// Canvas interface.
  #include "UnCamera.h"			// Viewport subsystem.
 +#include "UnButtonGlyphs.h"		// Buttons in prompts.
++#include "OutlineShapes.h"	// Menus from shapes.
 +#include "OutlineText.h"		// Text from outlines.
  #include "UnCameraEffects.h"	// Camera effects.
  #include "UnRender.h"			// High-level rendering definitions.
  #include "UnProjector.h"		// Projected textures and Decals.
-@@ -539,6 +534,10 @@ struct ENGINE_API FPlayerNameInfo
+@@ -539,6 +535,10 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnFluidSurface.h"		// Fluid Surface
  #include "UnStatGraph.h"		// Stat drawing utility.
  

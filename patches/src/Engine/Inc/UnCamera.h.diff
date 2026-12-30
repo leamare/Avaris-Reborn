@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/UnCamera.h b/src/Engine/Inc/UnCamera.h
 similarity index 87%
 rename from Avaris-UC2004/Engine/Inc/UnCamera.h
 rename to src/Engine/Inc/UnCamera.h
-index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..ca301d5a7912df0af92236a4f41d56ba90711b82 100644
+index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..25cffe2c81f661ce4043fd6f8f0e3f275e69b7ef 100644
 --- a/Avaris-UC2004/Engine/Inc/UnCamera.h
 +++ b/src/Engine/Inc/UnCamera.h
 @@ -100,12 +100,7 @@ enum ERenderType
@@ -119,7 +119,7 @@ index 83e709a927e5f0359cfea5bb6f6a9a8be1fc4369..ca301d5a7912df0af92236a4f41d56ba
 +	BITFIELD	WideView GCC_PACK(4);				// A window wider than 4:3 shows more at the sides.
 +	BITFIELD	WideHud;							// And has the HUD at its edges.
 +	BITFIELD	KeyPictures;						// Prompts show pictures of keys, not only their names.
-+	BITFIELD	OutlineText;						// Letters are drawn in the size of the window, see FOutlineText.
++	BITFIELD	OutlineText;						// Letters and shapes of the menus are drawn in the size of the window, see FOutlineText and FOutlineShapes.
  
  	// scion sz -
  	class UViewportMgr*		ViewportMgr;

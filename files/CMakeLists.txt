@@ -204,6 +204,8 @@ add_library(Engine SHARED
   Original/Engine/Src/FContentManager.cpp
   src/Commons/Src/LineBreaking.cpp
   src/Engine/Render/Src/MeshIndices.cpp
+  src/Engine/Render/Src/UnOutlinePages.cpp
+  src/Engine/Render/Src/UnOutlineShapes.cpp
   src/Engine/Render/Src/UnOutlineText.cpp
   src/Commons/Src/OutlineFont.cpp
   Original/Engine/Src/NullDrv.cpp
@@ -579,6 +581,15 @@ if(BUILD_TESTING)
   add_executable(OutlineFontTests tests/OutlineFontTests.cpp src/Commons/Src/OutlineFont.cpp)
   target_include_directories(OutlineFontTests PRIVATE src/Commons/Inc src/ThirdParty/stb)
   add_test(NAME OutlineFontTests COMMAND OutlineFontTests ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Michroma-Regular.ttf)
+
+  add_executable(OutlineShapeTests tests/OutlineShapeTests.cpp)
+  target_include_directories(OutlineShapeTests PRIVATE Original/Core/Src src/Engine/Render/Src)
+  target_link_libraries(OutlineShapeTests PRIVATE avaris_build_flags Engine avaris_zlib)
+  set(menu_pictures "${AVARIS_TEST_ASSETS}/Textures/T_UI_2.utx")
+  if(NOT EXISTS "${menu_pictures}")
+    set(menu_pictures)
+  endif()
+  add_test(NAME OutlineShapeTests COMMAND OutlineShapeTests ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Config/Shapes.ini ${menu_pictures})
 
   add_executable(BitmapTests tests/BitmapTests.cpp)
   target_link_libraries(BitmapTests PRIVATE avaris_build_flags Core avaris_zlib)

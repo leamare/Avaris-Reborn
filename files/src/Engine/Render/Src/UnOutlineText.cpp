@@ -4,6 +4,7 @@
 
 #include "Engine.h"
 #include "OutlineFont.h"
+#include "OutlinePages.h"
 #include <algorithm>
 #include <map>
 #include <memory>
@@ -12,80 +13,6 @@
 #include <vector>
 
 static const TCHAR* FontConfig = TEXT("Fonts.ini");
-
-/*-----------------------------------------------------------------------------
-	The texture with the letters that were drawn.
------------------------------------------------------------------------------*/
-
-class FLetterTexture : public FTexture
-{
-public:
-	enum { SIDE = 1024 };
-
-	FLetterTexture() : Pixels( SIDE * SIDE, FColor(255,255,255,0) ) {}
-
-	// Makes room for something of a size, with a border. Returns false when it is full.
-	UBOOL Reserve( INT Width, INT Height, INT& X, INT& Y )
-	{
-		Width += 2;
-		Height += 2;
-		if( Width > SIDE || Height > SIDE )
-			return 0;
-		if( RowX + Width > SIDE )
-		{
-			RowX = 0;
-			RowY += RowHeight;
-			RowHeight = 0;
-		}
-		if( RowY + Height > SIDE )
-			return 0;
-		X = RowX + 1;
-		Y = RowY + 1;
-		RowX += Width;
-		RowHeight = ::Max( RowHeight, Height );
-		return 1;
-	}
-	void Clear()
-	{
-		RowX = RowY = RowHeight = 0;
-		std::fill( Pixels.begin(), Pixels.end(), FColor(255,255,255,0) );
-		Revision++;
-	}
-	void Write( INT X, INT Y, INT Width, INT Height, const BYTE* Alpha, FColor Color )
-	{
-		// The border has the color too, blending may ask for it.
-		for( INT Row=-1; Row<=Height; Row++ )
-			for( INT Column=-1; Column<=Width; Column++ )
-			{
-				Color.A = Row >= 0 && Row < Height && Column >= 0 && Column < Width ? Alpha[Row * Width + Column] : 0;
-				Pixels[(Y + Row) * SIDE + X + Column] = Color;
-			}
-		Revision++;
-	}
-
-	INT GetRevision() { return Revision; }
-	INT GetWidth() { return SIDE; }
-	INT GetHeight() { return SIDE; }
-	INT GetFirstMip() { return 0; }
-	INT GetNumMips() { return 1; }
-	ETextureFormat GetFormat() { return TEXF_RGBA8; }
-	ETexClampMode GetUClamp() { return TC_Clamp; }
-	ETexClampMode GetVClamp() { return TC_Clamp; }
-	void* GetRawTextureData( INT MipIndex ) { return MipIndex ? NULL : &Pixels[0]; }
-	void GetTextureData( INT MipIndex, void* Dest, INT DestStride, ETextureFormat DestFormat, UBOOL )
-	{
-		if( MipIndex == 0 && DestFormat == TEXF_RGBA8 )
-			for( INT Y=0; Y<SIDE; Y++ )
-				appMemcpy( (BYTE*)Dest + Y * DestStride, &Pixels[Y * SIDE], SIDE * sizeof(FColor) );
-	}
-	void UnloadRawTextureData( INT ) {}
-	UTexture* GetUTexture() { return NULL; }
-	UBOOL GrowsInPlace() { return 1; }
-
-private:
-	std::vector<FColor>	Pixels;
-	INT					RowX = 0, RowY = 0, RowHeight = 0, Revision = 1;
-};
 
 /*-----------------------------------------------------------------------------
 	Fonts.
@@ -134,10 +61,6 @@ struct FDrawnLetter
 	INT		Left, Top;		// Of the picture from the origin, in pixels.
 };
 
-enum { MAX_PAGES = 4 };
-
-static FLetterTexture* Pages[MAX_PAGES];
-static UBOOL PagesFull;
 static UBOOL Enabled = 1;	// The setting of the client that drew last.
 
 // Not a global object: it takes memory when it is made, and the engine has none while its library is loaded.
@@ -206,28 +129,18 @@ static std::shared_ptr<FPictureFont> LoadPictures( const TCHAR* Name )
 	{
 		Pictures->Alpha.emplace_back();
 		Pictures->Sizes.push_back( FPictureSize{ 0, 0 } );
-		UTexture* Texture = Font->Textures(i);
-		if( !Texture || !Texture->Mips.Num() )
+		if( !Font->Textures(i) || !Font->Textures(i)->Mips.Num() )
 			continue;
-		FMipmap& Mip = Texture->Mips(0);
-		if( !Mip.DataArray.Num() )
-			Mip.DataArray.Load();
+		INT Width, Height;
 		TArray<FColor> Colors;
-		if( Texture->Format == TEXF_DXT1 || Texture->Format == TEXF_DXT3 || Texture->Format == TEXF_DXT5 )
-			DecodeTextureBlocks( Mip.DataArray, Texture->Format, Mip.USize, Mip.VSize, Colors );
-		else if( Texture->Format == TEXF_RGBA8 && Mip.DataArray.Num() >= Mip.USize * Mip.VSize * (INT)sizeof(FColor) )
-		{
-			Colors.Add( Mip.USize * Mip.VSize );
-			appMemcpy( &Colors(0), &Mip.DataArray(0), Colors.Num() * sizeof(FColor) );
-		}
-		if( Colors.Num() < Mip.USize * Mip.VSize )
+		if( !ReadTexturePicture( Font->Textures(i), Width, Height, Colors ) )
 		{
 			debugf( NAME_Warning, TEXT("Fonts.ini: %s has a texture that can not be read"), Name );
 			return Result;
 		}
-		Pictures->Sizes[i] = FPictureSize{ Mip.USize, Mip.VSize };
-		Pictures->Alpha[i].resize( Mip.USize * Mip.VSize );
-		for( INT Pixel=0; Pixel<Mip.USize*Mip.VSize; Pixel++ )
+		Pictures->Sizes[i] = FPictureSize{ Width, Height };
+		Pictures->Alpha[i].resize( Width * Height );
+		for( INT Pixel=0; Pixel<Width*Height; Pixel++ )
 		{
 			const FColor& Color = Colors(Pixel);
 			Pictures->Alpha[i][Pixel] = Color.A;
@@ -451,39 +364,24 @@ static const FDrawnLetter* FindLetter( FTextFont& Font, TCHAR Character, FLOAT S
 		Letter.VL = appCeil( MaxY ) - Letter.Top;
 		if( Letter.UL > 0 && Letter.VL > 0 )
 		{
-			for( INT i=0; i<MAX_PAGES && Letter.Page==INDEX_NONE; i++ )
-			{
-				if( !Pages[i] )
-					Pages[i] = NEW FLetterTexture;
-				if( Pages[i]->Reserve( Letter.UL, Letter.VL, Letter.U, Letter.V ) )
-					Letter.Page = i;
-			}
+			Letter.Page = FOutlinePages::Reserve( Letter.UL, Letter.VL, Letter.U, Letter.V );
 			if( Letter.Page == INDEX_NONE )
-			{
-				PagesFull = 1;
 				return NULL;
-			}
 			Outline.Transform( 1.f, 1.f, -Letter.Left, -Letter.Top );
 			std::vector<BYTE> Alpha( Letter.UL * Letter.VL, 0 );
 			DrawOutline( Outline, &Alpha[0], Letter.UL, Letter.UL, Letter.VL );
-			Pages[Letter.Page]->Write( Letter.U, Letter.V, Letter.UL, Letter.VL, &Alpha[0], Font.Pictures->Color );
+			FColor Color = Font.Pictures->Color;
+			Color.A = 0;
+			std::vector<FColor> Colors( (Letter.UL + 2) * (Letter.VL + 2), Color );
+			for( INT Y=0; Y<Letter.VL; Y++ )
+				for( INT X=0; X<Letter.UL; X++ )
+					Colors[(Y + 1) * (Letter.UL + 2) + X + 1].A = Alpha[Y * Letter.UL + X];
+			FOutlinePages::Write( Letter.Page, Letter.U, Letter.V, Letter.UL, Letter.VL, &Colors[0] );
 		}
 	}
 	return &Letters.emplace( Key, Letter ).first->second;
 
 	unguard;
-}
-
-static UMaterial* GetPageMaterial( INT Page )
-{
-	DECLARE_STATIC_UOBJECT_ARRAY( UProxyBitmapMaterial, Materials, MAX_PAGES, {} );
-	UProxyBitmapMaterial* Material = Materials[Page];
-	if( Material->GetRenderInterface() != Pages[Page] )
-	{
-		Material->SetTextureInterface( Pages[Page] );
-		Material->RenderHint |= MRH_Texture;
-	}
-	return Material;
 }
 
 UBOOL FOutlineText::Draw( UCanvas* Canvas, UFont* Font, TCHAR Character, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL,
@@ -497,19 +395,11 @@ UBOOL FOutlineText::Draw( UCanvas* Canvas, UFont* Font, TCHAR Character, FLOAT X
 	if( !Text || UL <= 0.f || VL <= 0.f || XL <= 0.f || YL <= 0.f )
 		return 0;
 
-	// What waited for the last frame is drawn, so the textures can be used again.
-	static QWORD LastTicks = 0;
-	if( LastTicks != GTicks )
+	static INT Generation = 0;
+	if( Generation != FOutlinePages::GetGeneration() )
 	{
-		LastTicks = GTicks;
-		if( PagesFull )
-		{
-			for( FLetterTexture* Page : Pages )
-				if( Page )
-					Page->Clear();
-			GetLetters().clear();
-			PagesFull = 0;
-		}
+		Generation = FOutlinePages::GetGeneration();
+		GetLetters().clear();
 	}
 
 	// Where the letter begins and how large it is on the screen.
@@ -553,7 +443,7 @@ UBOOL FOutlineText::Draw( UCanvas* Canvas, UFont* Font, TCHAR Character, FLOAT X
 	const BYTE Style = Canvas->Style;
 	if( Style == STY_Normal || Style == STY_Masked )
 		Canvas->Style = STY_Alpha;
-	Canvas->DrawTile( GetPageMaterial( Letter->Page ), X0, Y0, X1 - X0, Y1 - Y0, U0, V0, U1 - U0, V1 - V0, 0.f, Color );
+	Canvas->DrawTile( FOutlinePages::GetMaterial( Letter->Page ), X0, Y0, X1 - X0, Y1 - Y0, U0, V0, U1 - U0, V1 - V0, 0.f, Color );
 	Canvas->Style = Style;
 	return 1;
 

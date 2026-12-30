@@ -194,9 +194,9 @@ defaultproperties
 		WinWidth=370
 		WinHeight=0.045833
 		TabOrder=5
-		Caption="SHARP TEXT"
+		Caption="SHARP TEXT AND MENUS"
 		LabelStyleName="Sui24pt_C8C8C8FF"
-		Hint="LETTERS ARE DRAWN IN THE SIZE OF THE SCREEN"
+		Hint="LETTERS AND MENU SHAPES ARE DRAWN IN THE SIZE OF THE SCREEN"
 		OnChange=ValueChange
 		bPropagateState=false
 		CaptionWidth=0.9
