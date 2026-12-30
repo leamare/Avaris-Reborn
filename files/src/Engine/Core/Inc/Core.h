@@ -37,7 +37,7 @@ static_assert(alignof(std::pair<bool, DOUBLE>) == alignof(DOUBLE), "The C++ libr
 #include "PackageMap.h"
 #include "CoreObjects.h"
 #include "UnClass.h"
-#include "UnType.h"
+#include "Properties.h"
 #include "UnScript.h"
 #include "ImportExport.h"
 

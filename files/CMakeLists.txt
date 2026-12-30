@@ -170,6 +170,8 @@ add_library(Core SHARED
   src/Commons/Src/Guid.cpp
   src/Engine/Core/Src/CoreObjects.cpp
   src/Engine/Core/Src/ImportExport.cpp
+  src/Engine/Core/Src/Properties.cpp
+  src/Engine/Core/Src/PropertyGroups.cpp
   src/Engine/Core/Src/BitStream.cpp
   src/Engine/Core/Src/DynamicArray.cpp
   src/Engine/Core/Src/TextString.cpp
@@ -190,7 +192,6 @@ add_library(Core SHARED
   src/Engine/Core/Src/Messages.cpp
   src/Engine/Core/Src/UnMods.cpp
   Original/Core/Src/UnObj.cpp
-  Original/Core/Src/UnProp.cpp
   src/Engine/Core/Src/Names.cpp
   src/Engine/Core/Src/Platform.cpp
   src/Engine/Core/Src/SystemCommands.cpp)
@@ -626,6 +627,10 @@ if(BUILD_TESTING)
   add_executable(ObjectTests tests/ObjectTests.cpp)
   target_link_libraries(ObjectTests PRIVATE avaris_build_flags Core)
   add_test(NAME ObjectTests COMMAND ObjectTests)
+
+  add_executable(PropertyTests tests/PropertyTests.cpp)
+  target_link_libraries(PropertyTests PRIVATE avaris_build_flags Core)
+  add_test(NAME PropertyTests COMMAND PropertyTests)
 
   add_executable(HandleTests tests/HandleTests.cpp)
   target_link_libraries(HandleTests PRIVATE avaris_build_flags Core)

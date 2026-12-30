@@ -32,10 +32,6 @@
     "to": "src/Core/Inc/UnObjBas.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnType.h",
-    "to": "src/Core/Inc/UnType.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
     "to": "src/UnrealEd/Src/res/afxres.h"
   },

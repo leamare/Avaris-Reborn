@@ -2,6 +2,8 @@
   {"path": "src/Core/Inc/UnObjBas.h", "first": 418, "count": 26},
   {"path": "src/Core/Inc/UnObjBas.h", "first": 470, "count": 37},
   {"path": "src/Core/Inc/UnObjBas.h", "first": 1498, "count": 35},
+  {"path": "src/Core/Src/UnObj.cpp", "first": 963, "count": 15},
+  {"path": "src/Core/Src/UnObj.cpp", "first": 1485, "count": 15},
   {"path": "src/Core/Src/UnObj.cpp", "first": 3287, "count": 14},
   {"path": "src/Core/Src/UnObj.cpp", "first": 5732, "count": 22},
   {"path": "src/Core/Src/UnObj.cpp", "first": 5770, "count": 68},

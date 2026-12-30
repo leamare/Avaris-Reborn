@@ -11,7 +11,7 @@ SOURCES = (
     "MemoryCache.cpp", "UnClass.cpp", "PackageMap.cpp", "UnCorSc.cpp",
     "UnLinker.cpp", "Mathematics.cpp", "MemoryStack.cpp", "SystemFiles.cpp", "ConfigFiles.cpp", "Messages.cpp", "LibraryFunctions.cpp", "TextParsing.cpp", "Localization.cpp", "FileUtilities.cpp",
     "Startup.cpp", "UnMods.cpp",
-    "Names.cpp", "UnObj.cpp", "UnProp.cpp", "Platform.cpp", "SystemCommands.cpp", "Guid.cpp",
+    "Names.cpp", "UnObj.cpp", "Properties.cpp", "PropertyGroups.cpp", "Platform.cpp", "SystemCommands.cpp", "Guid.cpp",
 )
 
 
