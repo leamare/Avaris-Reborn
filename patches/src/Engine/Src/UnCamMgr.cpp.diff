@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp b/src/Engine/Src/UnCamMgr.cpp
 similarity index 84%
 rename from Avaris-UC2004/Engine/Src/UnCamMgr.cpp
 rename to src/Engine/Src/UnCamMgr.cpp
-index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..8c5a22e9e40d2956b6801873cb9c821291785842 100644
+index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..1eeab9e0914a8bb10bf660e115e6e22e18add363 100644
 --- a/Avaris-UC2004/Engine/Src/UnCamMgr.cpp
 +++ b/src/Engine/Src/UnCamMgr.cpp
-@@ -6,7 +6,7 @@
+@@ -6,10 +6,10 @@
  		* Created by Tim Sweeney
  =============================================================================*/
  
@@ -13,7 +13,11 @@ index 19beb177aca7b14e47df537e40355dbd3a5d7d2e..8c5a22e9e40d2956b6801873cb9c8212
 +#include "Engine.h"
  #include "UnRender.h"
  //scion bcl 
- #include "ULoadSaveManager.h"
+-#include "ULoadSaveManager.h"
++#include "SavedGames.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	UClient implementation.
 @@ -30,6 +30,31 @@ UClient::UClient()
  
  	unguard;

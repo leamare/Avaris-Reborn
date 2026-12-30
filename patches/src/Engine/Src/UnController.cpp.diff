@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/Engine/Src/UnController.cpp b/src/Engine/Src/UnContro
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnController.cpp
 rename to src/Engine/Src/UnController.cpp
-index 3513d928619019563531d3111ec1ae99a030b224..15258d171dae3587f5d18c1de39e63374cb5313b 100644
+index 3513d928619019563531d3111ec1ae99a030b224..632108646984e2dcedabcd073767a942f8c78ff8 100644
 --- a/Avaris-UC2004/Engine/Src/UnController.cpp
 +++ b/src/Engine/Src/UnController.cpp
-@@ -9,10 +9,10 @@
+@@ -9,11 +9,10 @@
  	Revision history:
  		* Created by Steven Polge 4/00
  =============================================================================*/
@@ -14,11 +14,59 @@ index 3513d928619019563531d3111ec1ae99a030b224..15258d171dae3587f5d18c1de39e6337
  #include "UnNet.h"
  #include "FConfigCacheIni.h"
 -#include "UnPath.h"
+-#include "ULoadSaveManager.h"
 +#include "Navigation.h"
- #include "ULoadSaveManager.h"
  
  #ifdef _XBOX
-@@ -1225,19 +1225,19 @@ void APickup::execAddToNavigation( FFrame& Stack, RESULT_DECL )
+ #include "UnTcpNetDriverXbox.h"
+@@ -312,7 +311,7 @@ void APlayerController::Destroy()
+ 					if (Stats)
+ 					{
+ 						eventPrepareStatWrite();
+-						Viewport->Profile->MergeStatData(Stats,false);
++						Viewport->Profile->MergeStats(Stats,false);
+ 					}
+ 
+ 					if (!Viewport->Profile->SaveProfile())
+@@ -648,7 +647,7 @@ void APlayerController::execEndGame(FFrame& Stack, RESULT_DECL)
+ 			if (Level && Level->GetOuter()->GetFName() != FName(TEXT("Entry")) && Level->GetOuter()->GetFName() != FName(TEXT("Menu")))
+ 			{
+ 				// Only update rung-related stats if we won the game.
+-				Viewport->Profile->MergeStatData(Stats, true);
++				Viewport->Profile->MergeStats(Stats, true);
+ 
+ #ifdef _XBOX
+ 				UUIXInteraction* UIX = UUIXInteraction::getUUIXInteraction();
+@@ -821,7 +820,7 @@ void APlayerController::execUpdateLocalStatsCache( FFrame& Stack, RESULT_DECL )
+ 
+ 	if ( Stats && PlayerReplicationInfo && PlayerReplicationInfo->StatCache )
+ 	{
+-		PlayerReplicationInfo->StatCache->UpdateStats(*Stats);
++		PlayerReplicationInfo->StatCache->Merge(*Stats, 0);
+ 	}
+ 
+ 	unguardexec;
+@@ -1106,9 +1105,6 @@ void APlayerController::execSetDisconnectFlagValue( FFrame& Stack, RESULT_DECL )
+ 	P_GET_UBOOL(bTeamGame);
+ 	P_FINISH;
+ 
+-	ULoadSaveManager* Manager = CastChecked<ULoadSaveManager>(GLoadSaveManager);
+-	Manager->SetDisconnectFlag(bValue,bTeamGame);
+-
+ 	unguardexec;
+ }
+ 
+@@ -1119,8 +1115,7 @@ void APlayerController::execGetDisconnectFlagValue( FFrame& Stack, RESULT_DECL )
+ 	P_GET_BYTE_REF(bTeamGame);
+ 	P_FINISH;
+ 
+-	ULoadSaveManager* Manager = CastChecked<ULoadSaveManager>(GLoadSaveManager);
+-	*(UBOOL*)Result = Manager->GetDisconnectFlag(*bTeamGame);
++	*(UBOOL*)Result = 0;
+ 
+ 	unguardexec;
+ }
+@@ -1225,19 +1220,19 @@ void APickup::execAddToNavigation( FFrame& Stack, RESULT_DECL )
  		return;
  
  	// find nearest path
@@ -42,7 +90,7 @@ index 3513d928619019563531d3111ec1ae99a030b224..15258d171dae3587f5d18c1de39e6337
  
  	if ( PickupCache )
  	{
-@@ -3289,7 +3289,13 @@ void APlayerController::execWorldToScreen( FFrame& Stack, RESULT_DECL )
+@@ -3289,7 +3284,13 @@ void APlayerController::execWorldToScreen( FFrame& Stack, RESULT_DECL )
  		FScaleMatrix(FVector(2.0f / SizeX,-2.0f / SizeY,1.0f) * newScale));
  	CanvasUtil.ScreenToCanvas = CanvasUtil.CanvasToScreen.Inverse();
  
@@ -57,7 +105,7 @@ index 3513d928619019563531d3111ec1ae99a030b224..15258d171dae3587f5d18c1de39e6337
  
  
  	unguard;
-@@ -3498,7 +3504,7 @@ INT AController::CanHear(const FVector& NoiseLoc, FLOAT Loudness, AActor *Other)
+@@ -3498,7 +3499,7 @@ INT AController::CanHear(const FVector& NoiseLoc, FLOAT Loudness, AActor *Other)
  	// check if around corner
  	// using navigation network
  	Perceived *= 0.125f; // distance to corner must be < 0.7 * max distance
@@ -66,7 +114,7 @@ index 3513d928619019563531d3111ec1ae99a030b224..15258d171dae3587f5d18c1de39e6337
  
  	// find potential waypoints for sound propagation
  	for ( ANavigationPoint *Nav=Level->NavigationPointList; Nav; Nav=Nav->nextNavigationPoint )
-@@ -3507,15 +3513,15 @@ INT AController::CanHear(const FVector& NoiseLoc, FLOAT Loudness, AActor *Other)
+@@ -3507,15 +3508,15 @@ INT AController::CanHear(const FVector& NoiseLoc, FLOAT Loudness, AActor *Other)
  			FLOAT D1 = (Nav->Location - Pawn->Location).SizeSquared();
  			FLOAT D2 = (Nav->Location - Other->Location).SizeSquared();
  			if ( (D1 < Perceived) && (D2 < Perceived) )

@@ -8,7 +8,6 @@
 //   player: gets missing packages, loads the level, KEEPALIVE meanwhile, then JOIN
 #include "Engine.h"
 #include "UnNet.h"
-#include "ULoadSaveManager.h"
 
 IMPLEMENT_CLASS(UPendingLevel);
 IMPLEMENT_CLASS(UNetPendingLevel);
@@ -187,10 +186,8 @@ void UNetPendingLevel::ReceivedFailure(UNetConnection* Connection, const TCHAR* 
 {
 	Engine->SetProgress(TEXT("Rejected By Server"), Text, 10.f);
 
-	// The server has ended the match, so nobody ran away.
-	if (ParseCommand(&Text, TEXT("FORCED")))
-		if (ULoadSaveManager* Manager = Cast<ULoadSaveManager>(GLoadSaveManager))
-			Manager->SetDisconnectFlag(0, 0);
+	// The server has ended the match itself.
+	ParseCommand(&Text, TEXT("FORCED"));
 
 	if (!Parse(Text, TEXT("?failmsg="), Error))
 		Error = Text;

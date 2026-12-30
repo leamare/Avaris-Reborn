@@ -1,6 +1,5 @@
 // Menu, console and others that get the keys before the game does and draw on top of it.
 #include "Engine.h"
-#include "FContentManager.h"
 
 IMPLEMENT_CLASS(UInteractions)
 IMPLEMENT_CLASS(UInteraction)
@@ -208,7 +207,7 @@ void UBaseGUIController::InitializeController()
 	unguard;
 }
 
-// Does the player have this map, skin or mutator, some of which had to be downloaded?
+// Does the player have this map or mutator? The online service of the console had more of them, and skins.
 UBOOL UBaseGUIController::HasContent(INT Type, const FString& Id)
 {
 	guard(UBaseGUIController::HasContent);
@@ -227,10 +226,7 @@ UBOOL UBaseGUIController::HasContent(INT Type, const FString& Id)
 		if (appFindPackageFile(*Id, NULL, Filename))
 			return 1;
 	}
-	else if (Type != UCONST_CONTENT_Skin)
-		return 0;
-	FContentManager* const Downloads = FContentManager::GetInstance();
-	return Downloads && Downloads->IsActivated(Id);
+	return 0;
 	unguard;
 }
 

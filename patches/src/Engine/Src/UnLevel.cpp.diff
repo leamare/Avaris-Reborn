@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnLevel.cpp b/src/Engine/Src/UnLevel.cpp
-index 7d93d27c8710bb2f687939d853ca24ed8cef09b3..2ab74ed16aa42c8b8cb0d3b7e54b2a833da2099c 100644
+index 7d93d27c8710bb2f687939d853ca24ed8cef09b3..0ba8512b9e50f7a41e5d37d2254d3341835a2e3e 100644
 --- a/src/Engine/Src/UnLevel.cpp
 +++ b/src/Engine/Src/UnLevel.cpp
-@@ -6,9 +6,12 @@
+@@ -6,10 +6,12 @@
  		* Created by Tim Sweeney
  =============================================================================*/
  
@@ -13,11 +13,12 @@ index 7d93d27c8710bb2f687939d853ca24ed8cef09b3..2ab74ed16aa42c8b8cb0d3b7e54b2a83
 +#endif
  #include "UnNet.h"
 -#include "UnLinker.h"
+-#include "ULoadSaveManager.h"
 +#include "PackageFiles.h"
- #include "ULoadSaveManager.h"
  
  extern FCoronaRender GCoronaRender;
-@@ -215,15 +218,6 @@ void ULevel::PostLoad()
+ /*-----------------------------------------------------------------------------
+@@ -215,15 +217,6 @@ void ULevel::PostLoad()
  	}
  #endif
  
@@ -33,7 +34,7 @@ index 7d93d27c8710bb2f687939d853ca24ed8cef09b3..2ab74ed16aa42c8b8cb0d3b7e54b2a83
  
  #if !defined(_XBOX) && !defined(XBOX_ASSET_FORMAT)
  	//scion jg -- Don't rebuild these on the xbox or during asset conversion
-@@ -448,13 +442,13 @@ void ULevel::Destroy()
+@@ -448,13 +441,13 @@ void ULevel::Destroy()
  	for(INT ProjectorIndex = 0;ProjectorIndex < DynamicProjectors.Num();ProjectorIndex++)
  		DynamicProjectors(ProjectorIndex)->RemoveReference();
  
@@ -50,7 +51,24 @@ index 7d93d27c8710bb2f687939d853ca24ed8cef09b3..2ab74ed16aa42c8b8cb0d3b7e54b2a83
  
      GCoronaRender.Reset();
  	Super::Destroy();
-@@ -1173,14 +1167,16 @@ void ULevel::NotifyReceivedText( UNetConnection* Connection, const TCHAR* Text )
+@@ -1072,14 +1065,8 @@ void ULevel::NotifyReceivedText( UNetConnection* Connection, const TCHAR* Text )
+ 			// Return to entry.
+ 			check(Engine->Client->Viewports.Num());
+ 
+-			// FAILURE FORCED indicates that the server forfeited the match,
+-			// so this disconnection shouldn't count against us
+-			if ( ParseCommand(&Text, TEXT("FORCED")) )
+-			{
+-				// clear the disconnect flag
+-				ULoadSaveManager* Manager = Cast<ULoadSaveManager>(GLoadSaveManager);
+-				Manager->SetDisconnectFlag(0,0);
+-			}
++			// The server has ended the match itself.
++			ParseCommand(&Text, TEXT("FORCED"));
+ 
+ 			TCHAR ErrorMsg[256] = TEXT("?failed");
+ 
+@@ -1173,14 +1160,16 @@ void ULevel::NotifyReceivedText( UNetConnection* Connection, const TCHAR* Text )
  			// Client specifying his generation.
  			FGuid Guid(0,0,0,0);
  			Parse( Text, TEXT("GUID=" ), Guid );

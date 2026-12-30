@@ -3,7 +3,6 @@
 
 // Makes the module known to the scripts. Holds the native functions of the small classes.
 #include "GUI.h"
-#include "UnPlayerStats.h"
 
 #define NATIVE_PACKAGE		GUI
 #define NATIVE_CLASSES		"GUIClasses.h"

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnLevTic.cpp b/src/Engine/Src/UnLevTic.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnLevTic.cpp
 rename to src/Engine/Src/UnLevTic.cpp
-index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..7558f80b858d77b484f97d70589a2fb8492d135b 100644
+index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..cabaebd90150b5f37c02fcf1232b2a29ccc92e36 100644
 --- a/Avaris-UC2004/Engine/Src/UnLevTic.cpp
 +++ b/src/Engine/Src/UnLevTic.cpp
 @@ -6,9 +6,13 @@
@@ -55,7 +55,19 @@ index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..7558f80b858d77b484f97d70589a2fb8
  				Player->ReadInput( DeltaSeconds );
  				eventPlayerTick( DeltaSeconds );
  				Player->ReadInput( -1.0f );
-@@ -1798,6 +1822,12 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
+@@ -626,9 +650,8 @@ UBOOL APlayerController::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
+ 		//epic moelfke: stats
+ 		if (Pawn && Pawn->Weapon && Pawn->Health > 0 && Stats)
+ 		{
+-			Stats->SetFloatStatByWeapon( Pawn->Weapon->StatsName != NAME_None ? Pawn->Weapon->StatsName
+-																				: Pawn->Weapon->GetClass()->GetFName(),
+-										WEAPON_STAT_FLOAT_TIME, DeltaSeconds / Level->TimeDilation, true );
++			Stats->AddWeaponTime( Pawn->Weapon->StatsName != NAME_None ? Pawn->Weapon->StatsName : Pawn->Weapon->GetClass()->GetFName(),
++				DeltaSeconds / Level->TimeDilation );
+ 		}
+ 	}
+ 
+@@ -1798,6 +1821,12 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
  			NewlySpawned = NULL;
  			INT Updated  = 1;
  
@@ -68,7 +80,7 @@ index 6b1e54cf1ce400016a4fc45690d9b04396ed99b5..7558f80b858d77b484f97d70589a2fb8
  #ifdef WITH_KARMA
  			/* KTODO: Should we do this _after_ actor physics? */
  			KTickLevelKarma(this, DeltaSeconds);
-@@ -1844,6 +1874,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
+@@ -1844,6 +1873,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
  			APlayerController* PC=Cast<APlayerController>(Actors(iActor));
  			if( PC && Cast<UViewport>(PC->Player) )
  			{

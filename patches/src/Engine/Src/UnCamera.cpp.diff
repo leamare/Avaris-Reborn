@@ -1,19 +1,22 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnCamera.cpp b/src/Engine/Src/UnCamera.cpp
-similarity index 84%
+similarity index 83%
 rename from Avaris-UC2004/Engine/Src/UnCamera.cpp
 rename to src/Engine/Src/UnCamera.cpp
-index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..dbd0b4c968ace7e8ec72569710e4fd5915689737 100644
+index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..f2214de76b3d9f84302f5952e6fc5e96dd38c539 100644
 --- a/Avaris-UC2004/Engine/Src/UnCamera.cpp
 +++ b/src/Engine/Src/UnCamera.cpp
-@@ -6,7 +6,7 @@
+@@ -6,9 +6,9 @@
  		* Created by Tim Sweeney
  =============================================================================*/
  
 -#include "EnginePrivate.h"
 +#include "Engine.h"
  #include "UnNet.h"
- #include "ULoadSaveManager.h"
+-#include "ULoadSaveManager.h"
++#include "SavedGames.h"
  
+ #ifdef _XBOX
+ #include "GUI.h"
 @@ -120,6 +120,7 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
  	LastUpdateTime			= CurrentTime;
  
@@ -22,7 +25,7 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..dbd0b4c968ace7e8ec72569710e4fd59
  
  	TerrainPointAtLocation	= FVector(0,0,0);
  	MouseScreenPos			= FVector(0,0,0);
-@@ -162,6 +163,9 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
+@@ -162,12 +163,15 @@ UViewport::UViewport() : RenderTarget(this), Profile(NULL)
  
  	// gamepad for this viewport init to invalid
  	GamepadID = INVALID_GAMEPAD_ID;
@@ -32,6 +35,13 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..dbd0b4c968ace7e8ec72569710e4fd59
  
  	if ( !GIsEditor )
  	{
+ 		// rjp -- initialize the profile
+ 		ULoadSaveManager* LoadSaveManager = CastChecked<ULoadSaveManager>(GLoadSaveManager);
+-		UClass* ProfileClass = LoadSaveManager->getGameProfileClass();
++		UClass* ProfileClass = LoadSaveManager->GetProfileClass();
+ 		if ( ProfileClass == NULL )
+ 		{
+ 			debugf(NAME_Warning, TEXT("Viewport failed to load profile class!!"));
 @@ -314,9 +318,6 @@ UBOOL UViewport::IsWire() const
  			&&	Actor->RendMap!=REN_MeshView
  			&&	Actor->RendMap!=REN_Animation
@@ -89,6 +99,24 @@ index ce7ff72c8066d6da59ac6a18ec4619cf240afdfe..dbd0b4c968ace7e8ec72569710e4fd59
  	else if( ParseCommand(&Cmd,TEXT("ISFULLSCREEN")) )
  	{
  		Ar.Log( IsFullscreen() ? TEXT("true") : TEXT("false"));
+@@ -727,7 +761,7 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		UViewport* Viewport = Cast<UViewport>(Actor->Player);
+ 
+ 		if ( bUseProfile )
+-			Viewport->Profile->Stats->DebugDump();
++			Viewport->Profile->Stats->LogNumbers();
+ 		else
+ 		{
+ 			APlayerController* PC = Viewport->Actor;
+@@ -736,7 +770,7 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 				debugf(TEXT("DUMPSTATS: No stats object associated with player!"));
+ 				return 1;
+ 			}
+-			PC->Stats->DebugDump();
++			PC->Stats->LogNumbers();
+ 		}
+ 
+ 		return 1;		
 @@ -942,6 +976,88 @@ void UViewport::ReadInput( FLOAT DeltaSeconds )
  	unguard;
  }

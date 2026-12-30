@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
 similarity index 91%
 rename from Avaris-UC2004/Engine/Inc/Engine.h
 rename to src/Engine/Inc/Engine.h
-index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..e1bcbeb446913ba06df89255e209289e5bd8bd4a 100644
+index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575a7198476 100644
 --- a/Avaris-UC2004/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -175,14 +175,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
@@ -120,8 +120,9 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..e1bcbeb446913ba06df89255e209289e
  #include "UnVolume.h"			// Volume brushes.
  #include "UnVoiceChat.h"		// Voice chat declarations.
 -#include "UnForceFeedbackWaveform.h" // Xbox gamepad vibration support
+-#include "UnPlayerStats.h"		// Xbox Live player statistics.
 +#include "Vibration.h"
- #include "UnPlayerStats.h"		// Xbox Live player statistics.
++#include "Statistics.h"			// Player statistics.
  #include "EngineClasses.h"		// All actor classes.
  #include "UnPhysic.h"			// Physics constants
 -#include "UnReach.h"			// Reach specs.

@@ -3,7 +3,6 @@
 
 // The controller of the menus: keeps the stack of pages, lets them run and draws them, and answers to the scripts.
 #include "Menus.h"
-#include "FContentManager.h"
 
 IMPLEMENT_CLASS(UGUIController);
 
@@ -320,16 +319,14 @@ void UGUIController::GetMapList(FString Prefix, UGUIListBase* List)
 }
 SCRIPT_BODY(UGUIController, GetMapList)
 
+// About downloads from the online service of the console. There are none.
 UBOOL UGUIController::HasCorruptedContent()
 {
-	FContentManager* Content = FContentManager::GetInstance();
-	return Content && Content->HasCorruptedContent();
+	return 0;
 }
 SCRIPT_BODY(UGUIController, HasCorruptedContent)
 
 void UGUIController::DeleteCorruptedContent()
 {
-	if (FContentManager* Content = FContentManager::GetInstance())
-		Content->DeleteCorruptedContent();
 }
 SCRIPT_BODY(UGUIController, DeleteCorruptedContent)

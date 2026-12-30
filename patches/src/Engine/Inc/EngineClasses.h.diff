@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
-index b47dd6d8dea4bfaae3edd91b8b88c647c0cfc2b9..7f7b60f032c903364ae9ba17dbae18c09e1d2145 100644
+index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..4f72e2e7a7ba848c0b5275b4bd0aa5a6a6ed2156 100644
 --- a/src/Engine/Inc/EngineClasses.h
 +++ b/src/Engine/Inc/EngineClasses.h
 @@ -743,7 +743,7 @@ public:
@@ -172,7 +172,15 @@ index b47dd6d8dea4bfaae3edd91b8b88c647c0cfc2b9..7f7b60f032c903364ae9ba17dbae18c0
      BITFIELD bUseVariantCharacter:1;
      BYTE VoiceMaskingType GCC_PACK(4);
      BYTE GoreLevel;
-@@ -8978,7 +8992,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+@@ -8923,6 +8937,7 @@ public:
+         ProcessDelegate(ENGINE_UpdateOnlineState,&__UpdateOnlineState__Delegate,NULL);
+     }
+     DECLARE_CLASS(UPlayerProfile,UObject,0,Engine)
++    #include "UPlayerProfile.h"
+ };
+ 
+ 
+@@ -8944,7 +8959,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
  public:
      BITFIELD bQueryStarted:1 GCC_PACK(4);
      BITFIELD bQueryComplete:1;

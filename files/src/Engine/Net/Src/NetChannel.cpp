@@ -4,7 +4,6 @@
 // What all channels have in common, and the channel for texts.
 #include "Engine.h"
 #include "UnNet.h"
-#include "ULoadSaveManager.h"
 
 IMPLEMENT_CLASS(UChannel);
 IMPLEMENT_CLASS(UControlChannel);
@@ -276,16 +275,8 @@ bool UChannel::ReceivedNextBunch(FInBunch& Bunch)
 void UChannel::HandleCloseAnomaly(const FInBunch& Bunch)
 {
 	debugf(NAME_Error, TEXT("Close Anomaly %i / %i, Channel info: %s"), Bunch.ChSequence, InRec->ChSequence, *Describe());
-	if (Connection->Driver->ServerConnection)
-	{
-		// This is not to count as running away.
-		if (ULoadSaveManager* Manager = Cast<ULoadSaveManager>(GLoadSaveManager))
-			Manager->SetDisconnectFlag(0, 0);
-	}
-	else
-	{
+	if (!Connection->Driver->ServerConnection)
 		Connection->Logf(TEXT("FAILURE FORCED"));
-	}
 	if (Connection->Channels[0])
 		Connection->Channels[0]->Close();
 	Connection->FlushNet();

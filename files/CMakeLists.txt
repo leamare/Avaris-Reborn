@@ -225,11 +225,13 @@ add_library(Engine SHARED
   src/Engine/Navigation/Src/PathPlacement.cpp
   src/Engine/Navigation/Src/ReachSpec.cpp
   src/Engine/Navigation/Src/Route.cpp
+  src/Engine/Profiles/Src/PlayerProfile.cpp
+  src/Engine/Profiles/Src/SavedGames.cpp
+  src/Engine/Profiles/Src/Statistics.cpp
   src/Engine/World/Src/WeatherEffect.cpp
   src/Engine/World/Src/LipSync.cpp
   src/Engine/World/Src/ScriptFixes.cpp
   Original/Engine/Src/Engine.cpp
-  Original/Engine/Src/FContentManager.cpp
   src/Commons/Src/LineBreaking.cpp
   src/Engine/Render/Src/MeshIndices.cpp
   src/Engine/Render/Src/MovieMaterial.cpp
@@ -239,7 +241,6 @@ add_library(Engine SHARED
   src/Commons/Src/OutlineFont.cpp
   Original/Engine/Src/NullDrv.cpp
   src/Commons/Src/TextureBlocks.cpp
-  Original/Engine/Src/ULoadSaveManager.cpp
   Original/Engine/Src/ULodMesh.cpp
   Original/Engine/Src/UnActCol.cpp
   Original/Engine/Src/UnActor.cpp
@@ -284,8 +285,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnPhysic.cpp
   Original/Engine/Src/UnPixelShaderMaterial.cpp
   Original/Engine/Src/UnPlayer.cpp
-  Original/Engine/Src/UnPlayerProfile.cpp
-  Original/Engine/Src/UnPlayerStats.cpp
   Original/Engine/Src/UnPrim.cpp
   Original/Engine/Src/UnProjector.cpp
   Original/Engine/Src/UnRebuildTools.cpp
@@ -335,7 +334,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -529,6 +528,10 @@ if(BUILD_TESTING)
   add_executable(ScriptFixTests tests/ScriptFixTests.cpp)
   target_link_libraries(ScriptFixTests PRIVATE avaris_build_flags Engine)
   add_test(NAME ScriptFixTests COMMAND ScriptFixTests)
+
+  add_executable(ProfileTests tests/ProfileTests.cpp)
+  target_link_libraries(ProfileTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME ProfileTests COMMAND ProfileTests)
 
   add_executable(NavigationTests tests/NavigationTests.cpp)
   target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)
