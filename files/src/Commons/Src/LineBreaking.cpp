@@ -34,7 +34,7 @@ static void AddLine( const UNICHAR* Text, INT Start, INT End, TArray<FTextLine>&
 	}
 }
 
-static void BreakParagraph( const UNICHAR* Text, INT Start, INT End, INT Width, FCharacterWidth CharacterWidth, TArray<FTextLine>& Lines )
+static void BreakParagraph( const UNICHAR* Text, INT Start, INT End, FLOAT Width, FCharacterWidth CharacterWidth, TArray<FTextLine>& Lines )
 {
 	TArray<char> Breaks( End - Start );
 	set_linebreaks_utf16( Text + Start, End - Start, "", &Breaks(0) );
@@ -42,12 +42,13 @@ static void BreakParagraph( const UNICHAR* Text, INT Start, INT End, INT Width, 
 	const INT First = Start;
 	while( Start<End )
 	{
-		// The first character that does not fit.
-		INT Overflow = Start, Used = 0;
+		// The first character that does not fit. Letters drawn from outlines are not whole pixels wide.
+		INT Overflow = Start;
+		FLOAT Used = 0.f;
 		for( ; Overflow<End; Overflow++ )
 		{
-			Used += (INT)(CharacterWidth( Text[Overflow], Overflow+1<End ) + 0.5f);
-			if( Used>Width )
+			Used += CharacterWidth( Text[Overflow], Overflow+1<End );
+			if( Used>Width+0.01f )
 				break;
 		}
 		if( Overflow==End )
@@ -75,7 +76,7 @@ static void BreakParagraph( const UNICHAR* Text, INT Start, INT End, INT Width, 
 	}
 }
 
-void BreakIntoLines( const UNICHAR* Text, INT Width, UNICHAR LineEnd, FCharacterWidth CharacterWidth, TArray<FTextLine>& Lines )
+void BreakIntoLines( const UNICHAR* Text, FLOAT Width, UNICHAR LineEnd, FCharacterWidth CharacterWidth, TArray<FTextLine>& Lines )
 {
 	guardSlow(BreakIntoLines);
 	for( INT Start=0; Text[Start]; )

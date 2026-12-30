@@ -428,6 +428,30 @@ struct FIconSheet
 					return 0;
 		return 1;
 	}
+	// How much of a line lies on the edge of the other cell or next to it, and how much of that edge has a line.
+	UBOOL IsSoftEdge( INT Line, INT Filled ) const
+	{
+		INT Lines = 0, OnEdge = 0, Edges = 0, HasLine = 0;
+		for( INT Y=0; Y<CellHeight; Y++ )
+			for( INT X=0; X<CellWidth; X++ )
+			{
+				const INT Alpha = GetAlpha( Line, X, Y );
+				const UBOOL bEdge = IsEdge( Filled, X, Y );
+				UBOOL bNear = 0;
+				INT Most = 0;
+				for( INT DY=-1; DY<=1; DY++ )
+					for( INT DX=-1; DX<=1; DX++ )
+					{
+						bNear |= IsEdge( Filled, X + DX, Y + DY );
+						Most = ::Max<INT>( Most, GetAlpha( Line, X + DX, Y + DY ) );
+					}
+				Lines += Alpha;
+				OnEdge += bNear ? Alpha : 0;
+				Edges += bEdge;
+				HasLine += bEdge && Most > 64;
+			}
+		return OnEdge > Lines * 0.85f && HasLine > Edges * 0.85f;
+	}
 	// Whether a cell is the edge of the other one, which may be a pixel beside its place.
 	UBOOL FindEdge( INT Line, INT Filled, INT& MoveX, INT& MoveY ) const
 	{
@@ -452,7 +476,11 @@ struct FIconSheet
 					MoveY = DY;
 				}
 			}
-		return Best > Most * 0.8f;
+		if( Best > Most * 0.8f )
+			return 1;
+		// Lines with shades cover few pixels by half.
+		MoveX = MoveY = 0;
+		return IsSoftEdge( Line, Filled );
 	}
 	// How far the mean pixel is off, from 0 to 1.
 	FLOAT Compare( INT Cell, const FShapePicture& Picture ) const
@@ -498,7 +526,7 @@ void FShapePicture::TraceIcons( const TCHAR* Name, INT Width, INT Height, const 
 	guard(FShapePicture::TraceIcons);
 
 	const FIconSheet Sheet = { Width, Height, CellWidth, CellHeight, Colors };
-	const INT Version = 1;
+	const INT Version = 2;
 	const FString Revision = FString::Printf( TEXT("%i-%08X"), Version, FShapePicture::GetChecksum( Sheet.Width, Sheet.Height, Sheet.Colors ) );
 	FString Known;
 	if( GConfig->GetString( Name, TEXT("Revision"), Known, Config ) && Known == Revision )
@@ -510,7 +538,7 @@ void FShapePicture::TraceIcons( const TCHAR* Name, INT Width, INT Height, const 
 		for( INT Y=0; Y<Sheet.CellHeight; Y++ )
 			for( INT X=0; X<Sheet.CellWidth; X++ )
 				Alpha[Y * Sheet.CellWidth + X] = Sheet.GetAlpha( Cell, X, Y );
-		return TraceOutline( &Alpha[0], Sheet.CellWidth, Sheet.CellWidth, Sheet.CellHeight );
+		return TraceDrawing( &Alpha[0], Sheet.CellWidth, Sheet.CellWidth, Sheet.CellHeight );
 	};
 	FString Used;
 	for( INT Cell=0; Cell<Sheet.GetCount(); Cell++ )
@@ -528,7 +556,7 @@ void FShapePicture::TraceIcons( const TCHAR* Name, INT Width, INT Height, const 
 			WriteTracedCell( *Section, Sheet, Outline, bEdge, bEdge ? MoveX : 0.f, bEdge ? MoveY : 0.f, Config );
 			// One that did not work out stays a picture.
 			FShapePicture Picture;
-			if( Picture.Load( *Section, Config ) && Sheet.Compare( Written, Picture ) < 0.04f )
+			if( Picture.Load( *Section, Config ) && Sheet.Compare( Written, Picture ) < (bEdge ? 0.08f : 0.04f) )
 				Used += FString::Printf( TEXT("%s%i"), Used.Len() ? TEXT(",") : TEXT(""), Written );
 			else
 				debugf( NAME_Warning, TEXT("Shapes.ini: icon %s can not be traced"), *Section );

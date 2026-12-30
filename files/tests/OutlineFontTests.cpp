@@ -108,8 +108,60 @@ int main( int Count, char** Arguments )
 	CHECK( std::fabs( Bar.Contours[1][1].Y - 5.5 ) < 0.01 && std::fabs( Bar.Contours[2][0].Y - 7.5 ) < 0.01 );
 	CHECK( Bar.Contours[0][0].Y == 0 && Bar.Contours[0][2].Y == 12 && Bar.Contours[1][0].Y == 3 );
 
+	// The edge of a bar may consist of pieces that are not quite on one line.
+	Bar.Contours = { { { 0, 0 }, { 12, 0 }, { 12, 12 }, { 0, 12 } }, { { 3, 3 }, { 3, 6 }, { 6, 6.03f }, { 9, 6 }, { 9, 3 } }, { { 3, 7 }, { 3, 9.5f }, { 9, 9.5f }, { 9, 7 } } };
+	ThickenBars( Bar, 2 );
+	CHECK( std::fabs( Bar.Contours[2][0].Y - Bar.Contours[1][1].Y - 2 ) < 0.1 && std::fabs( Bar.Contours[2][3].Y - Bar.Contours[1][3].Y - 2 ) < 0.1 );
+
+	// In a small letter the bar gets whole rows of pixels, in a large one it stays.
+	const auto GetBar = []( float Scale, float& Top, float& Bottom )
+	{
+		FOutline Letter;
+		Letter.Contours = { { { 0, 0 }, { 12, 0 }, { 12, 12 }, { 0, 12 } }, { { 3, 3 }, { 3, 5.4f }, { 9, 5.4f }, { 9, 3 } }, { { 3, 6.7f }, { 3, 9.5f }, { 9, 9.5f }, { 9, 6.7f } } };
+		Letter.Transform( Scale, Scale, 0, 0 );
+		SnapBars( Letter );
+		Top = Letter.Contours[1][1].Y;
+		Bottom = Letter.Contours[2][0].Y;
+	};
+	float Top, Bottom;
+	GetBar( 1, Top, Bottom );
+	std::printf( "small bar: from %.2f to %.2f\n", Top, Bottom );
+	CHECK( std::fabs( Top - std::round( Top ) ) < 0.01 && std::fabs( Bottom - Top - 1 ) < 0.01 );
+	GetBar( 10, Top, Bottom );
+	CHECK( std::fabs( Top - 54 ) < 0.01 && std::fabs( Bottom - 67 ) < 0.01 );
+
+	// Drawings without smooth edges: steps become slants, chains of pixels stay in one piece, holes keep their corners.
+	const auto CheckDrawing = []( const char* Name, size_t Contours, double Limit, double Turn, auto Inside )
+	{
+		const int Size = 32, Scale = 4;
+		std::vector<uint8_t> Steps( Size * Size ), Large( Size * Size * Scale * Scale );
+		for( int Pixel = 0; Pixel < Size * Size; ++Pixel )
+			Steps[Pixel] = Inside( Pixel % Size + 0.5, Pixel / Size + 0.5 ) ? 255 : 0;
+		FOutline Outline = TraceDrawing( Steps.data(), Size, Size, Size );
+		CHECK( Outline.Contours.size() == Contours );
+		double Sharpest = 0;
+		for( const auto& Contour : Outline.Contours )
+			for( size_t i = 0, Num = Contour.size(); i < Num; ++i )
+			{
+				const FOutlinePoint &A = Contour[i], &B = Contour[(i + 1) % Num], &C = Contour[(i + 2) % Num];
+				const double Change = std::atan2( C.Y - B.Y, C.X - B.X ) - std::atan2( B.Y - A.Y, B.X - A.X );
+				Sharpest = std::max( Sharpest, std::fabs( std::remainder( Change, 6.283185307 ) ) * 57.29578 );
+			}
+		CHECK( Sharpest < Turn );
+		Outline.Transform( Scale, Scale, 0, 0 );
+		DrawOutline( Outline, Large.data(), Size * Scale, Size * Scale, Size * Scale );
+		const double Grown = Difference( Large, Paint( Size * Scale, [&]( double X, double Y ) { return Inside( X / Scale, Y / Scale ); } ) );
+		std::printf( "drawing of a %s: %i contours, turns of %.0f degrees, %.1f in four times the size\n", Name, int(Outline.Contours.size()), Sharpest, Grown );
+		CHECK( Grown < Limit );
+	};
+	CheckDrawing( "slope", 1, 5, 130, []( double X, double Y ) { return Y > 4 && Y < 28 && X > 4 + (28 - Y) * 0.5 && X < 12 + (28 - Y) * 0.5; } );
+	CheckDrawing( "disc", 1, 28, 30, []( double X, double Y ) { return std::hypot( X - 16, Y - 16 ) < 12; } );
+	CheckDrawing( "square hole", 2, 5, 95, []( double X, double Y ) { return X > 4 && X < 28 && Y > 4 && Y < 28 && !(X > 12 && X < 20 && Y > 12 && Y < 20); } );
+	CheckDrawing( "thin slant", 1, 15, 181, []( double X, double Y ) { return X > 4 && X < 28 && std::fabs( X - Y ) < 0.6; } );
+
 	const std::vector<uint8_t> Nothing( 64 );
 	CHECK( TraceOutline( Nothing.data(), 8, 8, 8 ).IsEmpty() );
+	CHECK( TraceDrawing( Nothing.data(), 8, 8, 8 ).IsEmpty() );
 
 	// A letter that touches the border of its picture.
 	const std::vector<uint8_t> Full( 64, 255 );

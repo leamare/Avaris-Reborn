@@ -187,6 +187,13 @@ namespace
 			return X < 0 || Y < 0 || X >= Width || Y >= Height ? 0.f : Alpha[size_t(Y) * Stride + X] / 255.f;
 		}
 		bool Inside( int X, int Y ) const { return At( X, Y ) >= 0.5f; }
+
+		// Of something thinner than a pixel, which covers no pixel by half: it is less covered on both sides.
+		bool IsThin( int X, int Y ) const
+		{
+			const float Own = At( X, Y );
+			return Own >= 0.25f && ((Own > At( X-1, Y ) && Own > At( X+1, Y )) || (Own > At( X, Y-1 ) && Own > At( X, Y+1 )));
+		}
 	};
 
 	struct FLine
@@ -195,6 +202,7 @@ namespace
 		FPoint	Middle, Direction;
 		float	Cost;
 		float	Doubt;		// Of short slanted ones, which may be a piece of a round corner.
+		bool	Level;
 	};
 }
 
@@ -274,7 +282,7 @@ static float FitLine( const std::vector<FPoint>& Points, size_t First, size_t Co
 	float Error = 0.f;
 	for( size_t i=0; i<Count; i++ )
 		Error = std::max( Error, std::fabs( Cross( Direction, Points[(First+i) % Num] - Middle ) ) );
-	Line = { First, Count, Middle, Direction, 0.f, 0.f };
+	Line = { First, Count, Middle, Direction, 0.f, 0.f, Level };
 	return Error;
 }
 
@@ -668,6 +676,22 @@ static std::vector<FPoint> TraceContour( const std::vector<FPoint>& Points )
 	return Result;
 }
 
+// Whether an outline that is drawn in the size of the picture looks like it.
+static bool LooksLike( const FOutline& Outline, const FPicture& Picture, float Limit )
+{
+	const int Width = Picture.Width, Height = Picture.Height;
+	std::vector<uint8_t> Drawn( (size_t)Width * Height, 0 );
+	DrawOutline( Outline, Drawn.data(), Width, Width, Height );
+	float Error = 0.f;
+	for( int Y=0; Y<Height; Y++ )
+		for( int X=0; X<Width; X++ )
+		{
+			const float Off = (float)Drawn[Y*Width+X] - Picture.Alpha[Y*Picture.Stride+X];
+			Error += Off * Off;
+		}
+	return Error <= Limit * Limit * Width * Height;
+}
+
 FOutline TraceOutline( const uint8_t* Alpha, int Stride, int Width, int Height )
 {
 	const FPicture Picture = { Alpha, Stride, Width, Height };
@@ -679,18 +703,294 @@ FOutline TraceOutline( const uint8_t* Alpha, int Stride, int Width, int Height )
 	}
 
 	// Drawn in the size of the picture it has to look like the picture. Else keep the points as they are.
-	std::vector<uint8_t> Drawn( (size_t)Width * Height, 0 );
-	DrawOutline( Outline, Drawn.data(), Width, Width, Height );
-	float Error = 0.f;
+	return LooksLike( Outline, Picture, 30.f ) ? Outline : Points;
+}
+
+/*-----------------------------------------------------------------------------
+	Tracing of small drawings, whose slanted and round edges are steps of
+	whole pixels. The steps are not part of the drawing: the edge is the
+	polygon with the fewest sides that has them, where a slanted side has
+	steps of the same length, and its corners are round unless they are large.
+-----------------------------------------------------------------------------*/
+
+//
+// The contours of the pixels that belong to the drawing. Pixels that only touch at a corner are connected, thin slanted lines
+// consist of them.
+//
+namespace
+{
+	struct FDrawnContour
+	{
+		std::vector<FPoint>		Points;
+		std::vector<uint8_t>	Ways;		// To the right, down, left or up, for each point.
+	};
+}
+static std::vector<FDrawnContour> FindDrawnContours( const FPicture& Picture )
+{
+	const int Width = Picture.Width, Height = Picture.Height;
+	std::vector<uint8_t> Drawn( size_t(Width) * Height ), Used( size_t(Width) * Height, 0 );
 	for( int Y=0; Y<Height; Y++ )
 		for( int X=0; X<Width; X++ )
+			Drawn[size_t(Y) * Width + X] = Picture.Inside( X, Y ) || Picture.IsThin( X, Y );
+	const auto Inside = [&]( int X, int Y ) { return X >= 0 && Y >= 0 && X < Width && Y < Height && Drawn[size_t(Y) * Width + X]; };
+
+	// Like in FindContours.
+	static const int StepX[] = { 1, 0, -1, 0 }, StepY[] = { 0, 1, 0, -1 }, OutX[] = { 0, 1, 0, -1 }, OutY[] = { -1, 0, 1, 0 };
+	std::vector<FDrawnContour> Contours;
+	for( int StartY=0; StartY<Height; StartY++ ) for( int StartX=0; StartX<Width; StartX++ )
+	{
+		if( !Inside( StartX, StartY ) || Inside( StartX, StartY-1 ) || (Used[size_t(StartY) * Width + StartX] & 1) )
+			continue;
+		FDrawnContour Contour;
+		int X = StartX, Y = StartY, Side = 0;
+		do
 		{
-			const float Off = (float)Drawn[Y*Width+X] - Alpha[Y*Stride+X];
-			Error += Off * Off;
+			Used[size_t(Y) * Width + X] |= 1 << Side;
+			const float Own = Picture.At( X, Y ), Beside = Picture.At( X + OutX[Side], Y + OutY[Side] );
+			float Out = Own + Beside - 0.5f;
+			if( !Inside( X - OutX[Side], Y - OutY[Side] ) )
+			{
+				// Both sides of a thin line: its middle is in the pixel, and it does not get too thin to be seen.
+				const float Behind = Picture.At( X - OutX[Side], Y - OutY[Side] );
+				Out = std::max( (Own + Beside + Behind) * 0.5f, 0.4f ) + (Beside - Behind) * 0.5f;
+			}
+			Contour.Points.push_back( { X + 0.5f + OutX[Side] * Out, Y + 0.5f + OutY[Side] * Out } );
+			Contour.Ways.push_back( uint8_t(Side) );
+
+			const int AheadX = X + StepX[Side], AheadY = Y + StepY[Side];
+			if( Inside( AheadX + OutX[Side], AheadY + OutY[Side] ) )
+			{
+				X = AheadX + OutX[Side];
+				Y = AheadY + OutY[Side];
+				Side = (Side + 3) & 3;
+			}
+			else if( Inside( AheadX, AheadY ) )
+				X = AheadX, Y = AheadY;
+			else
+				Side = (Side + 1) & 3;
 		}
-	if( Error > 30.f * 30.f * Width * Height )
+		while( X != StartX || Y != StartY || Side != 0 );
+		Contours.push_back( std::move( Contour ) );
+	}
+	return Contours;
+}
+
+//
+// The sides of the polygon, which divide the points between them. Empty if there is none.
+//
+static std::vector<FLine> FindSides( const FDrawnContour& Contour )
+{
+	const std::vector<FPoint>& Points = Contour.Points;
+	const size_t Num = Points.size(), MaxCount = std::min( Num - 1, size_t(160) );
+	const auto Way = [&]( size_t At ) { return Contour.Ways[At % Num]; };
+
+	// Points in a row that go the same way, and how many of them follow. Level is a row at one exact height, without the shades
+	// of a slanted line.
+	struct FRow
+	{
+		size_t	First, Count;
+		bool	Level, Tip;
+	};
+	std::vector<FRow> Rows( Num );
+	size_t Begin = 0;
+	while( Begin < Num && Way( Begin ) == Way( Begin + Num - 1 ) )
+		Begin++;
+	if( Begin == Num )
+		return std::vector<FLine>();
+	for( size_t First=Begin, End; First<Begin+Num; First=End )
+	{
+		float Low = 1e9f, High = -1e9f;
+		for( End=First; End<Begin+Num && Way( End )==Way( First ); End++ )
+		{
+			const float Place = Way( First ) & 1 ? Points[End % Num].X : Points[End % Num].Y;
+			Low = std::min( Low, Place );
+			High = std::max( High, Place );
+		}
+		// At the end of something the contour comes back.
+		const bool Tip = ((Way( First + Num - 1 ) + 2) & 3) == Way( End );
+		for( size_t i=First; i<End; i++ )
+			Rows[i % Num] = { First % Num, End - First, High - Low < 0.1f, Tip };
+	}
+
+	// All that may be a side, by the first point.
+	static const FPoint Ways[] = { { 1.f, 0.f }, { 0.f, 1.f }, { -1.f, 0.f }, { 0.f, -1.f } };
+	std::vector<std::vector<FLine>> Sides( Num );
+	for( size_t First=0; First<Num; First++ )
+	{
+		const FRow& Own = Rows[First];
+		const size_t Left = Own.Count - (First + Num - Own.First) % Num;
+		for( size_t Count=1; Count<=(Own.Level ? std::min( Left, MaxCount ) : 1); Count++ )
+		{
+			FLine Line;
+			FitLine( Points, First, Count, true, Line );
+			Line.Direction = Ways[Way( First )];
+			// A short one is rather a step, except at the end of something.
+			Line.Cost = Own.Tip ? 1.1f : Count == 1 ? 1.7f : Count == 2 ? 1.3f : 1.f;
+			Sides[First].push_back( Line );
+		}
+
+		// Slanted sides go at most two ways. All their whole steps are equally long, but for one pixel.
+		int Other = -1;
+		size_t Shortest[2] = { Num, Num }, Longest[2] = { 0, 0 }, Whole[2] = { 0, 0 };
+		bool Exact = Own.Level;
+		for( size_t Count=1, Bad=0; Count<=MaxCount && Bad<4; Count++ )
+		{
+			const size_t Last = (First + Count - 1) % Num;
+			const FRow& Row = Rows[Last];
+			Exact = Exact && Row.Level;
+			if( Way( Last ) != Way( First ) )
+			{
+				if( Other < 0 )
+					Other = Way( Last );
+				if( Way( Last ) != Other || ((Other + 2) & 3) == Way( First ) )
+					break;
+			}
+			if( Count < 2 || (Other < 0 && Own.Level) )
+				continue;
+			// The steps at both ends may be cut off.
+			const size_t Done = (Last + Num - Row.First) % Num + 1;
+			const size_t Ends[2] = { std::min( Left, Count ), std::min( Done, Count ) };
+			bool Good = true;
+			size_t Steps[2] = { Longest[0], Longest[1] };
+			for( int Kind=0; Kind<2; Kind++ )
+			{
+				size_t Most = Longest[Kind] ? Shortest[Kind] + 1 : 3;
+				// A long row is a level edge, unless there are more of them.
+				Good = Good && (!Longest[Kind] || (Longest[Kind] <= Most && Longest[Kind] <= (Whole[Kind] > 1 ? 8 : 4)));
+				for( int End=0; End<2; End++ )
+				{
+					const size_t At = End ? Last : First;
+					if( (Way( At ) != Way( First )) == (Kind == 1) && Rows[At].Level )
+					{
+						Good = Good && Ends[End] <= Most;
+						Steps[Kind] = std::max( Steps[Kind], Ends[End] );
+					}
+				}
+			}
+			// Steps are long only one way.
+			Good = Good && (Steps[0] < 2 || Steps[1] < 2);
+			FLine Line;
+			const float Error = FitLine( Points, First, Count, false, Line );
+			if( Done == Row.Count && Row.Level && Done < Count && Left != Count )
+			{
+				const int Kind = Way( Last ) != Way( First );
+				Shortest[Kind] = std::min( Shortest[Kind], Row.Count );
+				Longest[Kind] = std::max( Longest[Kind], Row.Count );
+				Whole[Kind]++;
+			}
+			// Shades tell exactly where the edge is.
+			const float Most = Exact ? 0.55f : 0.35f;
+			if( Error > Most || !Good )
+			{
+				Bad += Error > Most;
+				continue;
+			}
+			Bad = 0;
+			float Sum = 0.f;
+			for( size_t i=0; i<Count; i++ )
+				Sum += Off( Line, Points[(First+i) % Num] ) * Off( Line, Points[(First+i) % Num] );
+			// The number of sides counts first, then how close they are. Two points alone do not say much.
+			Line.Cost = 1.f + std::sqrt( Sum / Count ) + (Count == 2 ? 0.3f : 0.f);
+			Sides[First].push_back( Line );
+		}
+	}
+
+	// The cheapest way around, first from any point and then from where a side of that way starts.
+	std::vector<FLine> Result;
+	size_t Start = 0;
+	for( int Round=0; Round<3; Round++ )
+	{
+		std::vector<float> Cost( Num + 1, 1e9f );
+		std::vector<const FLine*> Last( Num + 1, nullptr );
+		Cost[0] = 0.f;
+		for( size_t i=0; i<Num; i++ )
+			if( Cost[i] < 1e9f )
+				for( const FLine& Line : Sides[(Start+i) % Num] )
+					if( i + Line.Count <= Num && Cost[i] + Line.Cost < Cost[i + Line.Count] )
+					{
+						Cost[i + Line.Count] = Cost[i] + Line.Cost;
+						Last[i + Line.Count] = &Line;
+					}
+		Result.clear();
+		if( !Last[Num] )
+			return Result;
+		for( size_t At=Num; At>0; At-=Last[At]->Count )
+			Result.push_back( *Last[At] );
+		std::reverse( Result.begin(), Result.end() );
+		Start = Result[Result.size() / 2].First;
+	}
+	return Result;
+}
+
+static std::vector<FPoint> TraceDrawnContour( const FDrawnContour& Contour )
+{
+	const std::vector<FPoint>& Points = Contour.Points;
+	const std::vector<FLine> Sides = Points.size() > 4 ? FindSides( Contour ) : std::vector<FLine>();
+	const size_t Num = Sides.size();
+	if( Num < 3 )
 		return Points;
-	return Outline;
+
+	// Where two sides meet, but not far from the points between which they do.
+	std::vector<FPoint> Corners( Num );
+	for( size_t i=0; i<Num; i++ )
+	{
+		const FLine &A = Sides[i], &B = Sides[(i+1) % Num];
+		const FPoint Near = (Points[(A.First+A.Count-1) % Points.size()] + Points[B.First % Points.size()]) * 0.5f;
+		float XX = 0.02f, XY = 0.f, YY = 0.02f, X = 0.f, Y = 0.f;
+		for( const FLine* Line : { &A, &B } )
+		{
+			const FPoint Across = { -Line->Direction.Y, Line->Direction.X };
+			const float Away = Dot( Across, Line->Middle - Near );
+			XX += Across.X * Across.X;
+			XY += Across.X * Across.Y;
+			YY += Across.Y * Across.Y;
+			X += Across.X * Away;
+			Y += Across.Y * Away;
+		}
+		const float Scale = 1.f / (XX * YY - XY * XY);
+		FPoint Move = { (YY * X - XY * Y) * Scale, (XX * Y - XY * X) * Scale };
+		const float Far = Length( Move );
+		Corners[i] = Near + (Far > 1.f ? Move * (1.f / Far) : Move);
+	}
+
+	std::vector<FPoint> Result;
+	for( size_t i=0; i<Num; i++ )
+	{
+		const FPoint Corner = Corners[i], Before = Corners[(i+Num-1) % Num] - Corner, After = Corners[(i+1) % Num] - Corner;
+		const FPoint Chord = Normal( After - Before );
+		// A curve from the middle of one side to the middle of the other that comes within half a pixel of the corner.
+		const float High = std::fabs( Cross( Chord, Before ) ) * 0.5f, Reach = 0.5f * (std::fabs(Chord.X) + std::fabs(Chord.Y));
+		const float Pull = High > Reach ? (1.f - Reach / High) / 0.75f : 0.f;
+		// Two level edges that meet have a corner in the drawing, a round one would have steps.
+		const FLine &In = Sides[i], &Out = Sides[(i+1) % Num];
+		const bool Square = In.Level && Out.Level && In.Count > 1 && Out.Count > 1 && In.Count + Out.Count > 4;
+		if( Pull >= 1.f || Square )
+		{
+			Result.push_back( Corner );
+			continue;
+		}
+		// Long sides stay straight for the most part.
+		const float Longest = 2.5f;
+		const auto Half = [&]( FPoint Side ) { return Side * std::min( 0.5f, Longest / std::max( Length( Side ), 0.001f ) ); };
+		const FPoint From = Corner + Half( Before ), To = Corner + Half( After );
+		const float Handle = std::max( Pull, 0.55f );
+		const FPoint P[] = { From, From + (Corner - From) * Handle, To + (Corner - To) * Handle, To };
+		Result.push_back( From );
+		AddCubic( Result, P, 6 );
+	}
+	return Result;
+}
+
+FOutline TraceDrawing( const uint8_t* Alpha, int Stride, int Width, int Height )
+{
+	const FPicture Picture = { Alpha, Stride, Width, Height };
+	FOutline Outline, Points;
+	for( auto& Contour : FindDrawnContours( Picture ) )
+	{
+		Outline.Contours.push_back( TraceDrawnContour( Contour ) );
+		Points.Contours.push_back( std::move( Contour.Points ) );
+	}
+	return LooksLike( Outline, Picture, 45.f ) ? Outline : Points;
 }
 
 // How deep a point is inside, negative outside.
@@ -809,7 +1109,7 @@ void SharpenSlants( FOutline& Outline, float Longest )
 		}
 }
 
-void ThickenBars( FOutline& Outline, float Least )
+namespace
 {
 	struct FEdge
 	{
@@ -817,14 +1117,47 @@ void ThickenBars( FOutline& Outline, float Least )
 		bool	Forward;
 		float	Move = 0.f;
 	};
+}
+
+// The level edges that are longer than this. One may consist of many pieces if curves are at its ends.
+static std::vector<FEdge> FindEdges( const FOutline& Outline, float Longer, float Uneven )
+{
 	std::vector<FEdge> Edges;
 	for( const auto& Contour : Outline.Contours )
-		for( size_t i=0; i<Contour.size(); i++ )
+	{
+		const size_t Num = Contour.size();
+		const auto Way = [&]( size_t i )
 		{
-			const FPoint A = Contour[i], B = Contour[(i+1) % Contour.size()];
-			if( std::fabs(B.Y - A.Y) < 0.05f && std::fabs(B.X - A.X) > Least * 1.5f )
-				Edges.push_back( { std::min( A.X, B.X ), std::max( A.X, B.X ), (A.Y + B.Y) * 0.5f, B.X > A.X } );
+			const FPoint Step = Contour[(i+1) % Num] - Contour[i % Num];
+			return std::fabs(Step.Y) > Uneven || std::fabs(Step.Y) > std::fabs(Step.X) * 0.1f ? 0 : Step.X > 0.f ? 1 : -1;
+		};
+		size_t Begin = 0;
+		while( Begin < Num && Way( Begin ) && Way( Begin ) == Way( Begin + Num - 1 ) )
+			Begin++;
+		for( size_t First=Begin, End; First<Begin+Num; First=End )
+		{
+			End = First + 1;
+			if( !Way( First ) )
+				continue;
+			while( End < Begin + Num && Way( End ) == Way( First ) )
+				End++;
+			const FPoint A = Contour[First % Num], B = Contour[End % Num];
+			if( std::fabs(B.X - A.X) <= Longer )
+				continue;
+			// Where most of it is.
+			float Sum = 0.f;
+			for( size_t i=First; i<End; i++ )
+				Sum += (Contour[i % Num].Y + Contour[(i+1) % Num].Y) * 0.5f * std::fabs( Contour[(i+1) % Num].X - Contour[i % Num].X );
+			Edges.push_back( { std::min( A.X, B.X ), std::max( A.X, B.X ), Sum / std::fabs( B.X - A.X ), B.X > A.X } );
 		}
+	}
+	return Edges;
+}
+
+// Finds strokes between two level edges, not those at the ends of the letter, and moves their edges to what the function says.
+template<class F> static void ChangeBars( FOutline& Outline, float Highest, float Closest, float Uneven, F Change )
+{
+	std::vector<FEdge> Edges = FindEdges( Outline, Highest * 1.5f, Uneven );
 	float MinX, MinY, MaxX, MaxY;
 	Outline.GetBounds( MinX, MinY, MaxX, MaxY );
 	for( FEdge& Top : Edges )
@@ -832,14 +1165,16 @@ void ThickenBars( FOutline& Outline, float Least )
 		{
 			const float High = Bottom.Y - Top.Y, Middle = (Top.Y + Bottom.Y) * 0.5f;
 			const float Both = std::min( Top.Right, Bottom.Right ) - std::max( Top.Left, Bottom.Left );
-			if( Top.Forward == Bottom.Forward || High <= 0.f || High >= Least || Both < Least * 1.5f )
+			if( Top.Forward == Bottom.Forward || High <= 0.f || High >= Highest || Both < Highest * 1.5f )
 				continue;
 			// What is between the edges has to be the stroke and not a gap, and the ends of the letter stay in line.
 			const float X = std::max( Top.Left, Bottom.Left ) + Both * 0.5f;
-			if( FindDepth( Outline, { X, Middle } ) <= 0.f || Top.Y < MinY + Least * 0.5f || Bottom.Y > MaxY - Least * 0.5f )
+			if( FindDepth( Outline, { X, Middle } ) <= 0.f || Top.Y < MinY + Highest * 0.5f || Bottom.Y > MaxY - Highest * 0.5f )
 				continue;
-			Top.Move = -(Least - High) * 0.5f;
-			Bottom.Move = (Least - High) * 0.5f;
+			float NewTop = Top.Y, NewBottom = Bottom.Y;
+			Change( NewTop, NewBottom );
+			Top.Move = NewTop - Top.Y;
+			Bottom.Move = NewBottom - Bottom.Y;
 		}
 
 	// All that lies between two edges moves with them, or the ends of a stroke would stay behind and stick out.
@@ -848,12 +1183,12 @@ void ThickenBars( FOutline& Outline, float Least )
 	std::sort( Edges.begin(), Edges.end(), []( const FEdge& A, const FEdge& B ) { return A.Y < B.Y; } );
 	std::vector<FEdge> Levels;
 	for( const FEdge& Edge : Edges )
-		if( Levels.empty() || Edge.Y - Levels.back().Y > Least * 0.1f )
+		if( Levels.empty() || Edge.Y - Levels.back().Y > Highest * 0.1f )
 			Levels.push_back( Edge );
 		else if( std::fabs(Edge.Move) > std::fabs(Levels.back().Move) )
 			Levels.back() = Edge;
 	for( size_t i=1; i<Levels.size(); i++ )
-		if( Levels[i].Y + Levels[i].Move <= Levels[i-1].Y + Levels[i-1].Move )
+		if( Levels[i].Y + Levels[i].Move <= Levels[i-1].Y + Levels[i-1].Move + Closest )
 			return;
 	for( auto& Contour : Outline.Contours )
 		for( FPoint& Point : Contour )
@@ -867,6 +1202,31 @@ void ThickenBars( FOutline& Outline, float Least )
 			const float Part = std::min( std::max( (Point.Y - A.Y) / (B.Y - A.Y), 0.f ), 1.f );
 			Point.Y += A.Move + (B.Move - A.Move) * Part;
 		}
+}
+
+void ThickenBars( FOutline& Outline, float Least )
+{
+	ChangeBars( Outline, Least, 0.f, 0.05f, [&]( float& Top, float& Bottom )
+	{
+		const float More = (Least - (Bottom - Top)) * 0.5f;
+		Top -= More;
+		Bottom += More;
+	} );
+}
+
+void SnapBars( FOutline& Outline )
+{
+	float MinX, MinY, MaxX, MaxY;
+	Outline.GetBounds( MinX, MinY, MaxX, MaxY );
+	const float High = MaxY - MinY;
+	if( Outline.IsEmpty() || High > 40.f )
+		return;
+	ChangeBars( Outline, High * 0.3f, 0.6f, High * 0.02f, []( float& Top, float& Bottom )
+	{
+		const float Whole = std::max( std::round( Bottom - Top ), 1.f );
+		Top = std::round( (Top + Bottom - Whole) * 0.5f );
+		Bottom = Top + Whole;
+	} );
 }
 
 /*-----------------------------------------------------------------------------

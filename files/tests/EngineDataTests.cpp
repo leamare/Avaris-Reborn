@@ -30,11 +30,16 @@ static FLOAT TenWide( UNICHAR Character, UBOOL bFollowed )
 	return 10.f;
 }
 
+static FLOAT AlmostTenWide( UNICHAR Character, UBOOL bFollowed )
+{
+	return 10.4f;
+}
+
 // The lines, joined by '/'.
-static std::u16string Broken( const char16_t* Text, INT Width, UNICHAR LineEnd='|' )
+static std::u16string Broken( const char16_t* Text, INT Width, UNICHAR LineEnd='|', FCharacterWidth CharacterWidth=TenWide )
 {
 	TArray<FTextLine> Lines;
-	BreakIntoLines( (const UNICHAR*)Text, Width, LineEnd, TenWide, Lines );
+	BreakIntoLines( (const UNICHAR*)Text, Width, LineEnd, CharacterWidth, Lines );
 	std::u16string Result;
 	for( INT i=0; i<Lines.Num(); i++ )
 		Result += (i ? u"/" : u"") + std::u16string( Text + Lines(i).Start, Lines(i).Length );
@@ -45,6 +50,7 @@ static void TestLines()
 {
 	Expect( Broken(u"one two three",70)==u"one two/three", "a line ends after the last word that fits" );
 	Expect( Broken(u"one two three",200)==u"one two three", "a short text stays one line" );
+	Expect( Broken(u"one two three",130,'|',AlmostTenWide)==u"one two/three", "parts of pixels count too" );
 	Expect( Broken(u"ab",1)==u"a/b", "a line has at least one character" );
 	Expect( Broken(u"abcdef gh",40)==u"abcd/ef/gh", "a word longer than the line is cut" );
 	Expect( Broken(u"one|two",200)==u"one/two", "the separator ends a line" );

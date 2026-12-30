@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnCanvas.cpp b/src/Engine/Src/UnCanvas.cpp
-index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa10820929e5f4e5 100644
+index 39c7462c675296cd0b305e25dcb01be32a990ed8..a7fdf87807a34868ca588d7d85bb98606ad8d625 100644
 --- a/src/Engine/Src/UnCanvas.cpp
 +++ b/src/Engine/Src/UnCanvas.cpp
 @@ -8,8 +8,8 @@ Revision history:
@@ -158,7 +158,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  				bDrawUnderline = bUnderlineNext;
  			}
-@@ -285,53 +337,66 @@ static FLOAT DrawString
+@@ -285,55 +337,66 @@ static FLOAT DrawString
  	unguardSlow;
  }
  
@@ -194,14 +194,14 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  	FLOAT Width, Height;
 -
 -	if ( C == 2 )
--	{
++	if( GWrap.ButtonFont )
+ 	{
 -		bStaticUseButtonFont = true;
 -		return 0;
 -	}
 -
 -	if ( bStaticUseButtonFont )
-+	if( GWrap.ButtonFont )
- 	{
+-	{
 -		bStaticUseButtonFont = false;
 -		StaticWrapButtonFont->GetCharSize(C,Width,Height);
 -		return Width * StaticXboxFontRatio * StaticWrapScale;
@@ -243,6 +243,8 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
 +	GWrap.ButtonFollows	= 0;
 +	if( GWrap.ButtonFont )
  	{
+-		StaticXboxFontRatio = 1.f;
+-        LineBreak_SetCallback( GetCharWidthW, NULL );
 +		// The pictures are as high as the text.
 +		FLOAT Ignored, Height, ButtonHeight;
 +		GWrap.Font->GetCharSize( 'A', Ignored, Height );
@@ -254,13 +256,13 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
 +	TArray<UNICHAR> Unicode( appStrlen(Text) + 1 );
 +	appToUnicode( Text, &Unicode(0) );
 +	TArray<FTextLine> Lines;
-+	BreakIntoLines( &Unicode(0), (INT)Width, (BYTE)EOL, WrapCharacterWidth, Lines );
++	BreakIntoLines( &Unicode(0), Width, (BYTE)EOL, WrapCharacterWidth, Lines );
 +	for( INT i=0; i<Lines.Num(); i++ )
 +		new(*OutArray)FString( FString(Text).Mid( Lines(i).Start, Lines(i).Length ) );
  	unguardSlow;
  }
  
-@@ -569,18 +634,33 @@ void UCanvas::Init( UViewport* InViewport )
+@@ -571,18 +634,33 @@ void UCanvas::Init( UViewport* InViewport )
  
  		XBoxButtonFont = Cast<UFont>(StaticLoadObject(UFont::StaticClass(),NULL,*XBoxButtonFontName,NULL,LOAD_NoWarn,NULL));
  		checkSlow(XBoxButtonFont);
@@ -295,7 +297,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  	// Copy size parameters from viewport.
  	ClipX = Viewport->SizeX;
-@@ -589,16 +669,16 @@ void UCanvas::Update()
+@@ -591,16 +669,16 @@ void UCanvas::Update()
  	SizeY = appTrunc( ClipY );
  
  	// offset top left corner to center of viewport (0,0)
@@ -316,7 +318,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  	unguard;
  }
-@@ -705,11 +785,14 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
+@@ -707,11 +785,14 @@ void UCanvas::execDrawTile( FFrame& Stack, RESULT_DECL )
  	}
  //	unclock(GScriptCycles);
  //	clock(GStats.DWORDStats(GEngineStats.STATS_Game_CanvasCycles));
@@ -333,7 +335,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  		}
  		else
  		{
-@@ -789,7 +872,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
+@@ -791,7 +872,7 @@ void UCanvas::DrawActorTile( AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL
  		return;
  
  	// draw any pending canvas primitives
@@ -342,7 +344,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  	// save viewport state
  	FVector		SavedLocation = Viewport->Actor->Location;
-@@ -853,7 +936,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
+@@ -855,7 +936,7 @@ void UCanvas::DrawActor( AActor* Actor, UBOOL WireFrame, UBOOL ClearZ, FLOAT Dis
      guard(UCanvas::DrawActor)
  
      if ( pCanvasUtil )
@@ -351,7 +353,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
      if (!Actor || Actor->bDeleteMe)
  	{
-@@ -1082,7 +1165,13 @@ void UCanvas::execDrawTileStretched( FFrame& Stack, RESULT_DECL )
+@@ -1084,7 +1165,13 @@ void UCanvas::execDrawTileStretched( FFrame& Stack, RESULT_DECL )
  	P_GET_FLOAT(AHeight);
  	P_FINISH;
  
@@ -366,7 +368,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  	unguard;
  
-@@ -1165,6 +1254,10 @@ void UCanvas::DrawTileStretchedUV(UMaterial* Mat, FLOAT Left, FLOAT Top, FLOAT A
+@@ -1167,6 +1254,10 @@ void UCanvas::DrawTileStretchedUV(UMaterial* Mat, FLOAT Left, FLOAT Top, FLOAT A
  	if (Style==NULL)
  		return;
  
@@ -377,7 +379,59 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  	// Get the size of the image
  
  	FLOAT mW = UL;
-@@ -1669,11 +1762,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
+@@ -1187,6 +1278,14 @@ void UCanvas::DrawTileStretchedUV(UMaterial* Mat, FLOAT Left, FLOAT Top, FLOAT A
+ 	FLOAT afX, afY;     // absolute values of fX and fY; these are calculated using known non-negative values and then copysign is used to
+ 	FLOAT fX, fY;		// set the signed values here. afX is always used when refering into the image and fX to refer to the screen.
+ 
++	// A part of a picture that is enlarged must not mix with what is next to it: the outer edges begin in the middle of a pixel.
++	FLOAT InU = 0.f, InV = 0.f;
++	if( pTransformMat && FVector(pTransformMat->M[0][0],pTransformMat->M[0][1],pTransformMat->M[0][2]).SizeSquared() > 1.01f )
++	{
++		InU = mW < Mat->MaterialUSize() ? 0.5f : 0.f;
++		InV = mH < Mat->MaterialVSize() ? 0.5f : 0.f;
++	}
++
+ 	// Draw the spans first
+ 
+ 		// Top and Bottom
+@@ -1202,8 +1301,8 @@ void UCanvas::DrawTileStretchedUV(UMaterial* Mat, FLOAT Left, FLOAT Top, FLOAT A
+ 		
+ 		fX = appCopySign(afX, AWidth);
+ 		fY = appCopySign(afY, AHeight);
+-		DrawTile(Mat, CurX+fX,	CurY,					SmallTileW,		fY,		U+MidX,	V,			1,		afY,	0, Color, bFlipUL, bFlipVL, pTransformMat);
+-		DrawTile(Mat, CurX+fX,	CurY+AHeight-fY,		SmallTileW,		fY,		U+MidX,	V+mH-afY,	1,		afY,	0, Color, bFlipUL, bFlipVL, pTransformMat);
++		DrawTile(Mat, CurX+fX,	CurY,					SmallTileW,		fY,		U+MidX,	V+InV,		1,		afY-InV,	0, Color, bFlipUL, bFlipVL, pTransformMat);
++		DrawTile(Mat, CurX+fX,	CurY+AHeight-fY,		SmallTileW,		fY,		U+MidX,	V+mH-afY,	1,		afY-InV,	0, Color, bFlipUL, bFlipVL, pTransformMat);
+ 	}
+ 	else
+ 		afX = AbsWidth / 2.f;
+@@ -1216,8 +1315,8 @@ void UCanvas::DrawTileStretchedUV(UMaterial* Mat, FLOAT Left, FLOAT Top, FLOAT A
+ 
+ 		fX = appCopySign(afX, AWidth);
+ 		fY = appCopySign(afY, AHeight);
+-		DrawTile(Mat, CurX,				CurY+fY,	fX,	SmallTileH,		U,			V+afY, afX,	1,	0,	Color, bFlipUL, bFlipVL, pTransformMat);
+-		DrawTile(Mat, CurX+AWidth-fX,	CurY+fY,	fX,	SmallTileH,		U+mW-afX,	V+afY, afX,	1,	0,	Color, bFlipUL, bFlipVL, pTransformMat);
++		DrawTile(Mat, CurX,				CurY+fY,	fX,	SmallTileH,		U+InU,		V+afY, afX-InU,	1,	0,	Color, bFlipUL, bFlipVL, pTransformMat);
++		DrawTile(Mat, CurX+AWidth-fX,	CurY+fY,	fX,	SmallTileH,		U+mW-afX,	V+afY, afX-InU,	1,	0,	Color, bFlipUL, bFlipVL, pTransformMat);
+ 	}
+ 	else
+ 		afY = AbsHeight / 2.f;
+@@ -1231,10 +1330,10 @@ void UCanvas::DrawTileStretchedUV(UMaterial* Mat, FLOAT Left, FLOAT Top, FLOAT A
+ 
+ 	// Draw the 4 corners.
+ 
+-	DrawTile(Mat, CurX,				CurY,				fX, fY, U,			V,			afX, afY, 0,Color, bFlipUL, bFlipVL, pTransformMat);//topleft
+-	DrawTile(Mat, CurX+AWidth-fX,	CurY,				fX, fY,	U+mW-afX,	V,			afX, afY, 0,Color, bFlipUL, bFlipVL, pTransformMat);//topright
+-	DrawTile(Mat, CurX,				CurY+AHeight-fY,	fX, fY, U,			V+mH-afY,	afX, afY, 0,Color, bFlipUL, bFlipVL, pTransformMat);//bottomleft
+-	DrawTile(Mat, CurX+AWidth-fX,	CurY+AHeight-fY,	fX, fY,	U+mW-afX,	V+mH-afY,	afX, afY, 0,Color, bFlipUL, bFlipVL, pTransformMat);//bottomright
++	DrawTile(Mat, CurX,				CurY,				fX, fY, U+InU,		V+InV,		afX-InU, afY-InV, 0,Color, bFlipUL, bFlipVL, pTransformMat);//topleft
++	DrawTile(Mat, CurX+AWidth-fX,	CurY,				fX, fY,	U+mW-afX,	V+InV,		afX-InU, afY-InV, 0,Color, bFlipUL, bFlipVL, pTransformMat);//topright
++	DrawTile(Mat, CurX,				CurY+AHeight-fY,	fX, fY, U+InU,		V+mH-afY,	afX-InU, afY-InV, 0,Color, bFlipUL, bFlipVL, pTransformMat);//bottomleft
++	DrawTile(Mat, CurX+AWidth-fX,	CurY+AHeight-fY,	fX, fY,	U+mW-afX,	V+mH-afY,	afX-InU, afY-InV, 0,Color, bFlipUL, bFlipVL, pTransformMat);//bottomright
+ 
+ 	unguard;
+ }
+@@ -1671,11 +1770,11 @@ void UCanvas::execSetCanvasMatrix(FFrame& Stack,RESULT_DECL)
  	// just rebuild the util matrices
  	if (pCanvasUtil != NULL)
  	{
@@ -393,7 +447,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  	}
  	else
  	{
-@@ -1688,7 +1781,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
+@@ -1690,7 +1789,7 @@ void UCanvas::execForceFlush(FFrame& Stack,RESULT_DECL)
  	P_FINISH;
  	if (pCanvasUtil != NULL)
  	{
@@ -402,7 +456,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  	}
  }
  IMPLEMENT_FUNCTION(UCanvas,-1,execForceFlush);
-@@ -1698,7 +1791,7 @@ void UCanvas::Flush()
+@@ -1700,7 +1799,7 @@ void UCanvas::Flush()
  {
  	if (pCanvasUtil != NULL)
  	{
@@ -411,7 +465,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  	}
  }
  
-@@ -1743,7 +1836,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1745,7 +1844,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		return;
  
  	// draw any pending canvas primitives
@@ -420,7 +474,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  	// z buffer clear of entire viewport to the closest z value possible (z=0)
  	const FLOAT CLOSEST_Z = 0.f;
-@@ -1759,7 +1852,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1761,7 +1860,7 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  
  	// draw tile to clear z values
  	// z writes are enabled for STY_AlphaZ and color writes are disabled
@@ -429,7 +483,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  		X1, Y1,
  		X2, Y2,
  		0,0,1,1,
-@@ -1768,14 +1861,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
+@@ -1770,14 +1869,14 @@ void UCanvas::SetCanvasMask( FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z )
  		ConstantColor->Color,
  		STY_AlphaZ
  	);
@@ -446,7 +500,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  	unguard;
  }
-@@ -1813,10 +1906,10 @@ void UCanvas::ClearCanvasMask()
+@@ -1815,10 +1914,10 @@ void UCanvas::ClearCanvasMask()
  		return;
  
  	// draw any pending canvas primitives in masked region
@@ -459,7 +513,7 @@ index 67512909c4bf08db82bb69596a9c84235a54d064..87273fa9505b16fc1469d41faa108209
  
  	// clear depth values again
  	Viewport->RI->Clear(0,FColor(0,0,0),1,1.f,0);
-@@ -1879,6 +1972,28 @@ void UCanvas::execDrawTextDualFont(FFrame& Stack, RESULT_DECL)
+@@ -1881,6 +1980,28 @@ void UCanvas::execDrawTextDualFont(FFrame& Stack, RESULT_DECL)
  		FLOAT EdgeX = CurX + XL; // right edge of each line
  		UFont* PrimaryFont = Font; // remember primary font for switching between it and secondary font
  

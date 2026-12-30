@@ -163,7 +163,8 @@ static void TestIcons(const char* Config)
 					First[Kind] = X;
 			}
 	}
-	Expect(Abs(Areas[1] - (PI * 144.0 - 36.0)) < 14.0, "a filled icon has its size");
+	// Smoothing the steps of the pixels takes about a sixth of a pixel from round edges.
+	Expect(Abs(Areas[1] - (PI * 144.0 - 36.0)) < 18.0, "a filled icon has its size");
 	Expect(Abs(Areas[0] - (PI * (144.0 - 121.0) + 32.0 - 4.0)) < 14.0, "the edge of an icon has its size");
 	Expect(Across[0] >= 8 && Across[0] <= 12 && Abs(First[1] - First[0] - 10) <= 1, "the edge of an icon is a line in its place");
 }

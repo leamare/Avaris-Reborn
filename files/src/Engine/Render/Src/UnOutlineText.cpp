@@ -399,7 +399,7 @@ static std::shared_ptr<FFontFamily> LoadFamily( const TCHAR* Name )
 	// Made once and kept beside the other files, until the settings or the way to make it change.
 	if( GConfig->GetString( Name, TEXT("Traced"), Fonts, FontConfig ) && Fonts.Len() )
 	{
-		const INT Version = 3;
+		const INT Version = 4;
 		const FString File = FString::Printf( TEXT("%s.ttf"), Name );
 		const DWORD Revision = appStrCrcCaps( *FString::Printf( TEXT("%i|%s|%s"), Version, *Fonts, *Other ) );
 		if( !LoadTrueType( *File, Result->Traced, Result->TracedFile ) || Result->Traced.GetRevision() != Revision )
@@ -585,6 +585,7 @@ static const FDrawnLetter* FindLetter( FTextFont& Font, TCHAR Character, FLOAT S
 	if( !Outline.IsEmpty() )
 	{
 		Outline.Transform( ScaleX, Capital / Font.Pictures->Capital, Phase / 4.f, 0.f );
+		SnapBars( Outline );
 		FLOAT MinX, MinY, MaxX, MaxY;
 		Outline.GetBounds( MinX, MinY, MaxX, MaxY );
 		Letter.Left = appFloor( MinX );
