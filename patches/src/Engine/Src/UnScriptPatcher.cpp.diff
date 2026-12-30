@@ -2,16 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Src/UnScriptPatcher.cpp b/src/Engine/Src/UnScr
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnScriptPatcher.cpp
 rename to src/Engine/Src/UnScriptPatcher.cpp
-index 7c5ea1b1d05b31058928d920e33e896e0f68bf94..3b444c6f9127ce43ed34b1eecbb1249f6971aa44 100644
+index 7c5ea1b1d05b31058928d920e33e896e0f68bf94..03cd9f672757a7bae7a365dd02b158ee164627e9 100644
 --- a/Avaris-UC2004/Engine/Src/UnScriptPatcher.cpp
 +++ b/src/Engine/Src/UnScriptPatcher.cpp
-@@ -1,5 +1,5 @@
+@@ -1,6 +1,6 @@
  
 -#include "EnginePrivate.h"
+-#include "UnLinker.h"
 +#include "Engine.h"
- #include "UnLinker.h"
++#include "PackageFiles.h"
  #include "UnScriptPatcher.h"
  #include "ScriptPatches.h"
+ 
 @@ -139,12 +139,14 @@ UBOOL FLinkerPatchData::Apply( ULinkerLoad* Loader, FPatchReader& Ar, UBOOL bCre
  		Names.Remove(i--);
  	}

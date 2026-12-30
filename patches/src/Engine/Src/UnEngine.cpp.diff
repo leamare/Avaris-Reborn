@@ -1,16 +1,18 @@
 diff --git a/src/Engine/Src/UnEngine.cpp b/src/Engine/Src/UnEngine.cpp
-index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..3d75c51202e015dadf55e0ee8813feaee48d2021 100644
+index ca11bb388c0f66ead7f7c9e8cee69695ab8aae6c..03e121f317f663e1b582944fd88f621bf8d30bb7 100644
 --- a/src/Engine/Src/UnEngine.cpp
 +++ b/src/Engine/Src/UnEngine.cpp
-@@ -6,7 +6,7 @@
+@@ -6,8 +6,8 @@
  		* Created by Tim Sweeney
  =============================================================================*/
  
 -#include "EnginePrivate.h"
+-#include "UnLinker.h"
 +#include "Engine.h"
- #include "UnLinker.h"
++#include "PackageFiles.h"
  /*-----------------------------------------------------------------------------
  	Object class implementation.
+ -----------------------------------------------------------------------------*/
 @@ -144,7 +144,7 @@ void UEngine::Init()
  	// Subsystems.
  	FURL::StaticInit();

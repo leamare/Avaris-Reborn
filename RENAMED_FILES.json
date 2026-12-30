@@ -172,10 +172,6 @@
     "to": "src/Editor/Src/UConvertMaterialCommandlet.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UCutdownContentCommandlet.cpp",
-    "to": "src/Editor/Src/UCutdownContentCommandlet.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UDXTConvertCommandlet.cpp",
     "to": "src/Editor/Src/UDXTConvertCommandlet.cpp"
   },

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Editor/Inc/Editor.h b/src/Editor/Inc/Editor.h
 similarity index 96%
 rename from Avaris-UC2004/Editor/Inc/Editor.h
 rename to src/Editor/Inc/Editor.h
-index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..820dc9ad682e2041441d5c38f721cacbd06e38e8 100644
+index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..08ec9c0134c7af0751cd87ce850af25d40d17923 100644
 --- a/Avaris-UC2004/Editor/Inc/Editor.h
 +++ b/src/Editor/Inc/Editor.h
 @@ -24,7 +24,6 @@ struct EDITOR_API FBuilderPoly
@@ -36,7 +36,7 @@ index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..820dc9ad682e2041441d5c38f721cacb
  #define OUT_ARRAY_EXPORT_PF TEXT("..\\XboxTextures\\Source\\%s.uma")
  
 -//#include "UnLinker.h"
-+#include "UnLinker.h"
++#include "PackageFiles.h"
  
  /**
   * This exporter knows how to export the various arrays contained within a

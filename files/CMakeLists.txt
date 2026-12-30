@@ -172,6 +172,10 @@ add_library(Core SHARED
   src/Engine/Core/Src/ImportExport.cpp
   src/Engine/Core/Src/Properties.cpp
   src/Engine/Core/Src/PropertyGroups.cpp
+  src/Engine/Core/Src/PackageFiles.cpp
+  src/Engine/Core/Src/PackageReader.cpp
+  src/Engine/Core/Src/PackageLoading.cpp
+  src/Engine/Core/Src/PackageWriter.cpp
   src/Engine/Core/Src/BitStream.cpp
   src/Engine/Core/Src/DynamicArray.cpp
   src/Engine/Core/Src/TextString.cpp
@@ -179,7 +183,6 @@ add_library(Core SHARED
   Original/Core/Src/UnClass.cpp
   src/Engine/Core/Src/PackageMap.cpp
   Original/Core/Src/UnCorSc.cpp
-  Original/Core/Src/UnLinker.cpp
   src/Engine/Core/Src/Mathematics.cpp
   src/Engine/Core/Src/MemoryStack.cpp
   src/Engine/Core/Src/SystemFiles.cpp
@@ -631,6 +634,10 @@ if(BUILD_TESTING)
   add_executable(PropertyTests tests/PropertyTests.cpp)
   target_link_libraries(PropertyTests PRIVATE avaris_build_flags Core)
   add_test(NAME PropertyTests COMMAND PropertyTests)
+
+  add_executable(PackageTests tests/PackageTests.cpp)
+  target_link_libraries(PackageTests PRIVATE avaris_build_flags Core)
+  add_test(NAME PackageTests COMMAND PackageTests)
 
   add_executable(HandleTests tests/HandleTests.cpp)
   target_link_libraries(HandleTests PRIVATE avaris_build_flags Core)

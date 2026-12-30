@@ -1,5 +1,5 @@
 diff --git a/src/Core/Inc/UnObjBas.h b/src/Core/Inc/UnObjBas.h
-index 77de38e7f3a25302e5ce12c87fad71e81c96f13e..f4d1c9d63af876e69e605ebe9c006f8568ea2565 100644
+index 77de38e7f3a25302e5ce12c87fad71e81c96f13e..341b4436aea9cd86fe9642c5363110de13adf222 100644
 --- a/src/Core/Inc/UnObjBas.h
 +++ b/src/Core/Inc/UnObjBas.h
 @@ -13,13 +13,59 @@
@@ -129,7 +129,12 @@ index 77de38e7f3a25302e5ce12c87fad71e81c96f13e..f4d1c9d63af876e69e605ebe9c006f85
  	}
  };
  
-@@ -621,12 +668,12 @@ protected:
+@@ -616,17 +663,15 @@ protected:
+ 	friend class ULinkerSave;
+ 	friend class UPackageMap;
+ 	friend class FArchiveTagUsed;
+-	friend struct FObjectImport;
+-	friend struct FObjectExport;
  
  private:
  	// Internal per-object variables.
@@ -144,7 +149,7 @@ index 77de38e7f3a25302e5ce12c87fad71e81c96f13e..f4d1c9d63af876e69e605ebe9c006f85
  	UObject*				Outer;				// Object this object resides in.
  	DWORD					ObjectFlags;		// Private EObjectFlags used by object manager.
  	FName					Name;				// Name of the object.
-@@ -1372,7 +1419,7 @@ template< class T > T* GetDefault()
+@@ -1372,7 +1417,7 @@ template< class T > T* GetDefault()
  {
  	// scion sz - DELTA_DEFAULTS
  	// use common accessor

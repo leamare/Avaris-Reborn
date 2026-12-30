@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Editor/Src/UCutdownContentCommandlet.cpp b/src/Editor/Src/UCutdownContentCommandlet.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UCutdownContentCommandlet.cpp
+rename to src/Editor/Src/UCutdownContentCommandlet.cpp
+index 7f312ba02f765c3bbd6280ae5fe1435c7e4efa38..3880cc38d0c2fc0be7d5e4a7b1414708447389d3 100644
+--- a/Avaris-UC2004/Editor/Src/UCutdownContentCommandlet.cpp
++++ b/src/Editor/Src/UCutdownContentCommandlet.cpp
+@@ -10,7 +10,7 @@ Revision history:
+ =============================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "UnLinker.h"
++#include "PackageFiles.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	UCutdownContentCommandlet
