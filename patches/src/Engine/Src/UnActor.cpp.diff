@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnActor.cpp b/src/Engine/Src/UnActor.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnActor.cpp
 rename to src/Engine/Src/UnActor.cpp
-index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664b9f4b21a 100644
+index f7d5c73988cabe44c4907ef952bf8e2f6e039699..f7e1c239a28532573b59298cd070e870deed058f 100644
 --- a/Avaris-UC2004/Engine/Src/UnActor.cpp
 +++ b/src/Engine/Src/UnActor.cpp
 @@ -6,7 +6,11 @@
@@ -18,7 +18,15 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  #include "UnNet.h"
  
  /*-----------------------------------------------------------------------------
-@@ -1184,12 +1188,6 @@ void AActor::NotifyAnimEnd( int Channel )
+@@ -30,7 +34,6 @@ IMPLEMENT_CLASS(ANavigationPoint);
+ IMPLEMENT_CLASS(APathManager);
+ IMPLEMENT_CLASS(ASmallNavigationPoint);
+ IMPLEMENT_CLASS(AScout);
+-IMPLEMENT_CLASS(AInterpolationPoint);
+ IMPLEMENT_CLASS(ADecoration);
+ IMPLEMENT_CLASS(AProjectile);
+ IMPLEMENT_CLASS(ATeleporter);
+@@ -1184,12 +1187,6 @@ void AActor::NotifyAnimEnd( int Channel )
  	eventAnimEnd(Channel);
  }
  
@@ -31,7 +39,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  
  void AActor::execSuggestFallVelocity( FFrame& Stack, RESULT_DECL )
  {
-@@ -1390,7 +1388,7 @@ void AActor::PostNetReceive()
+@@ -1390,7 +1387,7 @@ void AActor::PostNetReceive()
  	Exchange ( RelativeLocation,        SavedRelativeLocation  );
  	Exchange ( RelativeRotation,        SavedRelativeRotation  );
  	Exchange ( Base,            SavedBase      );
@@ -40,7 +48,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  	Exchange ( CollisionRadius, SavedRadius    );
  	Exchange ( CollisionHeight, SavedHeight    );
  	Exchange ( DrawScale, SavedDrawScale       );
-@@ -1823,16 +1821,22 @@ void AActor::Destroy()
+@@ -1823,16 +1820,22 @@ void AActor::Destroy()
  
  	if(LightRenderData)
  	{
@@ -65,7 +73,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  #ifdef WITH_KARMA
      KTermActorKarma(this);
  	if(XLevel)
-@@ -2512,20 +2516,21 @@ void AActor::UpdateRenderData()
+@@ -2512,20 +2515,21 @@ void AActor::UpdateRenderData()
          return;
  
  	checkSlow(ActorRenderData);
@@ -92,7 +100,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  		}		
  		else
  		{
-@@ -2535,8 +2540,8 @@ void AActor::UpdateRenderData()
+@@ -2535,8 +2539,8 @@ void AActor::UpdateRenderData()
  			if( AmbientLitActor != this )
  			{
  				FDynamicActor* BaseDynActor = AmbientLitActor->GetActorRenderData();
@@ -103,7 +111,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  			}
  			else
  			{
-@@ -2546,7 +2551,7 @@ void AActor::UpdateRenderData()
+@@ -2546,7 +2550,7 @@ void AActor::UpdateRenderData()
  				else
  					AmbientGlow = AmbientLitActor->AmbientGlow / 255.0;
  
@@ -112,7 +120,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  			}
  		}		
  // scion sz - not used
-@@ -2569,26 +2574,26 @@ void AActor::UpdateRenderData()
+@@ -2569,26 +2573,26 @@ void AActor::UpdateRenderData()
      if ( Physics == PHYS_Rotating )
      {
          FVector center, extents;
@@ -148,7 +156,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  	if(ForcedVisibilityZoneTag != NAME_None)
  	{
  		for(INT LeafIndex = 0;LeafIndex < Leaves.Num();LeafIndex++)
-@@ -2605,8 +2610,8 @@ void AActor::UpdateRenderData()
+@@ -2605,8 +2609,8 @@ void AActor::UpdateRenderData()
  	if( bUnlit )
  	{
  		// scion sz - don't use zone ambient for unlit actors
@@ -159,7 +167,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  	}
  	else
  	{
-@@ -2616,8 +2621,8 @@ void AActor::UpdateRenderData()
+@@ -2616,8 +2620,8 @@ void AActor::UpdateRenderData()
  		if( AmbientLitActor != this )
  		{
  			FDynamicActor* BaseDynActor = AmbientLitActor->GetActorRenderData();
@@ -170,7 +178,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  		}
  		else
  		{
-@@ -2632,7 +2637,7 @@ void AActor::UpdateRenderData()
+@@ -2632,7 +2636,7 @@ void AActor::UpdateRenderData()
  				AmbientVector.Y = Max(AmbientVector.Y,ZoneAmbientVector.Y);
  				AmbientVector.Z = Max(AmbientVector.Z,ZoneAmbientVector.Z);
  			}
@@ -179,7 +187,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  
  			FLOAT	AmbientGlow;
  			if( AmbientLitActor->AmbientGlow == 255 )
-@@ -2640,7 +2645,7 @@ void AActor::UpdateRenderData()
+@@ -2640,7 +2644,7 @@ void AActor::UpdateRenderData()
  			else
  				AmbientGlow = AmbientLitActor->AmbientGlow / 255.0;
  
@@ -188,7 +196,7 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..629862963fdf64a1429094f37a37f664
  		}		
  	}	
  
-@@ -2783,7 +2788,7 @@ void AActor::SetBase(AActor* NewBase, const FVector& NewFloor, int bNotifyActor)
+@@ -2783,7 +2787,7 @@ void AActor::SetBase(AActor* NewBase, const FVector& NewFloor, int bNotifyActor)
  //
  //	Same as IsBasedOn.  Nuke?
  //

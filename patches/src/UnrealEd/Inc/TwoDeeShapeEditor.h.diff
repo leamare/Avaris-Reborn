@@ -2,10 +2,20 @@ diff --git a/Avaris-UC2004/UnrealEd/Inc/TwoDeeShapeEditor.h b/src/UnrealEd/Inc/T
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Inc/TwoDeeShapeEditor.h
 rename to src/UnrealEd/Inc/TwoDeeShapeEditor.h
-index 569522c10877fbf13bb02e28b68c494af3389619..34b6de576aaa82d737789d4be45763406755cbca 100644
+index 569522c10877fbf13bb02e28b68c494af3389619..a232e015b94126331c821d2b0c5fdd79895126db 100644
 --- a/Avaris-UC2004/UnrealEd/Inc/TwoDeeShapeEditor.h
 +++ b/src/UnrealEd/Inc/TwoDeeShapeEditor.h
-@@ -1456,10 +1456,10 @@ class W2DShapeEditor : public WWindow
+@@ -198,8 +198,7 @@ public:
+ 		Points[2] = ControlPoint[1];
+ 		Points[3] = Vertex[1];
+ 
+-		FBezier bz;
+-		bz.Evaluate( &Points[0], DetailLevel+1, pBezierPoints );
++		SampleCurve( Points, DetailLevel+1, *pBezierPoints );
+ 		unguard;
+ 	}
+ 
+@@ -1456,10 +1455,10 @@ class W2DShapeEditor : public WWindow
  		guard(W2DShapeEditor::IsInsideBox);
  
  		RECT rect = {
@@ -20,7 +30,7 @@ index 569522c10877fbf13bb02e28b68c494af3389619..34b6de576aaa82d737789d4be4576340
  		if( rect.left > rect.right ) Exchange( rect.left, rect.right );
  		if( rect.top > rect.bottom ) Exchange( rect.top, rect.bottom );
  
-@@ -1844,10 +1844,10 @@ class W2DShapeEditor : public WWindow
+@@ -1844,10 +1843,10 @@ class W2DShapeEditor : public WWindow
  		SelectObject( _hdc, l_pen );
  		RECT rect =
  		{

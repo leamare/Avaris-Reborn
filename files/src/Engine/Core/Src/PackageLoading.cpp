@@ -239,7 +239,8 @@ UClass* UObject::StaticLoadClass(UClass* BaseClass, UObject* InOuter, const TCHA
 	{
 		UClass* const Class = LoadObject<UClass>(InOuter, InName, Filename, LoadFlags | LOAD_Throw, Sandbox);
 		if (Class && !Class->IsChildOf(BaseClass))
-			appThrowf(LocalizeError(TEXT("LoadClassMismatch"), TEXT("Core")), Class->GetFullName(), BaseClass->GetFullName());
+			appThrowf(LocalizeError(TEXT("LoadClassMismatch"), TEXT("Core")), Class->GetFullName(), BaseClass->GetOuter()->GetName(),
+				BaseClass->GetName());
 		return Class;
 	}
 	catch (const TCHAR* Error)

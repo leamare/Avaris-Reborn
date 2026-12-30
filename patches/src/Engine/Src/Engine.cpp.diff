@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/Engine.cpp b/src/Engine/Src/Engine.cpp
-similarity index 94%
+similarity index 91%
 rename from Avaris-UC2004/Engine/Src/Engine.cpp
 rename to src/Engine/Src/Engine.cpp
-index fa780c6979ded424e3746783f76ac2be187bacf9..724da0bbf4106f3e1bf78863fa015ece4c784e7e 100644
+index fa780c6979ded424e3746783f76ac2be187bacf9..868652918d55e1eeb31f1de151787ba6de283d40 100644
 --- a/Avaris-UC2004/Engine/Src/Engine.cpp
 +++ b/src/Engine/Src/Engine.cpp
 @@ -3,7 +3,7 @@
@@ -14,3 +14,11 @@ index fa780c6979ded424e3746783f76ac2be187bacf9..724da0bbf4106f3e1bf78863fa015ece
  
  /*-----------------------------------------------------------------------------
  	Globals.
+@@ -16,7 +16,6 @@ ENGINE_API FMemCache			GCache;
+ ENGINE_API FTerrainTools		GTerrainTools;
+ ENGINE_API FRebuildTools		GRebuildTools;
+ #endif
+-ENGINE_API FMatineeTools		GMatineeTools;
+ 
+ /*-----------------------------------------------------------------------------
+ 	Package implementation.

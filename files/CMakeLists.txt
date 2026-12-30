@@ -219,12 +219,17 @@ set_target_properties(Core PROPERTIES PREFIX "")
 add_library(Engine SHARED
   Original/Engine/Src/AFileLog.cpp
   src/Engine/Render/Src/RenderTrace.cpp
-  Original/Engine/Src/AUCComboSceneManager.cpp
   src/Engine/Navigation/Src/NavigationPoint.cpp
   src/Engine/Navigation/Src/PathNetwork.cpp
   src/Engine/Navigation/Src/PathPlacement.cpp
   src/Engine/Navigation/Src/ReachSpec.cpp
   src/Engine/Navigation/Src/Route.cpp
+  src/Engine/Cinematics/Src/CameraPath.cpp
+  src/Engine/Cinematics/Src/CinematicActions.cpp
+  src/Engine/Cinematics/Src/CinematicPreview.cpp
+  src/Engine/Cinematics/Src/ComboScene.cpp
+  src/Engine/Cinematics/Src/MatineeTools.cpp
+  src/Engine/Cinematics/Src/SceneManager.cpp
   src/Engine/Profiles/Src/PlayerProfile.cpp
   src/Engine/Profiles/Src/SavedGames.cpp
   src/Engine/Profiles/Src/Statistics.cpp
@@ -269,7 +274,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnLevTic.cpp
   Original/Engine/Src/UnLodMesh.cpp
   Original/Engine/Src/UnMaterial.cpp
-  Original/Engine/Src/UnMatineeTools.cpp
   Original/Engine/Src/UnMesh.cpp
   Original/Engine/Src/UnMeshEmitter.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
@@ -299,7 +303,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRenderStaticMesh.cpp
   Original/Engine/Src/UnRenderUtil.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
-  Original/Engine/Src/UnSceneManager.cpp
   Original/Engine/Src/UnScript.cpp
   Original/Engine/Src/UnScriptedTexture.cpp
   Original/Engine/Src/UnShadowProjector.cpp
@@ -334,7 +337,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -532,6 +535,10 @@ if(BUILD_TESTING)
   add_executable(ProfileTests tests/ProfileTests.cpp)
   target_link_libraries(ProfileTests PRIVATE avaris_build_flags Engine)
   add_test(NAME ProfileTests COMMAND ProfileTests)
+
+  add_executable(CinematicTests tests/CinematicTests.cpp)
+  target_link_libraries(CinematicTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME CinematicTests COMMAND CinematicTests)
 
   add_executable(NavigationTests tests/NavigationTests.cpp)
   target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)

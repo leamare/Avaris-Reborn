@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-similarity index 91%
-rename from Avaris-UC2004/Engine/Inc/Engine.h
-rename to src/Engine/Inc/Engine.h
-index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575a7198476 100644
---- a/Avaris-UC2004/Engine/Inc/Engine.h
+diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
+index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..b55fbf0f15276a7caa9c9a9798690a4072be7645 100644
+--- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -175,14 +175,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
  	const MeReal K_U2Rad = (MeReal)0.000095875262;
@@ -30,7 +27,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575
  };
  
  // Used with the EDC_RefreshEditor callback to selectively refresh parts of the editor.
-@@ -243,16 +232,9 @@ enum ERefreshEditor
+@@ -243,22 +232,18 @@ enum ERefreshEditor
  	ERefreshEditor_Matinee				= 1024,
  	ERefreshEditor_Terrain				= 2048,
  
@@ -43,48 +40,9 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575
 -	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser | ERefreshEditor_LIPSincBrowser
 -#else
  	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser
--#endif
  
  
- // Camera orientations for Matinee (this is mirrored in Object.uc - keep all definitions in sync!)
-@@ -268,11 +250,14 @@ enum ECamOrientation
- 
- // Struct for storing Matinee camera orientations (this is mirrored in MatObject.uc and SceneManager.uc - keep all definitions in sync!)
- class UMatSubAction;
-+#if SUPPORTS_PRAGMA_PACK
-+#pragma pack (push,4)
-+#endif
- struct ENGINE_API FOrientation
- {
- 	// Exposed in editor
- 
--	INT	CamOrientation;
-+	BYTE CamOrientation;
- 	AActor* LookAt;
- 	FLOAT EaseInTime;
- 	INT bReversePitch;
-@@ -285,7 +270,7 @@ struct ENGINE_API FOrientation
- 	FName	LookAtTag;
- 
- 	// Work varibles
--	UMatSubAction* MA;		// Used entirely for comparison purposes (this is the subaction this orientation belongs to)
-+	INT MA;		// Used entirely for comparison purposes (this is the subaction this orientation belongs to)
- 	FLOAT PctInStart, PctInEnd, PctInDuration;
- 	FRotator StartingRotation;		// The original rotation we were at when the change started
- 
-@@ -323,6 +308,9 @@ struct ENGINE_API FOrientation
- 		return (MA != Other.MA);
- 	}
- };
-+#if SUPPORTS_PRAGMA_PACK
-+#pragma pack (pop)
-+#endif
- 
- // Ease In and Ease Out Interpolation is done by calculating the
- // acceleration which will cover exactly half the distance in half
-@@ -455,10 +443,11 @@ public:
- 	}
- };
++#include "CinematicTypes.h"
  
 -typedef class FDynamicActor* FActorRenderDataPtr;
 -typedef class FDynamicLight* FLightRenderDataPtr;
@@ -97,7 +55,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -490,6 +479,9 @@ struct ENGINE_API FPlayerNameInfo
+@@ -290,13 +275,16 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -106,8 +64,8 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575
 +#endif
  
  #include "UnRebuildTools.h"		// Tools used by UnrealEd for rebuilding the level.
- #include "Bezier.h"				// Class for computing bezier curves
-@@ -497,6 +489,7 @@ struct ENGINE_API FPlayerNameInfo
+-#include "Bezier.h"				// Class for computing bezier curves
+ #include "UnStats.h"			// Performance stat gathering.
  #include "UnObj.h"				// Standard object definitions.
  #include "UnPrim.h"				// Primitive class.
  #include "UnConvexVolume.h"		// Convex volume primitive.
@@ -115,7 +73,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575
  #include "UnRenderResource.h"	// Render resource objects.
  #include "PushBuffer.h"//jg -- Include our generic pushbuffer definition
  #include "UnRenDev.h"			// Rendering interface definition.
-@@ -510,19 +503,21 @@ struct ENGINE_API FPlayerNameInfo
+@@ -310,19 +298,21 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnParticleSystem.h"	// Particle System.
  #include "UnVolume.h"			// Volume brushes.
  #include "UnVoiceChat.h"		// Voice chat declarations.
@@ -141,7 +99,7 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575
  #include "UnCameraEffects.h"	// Camera effects.
  #include "UnRender.h"			// High-level rendering definitions.
  #include "UnProjector.h"		// Projected textures and Decals.
-@@ -531,7 +526,7 @@ struct ENGINE_API FPlayerNameInfo
+@@ -331,14 +321,18 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnSkeletalMesh.h"		// Skeletal animated mesh.
  #include "UnVertMesh.h"			// Vertex animated mesh.
  #include "UnActor.h"			// Actor inlines.
@@ -150,7 +108,8 @@ index 25ead9d9d9e59697e33ed613849a61ba8b1373ad..0220212440c002b141c102d9855e2575
  #include "UnTerrain.h"			// Terrain objects.
  #include "UnTerrainTools.h"		// Terrain tools.
  #include "UnStaticMesh.h"		// Static T&L meshes.
-@@ -539,6 +534,10 @@ struct ENGINE_API FPlayerNameInfo
+-#include "UnMatineeTools.h"		// Matinee tools.
++#include "MatineeTools.h"
  #include "UnFluidSurface.h"		// Fluid Surface
  #include "UnStatGraph.h"		// Stat drawing utility.
  

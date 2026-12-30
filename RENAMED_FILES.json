@@ -1388,10 +1388,6 @@
     "to": "src/Engine/Inc/AGameReplicationInfo.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AInterpolationPoint.h",
-    "to": "src/Engine/Inc/AInterpolationPoint.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/AInventory.h",
     "to": "src/Engine/Inc/AInventory.h"
   },
@@ -1432,16 +1428,8 @@
     "to": "src/Engine/Inc/AProjectile.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/ASceneManager.h",
-    "to": "src/Engine/Inc/ASceneManager.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/ATeamInfo.h",
     "to": "src/Engine/Inc/ATeamInfo.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AUCComboSceneManager.h",
-    "to": "src/Engine/Inc/AUCComboSceneManager.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/AVolume.h",
@@ -1460,8 +1448,8 @@
     "to": "src/Engine/Inc/AZoneInfo.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/Bezier.h",
-    "to": "src/Engine/Inc/Bezier.h"
+    "from": "Avaris-UC2004/Engine/Inc/Engine.h",
+    "to": "src/Engine/Inc/Engine.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/EngineClasses.h",
@@ -1492,14 +1480,6 @@
     "to": "src/Engine/Inc/ULevelSummary.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UMatAction.h",
-    "to": "src/Engine/Inc/UMatAction.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UMatSubAction.h",
-    "to": "src/Engine/Inc/UMatSubAction.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UMeshEmitter.h",
     "to": "src/Engine/Inc/UMeshEmitter.h"
   },
@@ -1522,34 +1502,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/USpriteEmitter.h",
     "to": "src/Engine/Inc/USpriteEmitter.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USubActionCameraShake.h",
-    "to": "src/Engine/Inc/USubActionCameraShake.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USubActionFOV.h",
-    "to": "src/Engine/Inc/USubActionFOV.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USubActionFade.h",
-    "to": "src/Engine/Inc/USubActionFade.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USubActionGameSpeed.h",
-    "to": "src/Engine/Inc/USubActionGameSpeed.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USubActionOrientation.h",
-    "to": "src/Engine/Inc/USubActionOrientation.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USubActionSceneSpeed.h",
-    "to": "src/Engine/Inc/USubActionSceneSpeed.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USubActionTrigger.h",
-    "to": "src/Engine/Inc/USubActionTrigger.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UUCRibbonEmitter.h",
@@ -1602,10 +1554,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnMaterial.h",
     "to": "src/Engine/Inc/UnMaterial.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnMatineeTools.h",
-    "to": "src/Engine/Inc/UnMatineeTools.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnMesh.h",
@@ -9990,10 +9938,6 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/UnMaterialTools.h",
     "to": "src/UnrealEd/Inc/UnMaterialTools.h"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Inc/UnMatineeTools.h",
-    "to": "src/UnrealEd/Inc/UnMatineeTools.h"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/UnTexAlignTools.h",
