@@ -22,6 +22,35 @@ var array<TextReplacement> HelpTexts;
 // A page that shows a movie: the engine plays it in the whole window, then the page closes.
 var transient MovieMaterial PageMovie;
 
+var color ScrollZoneColor;
+
+// The text of a row begins behind the portrait of the player, instead of beside it with a dark box in between.
+final function JoinRow( class<ScoreboardPanelBase> Panel, int Text, int Box, int Left )
+{
+	Panel.default.RowIcons[Text].W += Panel.default.RowPaddingX[Text] - Left;
+	Panel.default.RowPaddingX[Text] = Left;
+	Panel.default.RowIcons[Box].Icon = None;
+	Panel.default.RowIcons[2].DrawColor.A = 255;
+}
+
+event InitializeController()
+{
+	local int i;
+
+	JoinRow( class'ScoreboardPanelDM', 1, 0, 28 );
+	JoinRow( class'ScoreboardPanelSurvival', 1, 0, 28 );
+	class'ScoreboardPanelSurvival'.default.SpecRowPaddingX[1] = 42;
+	JoinRow( class'ScoreboardPanelTeam', 0, 1, 27 );
+	JoinRow( class'ScoreboardPanelTeamDM', 0, 1, 27 );
+	JoinRow( class'ScoreboardPanelCTF', 0, 1, 27 );
+	JoinRow( class'ScoreboardPanelDetailTeamDM', 0, 1, 27 );
+	JoinRow( class'ScoreboardPanelDetailCTF', 0, 1, 27 );
+
+	for ( i = 0; i < 5; i++ )
+		class'STY_ScrollZone'.default.ImgColors[i] = ScrollZoneColor;
+	Super.InitializeController();
+}
+
 final function string GetReplacement( string MenuName )
 {
 	local int i;
@@ -270,6 +299,8 @@ exec final function CycleWeaponBack()
 
 defaultproperties
 {
+	ScrollZoneColor=(R=0,G=49,B=41,A=160)
+
 	Replacements(0)=(Original="UCMenu.UC2Settings_Main",Replacement="UCRevivedPatch.RevivedSettings_Main")
 	Replacements(1)=(Original="UCMenu.UC2Settings_MidGame",Replacement="UCRevivedPatch.RevivedSettings_MidGame")
 	Replacements(2)=(Original="UCMenu.UC2Settings_Controller",Replacement="UCRevivedPatch.RevivedSettings_Controller")

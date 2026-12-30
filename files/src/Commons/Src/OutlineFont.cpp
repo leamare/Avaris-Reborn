@@ -693,6 +693,83 @@ FOutline TraceOutline( const uint8_t* Alpha, int Stride, int Width, int Height )
 	return Outline;
 }
 
+// How deep a point is inside, negative outside.
+static float FindDepth( const FOutline& Outline, FPoint At )
+{
+	float Best = 1e12f;
+	int Winding = 0;
+	for( const auto& Contour : Outline.Contours )
+		for( size_t i=0; i<Contour.size(); i++ )
+		{
+			const FPoint A = Contour[i], B = Contour[(i+1) % Contour.size()], Along = B - A, To = At - A;
+			const float Square = Dot( Along, Along ), T = Square > 0.f ? std::min( std::max( Dot(To,Along) / Square, 0.f ), 1.f ) : 0.f;
+			const FPoint Off = To - Along * T;
+			Best = std::min( Best, Dot(Off,Off) );
+			if( (A.Y <= At.Y) != (B.Y <= At.Y) && (Cross(Along,To) > 0.f) == (B.Y > A.Y) )
+				Winding += B.Y > A.Y ? 1 : -1;
+		}
+	return Winding ? std::sqrt(Best) : -std::sqrt(Best);
+}
+
+void BalanceOutline( FOutline& Outline, bool HalfTurn )
+{
+	const int Fine = 4, Border = 2;
+	float MinX, MinY, MaxX, MaxY;
+	Outline.GetBounds( MinX, MinY, MaxX, MaxY );
+	if( Outline.IsEmpty() || !(MaxX - MinX < 200.f) || !(MaxY - MinY < 200.f) )
+		return;
+	const int Width = (int)std::ceil( (MaxX - MinX + 2 * Border) * Fine ), Height = (int)std::ceil( (MaxY - MinY + 2 * Border) * Fine );
+
+	// The upper and lower ends are in the middle of the picture, so a turned row is just the opposite one.
+	const float MoveX = Border - MinX, MoveY = Height * 0.5f / Fine - (MinY + MaxY) * 0.5f;
+	FOutline Large = Outline;
+	Large.Transform( Fine, Fine, MoveX * Fine, MoveY * Fine );
+	std::vector<uint8_t> Alpha( size_t(Width) * Height );
+	DrawOutline( Large, Alpha.data(), Width, Width, Height );
+
+	// The axis is where the halves cover each other best. The middle of the letter is not it if one side is cut off.
+	double Ink = 0, Best = -1;
+	for( uint8_t Value : Alpha )
+		Ink += Value;
+	int Sum = 0;
+	for( int Try=Width*3/4; Try<=Width*5/4; Try++ )
+	{
+		double Shared = 0;
+		for( int Y=0; Y<Height; Y++ )
+			for( int X=std::max( 0, Try-Width+1 ); X<Width && X<=Try; X++ )
+				Shared += std::min( Alpha[size_t(Y) * Width + X], Alpha[size_t(HalfTurn ? Height-1-Y : Y) * Width + Try - X] );
+		if( Shared > Best )
+			Best = Shared, Sum = Try;
+	}
+	if( Best < Ink * 0.85 )
+		return;
+
+	const float Axis = (Sum + 1) * 0.5f;	// In fine pixels, from the left side of the first one.
+	Large.GetBounds( MinX, MinY, MaxX, MaxY );
+	const float Longer = (MaxX - Axis) - (Axis - MinX);
+	const int Whole = std::fabs(Longer) < 0.7f * Fine ? 0 : Longer > 0.f ? 1 : -1;
+
+	// New outlines from the depth, which is exact between the pixels. One more pixel at each side for a mirrored half.
+	const int Half = (int)std::ceil( std::max( MaxX - Axis, Axis - MinX ) ) + Border;
+	std::vector<uint8_t> Even( size_t(2 * Half) * Height );
+	for( int Y=0; Y<Height; Y++ )
+		for( int X=0; X<2*Half; X++ )
+		{
+			const float Off = X + 0.5f - Half, Row = Y + 0.5f, Other = HalfTurn ? Height - Row : Row;
+			float Depth;
+			if( Whole )
+				Depth = FindDepth( Large, Off * Whole >= 0.f ? FPoint{ Axis + Off, Row } : FPoint{ Axis - Off, Other } );
+			else
+				Depth = 0.5f * (FindDepth( Large, { Axis + Off, Row } ) + FindDepth( Large, { Axis - Off, Other } ));
+			Even[size_t(Y) * (2 * Half) + X] = (uint8_t)(std::min( std::max( Depth + 0.5f, 0.f ), 1.f ) * 255.f + 0.5f);
+		}
+	FOutline Result = TraceOutline( Even.data(), 2 * Half, 2 * Half, Height );
+	if( Result.IsEmpty() )
+		return;
+	Result.Transform( 1.f / Fine, 1.f / Fine, (Axis - Half) / Fine - MoveX, -MoveY );
+	Outline = std::move( Result );
+}
+
 /*-----------------------------------------------------------------------------
 	FTrueTypeFont, after the OpenType specification. The file may come from a
 	mod or be damaged: what is outside of it reads as zero, and a letter has a

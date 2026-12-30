@@ -69,6 +69,23 @@ int main( int Count, char** Arguments )
 	CheckShape( "ring", []( double X, double Y ) { const double R = std::hypot( X - 16, Y - 16 ); return R < 12.4 && R > 7.2; }, 8 );
 	CheckShape( "slope", []( double X, double Y ) { return Y > 4 && Y < 28 && X > 4 + (28 - Y) * 0.5 && X < 10 + (28 - Y) * 0.5; }, 8 );
 
+	// Halves become alike: a leg that is cut off comes back, and what is not alike at all stays.
+	const auto InA = []( double X, double Y ) { const double Off = std::fabs( X - 16 ), Edge = (Y - 4) * 0.4 + 2; return Y > 4 && Y < 28 && Off < Edge && (Off > Edge - 5 || (Y > 17 && Y < 21)); };
+	const auto InN = []( double X, double Y ) { return Y > 6 && Y < 26 && X > 6 && X < 26 && (X < 10 || X > 22 || std::fabs( X - 6 - (Y - 6) ) < 3); };
+	const auto InL = []( double X, double Y ) { return Y > 6 && Y < 26 && X > 6 && X < 22 && (X < 10 || Y > 22); };
+	const auto CheckBalance = []( const char* Name, const std::vector<uint8_t>& From, const std::vector<uint8_t>& Wanted, bool HalfTurn )
+	{
+		FOutline Outline = TraceOutline( From.data(), 32, 32, 32 );
+		BalanceOutline( Outline, HalfTurn );
+		std::vector<uint8_t> Drawn( 32 * 32 );
+		DrawOutline( Outline, Drawn.data(), 32, 32, 32 );
+		std::printf( "%s: %.1f after both halves were made alike\n", Name, Difference( Wanted, Drawn ) );
+		CHECK( Difference( Wanted, Drawn ) < 9 );
+	};
+	CheckBalance( "A with a cut leg", Paint( 32, [&]( double X, double Y ) { return X > 6 && InA( X, Y ); } ), Paint( 32, InA ), false );
+	CheckBalance( "N with a wide stem", Paint( 32, [&]( double X, double Y ) { return InN( X, Y ) || (Y > 6 && Y < 26 && X > 21.6 && X < 26); } ), Paint( 32, InN ), true );
+	CheckBalance( "L", Paint( 32, InL ), Paint( 32, InL ), false );
+
 	const std::vector<uint8_t> Nothing( 64 );
 	CHECK( TraceOutline( Nothing.data(), 8, 8, 8 ).IsEmpty() );
 

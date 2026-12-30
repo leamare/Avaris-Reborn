@@ -37,6 +37,10 @@ struct FOutline
 // The outline of what is opaque in a picture, in pixels. Alpha has Width*Height values.
 FOutline TraceOutline( const uint8_t* Alpha, int Stride, int Width, int Height );
 
+// Makes both halves of a traced letter alike: the right one the mirror image of the left one, or that turned by half. Does
+// nothing if they are too different for that. Where a picture cuts a letter off, the other half is taken.
+void BalanceOutline( FOutline& Outline, bool HalfTurn );
+
 // How much of each pixel an outline covers.
 void DrawOutline( const FOutline& Outline, uint8_t* Alpha, int Stride, int Width, int Height );
 
