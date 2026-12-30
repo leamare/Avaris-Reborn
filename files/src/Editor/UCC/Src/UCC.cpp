@@ -10,7 +10,6 @@
 #include "SystemMalloc.h"
 #include "SystemFiles.h"
 #ifdef _WIN32
-#include "UnThreadingWindows.h"
 #else
 #include <errno.h>
 #include <sys/stat.h>
@@ -25,8 +24,6 @@ static FConsoleErrors Error;
 static FConsoleMessages Warn;
 static FSystemFileManager FileManager;
 #ifdef _WIN32
-static FSynchronizeFactoryWin SynchronizeFactory;
-static FThreadFactoryWin ThreadFactory;
 #endif
 
 static INT Compare(FString& First, FString& Second)
@@ -165,10 +162,6 @@ static void RunCommandlet(UClass* Class)
 static UBOOL Run(FString Command, const TCHAR* Parameters)
 {
 	guard(Run);
-#ifdef _WIN32
-	GSynchronizeFactory = &SynchronizeFactory;
-	GThreadFactory = &ThreadFactory;
-#endif
 	appInit(TEXT("Avaris"), Parameters, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1);
 	UObject::SetLanguage(TEXT("int"));
 

@@ -38,22 +38,14 @@ public:
 
 static FFailFileReader FailureFileManager;
 
-static bool MovieBackgroundLoaded(UMovieMaterial* Movie)
-{
-	if (!Movie->ThreadSynch)
-		return Movie->bDoneBackgroundLoading != 0;
-	FScopeLock Lock((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
-	return Movie->bDoneBackgroundLoading != 0;
-}
-
 static bool PlayMemoryMovie(UVulkanRenderDevice* Device, UMovieMaterial* Movie)
 {
 	Device->RenderInterface.SetMaterial(Movie, nullptr, nullptr, nullptr);
-	for (int Wait = 0; Wait < 5000 && !MovieBackgroundLoaded(Movie); ++Wait)
+	for (int Wait = 0; Wait < 5000 && !Movie->LoadInMemoryMovie(); ++Wait)
 		appSleep(0.001f);
 	Device->RenderInterface.SetMaterial(Movie, nullptr, nullptr, nullptr);
-	std::printf("memory state size=%d loaded=%d decoder=%d error=%d thread=%d synch=%d\n", Movie->InMemoryBlockSize,
-		(int)Movie->bDoneBackgroundLoading, Movie->MovieDecoder, (int)Movie->bHasError, Movie->Thread, Movie->ThreadSynch);
+	std::printf("memory state size=%d loaded=%d decoder=%d error=%d thread=%d\n", Movie->InMemoryBlockSize,
+		(int)Movie->bDoneBackgroundLoading, Movie->MovieDecoder, (int)Movie->bHasError, Movie->Thread);
 	FMoviePlayer* Player = Movie->MovieDecoder ? (FMoviePlayer*)appPointerFromIndex(Movie->MovieDecoder) : nullptr;
 	return Player && Player->HasFrame();
 }
@@ -111,18 +103,17 @@ int main(int argc, char** argv)
 	std::printf("movie mask texture=%d alphaOperation=%d blend=%d\n", Device->RenderInterface.Material.MaskTexture != nullptr,
 		Device->RenderInterface.Material.AlphaOperation, Device->RenderInterface.Material.BlendMode);
 	const INT ThreadHandle = Movie->Thread;
-	const INT SynchronizeHandle = Movie->ThreadSynch;
-	const bool OwnedThread = ThreadHandle != 0 && SynchronizeHandle != 0;
+	const bool OwnedThread = ThreadHandle != 0;
 	Movie->Dispose();
 	const bool ResetState = OwnedThread && Movie->InMemoryDecodingBlock == 0 && Movie->InMemoryBlockSize == 0 &&
-		!Movie->bDoneBackgroundLoading && Movie->LastD3DTexture == 0 && Movie->Thread == 0 && Movie->ThreadSynch == 0 &&
-		appPointerFromIndex(ThreadHandle) == NULL && appPointerFromIndex(SynchronizeHandle) == NULL;
+		!Movie->bDoneBackgroundLoading && Movie->LastD3DTexture == 0 && Movie->Thread == 0 &&
+		appPointerFromIndex(ThreadHandle) == NULL;
 	GFileManager = &FailureFileManager;
 	const bool FailedExpected = !PlayMemoryMovie(Device, Movie) && Movie->bHasError;
 	const INT FailureThread = Movie->Thread;
 	Movie->Dispose();
 	const bool FailureReset = FailureThread != 0 && appPointerFromIndex(FailureThread) == NULL &&
-		Movie->Thread == 0 && Movie->ThreadSynch == 0 && Movie->InMemoryBlockSize == 0 &&
+		Movie->Thread == 0 && Movie->InMemoryBlockSize == 0 &&
 		!Movie->bDoneBackgroundLoading && !Movie->bHasError;
 	GFileManager = &FileManager;
 	const bool MemoryReplay = PlayMemoryMovie(Device, Movie);
@@ -136,7 +127,18 @@ int main(int argc, char** argv)
 	Movie->Dispose();
 	Movie->Dispose();
 	const bool CancelledReset = CancelThread != 0 && appPointerFromIndex(CancelThread) == NULL &&
-		Movie->Thread == 0 && Movie->ThreadSynch == 0 && Movie->InMemoryBlockSize == 0 && !Movie->bDoneBackgroundLoading;
+		Movie->Thread == 0 && Movie->InMemoryBlockSize == 0 && !Movie->bDoneBackgroundLoading;
+	// Stopped at every stage: before the thread runs, while it reads, after the end.
+	for (int Index = 0; Index < 200; ++Index)
+	{
+		Movie->LoadInMemoryMovie();
+		if (Index % 4)
+			appSleep(Index % 40 * 0.0001f);
+		if (Index % 8 == 7)
+			while (!Movie->LoadInMemoryMovie())
+				appSleep(0.f);
+		Movie->Dispose();
+	}
 	const bool ReplayAfterCancel = PlayMemoryMovie(Device, Movie);
 	Movie->Dispose();
 	std::printf("memory initial=%d reset=%d failed=%d failureReset=%d replay=%d cancelledReset=%d replayAfterCancel=%d\n",

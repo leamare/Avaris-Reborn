@@ -4,14 +4,6 @@
 
 #include <string>
 
-static bool MovieBackgroundLoaded(UMovieMaterial* Movie)
-{
-	if (!Movie->ThreadSynch)
-		return Movie->bDoneBackgroundLoading != 0;
-	FScopeLock Lock((FSynchronize*)appPointerFromIndex(Movie->ThreadSynch));
-	return Movie->bDoneBackgroundLoading != 0;
-}
-
 // Menu previews (Textures/Movies/Portrait_*) do not end on a still frame; replay them
 // unless script asked for looping itself or listens for the end of the movie.
 static bool LoopsAsPreview(UMovieMaterial* Movie)
@@ -45,11 +37,8 @@ FMoviePlayer* UpdateMovieMaterial(UMovieMaterial* Movie, FLOAT Time, const TCHAR
 			return NULL;
 		}
 		Movie->MovieFileName = Filename.c_str();
-		if (Movie->bDecodeFromMemory && !MovieBackgroundLoaded(Movie))
-		{
-			Movie->LoadInMemoryMovie();
+		if (Movie->bDecodeFromMemory && !Movie->LoadInMemoryMovie())
 			return NULL;
-		}
 		FFMpegMoviePlayer* Decoder = new FFMpegMoviePlayer;
 		const bool Opened = Movie->bDecodeFromMemory
 			? Decoder->OpenMemory(appPointerFromIndex(Movie->InMemoryDecodingBlock), Movie->InMemoryBlockSize, Movie->bPlayLooping != 0)

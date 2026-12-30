@@ -11,6 +11,8 @@
   {"path": "src/Core/Inc/UnFile.h", "first": 752, "count": 41},
   {"path": "src/Core/Src/Core.cpp", "first": 71, "count": 34},
   {"path": "src/Core/Src/Core.cpp", "first": 268, "count": 76},
+  {"path": "src/Engine/Classes/MovieMaterial.uc", "first": 119, "count": 33},
+  {"path": "src/Engine/Inc/EngineClasses.h", "first": 7058, "count": 33},
   {"path": "src/Engine/Inc/UnEngineWin.h", "first": 642, "count": 21},
   {"path": "src/Engine/Inc/UnSkeletalMesh.h", "first": 2701, "count": 23},
   {"path": "src/Engine/Inc/UnStats.h", "first": 130, "count": 13},
@@ -24,8 +26,7 @@
   {"path": "src/Engine/Src/UnGame.cpp", "first": 2702, "count": 13},
   {"path": "src/Engine/Src/UnIn.cpp", "first": 563, "count": 31},
   {"path": "src/Engine/Src/UnLevel.cpp", "first": 1184, "count": 12},
-  {"path": "src/Engine/Src/UnMaterial.cpp", "first": 1108, "count": 13},
-  {"path": "src/Engine/Src/UnMaterial.cpp", "first": 1343, "count": 18},
+  {"path": "src/Engine/Src/UnMaterial.cpp", "first": 1086, "count": 317},
   {"path": "src/Engine/Src/UnModelLight.cpp", "first": 1403, "count": 25},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 1537, "count": 47},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 2039, "count": 90},
@@ -45,6 +46,5 @@
   {"path": "src/Engine/Src/UnTex.cpp", "first": 1252, "count": 868},
   {"path": "src/UnrealEd/Inc/TerrainEditSheet.h", "first": 1366, "count": 16},
   {"path": "src/UnrealEd/Src/BuildPropSheet.cpp", "first": 128, "count": 22},
-  {"path": "src/UnrealEd/Src/Main.cpp", "first": 186, "count": 15},
   {"path": "src/UnrealEd/Src/SurfacePropSheet.cpp", "first": 345, "count": 16}
 ]

@@ -96,7 +96,7 @@ destination = Path(sys.argv[2])
 asset_directories = ("System", "Animations", "Maps", "Movies", "Music", "Sounds", "StaticMeshes", "Startup", "Textures", "XboxTextures")
 ignored_directories = {".git", "EditorRes", "OriginalScript"}
 ignored_suffixes = {".a", ".bat", ".bmp", ".dll", ".exe", ".exp", ".ilk", ".lib", ".log", ".obj", ".pdb", ".pl", ".so", ".xbe"}
-ignored_files = {"Avaris", "LayoutDump", "LayoutTests", "ThreadingTests", "VulkanTests", "VulkanVertexTests"}
+ignored_files = {"Avaris", "LayoutDump", "LayoutTests", "HandleTests", "VulkanTests", "VulkanVertexTests"}
 
 # Links to content that is gone.
 for directory in asset_directories:

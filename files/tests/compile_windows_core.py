@@ -12,7 +12,6 @@ SOURCES = (
     "UnLinker.cpp", "Mathematics.cpp", "MemoryStack.cpp", "SystemFiles.cpp", "ConfigFiles.cpp", "Messages.cpp", "LibraryFunctions.cpp", "TextParsing.cpp", "Localization.cpp", "FileUtilities.cpp",
     "Startup.cpp", "UnMods.cpp",
     "UnName.cpp", "UnObj.cpp", "UnProp.cpp", "Platform.cpp", "SystemCommands.cpp", "Guid.cpp",
-    "UnThreadingWindows.cpp",
 )
 
 

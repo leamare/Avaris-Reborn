@@ -193,8 +193,7 @@ add_library(Core SHARED
   Original/Core/Src/UnObj.cpp
   Original/Core/Src/UnProp.cpp
   src/Engine/Core/Src/Platform.cpp
-  src/Engine/Core/Src/SystemCommands.cpp
-  src/Commons/Src/UnThreadingUnix.cpp)
+  src/Engine/Core/Src/SystemCommands.cpp)
 target_include_directories(Core PUBLIC src/Commons/Inc src/Engine/Core/Inc src/ThirdParty/zlib Original/Core/Inc PRIVATE Original/Core/Src)
 target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
 target_link_libraries(Core PRIVATE avaris_build_flags avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
@@ -210,6 +209,7 @@ add_library(Engine SHARED
   Original/Engine/Src/FContentManager.cpp
   src/Commons/Src/LineBreaking.cpp
   src/Engine/Render/Src/MeshIndices.cpp
+  src/Engine/Render/Src/MovieMaterial.cpp
   src/Engine/Render/Src/UnOutlinePages.cpp
   src/Engine/Render/Src/UnOutlineShapes.cpp
   src/Engine/Render/Src/UnOutlineText.cpp
@@ -630,15 +630,10 @@ if(BUILD_TESTING)
   target_link_libraries(BitmapTests PRIVATE avaris_build_flags Core avaris_zlib)
   add_test(NAME BitmapTests COMMAND BitmapTests ${CMAKE_CURRENT_BINARY_DIR}/BitmapTest.bmp)
 
-  add_executable(ThreadingTests tests/ThreadingTests.cpp)
-  target_include_directories(ThreadingTests PRIVATE Original/Core/Src)
-  target_link_libraries(ThreadingTests PRIVATE avaris_build_flags Core)
-  add_test(NAME ThreadingTests COMMAND ThreadingTests)
-
-  add_executable(ThreadRaceTests tests/ThreadRaceTests.cpp)
-  target_include_directories(ThreadRaceTests PRIVATE Original/Core/Src)
-  target_link_libraries(ThreadRaceTests PRIVATE avaris_build_flags Core)
-  add_test(NAME ThreadRaceTests COMMAND ThreadRaceTests)
+  add_executable(HandleTests tests/HandleTests.cpp)
+  target_include_directories(HandleTests PRIVATE Original/Core/Src)
+  target_link_libraries(HandleTests PRIVATE avaris_build_flags Core)
+  add_test(NAME HandleTests COMMAND HandleTests)
 
   add_executable(LayoutTests tests/LayoutTests.cpp)
   target_include_directories(LayoutTests PRIVATE Original/Engine/Src)

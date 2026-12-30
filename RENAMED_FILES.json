@@ -80,10 +80,6 @@
     "to": "src/Core/Inc/UnObjVer.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnThreadingWindows.h",
-    "to": "src/Core/Inc/UnThreadingWindows.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/UnType.h",
     "to": "src/Core/Inc/UnType.h"
   },
@@ -872,6 +868,10 @@
     "to": "src/Engine/Classes/Mover.uc"
   },
   {
+    "from": "Avaris-UC2004/Engine/Classes/MovieMaterial.uc",
+    "to": "src/Engine/Classes/MovieMaterial.uc"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Classes/MultiPassMaterial.uc",
     "to": "src/Engine/Classes/MultiPassMaterial.uc"
   },
@@ -1566,6 +1566,10 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/Bezier.h",
     "to": "src/Engine/Inc/Bezier.h"
+  },
+  {
+    "from": "Avaris-UC2004/Engine/Inc/EngineClasses.h",
+    "to": "src/Engine/Inc/EngineClasses.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/FContentManager.h",
@@ -10182,10 +10186,6 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/KarmaEditorSupport.cpp",
     "to": "src/UnrealEd/Src/KarmaEditorSupport.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/Main.cpp",
-    "to": "src/UnrealEd/Src/Main.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorComponent.cpp",

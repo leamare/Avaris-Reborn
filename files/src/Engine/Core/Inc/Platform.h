@@ -68,6 +68,11 @@ typedef unsigned short		UNICHARU;
 #endif
 static_assert(sizeof(DWORD) == 4 && sizeof(BITFIELD) == 4, "The files have numbers with 32 bits here");
 
+#ifndef TRUE
+	#define TRUE 1
+	#define FALSE 0
+#endif
+
 enum { DEFAULT_ALIGNMENT = 8 };		// Of memory, unless something else is asked for.
 
 /*-----------------------------------------------------------------------------

@@ -38,10 +38,6 @@ void appInit(const TCHAR* Package, const TCHAR* CommandLine, FMalloc* Malloc, FO
 	GWarn = Warn;
 	GMalloc = Malloc;
 	GMalloc->Init();
-	if (GSynchronizeFactory)
-		GSynchronizeFactory->Init();
-	if (GThreadFactory)
-		GThreadFactory->Init();
 	FName::StaticInit();
 	appPlatformPreInit();
 

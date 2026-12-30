@@ -95,11 +95,6 @@ int main()
 {
 	GMalloc = &Malloc;
 	GMalloc->Init();
-	FCriticalSection Critical;
-	Critical.Lock();
-	Critical.Lock();
-	Critical.Unlock();
-	Critical.Unlock();
 	HMODULE Core = GetModuleHandleA("Core.dll");
 	if (!Core)
 		return 4;

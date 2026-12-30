@@ -1,3 +1,4 @@
+// Containers of the script, texts, handles of pointers and the end of the byte code.
 #include "CorePrivate.h"
 #include "SystemMalloc.h"
 
@@ -6,30 +7,6 @@
 #include <new>
 
 static FSystemMalloc Malloc;
-
-class FTestRunnable : public FRunnable
-{
-public:
-	INT Initialized;
-	INT Executed;
-	INT CleanedUp;
-	FTestRunnable() : Initialized(0), Executed(0), CleanedUp(0) {}
-	UBOOL Init()
-	{
-		Initialized = 1;
-		return 1;
-	}
-	DWORD Run()
-	{
-		Executed = 1;
-		return 42;
-	}
-	void Stop() {}
-	void Exit()
-	{
-		CleanedUp = 1;
-	}
-};
 
 static INT Failures = 0;
 
@@ -110,9 +87,6 @@ int main()
 	Expect(appPointerFromIndex(AfterDoubleClearB) == &FreshB, "second allocation after double clear resolves correctly");
 #endif
 
-	Expect(GSynchronizeFactory != NULL, "synchronization factory exists");
-	Expect(GThreadFactory != NULL, "thread factory exists");
-
 	alignas(UStruct) BYTE CodeNodeStorage[sizeof(UStruct)] = {};
 	UStruct* CodeNode = ::new (static_cast<void*>(CodeNodeStorage)) UStruct(NULL);
 	CodeNode->Script.Add(1);
@@ -129,45 +103,6 @@ int main()
 
 	if (Failures)
 		return 1;
-
-	FCriticalSection* Critical = GSynchronizeFactory->CreateCriticalSection();
-	Expect(Critical != NULL, "critical section created");
-	Critical->Lock();
-	Critical->Lock();
-	Critical->Unlock();
-	Critical->Unlock();
-	GSynchronizeFactory->Destroy(Critical);
-
-	FEvent* Event = GSynchronizeFactory->CreateSynchEvent(TRUE, NULL);
-	Expect(Event != NULL, "event created");
-	Expect(!Event->Wait(1), "unsignaled event times out");
-	Event->Trigger();
-	Expect(Event->Wait(0) != 0, "triggered event wakes a waiter");
-	Expect(Event->Wait(0) != 0, "manual-reset event stays signaled");
-	Event->Reset();
-	Expect(!Event->Wait(1), "reset event blocks again");
-	GSynchronizeFactory->Destroy(Event);
-
-	FSemaphore* Semaphore = GSynchronizeFactory->CreateSemaphore(1, NULL);
-	Expect(Semaphore != NULL, "semaphore created");
-	Semaphore->Unlock();
-	Semaphore->Lock();
-	GSynchronizeFactory->Destroy(Semaphore);
-
-	FTestRunnable Runnable;
-	FRunnableThread* Thread = GThreadFactory->CreateThread(&Runnable, FALSE, FALSE, 0, TPri_Normal);
-	Expect(Thread != NULL, "runnable thread created");
-	if (Thread)
-	{
-		Thread->WaitForCompletion();
-		Expect(Runnable.Initialized != 0, "runnable initialized on its thread");
-		Expect(Runnable.Executed != 0, "runnable executed");
-		Expect(Runnable.CleanedUp != 0, "runnable cleaned up");
-		GThreadFactory->Destroy(Thread);
-	}
-
-	if (Failures)
-		return 1;
-	printf("ThreadingTests: all checks passed\n");
+	printf("HandleTests: all checks passed\n");
 	return 0;
 }

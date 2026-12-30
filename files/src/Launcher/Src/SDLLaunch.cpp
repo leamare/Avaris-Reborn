@@ -14,7 +14,6 @@
 #include "Messages.h"
 #include "SystemFiles.h"
 #ifdef _WIN32
-#include "UnThreadingWindows.h"
 #endif
 #include "SystemMalloc.h"
 
@@ -27,8 +26,6 @@ static FConsoleErrors Error;
 static FConsoleMessages Warn;
 static FSystemFileManager FileManager;
 #ifdef _WIN32
-static FSynchronizeFactoryWin SynchronizeFactory;
-static FThreadFactoryWin ThreadFactory;
 #endif
 
 // -BENCHMARK -SECONDS=n plays n seconds of game time in equal steps, however long the frames take, and
@@ -248,10 +245,6 @@ static void Play(const TCHAR* CommandLine, UBOOL DedicatedServer)
 {
 	GIsServer = DedicatedServer;
 	GIsClient = !DedicatedServer;
-#ifdef _WIN32
-	GSynchronizeFactory = &SynchronizeFactory;
-	GThreadFactory = &ThreadFactory;
-#endif
 	appInit(GPackage, CommandLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1);
 
 	// A player's game is a server as well: others can join it.
