@@ -91,11 +91,6 @@ void UObject::SafeLoadError(DWORD LoadFlags, const TCHAR* Error, const TCHAR* Fo
 	unguard;
 }
 
-ULinkerLoad* UObject::GetLoader(INT Index)
-{
-	return (ULinkerLoad*)GObjLoaders(Index);
-}
-
 void UObject::SetLinker(ULinkerLoad* InLinker, INT InLinkerIndex)
 {
 	if (_Linker)
@@ -125,12 +120,12 @@ static FString PackageOfFile(const TCHAR* Filename)
 ULinkerLoad* UObject::GetPackageLinker(UObject* InOuter, const TCHAR* InFilename, DWORD LoadFlags, UPackageMap* Sandbox, FGuid* CompatibleGuid)
 {
 	guard(UObject::GetPackageLinker);
-	check(GObjBeginLoadCount);
+	check(GLoading.Depth);
 	const auto FindOpen = [](UObject* Package) -> ULinkerLoad*
 	{
-		for (INT i = 0; Package && i < GObjLoaders.Num(); ++i)
-			if (GetLoader(i)->LinkerRoot == Package)
-				return GetLoader(i);
+		for (INT i = 0; Package && i < GLoading.Linkers.Num(); ++i)
+			if (GLoading.Linkers(i)->LinkerRoot == Package)
+				return GLoading.Linkers(i);
 		return NULL;
 	};
 	ULinkerLoad* Result = FindOpen(InOuter);
@@ -221,9 +216,7 @@ UObject* UObject::StaticLoadObject(UClass* ObjectClass, UObject* InOuter, const 
 		{
 			const FString Outer = InOuter ? InOuter->GetPathName() : TEXT("None");
 			const FString Reason = FString::Printf(LocalizeError(TEXT("ObjectNotFound"), TEXT("Core")), ObjectClass->GetName(), *Outer, Name);
-			if (!(LoadFlags & LOAD_NoRemap))
-				appThrowf(TEXT("%s"), *Reason);
-			SafeLoadError(LoadFlags, *Reason, LocalizeError(TEXT("FailedLoadObject"), TEXT("Core")), ObjectClass->GetName(), *Outer, Name, *Reason);
+			appThrowf(TEXT("%s"), *Reason);
 		}
 		EndLoad();
 	}
@@ -231,19 +224,6 @@ UObject* UObject::StaticLoadObject(UClass* ObjectClass, UObject* InOuter, const 
 	{
 		const FString Reason = Error;
 		EndLoad();
-		if (InOuter && !(LoadFlags & LOAD_NoRemap) && !Filename)
-		{
-			// Packages that were renamed or taken apart.
-			TArray<FName> Others;
-			GObjPackageRemap->MultiFind(InOuter->GetFName(), Others);
-			for (INT i = 0; i < Others.Num(); ++i)
-			{
-				InOuter = CreatePackage(NULL, *Others(i));
-				Result = StaticLoadObject(ObjectClass, InOuter, InName, Filename, LoadFlags | LOAD_NoRemap, Sandbox);
-				if (Result)
-					return Result;
-			}
-		}
 		SafeLoadError(LoadFlags, *Reason, LocalizeError(TEXT("FailedLoadObject"), TEXT("Core")), ObjectClass->GetName(),
 			InOuter ? InOuter->GetPathName() : TEXT("None"), InName, *Reason);
 	}
@@ -308,11 +288,10 @@ UObject* UObject::LoadPackage(UObject* InOuter, const TCHAR* Filename, DWORD Loa
 void UObject::BeginLoad()
 {
 	guard(UObject::BeginLoad);
-	if (++GObjBeginLoadCount > 1)
+	if (++GLoading.Depth > 1)
 		return;
-	check(!GAutoRegister);
-	for (INT i = 0; i < GObjLoaders.Num(); ++i)
-		check(GetLoader(i)->Success);
+	for (INT i = 0; i < GLoading.Linkers.Num(); ++i)
+		check(GLoading.Linkers(i)->Success);
 	unguard;
 }
 
@@ -328,21 +307,21 @@ static INT Compare(UObject* A, UObject* B)
 void UObject::EndLoad()
 {
 	guard(UObject::EndLoad);
-	check(GObjBeginLoadCount > 0);
-	if (GObjBeginLoadCount > 1)
+	check(GLoading.Depth > 0);
+	if (GLoading.Depth > 1)
 	{
-		--GObjBeginLoadCount;
+		--GLoading.Depth;
 		return;
 	}
 	try
 	{
 		// Data can need more objects, and so can the work after loading. The count stays above 0 for them.
 		TArray<UObject*> Loaded;
-		while (GObjLoaded.Num())
+		while (GLoading.Unfinished.Num())
 		{
-			for (INT i = 0; i < GObjLoaded.Num(); ++i)
-				Loaded.AddItem(GObjLoaded(i));
-			GObjLoaded.Empty();
+			for (INT i = 0; i < GLoading.Unfinished.Num(); ++i)
+				Loaded.AddItem(GLoading.Unfinished(i));
+			GLoading.Unfinished.Empty();
 			Sort(&Loaded(0), Loaded.Num());
 			for (INT i = 0; i < Loaded.Num(); ++i)
 				if (Loaded(i)->GetFlags() & RF_NeedLoad)
@@ -350,26 +329,26 @@ void UObject::EndLoad()
 					check(Loaded(i)->GetLinker());
 					Loaded(i)->GetLinker()->Preload(Loaded(i));
 				}
-			if (!GObjLoaded.Num())
+			if (!GLoading.Unfinished.Num())
 				for (INT i = 0; i < Loaded.Num(); ++i)
 					Loaded(i)->ConditionalPostLoad();
 		}
 
 		// The tables do not keep the imports, so those may be destroyed from now on. Native ones never are.
-		for (INT i = 0; GImportCount && i < GObjLoaders.Num(); ++i)
+		for (INT i = 0; GLoading.ImportCount && i < GLoading.Linkers.Num(); ++i)
 		{
-			TArray<FObjectImport>& Imports = GetLoader(i)->ImportMap;
+			TArray<FObjectImport>& Imports = GLoading.Linkers(i)->ImportMap;
 			for (INT j = 0; j < Imports.Num(); ++j)
 				if (Imports(j).XObject && !(Imports(j).XObject->GetFlags() & RF_Native))
 					Imports(j).XObject = NULL;
 		}
-		GImportCount = 0;
+		GLoading.ImportCount = 0;
 	}
 	catch (const TCHAR* Error)
 	{
 		appErrorf(TEXT("%s"), Error);
 	}
-	--GObjBeginLoadCount;
+	--GLoading.Depth;
 	unguard;
 }
 
@@ -379,9 +358,9 @@ void UObject::ResetLoaders(UObject* Package, UBOOL DynamicOnly, UBOOL ForceLazyL
 {
 	guard(UObject::ResetLoaders);
 	TArray<ULinkerLoad*> Chosen;
-	for (INT i = GObjLoaders.Num() - 1; i >= 0; --i)
+	for (INT i = GLoading.Linkers.Num() - 1; i >= 0; --i)
 	{
-		ULinkerLoad* const Linker = CastChecked<ULinkerLoad>(GetLoader(i));
+		ULinkerLoad* const Linker = CastChecked<ULinkerLoad>(GLoading.Linkers(i));
 		if (!Package || Linker->LinkerRoot == Package)
 		{
 			Chosen.AddItem(Linker);

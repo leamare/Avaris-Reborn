@@ -22,7 +22,7 @@ ULinkerSave::ULinkerSave(UObject* InParent, const TCHAR* InFilename)
 	ArIsSaving = ArIsPersistent = 1;
 	ArForEdit = GIsEditor;
 	ArForClient = ArForServer = 1;
-	ObjectIndices.AddZeroed(GObjObjects.Num());
+	ObjectIndices.AddZeroed(Objects.Num());
 	NameIndices.AddZeroed(FName::GetMaxNames());
 	Success = 1;
 }

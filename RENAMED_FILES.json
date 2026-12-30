@@ -24,16 +24,8 @@
     "to": "src/Core/Core.ucproject"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/UnObjBas.h",
-    "to": "src/Core/Inc/UnObjBas.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/afxres.h",
     "to": "src/UnrealEd/Src/res/afxres.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Src/UnObj.cpp",
-    "to": "src/Core/Src/UnObj.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Classes/AnimNotifyProps.uc",

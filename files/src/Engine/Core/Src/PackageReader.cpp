@@ -14,8 +14,8 @@ ULinkerLoad::ULinkerLoad(UObject* InParent, const TCHAR* InFilename, DWORD InLoa
 :	ULinker(InParent, InFilename), LoadFlags(InLoadFlags), Loader(NULL), Verified(0)
 {
 	guard(ULinkerLoad::ULinkerLoad);
-	for (INT i = 0; i < GObjLoaders.Num(); ++i)
-		if (GetLoader(i)->LinkerRoot == LinkerRoot)
+	for (INT i = 0; i < GLoading.Linkers.Num(); ++i)
+		if (GLoading.Linkers(i)->LinkerRoot == LinkerRoot)
 			appThrowf(LocalizeError(TEXT("LinkerExists"), TEXT("Core")), LinkerRoot->GetName());
 	GWarn->StatusUpdatef(0, 0, LocalizeProgress(TEXT("Loading"), TEXT("Core")), *Filename);
 
@@ -29,7 +29,7 @@ ULinkerLoad::ULinkerLoad(UObject* InParent, const TCHAR* InFilename, DWORD InLoa
 	{
 		ReadTables();
 		// Packages can need each other, so this one has to be found while the others are opened.
-		GObjLoaders.AddItem(this);
+		GLoading.Linkers.AddItem(this);
 		if (!(LoadFlags & LOAD_NoVerify))
 			Verify();
 	}
@@ -44,7 +44,7 @@ ULinkerLoad::ULinkerLoad(UObject* InParent, const TCHAR* InFilename, DWORD InLoa
 
 void ULinkerLoad::CloseFile()
 {
-	GObjLoaders.RemoveItem(this);
+	GLoading.Linkers.RemoveItem(this);
 	delete Loader;
 	Loader = NULL;
 }
@@ -216,7 +216,7 @@ void ULinkerLoad::Verify()
 	}
 	catch (const TCHAR*)
 	{
-		GObjLoaders.RemoveItem(this);
+		GLoading.Linkers.RemoveItem(this);
 		throw;
 	}
 	Verified = 1;
@@ -303,7 +303,7 @@ void ULinkerLoad::VerifyImport(INT Index)
 	if (Object && (Object->GetFlags() & Native) == Native)
 	{
 		Import.XObject = Object;
-		++GImportCount;
+		++GLoading.ImportCount;
 		return;
 	}
 	const FString Name = GetImportFullName(Index);
@@ -395,7 +395,7 @@ UObject* ULinkerLoad::CreateExport(INT Index)
 		(Export.ObjectFlags & RF_Load) | RF_NeedLoad | RF_NeedPostLoad);
 	Export._Object = Object;
 	Object->SetLinker(this, Index);
-	GObjLoaded.AddItem(Object);
+	GLoading.Unfinished.AddItem(Object);
 	debugf(NAME_DevLoad, TEXT("Created %s"), Object->GetFullName());
 
 	if (Object->IsA(UStruct::StaticClass()) && Export.SuperIndex)
@@ -422,7 +422,7 @@ UObject* ULinkerLoad::CreateImport(INT Index)
 		}
 		catch (const TCHAR*)
 		{
-			--GObjBeginLoadCount;
+			--GLoading.Depth;
 			throw;
 		}
 		EndLoad();
@@ -430,7 +430,7 @@ UObject* ULinkerLoad::CreateImport(INT Index)
 	if (Import.SourceIndex != INDEX_NONE)
 	{
 		Import.XObject = Import.SourceLinker->CreateExport(Import.SourceIndex);
-		++GImportCount;
+		++GLoading.ImportCount;
 	}
 	return Import.XObject;
 	unguard;

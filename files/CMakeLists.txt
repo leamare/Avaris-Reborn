@@ -202,7 +202,12 @@ add_library(Core SHARED
   src/Engine/Core/Src/ConfigFiles.cpp
   src/Engine/Core/Src/Messages.cpp
   src/Engine/Core/Src/UnMods.cpp
-  Original/Core/Src/UnObj.cpp
+  src/Engine/Core/Src/Objects.cpp
+  src/Engine/Core/Src/ObjectTable.cpp
+  src/Engine/Core/Src/GarbageCollection.cpp
+  src/Engine/Core/Src/ObjectSettings.cpp
+  src/Engine/Core/Src/ObjectRegistry.cpp
+  src/Engine/Core/Src/ObjectCommands.cpp
   src/Engine/Core/Src/Names.cpp
   src/Engine/Core/Src/Platform.cpp
   src/Engine/Core/Src/SystemCommands.cpp)
@@ -638,6 +643,10 @@ if(BUILD_TESTING)
   add_executable(ObjectTests tests/ObjectTests.cpp)
   target_link_libraries(ObjectTests PRIVATE avaris_build_flags Core)
   add_test(NAME ObjectTests COMMAND ObjectTests)
+
+  add_executable(ObjectTableTests tests/ObjectTableTests.cpp)
+  target_link_libraries(ObjectTableTests PRIVATE avaris_build_flags Core)
+  add_test(NAME ObjectTableTests COMMAND ObjectTableTests)
 
   add_executable(PropertyTests tests/PropertyTests.cpp)
   target_link_libraries(PropertyTests PRIVATE avaris_build_flags Core)

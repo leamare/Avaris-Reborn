@@ -12,7 +12,7 @@ SOURCES = (
     "ScriptMachine.cpp", "ScriptExpressions.cpp", "ScriptConversions.cpp", "ScriptOperators.cpp", "ScriptGeometry.cpp", "ScriptObjects.cpp",
     "Mathematics.cpp", "MemoryStack.cpp", "SystemFiles.cpp", "ConfigFiles.cpp", "Messages.cpp", "LibraryFunctions.cpp", "TextParsing.cpp", "Localization.cpp", "FileUtilities.cpp",
     "Startup.cpp", "UnMods.cpp",
-    "Names.cpp", "UnObj.cpp", "Properties.cpp", "PropertyGroups.cpp", "PackageFiles.cpp", "PackageReader.cpp", "PackageLoading.cpp", "PackageWriter.cpp", "Platform.cpp", "SystemCommands.cpp", "Guid.cpp",
+    "Names.cpp", "Objects.cpp", "ObjectTable.cpp", "GarbageCollection.cpp", "ObjectSettings.cpp", "ObjectRegistry.cpp", "ObjectCommands.cpp", "Properties.cpp", "PropertyGroups.cpp", "PackageFiles.cpp", "PackageReader.cpp", "PackageLoading.cpp", "PackageWriter.cpp", "Platform.cpp", "SystemCommands.cpp", "Guid.cpp",
 )
 
 

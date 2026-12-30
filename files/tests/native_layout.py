@@ -58,9 +58,9 @@ def compare(script_class, native):
 
 class_type = gdb.lookup_type("UClass").pointer()
 property_type = gdb.lookup_type("UProperty").pointer()
-objects = gdb.parse_and_eval("(UObject**)UObject::GObjObjects.Data")
+objects = gdb.parse_and_eval("(UObject**)UObject::Objects.Data")
 classes = members = wrong = 0
-for index in range(int(gdb.parse_and_eval("UObject::GObjObjects.ArrayNum"))):
+for index in range(int(gdb.parse_and_eval("UObject::Objects.ArrayNum"))):
 	if not int(objects[index]) or name(objects[index]["Class"]["Name"]) != "Class":
 		continue
 	script_class = objects[index].cast(class_type)

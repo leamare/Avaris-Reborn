@@ -241,7 +241,7 @@ class CORE_API UClass : public UState
 
 	UClass();
 	UClass(UClass* InSuperClass);
-	UClass(ENativeConstructor, DWORD InSize, DWORD InClassFlags, UClass* InSuperClass, UClass* InWithinClass, FGuid InGuid,
+	UClass(ENativeConstructor, DWORD InSize, DWORD InClassFlags, UClass* InSuperClass, UClass* InWithinClass,
 		const TCHAR* InName, const TCHAR* InPackageName, const TCHAR* InConfigName, DWORD InFlags,
 		void (*InClassConstructor)(void*), void (UObject::*InClassStaticConstructor)());
 

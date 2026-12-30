@@ -180,9 +180,9 @@ INT UPackageMap::AddLinker(ULinkerLoad* Linker)
 		const FObjectImport& Import = Linker->ImportMap(i);
 		if (Import.ClassName != NAME_Package || Import.PackageIndex != 0)
 			continue;
-		for (INT j = 0; j < GObjLoaders.Num(); ++j)
-			if (GetLoader(j)->LinkerRoot->GetFName() == Import.ObjectName)
-				AddLinker(GetLoader(j));
+		for (INT j = 0; j < GLoading.Linkers.Num(); ++j)
+			if (GLoading.Linkers(j)->LinkerRoot->GetFName() == Import.ObjectName)
+				AddLinker(GLoading.Linkers(j));
 	}
 	return Added;
 }

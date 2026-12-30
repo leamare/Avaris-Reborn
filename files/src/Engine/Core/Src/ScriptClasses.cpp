@@ -465,7 +465,7 @@ UClass::UClass(UClass* InSuperClass) : UState(InSuperClass), ClassWithin(UObject
 }
 
 // Runs before main for all classes of C++, in any order. UObject says that it extends itself.
-UClass::UClass(ENativeConstructor, DWORD InSize, DWORD InClassFlags, UClass* InSuperClass, UClass* InWithinClass, FGuid InGuid,
+UClass::UClass(ENativeConstructor, DWORD InSize, DWORD InClassFlags, UClass* InSuperClass, UClass* InWithinClass,
 	const TCHAR* InName, const TCHAR* InPackageName, const TCHAR* InConfigName, DWORD InFlags,
 	void (*InClassConstructor)(void*), void (UObject::*InClassStaticConstructor)())
 	: UState(EC_NativeConstructor, InSize, InName, InPackageName, InFlags, InSuperClass != this ? InSuperClass : NULL)
@@ -732,7 +732,7 @@ static void FindPrecachedObjects(UProperty* Property, UBOOL Wanted, BYTE* Value,
 	{
 		// The name of an object or of a class.
 		const TCHAR* const Name = **(FString*)Value;
-		const DWORD Flags = LOAD_NoRemap | LOAD_NoWarn | LOAD_Quiet;
+		const DWORD Flags = LOAD_NoWarn | LOAD_Quiet;
 		Object = UObject::StaticLoadObject(UObject::StaticClass(), NULL, Name, NULL, Flags, NULL);
 		if (!Object)
 			Object = UObject::StaticLoadObject(UClass::StaticClass(), NULL, Name, NULL, Flags, NULL);
