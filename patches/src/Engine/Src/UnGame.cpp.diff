@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnGame.cpp b/src/Engine/Src/UnGame.cpp
-index 276165c7b96f64b7d154db9e251cd25fd2510cb2..d73fe56bb8e1041f2e49d66144cfc410ec357dc6 100644
+index 276165c7b96f64b7d154db9e251cd25fd2510cb2..8b99018d22d246c56a9b6275b8d3155c9e740204 100644
 --- a/src/Engine/Src/UnGame.cpp
 +++ b/src/Engine/Src/UnGame.cpp
 @@ -6,14 +6,13 @@
@@ -357,3 +357,14 @@ index 276165c7b96f64b7d154db9e251cd25fd2510cb2..d73fe56bb8e1041f2e49d66144cfc410
  
  	// Update the level.
  	guard(TickLevel);
+@@ -3432,10 +3472,6 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
+ 	unguard;
+ 
+ 	GTicks++;
+-#if PROFILE
+-	if( GScriptCallGraph )
+-		GScriptCallGraph->Tick();
+-#endif
+ 	unguard;
+ }
+ 

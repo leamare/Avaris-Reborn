@@ -182,7 +182,12 @@ add_library(Core SHARED
   src/Engine/Core/Src/MemoryCache.cpp
   Original/Core/Src/UnClass.cpp
   src/Engine/Core/Src/PackageMap.cpp
-  Original/Core/Src/UnCorSc.cpp
+  src/Engine/Core/Src/ScriptMachine.cpp
+  src/Engine/Core/Src/ScriptExpressions.cpp
+  src/Engine/Core/Src/ScriptConversions.cpp
+  src/Engine/Core/Src/ScriptOperators.cpp
+  src/Engine/Core/Src/ScriptGeometry.cpp
+  src/Engine/Core/Src/ScriptObjects.cpp
   src/Engine/Core/Src/Mathematics.cpp
   src/Engine/Core/Src/MemoryStack.cpp
   src/Engine/Core/Src/SystemFiles.cpp
@@ -638,6 +643,10 @@ if(BUILD_TESTING)
   add_executable(PackageTests tests/PackageTests.cpp)
   target_link_libraries(PackageTests PRIVATE avaris_build_flags Core)
   add_test(NAME PackageTests COMMAND PackageTests)
+
+  add_executable(ScriptMachineTests tests/ScriptMachineTests.cpp)
+  target_link_libraries(ScriptMachineTests PRIVATE avaris_build_flags Core)
+  add_test(NAME ScriptMachineTests COMMAND ScriptMachineTests)
 
   add_executable(HandleTests tests/HandleTests.cpp)
   target_link_libraries(HandleTests PRIVATE avaris_build_flags Core)
