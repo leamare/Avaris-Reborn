@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Core/Src/UnVcWin32.cpp b/src/Core/Src/UnVcWin32.cpp
 similarity index 93%
 rename from Avaris-UC2004/Core/Src/UnVcWin32.cpp
 rename to src/Core/Src/UnVcWin32.cpp
-index 8861031cf0b710d672a2cf900dc8c27006e662ad..0a5cde64952061f7f0d496d30a38473007c75089 100644
+index 8861031cf0b710d672a2cf900dc8c27006e662ad..327e5b7540a01ed635942e8445fdfe6e56da85b3 100644
 --- a/Avaris-UC2004/Core/Src/UnVcWin32.cpp
 +++ b/src/Core/Src/UnVcWin32.cpp
+@@ -36,7 +36,7 @@
+ #include <string.h>
+ 
+ #ifndef FINAL_RELEASE
+-#include "FOutputDeviceFile.h"
++#include "Messages.h"
+ #endif
+ 
+ /*-----------------------------------------------------------------------------
 @@ -109,7 +109,7 @@ CORE_API UNICHAR* winAnsiToTCHAR(char* str)
  CORE_API ANSICHAR* winToANSI( ANSICHAR* ACh, const UNICHAR* InUCh, INT Count )
  {
@@ -56,6 +65,15 @@ index 8861031cf0b710d672a2cf900dc8c27006e662ad..0a5cde64952061f7f0d496d30a384730
  		return 1;
  	}
  	//scion jg -- Added to view the name table hash size
+@@ -442,7 +442,7 @@ UBOOL USystem::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
+ 		if( bAlphaSort )
+ 			Sort( &NamesCopy(0), NamesCopy.Num() );
+ 
+-        FOutputDeviceFile LogFileAr;
++        FLogFile LogFileAr;
+ 		static INT FileNum=0;
+ 		appStrcpy( LogFileAr.Filename, *FString::Printf(TEXT("%s%d-Names.log"),appBaseDir(),FileNum++ ) );
+ 		for( INT Idx=0; Idx < NamesCopy.Num(); Idx++ )
 @@ -918,7 +918,7 @@ void *appCreateProc( const TCHAR* URL, const TCHAR* Parms )
  	if( GUnicode && !GUnicodeOS )
  	{

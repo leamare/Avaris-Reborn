@@ -8,17 +8,15 @@
 
 #include "Engine.h"
 #include "FConfigCacheIni.h"
-#include "FFeedbackContextAnsi.h"
-#include "FOutputDeviceAnsiError.h"
-#include "FOutputDeviceFile.h"
+#include "Messages.h"
 #include "OutlinePages.h"
 #include "SystemFiles.h"
 #include "SystemMalloc.h"
 
 static FSystemMalloc Malloc;
-static FOutputDeviceFile Log;
-static FOutputDeviceAnsiError Error;
-static FFeedbackContextAnsi Warn;
+static FLogFile Log;
+static FConsoleErrors Error;
+static FConsoleMessages Warn;
 static FSystemFileManager FileManager;
 static int Failures;
 

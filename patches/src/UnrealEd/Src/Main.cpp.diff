@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
-similarity index 96%
-rename from Avaris-UC2004/UnrealEd/Src/Main.cpp
-rename to src/UnrealEd/Src/Main.cpp
-index c1d4bd2140712536c377cca3f84f631a2392c435..e0bd55696c02acd98d7fe30ed2133d09b882a8af 100644
---- a/Avaris-UC2004/UnrealEd/Src/Main.cpp
+diff --git a/src/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
+index bb5c027921cabe9e163252f1a6ba168e040c2486..457145abe8b15c79266c8e17e16a8ca662ead88e 100644
+--- a/src/UnrealEd/Src/Main.cpp
 +++ b/src/UnrealEd/Src/Main.cpp
 @@ -125,7 +125,7 @@ const DWORD GShowFlags =
  #include "BrowserStaticMesh.h"
@@ -14,24 +11,21 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..e0bd55696c02acd98d7fe30ed2133d09
  
  // The last viewport to get the focus.  The main editor
  // app uses this to draw a white outline around the current viewport.
-@@ -183,13 +183,8 @@ class WMdiDockingFrame;
+@@ -183,14 +183,18 @@ class WMdiDockingFrame;
  class WLevelFrame;
  
  // Memory allocator.
--#ifdef _DEBUG
--	#include "FMallocDebug.h"
--	FMallocDebug Malloc;
--#else
--	#include "FMallocWindows.h"
--	FMallocWindows Malloc;
--#endif
 +#include "SystemMalloc.h"
 +FSystemMalloc Malloc;
  
- // Log file.
- #include "FOutputDeviceFile.h"
-@@ -204,8 +199,8 @@ FOutputDeviceWindowsError Error;
- FFeedbackContextWindows Warn;
+-// Feedback.
+-#include "FFeedbackContextWindows.h"
+-FFeedbackContextWindows Warn;
++// The log and the messages.
++#include "WindowMessages.h"
++FLogFile Log;
++FWindowErrors Error;
++FWindowMessages Warn;
  
  // File manager.
 -#include "FFileManagerWindows.h"
@@ -41,7 +35,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..e0bd55696c02acd98d7fe30ed2133d09
  
  // Config.
  #include "FConfigCacheIni.h"
-@@ -853,7 +848,7 @@ class WLevelFrame : public WWindow
+@@ -838,7 +842,7 @@ class WLevelFrame : public WWindow
  				SizeY = pVC->ViewportFrame->Viewport->SizeY;
  
  				GConfig->GetString( l_chName, TEXT("Device"), Device, TEXT("UnrealEd.ini") );
@@ -50,7 +44,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..e0bd55696c02acd98d7fe30ed2133d09
  
  				pVC->ViewportFrame->Viewport->TryRenderDevice( *Device, SizeX, SizeY, 0 );
  			}
-@@ -3127,6 +3122,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -3112,6 +3116,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  
  			case WM_EDC_MAPCHANGE:
  			{
@@ -59,7 +53,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..e0bd55696c02acd98d7fe30ed2133d09
  				GPrefabLevel = NULL;
  				GBrowserPrefab->RefreshLevel();
  				GBrowserPrefab->RefreshViewport();
-@@ -3140,7 +3137,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -3125,7 +3131,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  				// Rebuild the collision hash if necessary
  				// A "1" will be in the lParam if this map change is something major ("new", "open", etc).  Minor things like 
  				// brush subtraction will set it to "0".

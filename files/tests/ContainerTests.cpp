@@ -4,7 +4,7 @@
 #endif
 #include "CorePrivate.h"
 #include "SystemMalloc.h"
-#include "FFeedbackContextAnsi.h"
+#include "Messages.h"
 #include "SystemFiles.h"
 
 #include <stdio.h>
@@ -426,7 +426,7 @@ static void TestLimits()
 #endif
 
 static FSystemMalloc Malloc;
-static FFeedbackContextAnsi Warn;
+static FConsoleMessages Warn;
 
 int main()
 {

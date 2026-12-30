@@ -11,9 +11,7 @@
 #include "SetupWindow.h"
 
 #include "FConfigCacheIni.h"
-#include "FFeedbackContextAnsi.h"
-#include "FOutputDeviceAnsiError.h"
-#include "FOutputDeviceFile.h"
+#include "Messages.h"
 #include "SystemFiles.h"
 #ifdef _WIN32
 #include "UnThreadingWindows.h"
@@ -24,9 +22,9 @@ extern "C" { TCHAR GPackage[64] = TEXT("SDLLaunch"); }
 
 // What Core gets from the program.
 static FSystemMalloc Malloc;
-static FOutputDeviceFile Log;
-static FOutputDeviceAnsiError Error;
-static FFeedbackContextAnsi Warn;
+static FLogFile Log;
+static FConsoleErrors Error;
+static FConsoleMessages Warn;
 static FSystemFileManager FileManager;
 #ifdef _WIN32
 static FSynchronizeFactoryWin SynchronizeFactory;

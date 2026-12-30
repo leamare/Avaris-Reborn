@@ -7,7 +7,7 @@
 #include <initializer_list>
 #include "CorePrivate.h"
 #include "SystemMalloc.h"
-#include "FFeedbackContextAnsi.h"
+#include "Messages.h"
 
 #include <stdio.h>
 
@@ -368,7 +368,7 @@ static void TestCorners()
 }
 
 static FSystemMalloc Malloc;
-static FFeedbackContextAnsi Warn;
+static FConsoleMessages Warn;
 
 int main()
 {

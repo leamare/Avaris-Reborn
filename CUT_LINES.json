@@ -46,5 +46,6 @@
   {"path": "src/Engine/Src/UnTex.cpp", "first": 1252, "count": 868},
   {"path": "src/UnrealEd/Inc/TerrainEditSheet.h", "first": 1366, "count": 16},
   {"path": "src/UnrealEd/Src/BuildPropSheet.cpp", "first": 128, "count": 22},
+  {"path": "src/UnrealEd/Src/Main.cpp", "first": 186, "count": 15},
   {"path": "src/UnrealEd/Src/SurfacePropSheet.cpp", "first": 345, "count": 16}
 ]

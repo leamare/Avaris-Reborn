@@ -4,7 +4,7 @@
 #endif
 #include "CorePrivate.h"
 #include "SystemMalloc.h"
-#include "FFeedbackContextAnsi.h"
+#include "Messages.h"
 
 #include <stdio.h>
 #include <vector>
@@ -66,7 +66,7 @@ template <class T> static bool IsMistake(T Function)
 
 static FCountingMalloc Malloc;
 static FThrowingError Error;
-static FFeedbackContextAnsi Warn;
+static FConsoleMessages Warn;
 
 static void TestAllocator()
 {

@@ -4,9 +4,7 @@
 #include "Engine.h"
 #include "SystemMalloc.h"
 #include "FConfigCacheIni.h"
-#include "FOutputDeviceAnsiError.h"
-#include "FOutputDeviceFile.h"
-#include "FFeedbackContextAnsi.h"
+#include "Messages.h"
 #include "SystemFiles.h"
 #include "LineBreaking.h"
 
@@ -148,9 +146,9 @@ static void TestStrings()
 }
 
 static FSystemMalloc Malloc;
-static FOutputDeviceFile Log;
-static FOutputDeviceAnsiError Error;
-static FFeedbackContextAnsi Warn;
+static FLogFile Log;
+static FConsoleErrors Error;
+static FConsoleMessages Warn;
 static FSystemFileManager FileManager;
 
 int main()

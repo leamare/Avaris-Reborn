@@ -28,24 +28,8 @@
     "to": "src/Core/Inc/Core.h"
   },
   {
-    "from": "Avaris-UC2004/Core/Inc/FFeedbackContextAnsi.h",
-    "to": "src/Core/Inc/FFeedbackContextAnsi.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FFeedbackContextWindows.h",
-    "to": "src/Core/Inc/FFeedbackContextWindows.h"
-  },
-  {
     "from": "Avaris-UC2004/Core/Inc/FNameDebug.h",
     "to": "src/Core/Inc/FNameDebug.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FOutputDeviceAnsiError.h",
-    "to": "src/Core/Inc/FOutputDeviceAnsiError.h"
-  },
-  {
-    "from": "Avaris-UC2004/Core/Inc/FOutputDeviceWindowsError.h",
-    "to": "src/Core/Inc/FOutputDeviceWindowsError.h"
   },
   {
     "from": "Avaris-UC2004/Core/Inc/OpCode.h",
@@ -10226,6 +10210,10 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/KarmaEditorSupport.cpp",
     "to": "src/UnrealEd/Src/KarmaEditorSupport.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/UnrealEd/Src/Main.cpp",
+    "to": "src/UnrealEd/Src/Main.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorComponent.cpp",
