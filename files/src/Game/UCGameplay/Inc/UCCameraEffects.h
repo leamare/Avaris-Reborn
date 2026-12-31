@@ -5,6 +5,8 @@
 // PostRender draw nothing here, but the scripts create them and set their members.
 #pragma once
 
+#pragma pack(push, 4)
+
 class UCGAMEPLAY_API UUCScreenDOF : public UCameraEffect
 {
 public:
@@ -106,3 +108,5 @@ public:
 	void Destroy();
 	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 };
+
+#pragma pack(pop)

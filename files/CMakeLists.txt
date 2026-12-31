@@ -12,6 +12,8 @@ endif()
 set(AVARIS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(AVARIS_SYSTEM_DIR ${CMAKE_BINARY_DIR}/System)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
 
@@ -19,7 +21,6 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${AVARIS_SYSTEM_DIR})
 set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
 set(CMAKE_BUILD_RPATH "\$ORIGIN")
 add_library(avaris_build_flags INTERFACE)
-target_compile_features(avaris_build_flags INTERFACE cxx_std_17)
 target_compile_definitions(avaris_build_flags INTERFACE
   __LINUX__=1 __UNIX__=1 __FILE_NOCASE=1
   _FILE_OFFSET_BITS=64 NO_UNICODE_OS_SUPPORT=1)
@@ -28,7 +29,11 @@ target_compile_options(avaris_build_flags INTERFACE
   -fpermissive -w
   # The names of source files in messages, without the place on the computer that built them.
   -fmacro-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=
-  $<$<CXX_COMPILER_ID:Clang>:-fdelayed-template-parsing>)
+  $<$<CXX_COMPILER_ID:Clang>:-fdelayed-template-parsing>
+  # Objects get the values of the scripts before their constructor runs.
+  $<$<CXX_COMPILER_ID:GNU>:-fno-lifetime-dse>
+  # Functions that other modules can see are inlined too, like Clang does it.
+  $<$<CXX_COMPILER_ID:GNU>:-fno-semantic-interposition>)
 if(AVARIS_32BIT)
   target_compile_definitions(avaris_build_flags INTERFACE __LINUX_X86__=1)
   target_compile_options(avaris_build_flags INTERFACE -m32 -msse2 -mfpmath=sse)

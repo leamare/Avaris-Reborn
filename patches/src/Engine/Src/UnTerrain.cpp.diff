@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnTerrain.cpp b/src/Engine/Src/UnTerrain.cpp
-similarity index 95%
+similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnTerrain.cpp
 rename to src/Engine/Src/UnTerrain.cpp
-index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..428881518219fabb41aa42b5cd8069386f915e39 100644
+index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..f4a396fcb317004ed090c00b6833d769737c4074 100644
 --- a/Avaris-UC2004/Engine/Src/UnTerrain.cpp
 +++ b/src/Engine/Src/UnTerrain.cpp
 @@ -6,7 +6,7 @@
@@ -14,6 +14,15 @@ index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..428881518219fabb41aa42b5cd806938
  #include <math.h>
  
  #include "UnRenderPrivate.h"
+@@ -33,7 +33,7 @@ enum EEditorMode
+ 
+ // Terrain sector sorting.
+ static INT IntSortOrder = 1;
+-static INT Compare(INT& A,INT& B)
++static INT CompareSectors(INT& A,INT& B)
+ {
+ 	return (A - B) * IntSortOrder;
+ }
 @@ -75,7 +75,16 @@ void UTerrainSector::Serialize(FArchive& Ar)
  	}
  	else
@@ -155,6 +164,15 @@ index 5be7a1b1cbbfaaf50b4916bd969ec7369c3a7d7b..428881518219fabb41aa42b5cd806938
  	// scion sz -
  	SetupSectorBlocks();
  #endif
+@@ -4073,7 +4148,7 @@ void ATerrainInfo::RenderDecorations(FLevelSceneNode* SceneNode,FRenderInterface
+ 	if( DecoLayers(0).DrawOrder != SORT_NoSort )
+ 	{
+ 		IntSortOrder = (DecoLayers(0).DrawOrder == SORT_FrontToBack) ? -1 : 1;
+-		Sort( SectorIndices, Sectors.Num() );
++		Sort( SectorIndices, Sectors.Num(), CompareSectors );
+ 	}
+ 	for( INT s=Sectors.Num()-1; s>=0; s-- )
+ 		SectorIndices[s] &= 0xFFFF;
 @@ -4408,6 +4483,16 @@ void UTerrainSectorBlock::Serialize(FArchive& Ar)
  			<< VertexStream;
  	}

@@ -107,7 +107,7 @@ enum { DEFAULT_ALIGNMENT = 8 };		// Of memory, unless something else is asked fo
 	#define STDCALL
 	#define __cdecl
 	#define FORCEINLINE			inline
-	#define GCC_PACK(n)			__attribute__((packed, aligned(n)))
+	#define GCC_PACK(n)			__attribute__((aligned(n)))	// Less than usual only inside of "#pragma pack".
 	#define GCC_ALIGN(n)		__attribute__((aligned(n)))
 	#define DISABLE_OPTIMIZATION
 	#define ENABLE_OPTIMIZATION

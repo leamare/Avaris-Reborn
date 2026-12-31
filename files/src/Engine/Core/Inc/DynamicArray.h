@@ -212,7 +212,7 @@ public:
 		Array.CountBytes(Ar);
 		if (Ar.IsLoading())
 		{
-			const INT Count = ReadNum(Ar);
+			const INT Count = Array.ReadNum(Ar);
 			Array.Empty(Count);
 			if constexpr (sizeof(T) == 1)
 				Ar.Serialize(Array.Data, Array.ArrayNum = Count);

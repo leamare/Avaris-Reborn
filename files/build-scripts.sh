@@ -48,7 +48,7 @@ install_packages() {
 }
 
 if [[ ! -x "$build_dir/System/UCC" ]]; then
-	CC="${CC:-clang}" CXX="${CXX:-clang++}" "$root/build.sh"
+	"$root/build.sh"
 fi
 # Two games may be started at once.
 mkdir -p "$root/build"

@@ -6,13 +6,13 @@ FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
 	ca-certificates curl xz-utils bzip2 make ninja-build pkg-config python3 python3-pip \
-	clang-15 g++-12 lld-15 \
+	g++-12 \
 	libvulkan-dev libgles-dev libegl-dev libgl-dev libdrm-dev libgbm-dev \
 	libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
 	libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev \
 	libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& ln -s clang-15 /usr/bin/clang && ln -s clang++-15 /usr/bin/clang++ \
+	&& ln -s gcc-12 /usr/bin/gcc && ln -s g++-12 /usr/bin/g++ \
 	&& pip3 install --no-cache-dir cmake==3.31.6
 
 RUN mkdir /tmp/build && cd /tmp/build \

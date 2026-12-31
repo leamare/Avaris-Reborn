@@ -5,7 +5,7 @@
 // Compare contradicts itself.
 //
 // Static, because sources have different functions Compare for the same type: the linker would keep a single Sort for all.
-template <class T> static void Sort(T* Items, INT Num)
+template <class T, class Order> static void Sort(T* Items, INT Num, Order Compare)
 {
 	if (Num < 2)
 		return;
@@ -30,4 +30,10 @@ template <class T> static void Sort(T* Items, INT Num)
 	if (From != Items)
 		appMemcpy(Items, From, Bytes);
 	appFree(Buffer);
+}
+
+// Finds Compare among the functions for the type of the items, which has to be a class.
+template <class T> static void Sort(T* Items, INT Num)
+{
+	Sort(Items, Num, [](T& A, T& B) { return Compare(A, B); });
 }

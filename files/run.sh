@@ -65,7 +65,7 @@ if [[ ! -f "$assets_dir/System/Engine.u" ]]; then
 	exit 1
 fi
 if ((build)) || [[ ! -x "$build_dir/System/Avaris" ]]; then
-	CC="${CC:-clang}" CXX="${CXX:-clang++}" "$root/build.sh"
+	"$root/build.sh"
 fi
 
 mkdir -p "$runtime_dir/System" "$runtime_dir/Help"

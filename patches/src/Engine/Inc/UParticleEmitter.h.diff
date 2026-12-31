@@ -1,10 +1,19 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UParticleEmitter.h b/src/Engine/Inc/UParticleEmitter.h
-similarity index 85%
+similarity index 83%
 rename from Avaris-UC2004/Engine/Inc/UParticleEmitter.h
 rename to src/Engine/Inc/UParticleEmitter.h
-index 5252873e87c6e485f7b0b074b47f01fc8031b5c5..210d65c8d8e27088b41e1aca610be99999dd1511 100644
+index 5252873e87c6e485f7b0b074b47f01fc8031b5c5..3899cb10427ae67a3ed505888e12e0f73fa5251d 100644
 --- a/Avaris-UC2004/Engine/Inc/UParticleEmitter.h
 +++ b/src/Engine/Inc/UParticleEmitter.h
+@@ -26,7 +26,7 @@
+ 	// scion sz -
+ 	virtual void SetDynamicAtten( FLOAT AttenFactor );
+ 	// scion sz -
+-	FORCEINLINE void UpdateRelativeRot( UBOOL bForce );
++	void UpdateRelativeRot( UBOOL bForce );
+ 
+ 	virtual void Serialize( FArchive& Ar );
+ 
 @@ -42,12 +42,17 @@
  		return &pPooled->Element;
  		unguard;

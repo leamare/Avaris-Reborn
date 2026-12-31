@@ -20,9 +20,7 @@ fi
 source="$(realpath -- "$1")"
 directory="$(realpath -m -- "${2:-$root/assets/content}")"
 
-CC="${CC:-clang}" CXX="${CXX:-clang++}" cmake -S "$root" -B "$build_dir" -G Ninja \
-	-DCMAKE_BUILD_TYPE="${AVARIS_BUILD_TYPE:-RelWithDebInfo}" > /dev/null
-cmake --build "$build_dir" --parallel "${AVARIS_JOBS:-$(nproc)}" --target AvarisUnpack
+AVARIS_BUILD_DIR="$build_dir" "$root/build.sh" AvarisUnpack
 mkdir -p "$directory"
 "$build_dir/System/AvarisUnpack" "$directory" "$source"
 printf 'The content is in %s\n' "$directory"

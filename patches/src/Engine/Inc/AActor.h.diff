@@ -2,9 +2,18 @@ diff --git a/Avaris-UC2004/Engine/Inc/AActor.h b/src/Engine/Inc/AActor.h
 similarity index 96%
 rename from Avaris-UC2004/Engine/Inc/AActor.h
 rename to src/Engine/Inc/AActor.h
-index be20111b217f94db0ef78f9ef12f511281f2feef..13ed5aa2b5a949e3787c302cd1985cf9958b94b2 100644
+index be20111b217f94db0ef78f9ef12f511281f2feef..fc436860bc3896ebcd5a0d71387d8b906502562b 100644
 --- a/Avaris-UC2004/Engine/Inc/AActor.h
 +++ b/src/Engine/Inc/AActor.h
+@@ -23,7 +23,7 @@
+ 	// AActor interface.
+ 	//epic moelfke: added functions to create the recent map for replication, so we can skip properties that will never be replicated
+ 	virtual void CreateRecentMap(TMap<_WORD, TArray<BYTE>*>& RecentMap);
+-	FORCEINLINE void AddToRecentMap(UProperty* It, BYTE* Default, TMap<_WORD, TArray<BYTE>*>& RecentMap);
++	void AddToRecentMap(UProperty* It, BYTE* Default, TMap<_WORD, TArray<BYTE>*>& RecentMap);
+ 	virtual INT* GetOptimizedRepList( BYTE* InDefault, FPropertyRetirement* Retire, INT* Ptr, UPackageMap* Map, UActorChannel* Channel );
+ 	class ULevel* GetLevel() const;
+ 	virtual APawn* GetPlayerPawn() const {return NULL;}
 @@ -189,9 +189,6 @@
  	FRotator GetViewRotation();
  	virtual void NotifyAnimEnd( int Channel );

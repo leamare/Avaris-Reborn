@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnActor.cpp b/src/Engine/Src/UnActor.cpp
 similarity index 94%
 rename from Avaris-UC2004/Engine/Src/UnActor.cpp
 rename to src/Engine/Src/UnActor.cpp
-index f7d5c73988cabe44c4907ef952bf8e2f6e039699..f7e1c239a28532573b59298cd070e870deed058f 100644
+index f7d5c73988cabe44c4907ef952bf8e2f6e039699..211f9541e3395884864041cf3f6f3b35ac8d008f 100644
 --- a/Avaris-UC2004/Engine/Src/UnActor.cpp
 +++ b/src/Engine/Src/UnActor.cpp
 @@ -6,7 +6,11 @@
@@ -26,6 +26,15 @@ index f7d5c73988cabe44c4907ef952bf8e2f6e039699..f7e1c239a28532573b59298cd070e870
  IMPLEMENT_CLASS(ADecoration);
  IMPLEMENT_CLASS(AProjectile);
  IMPLEMENT_CLASS(ATeleporter);
+@@ -141,7 +144,7 @@ static inline UBOOL NEQ(BYTE A[8], BYTE B[8], UPackageMap* Map,UActorChannel *Ch
+ *
+ * =====================================================
+ */
+-FORCEINLINE void AActor::AddToRecentMap(UProperty* It, BYTE* Default, TMap<_WORD, TArray<BYTE>*>& RecentMap)
++void AActor::AddToRecentMap(UProperty* It, BYTE* Default, TMap<_WORD, TArray<BYTE>*>& RecentMap)
+ {
+ 	guardSlow(AActor::AddToRecentMap);
+ 
 @@ -1184,12 +1187,6 @@ void AActor::NotifyAnimEnd( int Channel )
  	eventAnimEnd(Channel);
  }

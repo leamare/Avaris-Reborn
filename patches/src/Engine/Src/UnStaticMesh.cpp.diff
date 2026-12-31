@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp b/src/Engine/Src/UnStatic
 similarity index 81%
 rename from Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 rename to src/Engine/Src/UnStaticMesh.cpp
-index c82e03632ad576c783f5eea231847b34eface699..497ad9a7fd620d6f2a002b67438669db68f84489 100644
+index c82e03632ad576c783f5eea231847b34eface699..950ad802743e18d508be12e6ba52b4615ade2385 100644
 --- a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 +++ b/src/Engine/Src/UnStaticMesh.cpp
 @@ -6,7 +6,7 @@
@@ -33,7 +33,7 @@ index c82e03632ad576c783f5eea231847b34eface699..497ad9a7fd620d6f2a002b67438669db
 +//	mesh is built from.
 +//
 +
-+static INT Compare(const DWORD& A,const DWORD& B)
++static INT CompareEdges(const DWORD& A,const DWORD& B)
 +{
 +	return A < B ? -1 : A > B;
 +}
@@ -93,7 +93,7 @@ index c82e03632ad576c783f5eea231847b34eface699..497ad9a7fd620d6f2a002b67438669db
 +		}
 +	}
 +	if(Edges.Num())
-+		Sort(&Edges(0),Edges.Num());
++		Sort(&Edges(0),Edges.Num(),CompareEdges);
 +	for(INT EdgeIndex = 0;EdgeIndex < Edges.Num();EdgeIndex++)
 +		if(!EdgeIndex || Edges(EdgeIndex) != Edges(EdgeIndex - 1))
 +		{

@@ -80,7 +80,7 @@ def vulkan_library(output, objects):
 
 
 def ffmpeg_source(root, tools):
-    for tool in ("curl", "make", "clang", "sha256sum", *tools):
+    for tool in ("curl", "make", "sha256sum", *tools):
         if not shutil.which(tool):
             raise RuntimeError(f"{tool} is required to build FFmpeg")
     source_root = root / "build/dependencies/ffmpeg-src"
@@ -115,7 +115,7 @@ def ensure_linux_ffmpeg(root, jobs, name="linux"):
     install = dependencies / f"ffmpeg-{name}"
     if not all((install / "lib" / name).exists() for name in FFMPEG_LIBRARIES):
         source = ffmpeg_source(root, ())
-        install_ffmpeg(source, dependencies / f"ffmpeg-build-{name}", install, ["--cc=clang", "--disable-autodetect",
+        install_ffmpeg(source, dependencies / f"ffmpeg-build-{name}", install, [f"--cc={os.environ.get('CC', 'gcc')}", "--disable-autodetect",
                        r"--extra-ldsoflags=-Wl,-rpath,\\\$\$\$\$ORIGIN"], jobs)
     return install / "lib"
 
@@ -126,7 +126,7 @@ def ensure_ffmpeg(root, msvc, jobs):
     install = dependencies / "ffmpeg-x86"
     if all((install / "bin" / name).is_file() for name in FFMPEG_DLLS) and (install / "include/libavformat/avformat.h").is_file():
         return install
-    source = ffmpeg_source(root, ("llvm-lib", "llvm-nm"))
+    source = ffmpeg_source(root, ("clang", "llvm-lib", "llvm-nm"))
     wrappers = source.parent / "wrap"
     wrappers.mkdir(exist_ok=True)
     for name, command in (("cl-x86", "clang-cl --target=i686-pc-windows-msvc"), ("link-x86", "lld-link /machine:x86"), ("lib.exe", "llvm-lib")):

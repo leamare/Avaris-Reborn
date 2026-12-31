@@ -86,7 +86,7 @@ package_linux_in_container() {
 		exit 1
 	fi
 	"$engine" build --network host -t "$image" -f "$root/packaging/linux.Dockerfile" "$root/packaging"
-	"$engine" run --rm --network host "${user[@]}" -e HOME=/tmp -e AVARIS_PACKAGE_BUILD=linux-package \
+	"$engine" run --rm --network host "${user[@]}" -e HOME=/tmp -e AVARIS_PACKAGE_BUILD=linux-package -e AVARIS_JOBS \
 		-v "$root:$root" -v "$(realpath -- "$root/Original"):$(realpath -- "$root/Original"):ro" -v "$assets_dir:$assets_dir:ro" -v "$output:$output" \
 		"$image" "$root/package.sh" --here --assets "$assets_dir" --output "$output" linux
 }
@@ -111,7 +111,7 @@ PY
 )"
 	# The container has no FFmpeg of its own to take the headers from.
 	[[ "$system" == linux ]] || export PKG_CONFIG_LIBDIR="$ffmpeg/pkgconfig" PKG_CONFIG_SYSROOT_DIR="${ffmpeg%/lib}"
-	CC="${CC:-clang}" CXX="${CXX:-clang++}" AVARIS_BUILD_DIR="$build" "$root/build.sh"
+	AVARIS_BUILD_DIR="$build" "$root/build.sh"
 	AVARIS_BUILD_DIR="$build" "$root/build-scripts.sh" "$assets_dir"
 	cp "$build/System/AvarisStarter" "$target/Avaris"
 	for name in Avaris {Core,Engine,IpDrv,UnrealGame,UCGameplay,GUI,UCElements,SDLDrv,VulkanDrv,OpenGLDrv,ALAudio}.so; do
