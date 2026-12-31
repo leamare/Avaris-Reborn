@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
-index 7da16bdced66991dcd6b2f38eb776497af418ff9..7b02a735e7ed9bb30329c65dc8ee0ec9657b60f3 100644
+index 7da16bdced66991dcd6b2f38eb776497af418ff9..0a81f05f5b76a53a8f866f884f674c25921ecb1a 100644
 --- a/src/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
 @@ -6,7 +6,7 @@
@@ -40,6 +40,15 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..7b02a735e7ed9bb30329c65dc8ee0ec9
  			// Now render it
  			RI->DrawPrimitive(Section.IsStrip ? PT_TriangleStrip : PT_TriangleList,
  				Section.FirstIndex,Section.NumPrimitives,Section.MinVertexIndex,
+@@ -656,7 +664,7 @@ public:
+ 		// Disable stencil
+ 		RI->SetStencilOp(CF_Always,1,0xFF,SO_Keep,SO_Keep,SO_Keep,0xFF);
+ 		// Disable all writes to the back buffer
+-		RI->SetColorWriteMask(CWM_COLORWRITEENABLE_NONE);
++		RI->EnableColorWrites(0);
+ 		// Build the wire frame material
+ 		DECLARE_STATIC_UOBJECT(UShader,OcclusionShader,
+ 		{
 @@ -784,23 +792,25 @@ public:
  		unguard;
  	}

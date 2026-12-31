@@ -288,12 +288,6 @@ void FVulkanRenderInterface::SetViewport(INT X, INT Y, INT Width, INT Height)
 	State.ViewportHeight = Height;
 }
 
-void FVulkanRenderInterface::SetScreenSpaceOffset(FLOAT OffsetX, FLOAT OffsetY)
-{
-	State.OffsetX = OffsetX;
-	State.OffsetY = OffsetY;
-}
-
 void FVulkanRenderInterface::ResetViewport()
 {
 	if (CurrentTarget)
@@ -1805,11 +1799,11 @@ INT FVulkanRenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**,
 
 void FVulkanRenderInterface::TrackTexture(FBaseTexture* Texture)
 {
-	if (Texture->m_pRenDev && Texture->m_pRenDev != Device)
+	if (Texture->CacheDevice && Texture->CacheDevice != Device)
 		Texture->Flush();
-	if (Texture->m_pRenDev == Device && ResourceCached(Texture->GetCacheId()))
+	if (Texture->CacheDevice == Device && ResourceCached(Texture->GetCacheId()))
 		return;
-	if (Texture->m_pRenDev == Device)
+	if (Texture->CacheDevice == Device)
 		Texture->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -2261,11 +2255,11 @@ void FVulkanRenderInterface::RegisterVertexStream(FVertexStream* Stream)
 {
 	if (!Device || !Stream)
 		return;
-	if (Stream->m_pRenDev && Stream->m_pRenDev != Device)
+	if (Stream->CacheDevice && Stream->CacheDevice != Device)
 		Stream->Flush();
-	if (Stream->m_pRenDev == Device && ResourceCached(Stream->GetCacheId(), CH_VertexBuffer))
+	if (Stream->CacheDevice == Device && ResourceCached(Stream->GetCacheId(), CH_VertexBuffer))
 		return;
-	if (Stream->m_pRenDev == Device)
+	if (Stream->CacheDevice == Device)
 		Stream->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -2287,11 +2281,11 @@ void FVulkanRenderInterface::RegisterIndexBuffer(FIndexBuffer* Buffer)
 {
 	if (!Device || !Buffer)
 		return;
-	if (Buffer->m_pRenDev && Buffer->m_pRenDev != Device)
+	if (Buffer->CacheDevice && Buffer->CacheDevice != Device)
 		Buffer->Flush();
-	if (Buffer->m_pRenDev == Device && ResourceCached(Buffer->GetCacheId(), CH_IndexBuffer))
+	if (Buffer->CacheDevice == Device && ResourceCached(Buffer->GetCacheId(), CH_IndexBuffer))
 		return;
-	if (Buffer->m_pRenDev == Device)
+	if (Buffer->CacheDevice == Device)
 		Buffer->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -2756,8 +2750,8 @@ void FVulkanRenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVer
 		}
 		FPlane Projected = Transform.TransformFPlane(FPlane(Position, 1.f));
 		FVulkanVertex Output{};
-		Output.Position[0] = Projected.X + State.OffsetX * 2.f / Max(1, State.ViewportWidth);
-		Output.Position[1] = Projected.Y + State.OffsetY * 2.f / Max(1, State.ViewportHeight);
+		Output.Position[0] = Projected.X;
+		Output.Position[1] = Projected.Y;
 		Output.Position[2] = Projected.Z;
 		Output.Position[3] = Projected.W;
 		Output.FogDepth = NeedsDepth ? (UseProjectedFogDepth ? Projected.W : FogTransform.TransformFVector(Position).Z) : 0.f;
@@ -3069,7 +3063,7 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.CullMode = EffectiveTwoSided ? CM_None : State.CullMode;
 	Call.DepthBias = State.ZBias;
 	Call.BlendMode = Material.BlendMode;
-	Call.ColorWriteEnable = Material.ColorWriteEnable;
+	Call.ColorWriteEnable = State.ColorWrites ? Material.ColorWriteEnable : 0;
 	// The alpha of the scene tells what glows.
 	if (!CurrentTarget && !Material.Emissive && Call.ColorWriteEnable == 1)
 		Call.ColorWriteEnable = 2;

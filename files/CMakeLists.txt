@@ -5,7 +5,7 @@ option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
 option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" ON)
 option(AVARIS_SPEECH "Mouths move by the phonemes of a voice, found by PocketSphinx (fetched when it is missing)" ON)
 
-if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Engine/Src/Engine.cpp)
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Engine/Inc/Engine.h)
   message(FATAL_ERROR "Original/ is missing: the folder with the original files that are not replaced yet, or a link to it")
 endif()
 
@@ -344,7 +344,6 @@ add_library(Engine SHARED
   src/Engine/World/Src/WeatherEffect.cpp
   src/Engine/World/Src/LipSync.cpp
   src/Engine/World/Src/ScriptFixes.cpp
-  Original/Engine/Src/Engine.cpp
   src/Commons/Src/LineBreaking.cpp
   src/Engine/Render/Src/MeshIndices.cpp
   src/Engine/Render/Src/MovieMaterial.cpp
@@ -352,7 +351,6 @@ add_library(Engine SHARED
   src/Engine/Render/Src/UnOutlineShapes.cpp
   src/Engine/Render/Src/UnOutlineText.cpp
   src/Commons/Src/OutlineFont.cpp
-  Original/Engine/Src/NullDrv.cpp
   src/Commons/Src/TextureBlocks.cpp
   src/Engine/Sound/Src/SoundSystem.cpp
   src/Engine/Counters/Src/CounterGraph.cpp
@@ -400,24 +398,25 @@ add_library(Engine SHARED
   src/Engine/Meshes/Src/StaticMeshLighting.cpp
   src/Engine/Meshes/Src/VertexMesh.cpp
   src/Engine/Meshes/Src/VertexMeshDrawing.cpp
+  src/Engine/Render/Src/ClipVolume.cpp
+  src/Engine/Render/Src/LineDrawing.cpp
+  src/Engine/Render/Src/NullRenderDevice.cpp
+  src/Engine/Render/Src/RenderBuffers.cpp
+  src/Engine/Render/Src/RenderResource.cpp
+  src/Engine/Bsp/Src/RebuildOptions.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
   src/Engine/Input/Src/Vibration.cpp
-  Original/Engine/Src/UnConvexVolume.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
-  Original/Engine/Src/UnRebuildTools.cpp
   Original/Engine/Src/UnRender.cpp
   Original/Engine/Src/UnRenderActorLighting.cpp
   Original/Engine/Src/UnRenderBatch.cpp
   Original/Engine/Src/UnRenderBSP.cpp
   Original/Engine/Src/UnRenderEditorActor.cpp
   Original/Engine/Src/UnRenderLight.cpp
-  Original/Engine/Src/UnRenderPool.cpp
-  Original/Engine/Src/UnRenderResource.cpp
   Original/Engine/Src/UnRenderStaticMesh.cpp
-  Original/Engine/Src/UnRenderUtil.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
   src/Commons/Src/UnXboxData.cpp
   src/Engine/Net/Src/ActorChannel.cpp
@@ -632,6 +631,9 @@ if(BUILD_TESTING)
   target_link_libraries(CinematicTests PRIVATE avaris_build_flags Engine)
   add_test(NAME CinematicTests COMMAND CinematicTests)
 
+  add_executable(RenderResourceTests tests/RenderResourceTests.cpp)
+  target_link_libraries(RenderResourceTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME RenderResourceTests COMMAND RenderResourceTests)
   add_executable(BspTests tests/BspTests.cpp)
   target_include_directories(BspTests PRIVATE src/Engine/Bsp/Src)
   target_link_libraries(BspTests PRIVATE avaris_build_flags Engine)

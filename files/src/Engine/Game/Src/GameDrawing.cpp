@@ -30,12 +30,10 @@ void UGameEngine::Precache(UViewport* Viewport, BYTE* HitData, INT* HitSize, AAc
 	{
 		FPlayerSceneNode Scene(Viewport, &Viewport->RenderTarget, CameraActor, Location, Rotation, Viewport->Actor->FovAngle);
 		Viewport->LodSceneNode = &Scene;
-		Viewport->RI->SetPrecacheMode(PRECACHE_All);
 		for (INT Index = 0; Index < Materials.Num(); ++Index)
 			if (Materials(Index))
 				Viewport->RI->SetMaterial(Materials(Index));
 		Materials.Empty();
-		Viewport->RI->SetPrecacheMode(PRECACHE_None);
 		Viewport->LodSceneNode = NULL;
 		Viewport->Unlock();
 	}

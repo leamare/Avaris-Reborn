@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp b/src/UnrealEd/Src/UnrealEdSrv.cpp
-similarity index 96%
-rename from Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp
-rename to src/UnrealEd/Src/UnrealEdSrv.cpp
-index dc6d0757d994e326f54014669e33f3438c9f55ce..481df3f228a33a09bfb143f199595e4952e6616e 100644
---- a/Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp
+diff --git a/src/UnrealEd/Src/UnrealEdSrv.cpp b/src/UnrealEd/Src/UnrealEdSrv.cpp
+index e9c86492b8ae9137332cd61340d7b1cbfe5255e7..08ed4e1072990aac8ba22ac36cc8b7eb8e763a50 100644
+--- a/src/UnrealEd/Src/UnrealEdSrv.cpp
 +++ b/src/UnrealEd/Src/UnrealEdSrv.cpp
 @@ -7,7 +7,7 @@
  =============================================================================*/

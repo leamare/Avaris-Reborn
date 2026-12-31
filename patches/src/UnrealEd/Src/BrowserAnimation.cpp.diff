@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp b/src/UnrealEd/Src/
 similarity index 95%
 rename from Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
 rename to src/UnrealEd/Src/BrowserAnimation.cpp
-index 46671bfd29193dd22d9d3d60891de4eb770df9c9..baf59052a68859c2ac71856186bf9a2fbc374663 100644
+index 46671bfd29193dd22d9d3d60891de4eb770df9c9..f9675eaee4aba9e0d22235563ddb9d62502a6701 100644
 --- a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
 +++ b/src/UnrealEd/Src/BrowserAnimation.cpp
 @@ -223,8 +223,8 @@ class WDlgNewMesh : public WDialog
@@ -150,3 +150,12 @@ index 46671bfd29193dd22d9d3d60891de4eb770df9c9..baf59052a68859c2ac71856186bf9a2f
  						
  			// Any linkup dependent on this mesh ?
  			INT DependentLinkups = 0;
+@@ -4758,7 +4751,7 @@ void WBrowserAnimation::Draw( UViewport* Viewport )
+ 		FLineBatcher LineBatcher(Viewport->RI);
+         Viewport->RI->SetTransform(TT_LocalToWorld, FMatrix::Identity);
+ 		FColor Color(245,63,93,0);		
+-		LineBatcher.DrawCylinder(Viewport->RI,FVector(0,0,0),FVector(1,0,0), FVector(0,1,0), FVector(0,0,1), Color, TempCollisionRadius, TempCollisionHeight, 16 );	
++		LineBatcher.DrawCylinder(FVector(0,0,0),FVector(1,0,0), FVector(0,1,0), FVector(0,0,1), Color, TempCollisionRadius, TempCollisionHeight, 16 );	
+ 	}
+ 
+ 	// If any actors share the same mesh as our current mesh, have their mesh-instances forced to the same pose.	

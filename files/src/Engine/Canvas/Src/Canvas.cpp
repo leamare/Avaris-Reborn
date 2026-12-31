@@ -200,11 +200,11 @@ void UCanvas::SetCanvasMask(FLOAT X1, FLOAT Y1, FLOAT X2, FLOAT Y2, FLOAT Z)
 	Util->Flush();
 
 	Viewport->RI->Clear(0, FColor(0, 0, 0), 1, 0.f, 1);
-	Viewport->RI->SetColorWriteMask(CWM_COLORWRITEENABLE_NONE);
+	Viewport->RI->EnableColorWrites(0);
 	DECLARE_STATIC_UOBJECT(UConstantColor, White, { White->Color = FColor(255, 255, 255, 255); });
 	Util->DrawTile(X1, Y1, X2, Y2, 0.f, 0.f, 1.f, 1.f, Z / FAR_CLIPPING_PLANE, White, White->Color, STY_AlphaZ);
 	Util->Flush();
-	Viewport->RI->SetColorWriteMask(CWM_COLORWRITEENABLE_COLORONLY);
+	Viewport->RI->EnableColorWrites(1);
 	Util->bZTest = 1;
 
 	unguard;

@@ -167,7 +167,7 @@ void USkeletalMeshInstance::RenderImpostor(FDynamicActor* Owner, FLevelSceneNode
 class FVisionSkin
 {
 public:
-	FVisionSkin(AActor* Actor, const FSceneNode* SceneNode, FRenderInterface* RI) : Place(NULL), Saved(NULL)
+	FVisionSkin(AActor* Actor, const FSceneNode* SceneNode) : Place(NULL), Saved(NULL)
 	{
 		APlayerController* const Viewer = SceneNode->Viewport->Actor;
 		APawn* const Shown = Actor->IsAPawn() ? (APawn*)Actor : Actor->Owner && Actor->Owner->IsAPawn() ? (APawn*)Actor->Owner : NULL;
@@ -175,8 +175,6 @@ public:
 			return;
 		if (Shown->Skins.Num() && Viewer->bVisionModeActive && Viewer->Pawn != Shown)
 			Replace(Actor, Shown, Viewer->Pawn);
-		else if (Viewer->ViewTarget == Shown)
-			RI->ForceDefSphereMappingMode(1);
 	}
 	~FVisionSkin()
 	{
@@ -240,7 +238,7 @@ public:
 		if (bStencil)
 			RI->SetStencilOp(CF_Always, 0xbe, 0xffffffff, SO_Keep, SO_Keep, SO_Replace, 0xff);
 		{
-			FVisionSkin Vision(Actor, SceneNode, RI);
+			FVisionSkin Vision(Actor, SceneNode);
 			SmoothSections();
 			RigidSections();
 		}
@@ -355,11 +353,7 @@ void FSkeletonPicture::SmoothSections()
 		FUNC_CLOCK(Vertices, GStats.DWORDStats(GEngineStats.STATS_Mesh_RigidCycles));
 		FSkinnedVertexStream* const Stream = &Instance->SkinStream;
 		Stream->Instance = Instance;
-		FVertexPool* const Pool = GetVertexPool(Stream);
-		if (Pool->GetClient() != Stream)
-			Pool->SetClient(Stream);
-		Pool->LifeTimeFrames = 500;
-		SetVertices(Pool);
+		SetVertices(GetVertexPool(Stream));
 	}
 	{
 		FUNC_CLOCK(Indices, GStats.DWORDStats(GEngineStats.STATS_Mesh_ResultCycles));

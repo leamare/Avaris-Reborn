@@ -9,6 +9,7 @@
 
 // Where the data of the disc keeps the vertices of a mesh.
 #define SKELMESH_VS_PF TEXT("%s_vs_%d")
+#define SKELMESH_PB_PF TEXT("%s_%d_%d_pb")
 
 // =====================================================================================================================
 //  Bones

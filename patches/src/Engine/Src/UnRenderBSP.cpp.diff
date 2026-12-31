@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp b/src/Engine/Src/UnRenderB
 similarity index 95%
 rename from Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
 rename to src/Engine/Src/UnRenderBSP.cpp
-index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..58c005cf93d8a89ea9588ef04868b9e210ac6578 100644
+index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..7f11fd8e9b78d02e65ab3817173f4c76e2f31865 100644
 --- a/Avaris-UC2004/Engine/Src/UnRenderBSP.cpp
 +++ b/src/Engine/Src/UnRenderBSP.cpp
 @@ -6,7 +6,7 @@
@@ -26,7 +26,27 @@ index e83e1ef55bf1c5ceac5f97f76beeed1d6ae304e7..58c005cf93d8a89ea9588ef04868b9e2
  					LightMap = &LightMapTexture->StaticTexture;
  				else
  					LightMap = LightMapTexture;
-@@ -953,7 +956,6 @@ public:
+@@ -546,9 +549,7 @@ void FBspDrawList::Render(FLevelSceneNode* SceneNode,FRenderInterface* RI,FProje
+ 		if(RenderBatched)
+ 		{
+ 			// Render all the nodes in one chunk.
+-			BEGIN_D3D_EVENT(BDE)(PIX_BSP,TEXT("BSP"));
+ 			RI->DrawPrimitive(PT_TriangleList,BaseIndex,NumTriangles,IndexBuffer.MinIndex,IndexBuffer.MaxIndex);
+-			END_D3D_EVENT;
+ 		}
+ 		else
+ 		{
+@@ -696,9 +697,7 @@ void FBspDrawList::Render(FLevelSceneNode* SceneNode,FRenderInterface* RI,FProje
+ 							RI->SetMaterial( ProjectorRenderInfo->GetMaterial(SceneNode,NULL) );					
+ 						}
+ 
+-						BEGIN_D3D_EVENT(BDE)(PIX_BSP,TEXT("BSP"));
+ 						RI->DrawPrimitive(PT_TriangleList,BaseIndex + VertexIndex,Node.NumVertices - 2,IndexBuffer.MinIndex,IndexBuffer.MaxIndex);
+-						END_D3D_EVENT;
+ 					}
+ 
+ 					VertexIndex += (Node.NumVertices - 2) * 3;
+@@ -953,7 +952,6 @@ public:
  				Color = FColor(appSqrt(1.0f - Abs(PlaneDot) / Light->Radius) * Light->Color);
  
  			Color.A = 255;

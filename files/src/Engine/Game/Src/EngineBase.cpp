@@ -5,6 +5,11 @@
 
 #include "Engine.h"
 
+IMPLEMENT_PACKAGE(Engine);
+
+ENGINE_API FMemStack GEngineMem;
+ENGINE_API FMemCache GCache;
+
 IMPLEMENT_CLASS(UEngine);
 IMPLEMENT_CLASS(URenderDevice);
 IMPLEMENT_CLASS(UGlobalTempObjects)

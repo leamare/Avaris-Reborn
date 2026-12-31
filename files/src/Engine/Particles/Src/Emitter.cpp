@@ -231,11 +231,9 @@ UBOOL AEmitter::IsVisible(const UParticleEmitter& Emitter, FLevelSceneNode* Scen
 	if (!Emitter.Texture || Emitter.Disabled || Emitter.DetailLevel > Level->DetailMode || !(SceneNode->Viewport->Actor->ShowFlags & SHOW_Particles))
 		return 0;
 
-	// Those that change the finished picture are drawn on their own, and only some of them into its colour.
+	// Those that change the finished picture are drawn on their own.
 	const UBOOL Finishing = SceneNode->FilterMode == FSceneNode::Filter_PostProcess;
-	if (Finishing != (Emitter.HasPostProcessMaterial != POSTPROCESS_NONE))
-		return 0;
-	return !Finishing || RI->GetPostProcessStage() != FRenderInterface::PP_STAGE_RENDER_COLOR || Emitter.HasPostProcessMaterial == POSTPROCESS_BLEND;
+	return Finishing == (Emitter.HasPostProcessMaterial != POSTPROCESS_NONE);
 }
 
 void AEmitter::Render(FDynamicActor* DynActor, FLevelSceneNode* SceneNode, TList<FDynamicLight*>* Lights, FRenderInterface* RI)

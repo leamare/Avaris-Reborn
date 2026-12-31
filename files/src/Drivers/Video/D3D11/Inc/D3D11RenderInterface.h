@@ -2,7 +2,7 @@
 // independent of it since; a change of a material formula has to be made in both.
 #pragma once
 
-#include "UnNullRenderDevice.h"
+#include "NullRenderDevice.h"
 #include "TextureUpscale.h"
 #include "D3D11Frame.h"
 #include <list>
@@ -34,17 +34,15 @@ public:
 	UBOOL SetRenderTarget(FRenderTarget* RenderTarget);
 	void ResetRenderTarget();
 	FRenderTarget* GetRenderTarget();
-	FRenderTargetPool* GetRenderTargetPool() { return &TargetPool; }
 	UBOOL IsDefaultRenderTarget();
 	UBOOL BeginOcclusionQuery();
 	UBOOL EndOcclusionQuery(DWORD Query);
 	UBOOL GetOcclusionQueryResults(DWORD Query, DWORD& Pixels);
 	void SetViewport(INT X, INT Y, INT Width, INT Height);
-	void SetScreenSpaceOffset(FLOAT OffsetX, FLOAT OffsetY);
 	void ResetViewport();
 	void GetViewport(INT* X, INT* Y, INT* Width, INT* Height);
-	UViewport* GetCurViewportPtr() { return Viewport; }
 	void Clear(UBOOL UseColor, FColor Color, UBOOL UseDepth, FLOAT Depth, UBOOL UseStencil, DWORD Stencil);
+	void EnableColorWrites(UBOOL Enable) { State.ColorWrites = Enable; }
 	void SetStencilOp(ECompareFunction Test, DWORD Ref, DWORD Mask, EStencilOp FailOp, EStencilOp ZFailOp, EStencilOp PassOp, DWORD WriteMask);
 	void ResetStencilOp();
 	void EnableStencil(UBOOL Enable);
@@ -60,7 +58,6 @@ public:
 	INT SetMaterial(UMaterial* Material, FString* ErrorString, UMaterial** ErrorMaterial, INT* NumPasses);
 	UBOOL SetScreenEffect(const FScreenEffect& Effect);
 	const TArray<BYTE>& GetSceneSamples();
-	DWORD GetMaterialVertexShaderType(UMaterial*) { return VS_FixedFunction; }
 	INT SetVertexStreams(QWORD VertexShaderEnum, FVertexStream** Streams, INT NumStreams);
 	INT SetDynamicStream(QWORD VertexShaderEnum, FVertexStream* Stream);
 	INT SetIndexBuffer(FIndexBuffer* Buffer, INT BaseVertexIndex);
@@ -226,8 +223,7 @@ private:
 		INT ViewportY = 0;
 		INT ViewportWidth = 0;
 		INT ViewportHeight = 0;
-		FLOAT OffsetX = 0.f;
-		FLOAT OffsetY = 0.f;
+		UBOOL ColorWrites = 1;
 		ECullMode CullMode = CM_None;
 		INT ZBias = 0;
 		const FD3D11Texture* LightmapTexture = nullptr;
@@ -311,7 +307,6 @@ private:
 	UD3D11RenderDevice* Device;
 	UViewport* Viewport = nullptr;
 	FViewportRenderTarget DefaultTarget;
-	FRenderTargetPool TargetPool;
 	FRenderTarget* CurrentTarget = nullptr;
 	FState State;
 	FMaterialState Material;

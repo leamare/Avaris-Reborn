@@ -2,7 +2,6 @@
 #ifndef AVARIS_LIGHTVIEW_H
 #define AVARIS_LIGHTVIEW_H
 
-extern ENGINE_API FRebuildTools GRebuildTools;
 
 class FLightView : public FLevelSceneNode
 {

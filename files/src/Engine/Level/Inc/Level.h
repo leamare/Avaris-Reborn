@@ -196,15 +196,6 @@ protected:
 	ULevelBase() : Actors(this) {}
 };
 
-#if _MSC_VER
-enum ELevelTick
-{
-	LEVELTICK_TimeOnly		= 0,
-	LEVELTICK_ViewportsOnly	= 1,
-	LEVELTICK_All			= 2,
-};
-#endif
-
 // Checks that SpawnActor leaves out.
 enum ENGINE_API EIgnoreSpawnActorFlags
 {

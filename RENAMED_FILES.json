@@ -228,44 +228,16 @@
     "to": "src/Engine/Inc/LinLoadDLOs.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/PushBuffer.h",
-    "to": "src/Engine/Inc/PushBuffer.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnComponents.h",
-    "to": "src/Engine/Inc/UnComponents.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnConvexVolume.h",
-    "to": "src/Engine/Inc/UnConvexVolume.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnDDraw.h",
     "to": "src/Engine/Inc/UnDDraw.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnEngineGnuG.h",
-    "to": "src/Engine/Inc/UnEngineGnuG.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnEngineWin.h",
     "to": "src/Engine/Inc/UnEngineWin.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnRebuildTools.h",
-    "to": "src/Engine/Inc/UnRebuildTools.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnRenderUtil.h",
-    "to": "src/Engine/Inc/UnRenderUtil.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnVoiceChat.h",
-    "to": "src/Engine/Inc/UnVoiceChat.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnVolume.h",
-    "to": "src/Engine/Inc/UnVolume.h"
+    "from": "Avaris-UC2004/Engine/Src/UnRender.cpp",
+    "to": "src/Engine/Src/UnRender.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderBatch.cpp",
@@ -278,10 +250,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp",
     "to": "src/Engine/Src/UnRenderStaticMesh.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnRenderUtil.cpp",
-    "to": "src/Engine/Src/UnRenderUtil.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp",
@@ -482,6 +450,10 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnrealEdMisc.cpp",
     "to": "src/UnrealEd/Src/UnrealEdMisc.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/UnrealEd/Src/UnrealEdSrv.cpp",
+    "to": "src/UnrealEd/Src/UnrealEdSrv.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/res/resource.h",

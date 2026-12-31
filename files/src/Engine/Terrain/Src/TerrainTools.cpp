@@ -4,6 +4,8 @@
 // was used as closest reference implementation.
 #include "Engine.h"
 
+ENGINE_API FTerrainTools GTerrainTools;
+
 namespace
 {
 

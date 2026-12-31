@@ -332,7 +332,6 @@ void UPSRefractionMaterial::PreRender(FRenderInterface* RI)
 
 	if (!BackBufferMaterial)
 		return;
-	BackBufferMaterial->Material = RI->GetBackBufferCopyMaterial();
 
 	const FLOAT HalfWidth = 0.5f * BackBufferMaterial->MaterialUSize(), HalfHeight = 0.5f * BackBufferMaterial->MaterialVSize();
 	MatTextureSpace.M[0][0] = HalfWidth;

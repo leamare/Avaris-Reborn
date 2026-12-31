@@ -358,12 +358,6 @@ void FD3D11RenderInterface::SetViewport(INT X, INT Y, INT Width, INT Height)
 	State.ViewportHeight = Height;
 }
 
-void FD3D11RenderInterface::SetScreenSpaceOffset(FLOAT OffsetX, FLOAT OffsetY)
-{
-	State.OffsetX = OffsetX;
-	State.OffsetY = OffsetY;
-}
-
 void FD3D11RenderInterface::ResetViewport()
 {
 	if (CurrentTarget)
@@ -1875,11 +1869,11 @@ INT FD3D11RenderInterface::SetMaterial(UMaterial* Input, FString*, UMaterial**, 
 
 void FD3D11RenderInterface::TrackTexture(FBaseTexture* Texture)
 {
-	if (Texture->m_pRenDev && Texture->m_pRenDev != Device)
+	if (Texture->CacheDevice && Texture->CacheDevice != Device)
 		Texture->Flush();
-	if (Texture->m_pRenDev == Device && ResourceCached(Texture->GetCacheId()))
+	if (Texture->CacheDevice == Device && ResourceCached(Texture->GetCacheId()))
 		return;
-	if (Texture->m_pRenDev == Device)
+	if (Texture->CacheDevice == Device)
 		Texture->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -2328,11 +2322,11 @@ void FD3D11RenderInterface::RegisterVertexStream(FVertexStream* Stream)
 {
 	if (!Device || !Stream)
 		return;
-	if (Stream->m_pRenDev && Stream->m_pRenDev != Device)
+	if (Stream->CacheDevice && Stream->CacheDevice != Device)
 		Stream->Flush();
-	if (Stream->m_pRenDev == Device && ResourceCached(Stream->GetCacheId(), CH_VertexBuffer))
+	if (Stream->CacheDevice == Device && ResourceCached(Stream->GetCacheId(), CH_VertexBuffer))
 		return;
-	if (Stream->m_pRenDev == Device)
+	if (Stream->CacheDevice == Device)
 		Stream->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -2354,11 +2348,11 @@ void FD3D11RenderInterface::RegisterIndexBuffer(FIndexBuffer* Buffer)
 {
 	if (!Device || !Buffer)
 		return;
-	if (Buffer->m_pRenDev && Buffer->m_pRenDev != Device)
+	if (Buffer->CacheDevice && Buffer->CacheDevice != Device)
 		Buffer->Flush();
-	if (Buffer->m_pRenDev == Device && ResourceCached(Buffer->GetCacheId(), CH_IndexBuffer))
+	if (Buffer->CacheDevice == Device && ResourceCached(Buffer->GetCacheId(), CH_IndexBuffer))
 		return;
-	if (Buffer->m_pRenDev == Device)
+	if (Buffer->CacheDevice == Device)
 		Buffer->SetCacheId(INVALID_CACHEID, nullptr);
 	for (INT Attempt = 0; Attempt < INVALID_CACHEID; ++Attempt)
 	{
@@ -2823,8 +2817,8 @@ void FD3D11RenderInterface::ReadStreams(const FMatrix& Transform, INT& FirstVert
 		}
 		FPlane Projected = Transform.TransformFPlane(FPlane(Position, 1.f));
 		FD3D11Vertex Output{};
-		Output.Position[0] = Projected.X + State.OffsetX * 2.f / Max(1, State.ViewportWidth);
-		Output.Position[1] = Projected.Y + State.OffsetY * 2.f / Max(1, State.ViewportHeight);
+		Output.Position[0] = Projected.X;
+		Output.Position[1] = Projected.Y;
 		Output.Position[2] = Projected.Z;
 		Output.Position[3] = Projected.W;
 		Output.FogDepth = NeedsDepth ? (UseProjectedFogDepth ? Projected.W : FogTransform.TransformFVector(Position).Z) : 0.f;
@@ -3139,7 +3133,7 @@ void FD3D11RenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Firs
 	Call.CullMode = EffectiveTwoSided ? CM_None : State.CullMode;
 	Call.DepthBias = State.ZBias;
 	Call.BlendMode = Material.BlendMode;
-	Call.ColorWriteEnable = Material.ColorWriteEnable;
+	Call.ColorWriteEnable = State.ColorWrites ? Material.ColorWriteEnable : 0;
 	// The alpha of the scene tells what glows.
 	if (!CurrentTarget && !Material.Emissive && Call.ColorWriteEnable == 1)
 		Call.ColorWriteEnable = 2;

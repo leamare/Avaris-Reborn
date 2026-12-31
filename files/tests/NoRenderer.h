@@ -14,11 +14,10 @@ public:
 	void ResetRenderTarget() {}
 	FRenderTarget* GetRenderTarget()											{ return NULL; }
 	void SetViewport(INT, INT, INT, INT) {}
-	void SetScreenSpaceOffset(FLOAT, FLOAT) {}
 	void ResetViewport() {}
 	void GetViewport(INT*, INT*, INT*, INT*) {}
 	void Clear(UBOOL, FColor, UBOOL, FLOAT, UBOOL, DWORD) {}
-	void SetVertexShaderConstant(INT, const void*, DWORD) {}
+	void EnableColorWrites(UBOOL) {}
 	void PushHit(const BYTE*, INT) {}
 	void PopHit(INT, UBOOL) {}
 	void SetCullMode(ECullMode) {}
@@ -26,18 +25,13 @@ public:
 	void SetAmbientLight(FColor) {}
 	void EnableLighting(UBOOL, UBOOL, UBOOL, FBaseTexture*, UBOOL, const FSphere&) {}
 	void SetLight(INT, FDynamicLight*, FLOAT) {}
-	void SetNPatchTesselation(FLOAT) {}
 	void SetDistanceFog(UBOOL, FLOAT, FLOAT, FColor) {}
 	void SetGlobalColor(FColor) {}
-	DWORD GetMaterialVertexShaderType(UMaterial*)								{ return 0; }
 	void SetStencilOp(ECompareFunction, DWORD, DWORD, EStencilOp, EStencilOp, EStencilOp, DWORD) {}
 	void ResetStencilOp() {}
 	UBOOL IsDefaultRenderTarget()												{ return 1; }
 	void EnableStencil(UBOOL) {}
-	void EnableDepth(UBOOL) {}
-	void SetPrecacheMode(EPrecacheMode) {}
 	void SetZBias(INT) {}
-	void AddVertexShaderEnum(QWORD) {}
 	INT SetVertexStreams(QWORD, FVertexStream**, INT)							{ return 0; }
 	INT SetIndexBuffer(FIndexBuffer*, INT)										{ return 0; }
 	INT SetDynamicIndexBuffer(FIndexBuffer*, INT)								{ return 0; }

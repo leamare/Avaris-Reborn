@@ -4,7 +4,6 @@
 // was used as closest reference implementation.
 #include "Engine.h"
 
-extern ENGINE_API FRebuildTools GRebuildTools;
 
 namespace
 {

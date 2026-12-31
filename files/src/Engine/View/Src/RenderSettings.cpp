@@ -17,6 +17,5 @@ void URenderDevice::StaticConstructor()
 	Script::Setting<UBoolProperty>(this, TEXT("LowQualityTerrain"), LowQualityTerrain, Category);
 	Script::Setting<UBoolProperty>(this, TEXT("SkyboxHack"), SkyboxHack, Category);
 	Script::Setting<UIntProperty>(this, TEXT("TerrainLOD"), TerrainLOD, Category);
-	DecompFormat = TEXF_P8;
 	unguard;
 }

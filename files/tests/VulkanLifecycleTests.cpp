@@ -445,7 +445,7 @@ int RunTests()
 		else
 		{
 			DetailDevice->RenderInterface.Locked(nullptr, nullptr, nullptr);
-			FAuxRenderTarget FlushedRenderTarget(1280, 720, TEXF_RGBA8, FRenderTarget::RT_CREATE_COLOR);
+			FAuxRenderTarget FlushedRenderTarget(1280, 720, TEXF_RGBA8);
 			DetailDevice->RenderInterface.SetRenderTarget(&FlushedRenderTarget);
 			const FVulkanTexture* FlushedTarget = DetailDevice->RenderInterface.RenderTargets[&FlushedRenderTarget];
 			DetailDevice->RenderInterface.SetMaterial(Shader, nullptr, nullptr, nullptr);
@@ -621,7 +621,7 @@ int RunTests()
 				INT GetIndexSize() override { return sizeof(_WORD); }
 				void GetContents(void* Dest) override { appMemcpy(Dest, Values, sizeof(Values)); }
 			} MeshIndices;
-			FAuxRenderTarget Shadow(1280, 720, TEXF_RGBA8, FRenderTarget::RT_CREATE_COLOR);
+			FAuxRenderTarget Shadow(1280, 720, TEXF_RGBA8);
 			FSolidColorTexture MeshColor(FColor(180, 70, 19, 255));
 			UProxyBitmapMaterial* MeshMaterial = new UProxyBitmapMaterial;
 			MeshMaterial->SetTextureInterface(&MeshColor);

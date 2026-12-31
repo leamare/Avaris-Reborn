@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnRenderBatch.cpp b/src/Engine/Src/UnRenderBatch.cpp
-index 53a0a7ed8000e28474b6e8faba33773db9398e04..81673ffd1ef23dccdf1cf5a777f0e255d8984509 100644
+index 53a0a7ed8000e28474b6e8faba33773db9398e04..108003ef1f225375d44a30559aba364390e91437 100644
 --- a/src/Engine/Src/UnRenderBatch.cpp
 +++ b/src/Engine/Src/UnRenderBatch.cpp
 @@ -6,7 +6,7 @@
@@ -11,7 +11,21 @@ index 53a0a7ed8000e28474b6e8faba33773db9398e04..81673ffd1ef23dccdf1cf5a777f0e255
  #include "UnRenderPrivate.h"
  
  /* scion ======================================================================
-@@ -347,13 +347,6 @@ void FProjectorRenderBatchBSPNodes::Render(FSceneNode* SceneNode,FRenderInterfac
+@@ -111,13 +111,6 @@ public:
+ 	// FIndexBuffer interface.
+ 	virtual INT GetSize() { return Size; }
+ 	virtual INT GetIndexSize() { return sizeof(_WORD); }	
+-	// direct access to index buffer
+-	virtual void* GetContentsPtr(void)
+-	{
+-		void* RawIndices = NULL;
+-		Primitive->GetRawIndices( &RawIndices );
+-		return RawIndices;
+-	}
+ 	// copy index data
+ 	virtual void GetContents( void* Data )
+ 	{
+@@ -347,13 +340,6 @@ void FProjectorRenderBatchBSPNodes::Render(FSceneNode* SceneNode,FRenderInterfac
  {
  	check( 0 && "not used with XBOX_ASSET_FORMAT" );
  }
@@ -25,7 +39,7 @@ index 53a0a7ed8000e28474b6e8faba33773db9398e04..81673ffd1ef23dccdf1cf5a777f0e255
  void FProjectorRenderBatchStaticMesh::Render(FSceneNode* SceneNode,FRenderInterface* RI)
  {
  	check( 0 && "not used with XBOX_ASSET_FORMAT" );
-@@ -489,10 +482,10 @@ void FStaticMeshBatchVertexStream::GetStreamData(void* Dest)
+@@ -489,10 +475,10 @@ void FStaticMeshBatchVertexStream::GetStreamData(void* Dest)
  			else if(StaticMeshInstance)
  			{
  				*DestLighting = StaticMeshInstance->ColorStream.Colors(VertexIndex);
@@ -38,7 +52,7 @@ index 53a0a7ed8000e28474b6e8faba33773db9398e04..81673ffd1ef23dccdf1cf5a777f0e255
  
  			for(INT UVIndex = 0;UVIndex < NumExistingUVs;UVIndex++)
  			{
-@@ -627,28 +620,10 @@ INT FStaticMeshBatch::AddElement(AActor* Actor,INT SectionIndex)
+@@ -627,28 +613,10 @@ INT FStaticMeshBatch::AddElement(AActor* Actor,INT SectionIndex)
  // FSortedStaticMeshBatchIndexBuffer
  //
  

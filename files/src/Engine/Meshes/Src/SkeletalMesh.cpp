@@ -43,7 +43,7 @@ INT FSkinGPUVertexStream::GetComponents(FVertexComponent* Components)
 	Components[0] = {CT_Float3, FVF_Position};
 	Components[1] = {CT_Float3, FVF_Normal};
 	Components[2] = {CT_Float2, FVF_TexCoord0};
-	Components[3] = {CT_Color, FVF_GPUReg13};
+	Components[3] = {CT_Color, FVF_BoneIndices};
 	Components[4] = {CT_Color, FVF_BlendWeights};
 	return 5;
 }

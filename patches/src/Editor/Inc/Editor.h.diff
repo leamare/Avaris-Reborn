@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Editor/Inc/Editor.h b/src/Editor/Inc/Editor.h
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/Editor/Inc/Editor.h
 rename to src/Editor/Inc/Editor.h
-index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..08ec9c0134c7af0751cd87ce850af25d40d17923 100644
+index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..36ede57c9490c7d9a5ce9abffdee5f944346b4ad 100644
 --- a/Avaris-UC2004/Editor/Inc/Editor.h
 +++ b/src/Editor/Inc/Editor.h
 @@ -24,7 +24,6 @@ struct EDITOR_API FBuilderPoly
@@ -40,3 +40,21 @@ index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..08ec9c0134c7af0751cd87ce850af25d
  
  /**
   * This exporter knows how to export the various arrays contained within a
+@@ -878,17 +875,6 @@ protected:
+ 	 */
+ 	UBOOL ExportPushbuffer(const TCHAR* FileName,DWORD NumBytes,void* Data);
+ 
+-	/**
+-	 * Common method of dumping the pushbuffer meta info to the RDF file
+-	 *
+-	 * @param PBName the name of the array being added
+-	 * @param PushBuffer the PushBuffer to write otu
+-	 * @param ElementSize the size in bytes of the contained entity
+-	 * @param Data pointer to the data for exporting
+-	 * @param Ar the archive to write to
+-	 */
+-	void AddNamedPB(const FString& PBName,FPushBuffer* PushBuffer,FOutputDevice& Ar);
+-
+ 	/**
+ 	 * Adds a static mesh to the RDF file
+ 	 *

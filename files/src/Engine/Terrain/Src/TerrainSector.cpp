@@ -227,7 +227,7 @@ void UTerrainSector::MakePasses(const TArray<INT>& Layers)
 {
 	URenderDevice* Device = Info->XLevel->Engine->GRenDev;
 	const INT MaxLayers = Device ? Max(Device->GetRenderCaps()->MaxSimultaneousTerrainLayers, 1) : 1;
-	UBOOL bBlend = GIsEditor || (Device && Device->IsVoodoo3);
+	UBOOL bBlend = GIsEditor;
 
 	RenderPasses.Empty();
 	for (INT Next = 0; Next < Layers.Num(); )

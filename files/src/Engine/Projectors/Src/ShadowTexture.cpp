@@ -23,7 +23,7 @@ FAuxRenderTarget* NeedTarget(UShadowBitmapMaterial* Shadow, INT Which)
 	FAuxRenderTarget* Target = GetTarget(Shadow, Which);
 	if (!Target)
 	{
-		Target = NEW FAuxRenderTarget(ShadowSize, ShadowSize, (ETextureFormat)Shadow->Format, FRenderTarget::RT_CREATE_COLOR);
+		Target = NEW FAuxRenderTarget(ShadowSize, ShadowSize, (ETextureFormat)Shadow->Format);
 		Shadow->TextureInterfaces[Which] = appPointerIndex(Target);
 	}
 	return Target;
@@ -233,12 +233,10 @@ UBitmapMaterial* UShadowBitmapMaterial::Get(FTime Time, UViewport* Viewport)
 	{
 		FRenderInterface* RI = Viewport->RI;
 		RI->PushState();
-		RI->EnableDepth(0);
 		RI->EnableStencil(0);
 		Invalid = !(DrawSilhouette(this, Viewport) && Blur(this, RI));
 		RI->ResetRenderTarget();
 		RI->EnableStencil(1);
-		RI->EnableDepth(1);
 		RI->PopState();
 		Dirty = 0;
 	}

@@ -1,5 +1,5 @@
 diff --git a/src/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
-index 908e7db6d15de8b9574603b819ebdf510a67ec62..7d00d064cc18eda171350607cdcb4ff99b25ca2a 100644
+index 7acfaf59686cf5b90c3acb7b0bd5871a057b5263..c3b2bf5fc5285cc13c9a2efb999be25a73b7f270 100644
 --- a/src/Editor/Src/UnEdExp.cpp
 +++ b/src/Editor/Src/UnEdExp.cpp
 @@ -15,8 +15,8 @@ static int Compare(UClass* A, UClass* B)

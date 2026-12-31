@@ -76,7 +76,7 @@ UBOOL FProjectorRenderInfo::Render(DOUBLE Now)
 		const auto IsWanted = []
 		{
 			const UClient* Client = UTexture::__Client;
-			return Client->Decals && Client->Projectors && Client->Engine->GRenDev->SupportsZBIAS;
+			return Client->Decals && Client->Projectors;
 		};
 		const UBOOL Unseen = LastRenderTime != 0 && Now - LastRenderTime > UnseenTime;
 		if (Expires <= Now || Unseen || !IsWanted())

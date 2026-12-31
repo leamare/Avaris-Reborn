@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index 510273b4c8f15092aae75d94310c06984a56ab64..3142b82b8fef15d077355c004cf4e850fce69946 100644
+index abf62f8ca572c35a006f85df2bdcecab9b1ab3de..752a04c735ae5402d2a9edf2835fff52453952d2 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -31,11 +31,6 @@
@@ -14,7 +14,15 @@ index 510273b4c8f15092aae75d94310c06984a56ab64..3142b82b8fef15d077355c004cf4e850
  ENGINE_API extern class FTempLineBatcher*	GTempLineBatcher;
  ENGINE_API extern class FMatineeTools		GMatineeTools;
  ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
-@@ -109,14 +104,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
+@@ -67,6 +62,7 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
+ 	Engine compiler specific includes.
+ -----------------------------------------------------------------------------*/
+ 
++#include "ActorEnums.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Size of the world.
+@@ -106,14 +102,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
  	const MeReal K_U2Rad = (MeReal)0.000095875262;
  #endif
  
@@ -29,7 +37,7 @@ index 510273b4c8f15092aae75d94310c06984a56ab64..3142b82b8fef15d077355c004cf4e850
  /*-----------------------------------------------------------------------------
  	Editor callback codes.
  -----------------------------------------------------------------------------*/
-@@ -156,9 +143,6 @@ enum EUnrealEdCallbacks
+@@ -153,9 +141,6 @@ enum EUnrealEdCallbacks
  	EDC_MaterialTreeClick			= 60,
  	EDC_RtClickMatAction			= 61,
  
@@ -39,7 +47,7 @@ index 510273b4c8f15092aae75d94310c06984a56ab64..3142b82b8fef15d077355c004cf4e850
  };
  
  // Used with the EDC_RefreshEditor callback to selectively refresh parts of the editor.
-@@ -177,25 +161,18 @@ enum ERefreshEditor
+@@ -174,36 +159,18 @@ enum ERefreshEditor
  	ERefreshEditor_Matinee				= 1024,
  	ERefreshEditor_Terrain				= 2048,
  
@@ -52,25 +60,36 @@ index 510273b4c8f15092aae75d94310c06984a56ab64..3142b82b8fef15d077355c004cf4e850
 -	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser | ERefreshEditor_LIPSincBrowser
 -#else
  	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser
+-#endif
  
--/*-----------------------------------------------------------------------------
--	FRotatorF.
-------------------------------------------------------------------------------*/
  
+-// Camera orientations for Matinee (this is mirrored in Object.uc - keep all definitions in sync!)
+-enum ECamOrientation
+-{
+-	CAMORIENT_None = 0,
+-	CAMORIENT_LookAtActor = 1,
+-	CAMORIENT_FacePath = 2,
+-	CAMORIENT_Interpolate = 3,
+-	CAMORIENT_Dolly = 4,
+-	CAMORIENT_MAX = 5,
+-};
 +#include "CinematicTypes.h"
  
--typedef class FDynamicActor* FActorRenderDataPtr;
--typedef class FDynamicLight* FLightRenderDataPtr;
 +typedef INT FActorRenderDataPtr;
 +typedef INT FLightRenderDataPtr;
  
--typedef struct FProjectorRenderInfo* FProjectorRenderInfoPtr;
+-// Ease In and Ease Out Interpolation is done by calculating the
+-// acceleration which will cover exactly half the distance in half
+-// the specified time. That acceleration is applied for the first
+-// half, then the inverse is applied for the second half to slow
+-// down so the data point stops as it reaches the target point.
+-
 +struct FProjectorRenderInfo;
 +typedef TPointerHandle<FProjectorRenderInfo> FProjectorRenderInfoPtr;
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -227,41 +204,67 @@ struct ENGINE_API FPlayerNameInfo
+@@ -235,20 +202,68 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -78,37 +97,26 @@ index 510273b4c8f15092aae75d94310c06984a56ab64..3142b82b8fef15d077355c004cf4e850
 +#pragma pack (push,4)
 +#endif
  
- #include "UnRebuildTools.h"		// Tools used by UnrealEd for rebuilding the level.
--#include "Bezier.h"				// Class for computing bezier curves
--#include "UnStats.h"			// Performance stat gathering.
--#include "UnObj.h"				// Standard object definitions.
--#include "UnPrim.h"				// Primitive class.
++#include "RebuildOptions.h"
 +#include "Counters.h"
 +#include "Primitive.h"
 +#include "BspNodes.h"
 +#include "Polygon.h"
- #include "UnConvexVolume.h"		// Convex volume primitive.
++#include "ClipVolume.h"
 +#include "UnXboxData.h"			// Content of the original Xbox disc.
- #include "UnRenderResource.h"	// Render resource objects.
- #include "PushBuffer.h"//jg -- Include our generic pushbuffer definition
- #include "UnRenDev.h"			// Rendering interface definition.
- #include "UnRenderUtil.h"		// Rendering utilities.
--#include "UnMaterial.h"			// Materials
--#include "UnPixelShaderMaterial.h"	// Pixel Shader Materials
--#include "UnTex.h"				// Texture and palette.
--#include "UnModel.h"			// Model class.
--#include "UnAnim.h"				// Animation.
++#include "RenderResource.h"
++#include "TextureSource.h"
++#include "RenderInterface.h"
++#include "RenderDevice.h"
++#include "SceneLevels.h"
++#include "RenderBuffers.h"
++#include "LineDrawing.h"
++#include "CanvasTiles.h"
 +#include "Materials.h"			// Materials
 +#include "Textures.h"			// Texture and palette.
 +#include "Bsp.h"				// Model class.
 +#include "AnimSequence.h"
- #include "UnComponents.h"		// Forward declarations of object components of actors
--#include "UnParticleSystem.h"	// Particle System.
 +#include "Particles.h"			// Particle System.
- #include "UnVolume.h"			// Volume brushes.
- #include "UnVoiceChat.h"		// Voice chat declarations.
--#include "UnForceFeedbackWaveform.h" // Xbox gamepad vibration support
--#include "UnPlayerStats.h"		// Xbox Live player statistics.
 +#include "Vibration.h"
 +#include "Statistics.h"			// Player statistics.
  #include "EngineClasses.h"		// All actor classes.

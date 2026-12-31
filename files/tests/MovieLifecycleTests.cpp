@@ -172,7 +172,7 @@ int main(int argc, char** argv)
 		std::fprintf(stderr, "FAIL: preview movie loop=%d, non-preview movie finished=%d\n", (int)PreviewLoops, (int)OtherFinishes);
 	FBaseTexture* Missing = new FMissingTexture;
 	Device->RenderInterface.GetTexture(Missing);
-	const bool WasTracked = Missing->m_pRenDev == Device && Missing->GetCacheId() != INVALID_CACHEID;
+	const bool WasTracked = Missing->CacheDevice == Device && Missing->GetCacheId() != INVALID_CACHEID;
 	Device->RenderInterface.FlushResource(Missing->GetCacheId());
 	Missing->SetCacheId(INVALID_CACHEID, nullptr);
 	Device->RenderInterface.NextCacheId = 0;
@@ -186,16 +186,16 @@ int main(int argc, char** argv)
 	}
 	FBaseTexture* Exhaustion = new FMissingTexture;
 	Device->RenderInterface.GetTexture(Exhaustion);
-	const bool ExhaustionAssigned = Exhaustion->GetCacheId() == 0 && Exhaustion->m_pRenDev == Device &&
+	const bool ExhaustionAssigned = Exhaustion->GetCacheId() == 0 && Exhaustion->CacheDevice == Device &&
 		Device->RenderInterface.TextureIds.size() == 1;
 	Device->RenderInterface.FlushResources();
 	for (FBaseTexture* Source : ExhaustionSources)
 		delete Source;
-	const bool ExhaustionDetached = Exhaustion->GetCacheId() == INVALID_CACHEID && Exhaustion->m_pRenDev == nullptr;
+	const bool ExhaustionDetached = Exhaustion->GetCacheId() == INVALID_CACHEID && Exhaustion->CacheDevice == nullptr;
 	delete Exhaustion;
 	std::printf("exhaustion assigned=%d detached=%d\n", (int)ExhaustionAssigned, (int)ExhaustionDetached);
 	Device->Exit(nullptr);
-	const bool Detached = Missing->m_pRenDev == nullptr && Missing->GetCacheId() == INVALID_CACHEID;
+	const bool Detached = Missing->CacheDevice == nullptr && Missing->GetCacheId() == INVALID_CACHEID;
 	delete Missing;
 	std::printf("uncached tracked=%d detached=%d\n", (int)WasTracked, (int)Detached);
 	Device->Destroy();

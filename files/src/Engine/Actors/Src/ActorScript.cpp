@@ -284,7 +284,7 @@ static void DrawDebugLine(AActor* Actor, FVector Start, FVector End, BYTE R, BYT
 
 static void DrawDebugSphere(AActor* Actor, FVector Center, FLOAT Radius, INT Divisions, BYTE R, BYTE G, BYTE B)
 {
-	GTempLineBatcher->AddSphere(Center, FColor(R, G, B), Radius, Divisions);
+	GTempLineBatcher->AddSphere(Center, Radius, FColor(R, G, B), Divisions);
 }
 
 static bool HasScreen(const AHUD* Hud)

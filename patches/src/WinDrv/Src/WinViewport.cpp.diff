@@ -1,5 +1,5 @@
 diff --git a/src/WinDrv/Src/WinViewport.cpp b/src/WinDrv/Src/WinViewport.cpp
-index 388032a5b47777a66e53cab8e08a9a7eeffb5ee6..62cf44eff2b6e251f78e9937881cae0b1efa96b1 100644
+index 388032a5b47777a66e53cab8e08a9a7eeffb5ee6..8c256c8e9e0f8cf2e1ff207a9aa8fd5681fcdc98 100644
 --- a/src/WinDrv/Src/WinViewport.cpp
 +++ b/src/WinDrv/Src/WinViewport.cpp
 @@ -7,7 +7,6 @@
@@ -114,6 +114,24 @@ index 388032a5b47777a66e53cab8e08a9a7eeffb5ee6..62cf44eff2b6e251f78e9937881cae0b
  	if( RenderClass  )
  	{
  		HoldCount++;
+@@ -2241,7 +2222,7 @@ void UWindowsViewport::TryRenderDevice( const TCHAR* ClassName, INT NewX, INT Ne
+ 			RenDev->Init();
+ 		}
+ 		
+-		FullscreenOnly = RenDev->Is3dfx;
++		FullscreenOnly = 0;
+ 
+ 		if( !Focus && !FullscreenOnly )
+ 			Fullscreen = 0;
+@@ -2297,7 +2278,7 @@ void UWindowsViewport::EndFullscreen()
+ 	guard(UWindowsViewport::EndFullscreen);
+ 	UWindowsClient* Client = GetOuterUWindowsClient();
+ 	debugf(TEXT("EndFullscreen"));
+-	if( RenDev && (BlitFlags & (BLIT_Direct3D|BLIT_OpenGL)) && !FullscreenOnly && !RenDev->Is3dfx )
++	if( RenDev && (BlitFlags & (BLIT_Direct3D|BLIT_OpenGL)) && !FullscreenOnly )
+ 	{
+ 		RenDev->SetRes( this, Client->WindowedViewportX, Client->WindowedViewportY, 0 );
+ 	}
 @@ -2396,7 +2377,6 @@ UBOOL UWindowsViewport::ResizeViewport( DWORD NewBlitFlags, INT InNewX, INT InNe
  
  		// Remember saved info.
