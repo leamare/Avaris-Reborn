@@ -253,6 +253,12 @@ template<class TProperty, class T> void Setting(UObject* Object, const TCHAR* Na
 	new(Object->GetClass(), Name, RF_Public) TProperty(EC_CppProperty, (INT)((BYTE*)&Member - (BYTE*)Object), Category, CPF_Config);
 }
 
+// One that has a name for each value.
+template<class T> void Setting(UObject* Object, const TCHAR* Name, T& Member, const TCHAR* Category, UEnum* Enum)
+{
+	new(Object->GetClass(), Name, RF_Public) UByteProperty(EC_CppProperty, (INT)((BYTE*)&Member - (BYTE*)Object), Category, CPF_Config, Enum);
+}
+
 } // namespace Script
 
 #define SCRIPT_BODY(cls, func) \

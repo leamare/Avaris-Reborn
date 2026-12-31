@@ -374,13 +374,18 @@ add_library(Engine SHARED
   src/Engine/Game/Src/Player.cpp
   src/Engine/Game/Src/GameSaves.cpp
   src/Engine/Game/Src/ServerCommandlet.cpp
+  src/Engine/View/Src/CameraEffects.cpp
+  src/Engine/View/Src/Client.cpp
+  src/Engine/View/Src/ExtraViewports.cpp
+  src/Engine/View/Src/RenderSettings.cpp
+  src/Engine/View/Src/SplitScreen.cpp
+  src/Engine/View/Src/Viewport.cpp
+  src/Engine/View/Src/ViewportCommands.cpp
+  src/Engine/View/Src/ViewportInput.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
   src/Engine/Input/Src/Vibration.cpp
-  Original/Engine/Src/UnCamera.cpp
-  Original/Engine/Src/UnCameraEffects.cpp
-  Original/Engine/Src/UnCamMgr.cpp
   Original/Engine/Src/UnConvexVolume.cpp
   Original/Engine/Src/UnLodMesh.cpp
   Original/Engine/Src/UnMesh.cpp
@@ -401,12 +406,10 @@ add_library(Engine SHARED
   Original/Engine/Src/UnSkeletalMesh.cpp
   Original/Engine/Src/UnSkeletalMeshCollision.cpp
   Original/Engine/Src/UnSkeletalTools.cpp
-  Original/Engine/Src/UnSplitScreenMgr.cpp
   Original/Engine/Src/UnStaticMesh.cpp
   Original/Engine/Src/UnStaticMeshBuild.cpp
   src/Commons/Src/UnXboxData.cpp
   Original/Engine/Src/UnVertMesh.cpp
-  Original/Engine/Src/UnViewportMgr.cpp
   src/Engine/Net/Src/ActorChannel.cpp
   src/Engine/Net/Src/FileChannel.cpp
   src/Engine/Net/Src/NetBunch.cpp
@@ -416,7 +419,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc src/Engine/Materials/Inc src/Engine/Canvas/Inc src/Engine/Counters/Inc src/Engine/Game/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc src/Engine/Materials/Inc src/Engine/Canvas/Inc src/Engine/Counters/Inc src/Engine/Game/Inc src/Engine/View/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -814,6 +817,10 @@ if(BUILD_TESTING)
   target_include_directories(LayoutTests PRIVATE Original/Engine/Src)
   target_link_libraries(LayoutTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
   add_test(NAME LayoutTests COMMAND LayoutTests)
+
+  add_executable(ViewTests tests/ViewTests.cpp)
+  target_link_libraries(ViewTests PRIVATE avaris_build_flags SDLDrv)
+  add_test(NAME ViewTests COMMAND ViewTests)
 
   add_executable(RenderTraceTests tests/RenderTraceTests.cpp)
   target_include_directories(RenderTraceTests PRIVATE Original/Engine/Src)

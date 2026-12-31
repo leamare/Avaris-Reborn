@@ -232,10 +232,6 @@
     "to": "src/Engine/Inc/PushBuffer.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/USplitScreenMgr.h",
-    "to": "src/Engine/Inc/USplitScreenMgr.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnAnim.h",
     "to": "src/Engine/Inc/UnAnim.h"
   },

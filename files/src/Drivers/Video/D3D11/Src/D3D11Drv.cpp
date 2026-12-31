@@ -1,6 +1,7 @@
 #include "D3D11Drv.h"
 #include "RenderTrace.h"
 #include "SDLVideoMode.h"
+#include "ViewportPixels.h"
 
 IMPLEMENT_PACKAGE(D3D11Drv);
 IMPLEMENT_CLASS(UD3D11RenderDevice);
@@ -206,11 +207,7 @@ void UD3D11RenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 		GLog->Logf(TEXT("Direct3D 11 readback failed: %s"), appFromAnsi(GetContext()->GetError()));
 		return;
 	}
-	for (INT Index = 0; Index < GetContext()->GetWidth() * GetContext()->GetHeight(); ++Index)
-	{
-		Pixels[Index] = *(FColor*)&Data[Index * 4];
-		Pixels[Index].A = 255;
-	}
+	CopyViewportPixels(Viewport, Data.data(), GetContext()->GetWidth(), GetContext()->GetHeight(), Pixels);
 	unguard;
 }
 

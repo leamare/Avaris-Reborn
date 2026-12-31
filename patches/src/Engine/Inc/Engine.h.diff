@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..3b3f0845945d57e5d9b01538e161b3f8712e3044 100644
+index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..204f1738deb2c452b72b22b306ec62843f6fc668 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -31,11 +31,6 @@
@@ -70,7 +70,7 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..3b3f0845945d57e5d9b01538e161b3f8
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -227,54 +204,61 @@ struct ENGINE_API FPlayerNameInfo
+@@ -227,54 +204,63 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -120,6 +120,8 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..3b3f0845945d57e5d9b01538e161b3f8
 -#include "UnEngine.h"			// Unreal engine.
 -#include "UnGame.h"				// Unreal game engine.
 -#include "UnCanvas.h"			// Canvas interface.
+-#include "UnCamera.h"			// Viewport subsystem.
+-#include "UnCameraEffects.h"	// Camera effects.
 +#include "GameUrl.h"
 +#include "Level.h"
 +#include "InputSystem.h"
@@ -127,11 +129,13 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..3b3f0845945d57e5d9b01538e161b3f8
 +#include "EngineBase.h"
 +#include "GameEngine.h"
 +#include "Canvas.h"			// Canvas interface.
- #include "UnCamera.h"			// Viewport subsystem.
++#include "HitProxies.h"
++#include "Viewport.h"
++#include "Client.h"
 +#include "UnButtonGlyphs.h"		// Buttons in prompts.
 +#include "OutlineShapes.h"	// Menus from shapes.
 +#include "OutlineText.h"		// Text from outlines.
- #include "UnCameraEffects.h"	// Camera effects.
++#include "CameraEffects.h"	// Camera effects.
  #include "UnRender.h"			// High-level rendering definitions.
 -#include "UnProjector.h"		// Projected textures and Decals.
 +#include "Projectors.h"			// Projected textures and Decals.

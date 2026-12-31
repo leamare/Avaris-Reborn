@@ -1,6 +1,7 @@
 #include "VulkanDrv.h"
 #include "RenderTrace.h"
 #include "SDLVideoMode.h"
+#include "ViewportPixels.h"
 
 IMPLEMENT_PACKAGE(VulkanDrv);
 IMPLEMENT_CLASS(UVulkanRenderDevice);
@@ -173,17 +174,15 @@ void UVulkanRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 	guard(UVulkanRenderDevice::ReadPixels);
 	if (!Viewport || !Pixels)
 		return;
+	// The picture can only be read if it was asked for before, so it is drawn once more.
 	std::vector<uint8_t> Data;
-	if (!GetContext()->ReadPixels(Data))
+	GetContext()->RequestReadback();
+	if (!GetContext()->Render(RenderInterface.GetFrame()) || !GetContext()->ReadPixels(Data))
 	{
 		GLog->Logf(TEXT("Vulkan readback failed: %s"), appFromAnsi(GetContext()->GetError()));
 		return;
 	}
-	for (INT Index = 0; Index < GetContext()->GetWidth() * GetContext()->GetHeight(); ++Index)
-	{
-		Pixels[Index] = *(FColor*)&Data[Index * 4];
-		Pixels[Index].A = 255;
-	}
+	CopyViewportPixels(Viewport, Data.data(), GetContext()->GetWidth(), GetContext()->GetHeight(), Pixels);
 	unguard;
 }
 

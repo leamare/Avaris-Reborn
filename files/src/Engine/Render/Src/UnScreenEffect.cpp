@@ -97,6 +97,9 @@ void FSceneLevels::Measure(const TArray<BYTE>& Samples, const ALevelInfo* Level)
 
 void FSceneLevels::Draw(UViewport* Viewport, FRenderInterface* RI)
 {
+	bShown = 0;
+	if (!Viewport->GetOuterUClient()->DynamicGamma)
+		return;
 	const ALevelInfo* Level = Viewport->Actor->Level;
 	const TArray<BYTE>& Samples = RI->GetSceneSamples();
 	const DOUBLE Now = appSeconds();

@@ -16,7 +16,7 @@ function InitOptions()
 	Super.InitOptions();
 	pnl_Options.AddItem( txt_Glyphs );
 
-	// The names of EGamepadGlyphs in UnCamera.h.
+	// The names of EGamepadGlyphs in Client.h.
 	txt_Glyphs.AddItem(AutoText, "Auto");
 	txt_Glyphs.AddItem(XboxText, "Xbox");
 	txt_Glyphs.AddItem(PlayStationText, "PlayStation");

@@ -5,6 +5,7 @@
 #include "OpenGLDrv.h"
 #include "RenderTrace.h"
 #include "SDLVideoMode.h"
+#include "ViewportPixels.h"
 
 IMPLEMENT_PACKAGE(OpenGLDrv);
 IMPLEMENT_CLASS(UOpenGLRenderDevice);
@@ -146,9 +147,7 @@ void UOpenGLRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 	std::vector<uint8_t> Data;
 	if (!Viewport || !Pixels || !GetContext()->ReadPixels(Data))
 		return;
-	appMemcpy(Pixels, Data.data(), Data.size());
-	for (size_t Index = 0; Index < Data.size() / 4; ++Index)
-		Pixels[Index].A = 255;
+	CopyViewportPixels(Viewport, Data.data(), GetContext()->GetWidth(), GetContext()->GetHeight(), Pixels);
 	unguard;
 }
 
