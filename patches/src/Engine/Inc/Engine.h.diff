@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..16a4d58f1a5a546e267c5c3b04d2401bf0031207 100644
+index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..819c444af071dac1144de0bb48455d2a8bd82a40 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -175,14 +175,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
@@ -93,8 +93,9 @@ index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..16a4d58f1a5a546e267c5c3b04d2401b
 -#include "UnPhysic.h"			// Physics constants
 -#include "UnReach.h"			// Reach specs.
  #include "UnURL.h"				// Uniform resource locators.
- #include "UnLevel.h"			// Level object.
+-#include "UnLevel.h"			// Level object.
 -#include "UnIn.h"				// Input system.
++#include "Level.h"
 +#include "InputSystem.h"
  #include "UnPlayer.h"			// Player class.
  #include "UnEngine.h"			// Unreal engine.

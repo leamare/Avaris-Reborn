@@ -262,6 +262,10 @@ add_library(Engine SHARED
   src/Engine/Profiles/Src/PlayerProfile.cpp
   src/Engine/Profiles/Src/SavedGames.cpp
   src/Engine/Profiles/Src/Statistics.cpp
+  src/Engine/Level/Src/Level.cpp
+  src/Engine/Level/Src/LevelCommands.cpp
+  src/Engine/Level/Src/LevelEditing.cpp
+  src/Engine/Level/Src/LevelNet.cpp
   src/Engine/Physics/Src/Falling.cpp
   src/Engine/Physics/Src/Flying.cpp
   src/Engine/Physics/Src/Mover.cpp
@@ -316,7 +320,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnGameUtilities.cpp
   Original/Engine/Src/UnkDOP.cpp
   Original/Engine/Src/UnLevAct.cpp
-  Original/Engine/Src/UnLevel.cpp
   Original/Engine/Src/UnLevTic.cpp
   Original/Engine/Src/UnLodMesh.cpp
   Original/Engine/Src/UnMaterial.cpp
@@ -368,7 +371,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -591,6 +594,9 @@ if(BUILD_TESTING)
   add_executable(PhysicsTests tests/PhysicsTests.cpp)
   target_link_libraries(PhysicsTests PRIVATE avaris_build_flags Engine)
   add_test(NAME PhysicsTests COMMAND PhysicsTests)
+  add_executable(LevelTests tests/LevelTests.cpp)
+  target_link_libraries(LevelTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME LevelTests COMMAND LevelTests)
 
   add_executable(NavigationTests tests/NavigationTests.cpp)
   target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)

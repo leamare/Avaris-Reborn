@@ -158,7 +158,7 @@ UBOOL UDemoRecDriver::InitListen(FNetworkNotify* InNotify, FURL& ListenURL, FStr
 	const TCHAR* Kind = NetMode == NM_Client ? TEXT("NETCLIENTDEMO") : NetMode == NM_Standalone ? TEXT("CLIENTDEMO") : TEXT("SERVERDEMO");
 	const INT TickRate = NetMode == NM_DedicatedServer ? appRound(GameEngine->GetMaxTickRate()) : NetServerMaxTickRate;
 	FString Extra = FString::Printf(TEXT("%s TICKRATE=%d"), Kind, TickRate);
-	Level->WelcomePlayer(Connection, (TCHAR*)*Extra);
+	Level->WelcomePlayer(Connection, *Extra);
 
 	if (NetMode == NM_Client)
 		Level->NetDriver->ServerConnection->Actor->eventStartClientDemoRec();

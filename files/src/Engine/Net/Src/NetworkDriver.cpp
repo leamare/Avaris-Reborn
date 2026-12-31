@@ -170,11 +170,15 @@ UBOOL UNetDriver::ShouldIncludeInStandbyCheck(const UNetConnection* Connection) 
 	return Connection && Connection->State != USOCK_Pending && Connection->Actor;
 }
 
+// Without packets for so many seconds a connection counts as cut. Longer frames than the second value are pauses of our own.
+static const FLOAT StandbyTimeout = 1.f;
+static const FLOAT StandbyLongestFrame = 0.5f;
+
 void UNetDriver::CheckStandby(FLOAT DeltaTime)
 {
 	if (!bCheckStandby)
 		return;
-	if (DeltaTime > STANDBYCHEAT_FRAMERATECAP)		// The pause was here.
+	if (DeltaTime > StandbyLongestFrame)		// The pause was here.
 		LastReceiveTime = Time;
 	if (LastReceiveTime <= 0.f)
 		return;
@@ -184,13 +188,13 @@ void UNetDriver::CheckStandby(FLOAT DeltaTime)
 	{
 		// With only one connection it takes longer to be sure.
 		if (ServerConnection->State == USOCK_Open)
-			Allowed = STANDBYCHEAT_TIMEOUT * 3;
+			Allowed = StandbyTimeout * 3;
 	}
 	else
 	{
 		for (INT i = 0; i < ClientConnections.Num() && !Allowed; ++i)
 			if (ShouldIncludeInStandbyCheck(ClientConnections(i)))
-				Allowed = STANDBYCHEAT_TIMEOUT;
+				Allowed = StandbyTimeout;
 	}
 	if (Allowed && Time - LastReceiveTime > Allowed)
 	{

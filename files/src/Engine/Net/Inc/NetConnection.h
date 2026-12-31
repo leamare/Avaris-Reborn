@@ -97,7 +97,6 @@ class ENGINE_API UNetConnection : public UPlayer
 
 	UDownload*			Download = NULL;
 	TArray<FDownloadInfo> DownloadInfo;
-	INT					CurrentPackageCount = 0, ExpectedPackageCount = 0;
 
 	// What the level uses while it sends the actors.
 	AActor*				Viewer = NULL;

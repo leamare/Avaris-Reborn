@@ -316,10 +316,6 @@
     "to": "src/Engine/Inc/UFinalBlend.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/ULevelSummary.h",
-    "to": "src/Engine/Inc/ULevelSummary.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UModifier.h",
     "to": "src/Engine/Inc/UModifier.h"
   },
@@ -438,10 +434,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnGame.cpp",
     "to": "src/Engine/Src/UnGame.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnLevel.cpp",
-    "to": "src/Engine/Src/UnLevel.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnMaterial.cpp",
