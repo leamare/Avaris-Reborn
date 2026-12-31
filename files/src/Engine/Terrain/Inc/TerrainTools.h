@@ -1,6 +1,24 @@
 // The brushes of the editor for terrain and their settings.
 #pragma once
 
+// What the mouse does to the terrain.
+enum ETerrainBrush
+{
+	TB_None = -1,
+	TB_VertexEdit,		// drags vertices
+	TB_Paint,			// paints on the layer
+	TB_Smooth,
+	TB_Noise,
+	TB_Flatten,			// to the height of the first vertex
+	TB_TexturePan,
+	TB_TextureRotate,
+	TB_TextureScale,
+	TB_Select,			// a part to copy, or to make a new terrain of
+	TB_Visibility,		// holes
+	TB_Color,			// paints into the colours of the layer
+	TB_EdgeTurn,		// the other diagonal of a square
+};
+
 // The axes can be joined.
 enum ETerrainMirrorAxis
 {

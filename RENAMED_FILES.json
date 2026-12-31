@@ -152,10 +152,6 @@
     "to": "src/Editor/Src/UnEdExp.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UnEdFact.cpp",
-    "to": "src/Editor/Src/UnEdFact.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UnEdLevelStat.cpp",
     "to": "src/Editor/Src/UnEdLevelStat.cpp"
   },
@@ -208,24 +204,12 @@
     "to": "src/Editor/Src/xObjExporters.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/Engine.h",
-    "to": "src/Engine/Inc/Engine.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/EngineClasses.h",
-    "to": "src/Engine/Inc/EngineClasses.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/LinLoadDLOs.h",
-    "to": "src/Engine/Inc/LinLoadDLOs.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnDDraw.h",
-    "to": "src/Engine/Inc/UnDDraw.h"
+    "to": "src/Editor/Src/UnDDraw.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnEngineWin.h",
-    "to": "src/Engine/Inc/UnEngineWin.h"
+    "to": "src/UnrealEd/Inc/UnEngineWin.h"
   },
   {
     "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",

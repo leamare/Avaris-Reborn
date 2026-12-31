@@ -1,17 +1,18 @@
 diff --git a/src/Editor/Src/UnEdSrv.cpp b/src/Editor/Src/UnEdSrv.cpp
-index 2950e3144969e982c58ed2c8e393c87be17b0215..205aa79fd90b9d31215513e78093dff19023609f 100644
+index 2950e3144969e982c58ed2c8e393c87be17b0215..1531399f3bdf03764969ae91099d691979c7461a 100644
 --- a/src/Editor/Src/UnEdSrv.cpp
 +++ b/src/Editor/Src/UnEdSrv.cpp
-@@ -7,7 +7,7 @@
+@@ -7,7 +7,8 @@
  =============================================================================*/
  
  #include "EditorPrivate.h"
 -#include "UnPath.h"
++#define HALF_WORLD_MAX1	262143.0	/* Half the maximum size of the world - 1*/
 +#include "Navigation.h"
  #include "UnEdLevelStat.h"
  
  //
-@@ -618,7 +618,7 @@ UBOOL UEditorEngine::SafeExec( const TCHAR* InStr, FOutputDevice& Ar )
+@@ -618,7 +619,7 @@ UBOOL UEditorEngine::SafeExec( const TCHAR* InStr, FOutputDevice& Ar )
  					Ar.Logf( NAME_Error,
  						TEXT("Import texture %s from %s failed"), TempName, TempFname );
  				GWarn->EndSlowTask();
@@ -20,7 +21,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..205aa79fd90b9d31215513e78093dff1
  			}
  			else Ar.Logf( NAME_ExecWarning, TEXT("Missing file or name") );
  			return 1;
-@@ -1740,7 +1740,7 @@ UBOOL UEditorEngine::Exec_StaticMesh( const TCHAR* Str, FOutputDevice& Ar )
+@@ -1740,7 +1741,7 @@ UBOOL UEditorEngine::Exec_StaticMesh( const TCHAR* Str, FOutputDevice& Ar )
  			}
  			else Ar.Logf( NAME_ExecWarning, TEXT("Import static mesh %s from %s failed"), TempName, TempFname );
  			GWarn->EndSlowTask();
@@ -29,7 +30,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..205aa79fd90b9d31215513e78093dff1
  		}
  		else Ar.Logf( NAME_ExecWarning, TEXT("Missing file or name") );
  		return 1;
-@@ -2260,52 +2260,46 @@ UBOOL UEditorEngine::Exec_Paths( const TCHAR* Str, FOutputDevice& Ar )
+@@ -2260,52 +2261,46 @@ UBOOL UEditorEngine::Exec_Paths( const TCHAR* Str, FOutputDevice& Ar )
  
  	if (ParseCommand(&Str,TEXT("BUILD")))
  	{
@@ -88,7 +89,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..205aa79fd90b9d31215513e78093dff1
  		RedrawLevel(Level);
  		return 1;
  	}
-@@ -2600,6 +2594,7 @@ UBOOL UEditorEngine::Exec_Map( const TCHAR* Str, FOutputDevice& Ar )
+@@ -2600,6 +2595,7 @@ UBOOL UEditorEngine::Exec_Map( const TCHAR* Str, FOutputDevice& Ar )
  			Flush(0);
  			LoadPackage( Level->GetOuter(), TempFname, 0 );
  			Level->Engine = this;
@@ -96,7 +97,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..205aa79fd90b9d31215513e78093dff1
  			Level->ReconcileActors();
  			//GTerrainTools.Init();
  			ResetSound();
-@@ -4460,9 +4455,6 @@ UBOOL UEditorEngine::Exec_Camera( const TCHAR* Str, FOutputDevice& Ar )
+@@ -4460,9 +4456,6 @@ UBOOL UEditorEngine::Exec_Camera( const TCHAR* Str, FOutputDevice& Ar )
  
  			case REN_MeshView:
  			case REN_Animation:
@@ -106,7 +107,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..205aa79fd90b9d31215513e78093dff1
  			{
  				if( !Temp )
  				{
-@@ -4659,7 +4651,7 @@ UBOOL UEditorEngine::Exec_Level( const TCHAR* Str, FOutputDevice& Ar )
+@@ -4659,7 +4652,7 @@ UBOOL UEditorEngine::Exec_Level( const TCHAR* Str, FOutputDevice& Ar )
  			if( Cast<ATeleporter>(Level->Actors(i)) )
  			{
  				ATeleporter& Teleporter = *(ATeleporter *)Level->Actors(i);

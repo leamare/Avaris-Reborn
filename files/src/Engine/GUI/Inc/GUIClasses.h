@@ -686,7 +686,7 @@ enum eScrollState
 class GUI_API UGUIScrollText : public UGUIVertList
 {
 public:
-	BYTE	ScrollState;
+	BYTE	ScrollState GCC_PACK(4);
 	FStringNoInit	Content GCC_PACK(4), Separator;
 	INT	VisibleLines, VisibleChars, oldWidth, MaxHistory;
 	FStringNoInit	NewText, ClickedString;
@@ -1028,7 +1028,7 @@ struct GUI_API FbeaconInformation
 class GUI_API UGUIController : public UBaseGUIController
 {
 public:
-	BYTE	RepeatKey[4], ControllerMask, ControllerId;
+	BYTE	RepeatKey[4] GCC_PACK(4), ControllerMask, ControllerId;
 	BITFIELD	bIgnoreNextRelease:1 GCC_PACK(4), bModAuthor:1, bDesignMode:1, bDrawFullPaths:1,
 		bDrawActualValues:1, bInteractiveMode:1, bHighlightCurrent:1, ShiftPressed:1, AltPressed:1, CtrlPressed:1,
 		bPendingLevelChange:1, bCurMenuInitialized:1, bEmulatedJoypad:1, bJoyMouse:1, bHideMouseCursor:1,
@@ -1190,7 +1190,7 @@ class GUI_API UProfilePreview : public UPlayerProfile
 {
 public:
 	DECLARE_FUNCTION(execLoadProfileValues);
-	DECLARE_CLASS(UProfilePreview, UPlayerProfile, 0, GUI)
+	DECLARE_CLASS(UProfilePreview, UPlayerProfile, CLASS_Config, GUI)
 	NO_DEFAULT_CONSTRUCTOR(UProfilePreview)
 
 	UBOOL LoadProfileValues(FString ProfileName);

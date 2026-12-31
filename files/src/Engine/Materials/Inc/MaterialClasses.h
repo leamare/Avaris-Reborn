@@ -585,6 +585,15 @@ class ENGINE_API UVertexColor : public URenderedMaterial
 
 // Filled by the parts of the engine that draw with them.
 
+// A picture that is thrown on the particles.
+struct FParticleProjectorInfo
+{
+	UBitmapMaterial*	BitmapMaterial;
+	FMatrix				Matrix;
+	UBOOL				Projected;
+	INT					BlendMode;
+};
+
 class ENGINE_API UParticleMaterial : public URenderedMaterial
 {
 	DECLARE_CLASS(UParticleMaterial,URenderedMaterial,0|CLASS_Transient,Engine)

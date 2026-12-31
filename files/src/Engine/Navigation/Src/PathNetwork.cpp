@@ -204,7 +204,7 @@ static void RenewMarker(ULevel* Level, AScout* Scout, AActor* Actor)
 	APickup* const Item = Cast<APickup>(Actor);
 	AAIScript* const Script = Cast<AAIScript>(Actor);
 	AMover* const Mover = Cast<AMover>(Actor);
-	ANavigationPoint* const Marker = Item ? Item->myMarker : Script ? (ANavigationPoint*)Script->myMarker : Mover && Mover->bAutoDoor ? Mover->myMarker : NULL;
+	ANavigationPoint* const Marker = Item ? Item->MyMarker : Script ? (ANavigationPoint*)Script->myMarker : Mover && Mover->bAutoDoor ? Mover->myMarker : NULL;
 	if (Marker && !Marker->bDeleteMe)
 	{
 		if ((Marker->Location - Actor->Location).Size2D() < COMMONRADIUS || !IsMarker(Marker))

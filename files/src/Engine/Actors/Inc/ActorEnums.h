@@ -19,6 +19,20 @@ enum ETestMoveResult
 	TESTMOVE_HitGoal	= 5
 };
 
+// What stands in the variables that are only a number "Ptr" for the scripts.
+struct FProjectorRenderInfo;
+struct FStaticProjectorInfo;
+typedef INT										FActorRenderDataPtr;
+typedef INT										FLightRenderDataPtr;
+typedef FStaticProjectorInfo*					FStaticMeshProjectorRenderInfoPtr;
+typedef TPointerHandle<FProjectorRenderInfo>	FProjectorRenderInfoPtr;
+
+// Actor.BatchReference
+struct FBatchReference
+{
+	INT	BatchIndex, ElementIndex;
+};
+
 class ENGINE_API APlayerController;
 
 #endif

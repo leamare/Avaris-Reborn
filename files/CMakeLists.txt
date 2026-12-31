@@ -5,7 +5,7 @@ option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
 option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" ON)
 option(AVARIS_SPEECH "Mouths move by the phonemes of a voice, found by PocketSphinx (fetched when it is missing)" ON)
 
-if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Engine/Inc/Engine.h)
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
   message(FATAL_ERROR "Original/ is missing: the folder with the original files that are not replaced yet, or a link to it")
 endif()
 
@@ -111,7 +111,7 @@ target_link_libraries(ALAudio PRIVATE avaris_build_flags PUBLIC Engine avaris_xa
 set_target_properties(ALAudio PROPERTIES PREFIX "")
 
 add_library(VulkanDrv SHARED src/Drivers/Video/Vulkan/Src/VulkanDrv.cpp src/Drivers/Video/Vulkan/Src/VulkanRenderInterface.cpp src/Drivers/Video/Movie/Src/MoviePlayback.cpp)
-target_include_directories(VulkanDrv PUBLIC src/Drivers/Video/Vulkan/Inc src/Drivers/Platform/SDL/Inc PRIVATE Original/Engine/Src)
+target_include_directories(VulkanDrv PUBLIC src/Drivers/Video/Vulkan/Inc src/Drivers/Platform/SDL/Inc)
 target_compile_definitions(VulkanDrv PRIVATE GPackage=GPackageVulkanDrv ThisPackage=VulkanDrv)
 target_link_libraries(VulkanDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_vulkan avaris_upscale avaris_movie SDL3::SDL3 Vulkan::Vulkan)
 set_target_properties(VulkanDrv PROPERTIES PREFIX "")
@@ -123,7 +123,7 @@ target_include_directories(avaris_opengl PUBLIC src/Drivers/Video/OpenGL/Inc src
 target_link_libraries(avaris_opengl PUBLIC SDL3::SDL3 ${GLESV2_LIBRARY} PRIVATE avaris_build_flags)
 
 add_library(OpenGLDrv SHARED src/Drivers/Video/OpenGL/Src/OpenGLDrv.cpp src/Drivers/Video/OpenGL/Src/OpenGLRenderInterface.cpp src/Drivers/Video/Movie/Src/MoviePlayback.cpp)
-target_include_directories(OpenGLDrv PUBLIC src/Drivers/Video/OpenGL/Inc src/Drivers/Platform/SDL/Inc PRIVATE Original/Engine/Src)
+target_include_directories(OpenGLDrv PUBLIC src/Drivers/Video/OpenGL/Inc src/Drivers/Platform/SDL/Inc)
 target_compile_definitions(OpenGLDrv PRIVATE GPackage=GPackageOpenGLDrv ThisPackage=OpenGLDrv)
 target_link_libraries(OpenGLDrv PRIVATE avaris_build_flags PUBLIC Engine avaris_opengl avaris_upscale avaris_movie SDL3::SDL3)
 set_target_properties(OpenGLDrv PROPERTIES PREFIX "")
@@ -216,7 +216,7 @@ add_library(Core SHARED
   src/Engine/Core/Src/Names.cpp
   src/Engine/Core/Src/Platform.cpp
   src/Engine/Core/Src/SystemCommands.cpp)
-target_include_directories(Core PUBLIC src/Commons/Inc src/Engine/Core/Inc src/ThirdParty/zlib Original/Core/Inc)
+target_include_directories(Core PUBLIC src/Commons/Inc src/Engine/Core/Inc src/ThirdParty/zlib)
 target_compile_definitions(Core PRIVATE GPackage=GPackageCore)
 target_link_libraries(Core PRIVATE avaris_build_flags avaris_zlib Threads::Threads ${CMAKE_DL_LIBS})
 set_target_properties(Core PROPERTIES PREFIX "")
@@ -440,8 +440,8 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc src/Engine/Materials/Inc src/Engine/Canvas/Inc src/Engine/Counters/Inc src/Engine/Game/Inc src/Engine/View/Inc src/Engine/Meshes/Inc src/Engine/Scene/Inc Original/Engine/Inc
-  PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc src/Engine/Materials/Inc src/Engine/Canvas/Inc src/Engine/Counters/Inc src/Engine/Game/Inc src/Engine/View/Inc src/Engine/Meshes/Inc src/Engine/Scene/Inc
+  PRIVATE src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
 set_target_properties(Engine PROPERTIES PREFIX "")
@@ -553,7 +553,7 @@ add_executable(AvarisUnpack src/Launcher/Src/Unpack.cpp)
 target_link_libraries(AvarisUnpack PRIVATE avaris_build_flags avaris_setup)
 
 add_library(UWeb SHARED src/Drivers/Network/UWeb/Src/WebServer.cpp)
-target_include_directories(UWeb PUBLIC src/Drivers/Network/UWeb/Inc PRIVATE Original/Engine/Src)
+target_include_directories(UWeb PUBLIC src/Drivers/Network/UWeb/Inc)
 target_compile_definitions(UWeb PRIVATE GPackage=GPackageUWeb ThisPackage=UWeb)
 target_link_libraries(UWeb PRIVATE avaris_build_flags PUBLIC Engine IpDrv)
 set_target_properties(UWeb PROPERTIES PREFIX "")
@@ -616,7 +616,7 @@ add_library(Editor SHARED
   Original/Editor/Src/UnTopics.cpp
   Original/Editor/Src/UnVisi.cpp
   Original/Editor/Src/xObjExporters.cpp)
-target_include_directories(Editor PUBLIC Original/Editor/Inc PRIVATE Original/Editor/Src Original/Engine/Src)
+target_include_directories(Editor PUBLIC Original/Editor/Inc PRIVATE Original/Editor/Src)
 target_compile_definitions(Editor PRIVATE GPackage=GPackageEditor ThisPackage=Editor)
 target_link_libraries(Editor PRIVATE avaris_build_flags PUBLIC Engine)
 set_target_properties(Editor PROPERTIES PREFIX "")
@@ -752,12 +752,12 @@ if(BUILD_TESTING)
   add_test(NAME ModTests COMMAND ModTests)
 
   add_executable(GameSpyTests tests/GameSpyTests.cpp)
-  target_include_directories(GameSpyTests PRIVATE Original/Core/Src src/Drivers/Network/IpDrv/Inc)
+  target_include_directories(GameSpyTests PRIVATE src/Drivers/Network/IpDrv/Inc)
   target_link_libraries(GameSpyTests PRIVATE avaris_build_flags IpDrv)
   add_test(NAME GameSpyTests COMMAND GameSpyTests)
 
   add_executable(NetworkTests tests/NetworkTests.cpp)
-  target_include_directories(NetworkTests PRIVATE Original/Core/Src src/Drivers/Network/IpDrv/Inc)
+  target_include_directories(NetworkTests PRIVATE src/Drivers/Network/IpDrv/Inc)
   target_link_libraries(NetworkTests PRIVATE avaris_build_flags IpDrv avaris_zlib)
   add_test(NAME NetworkTests COMMAND NetworkTests)
 
@@ -789,7 +789,7 @@ if(BUILD_TESTING)
   add_test(NAME OutlineFontTests COMMAND OutlineFontTests ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Michroma-Regular.ttf)
 
   add_executable(OutlineShapeTests tests/OutlineShapeTests.cpp)
-  target_include_directories(OutlineShapeTests PRIVATE Original/Core/Src src/Engine/Render/Src)
+  target_include_directories(OutlineShapeTests PRIVATE src/Engine/Render/Src)
   target_link_libraries(OutlineShapeTests PRIVATE avaris_build_flags Engine avaris_zlib)
   set(menu_pictures "${AVARIS_TEST_ASSETS}/Textures/T_UI_2.utx")
   if(NOT EXISTS "${menu_pictures}")
@@ -838,7 +838,6 @@ if(BUILD_TESTING)
   add_test(NAME HandleTests COMMAND HandleTests)
 
   add_executable(LayoutTests tests/LayoutTests.cpp)
-  target_include_directories(LayoutTests PRIVATE Original/Engine/Src)
   target_link_libraries(LayoutTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
   add_test(NAME LayoutTests COMMAND LayoutTests)
 
@@ -868,7 +867,6 @@ if(BUILD_TESTING)
   add_test(NAME SkeletalMeshTests COMMAND SkeletalMeshTests)
 
   add_executable(RenderTraceTests tests/RenderTraceTests.cpp)
-  target_include_directories(RenderTraceTests PRIVATE Original/Engine/Src)
   target_link_libraries(RenderTraceTests PRIVATE avaris_build_flags Engine)
   add_test(NAME RenderTraceTests COMMAND RenderTraceTests ${CMAKE_CURRENT_BINARY_DIR}/RenderTraceTest.jsonl)
 
@@ -898,13 +896,12 @@ if(BUILD_TESTING)
   add_test(NAME AudioAttenuationTests COMMAND AudioAttenuationTests)
 
   add_executable(InputTests tests/InputTests.cpp)
-  target_include_directories(InputTests PRIVATE Original/Engine/Src)
   target_link_libraries(InputTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)
   add_test(NAME InputTests COMMAND InputTests)
   set_tests_properties(InputTests PROPERTIES SKIP_RETURN_CODE 77)
 
   add_executable(ALAudioTests tests/ALAudioTests.cpp)
-  target_include_directories(ALAudioTests PRIVATE Original/Engine/Src src/Drivers/Audio/OpenAL/Inc)
+  target_include_directories(ALAudioTests PRIVATE src/Drivers/Audio/OpenAL/Inc)
   target_link_libraries(ALAudioTests PRIVATE avaris_build_flags SDLDrv avaris_zlib avaris_xact avaris_voice)
   add_dependencies(ALAudioTests ALAudio)
   add_test(NAME ALAudioTests COMMAND ALAudioTests $<TARGET_FILE:ALAudio> ${CMAKE_CURRENT_BINARY_DIR}/ALAudioFixture)
@@ -945,11 +942,9 @@ if(BUILD_TESTING)
   endforeach()
 
   add_executable(VulkanLifecycleTests tests/VulkanLifecycleTests.cpp)
-  target_include_directories(VulkanLifecycleTests PRIVATE Original/Engine/Src)
   target_link_libraries(VulkanLifecycleTests PRIVATE avaris_build_flags SDLDrv VulkanDrv avaris_vulkan)
 
   add_executable(VulkanVertexTests tests/VulkanVertexTests.cpp)
-  target_include_directories(VulkanVertexTests PRIVATE Original/Engine/Src)
   target_link_libraries(VulkanVertexTests PRIVATE avaris_build_flags VulkanDrv)
   add_test(NAME VulkanVertexTests COMMAND VulkanVertexTests)
 
@@ -965,7 +960,7 @@ if(BUILD_TESTING)
     set_tests_properties(MovieFixtureGenerate PROPERTIES FIXTURES_SETUP MovieFixture)
     set_tests_properties(MovieTests PROPERTIES FIXTURES_REQUIRED MovieFixture)
     add_executable(MovieLifecycleTests tests/MovieLifecycleTests.cpp)
-    target_include_directories(MovieLifecycleTests PRIVATE Original/Engine/Src src/Drivers/Video/Vulkan/Inc)
+    target_include_directories(MovieLifecycleTests PRIVATE src/Drivers/Video/Vulkan/Inc)
     target_link_libraries(MovieLifecycleTests PRIVATE avaris_build_flags Engine VulkanDrv avaris_vulkan avaris_movie avaris_zlib SDL3::SDL3)
     add_test(NAME MovieLifecycleTests COMMAND MovieLifecycleTests ${CMAKE_CURRENT_BINARY_DIR}/MovieTest.avi)
     set_tests_properties(MovieLifecycleTests PROPERTIES FIXTURES_REQUIRED MovieFixture)

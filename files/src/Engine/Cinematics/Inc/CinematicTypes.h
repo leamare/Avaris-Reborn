@@ -67,6 +67,7 @@ private:
 	FLOAT	Value, Remaining, Total;
 	FLOAT	Unused[2];
 };
+typedef FEasing FInterpolator;
 
 // Places along a cubic curve, evenly spread over its parameter. The curve goes from Points[0] to Points[3] and is drawn
 // towards the two between. Returns the length of the way.

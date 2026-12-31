@@ -1,0 +1,16 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnEdFact.cpp b/src/Editor/Src/UnEdFact.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UnEdFact.cpp
+rename to src/Editor/Src/UnEdFact.cpp
+index 504a7ac77a6097612d92913678485054f5901e08..495b5dd0ac001090dde082fc644101732590ef64 100644
+--- a/Avaris-UC2004/Editor/Src/UnEdFact.cpp
++++ b/src/Editor/Src/UnEdFact.cpp
+@@ -5,7 +5,7 @@
+ 
+ #include "EditorPrivate.h"
+ #include "FTextFilter.h"
+-#include "../../Engine/Inc/UnDDraw.h" //!!
++#include "UnDDraw.h" //!!
+ 
+ /*------------------------------------------------------------------------------
+ 	ULevelFactoryNew implementation.

@@ -17,12 +17,12 @@ SOURCES = (
 
 
 def core_source(root, name):
-    """The file of the Core module: replaced ones are in src/Commons and src/Engine/Core, the others still in Original/Core."""
-    return next(path for path in (root / base / "Src" / name for base in ("src/Commons", "src/Engine/Core", "Original/Core")) if path.is_file())
+    """The file of the Core module, from src/Commons or src/Engine/Core."""
+    return next(path for path in (root / base / "Src" / name for base in ("src/Commons", "src/Engine/Core")) if path.is_file())
 
 
 def core_includes(root):
-    return [root / path for path in ("src/Commons/Inc", "src/Engine/Core/Inc", "src/ThirdParty/zlib", "Original/Core/Inc")]
+    return [root / path for path in ("src/Commons/Inc", "src/Engine/Core/Inc", "src/ThirdParty/zlib")]
 
 
 def main():

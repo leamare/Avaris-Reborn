@@ -1,7 +1,16 @@
 diff --git a/src/Editor/Src/UnEdExp.cpp b/src/Editor/Src/UnEdExp.cpp
-index 7acfaf59686cf5b90c3acb7b0bd5871a057b5263..c3b2bf5fc5285cc13c9a2efb999be25a73b7f270 100644
+index 7acfaf59686cf5b90c3acb7b0bd5871a057b5263..b4305b08f1a7ae012dd794d37ed97e4e6d5ef617 100644
 --- a/src/Editor/Src/UnEdExp.cpp
 +++ b/src/Editor/Src/UnEdExp.cpp
+@@ -4,7 +4,7 @@
+ =============================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "../../Engine/Inc/UnDDraw.h" //!!
++#include "UnDDraw.h" //!!
+ 
+ #define _SCION_SORTCLASSES_
+ #ifdef _SCION_SORTCLASSES_
 @@ -15,8 +15,8 @@ static int Compare(UClass* A, UClass* B)
  }
  static int Compare(FNameEntry* A, FNameEntry* B)

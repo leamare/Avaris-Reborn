@@ -158,7 +158,7 @@ void AxWeatherEffect::Spawned()
 void AxWeatherEffect::InitParticle( FWeatherPcl& Particle )
 {
 	const FLOAT Seconds		= Max( Uniform(Life), 0.01f );
-	Particle.pos			= spawnOrigin + Uniform(Position);
+	Particle.Pos			= spawnOrigin + Uniform(Position);
 	Particle.Vel			= spawnVel * Uniform(Speed);
 	Particle.Size			= Uniform(Size);
 	Particle.Life			= 1.f;
@@ -171,7 +171,7 @@ void AxWeatherEffect::InitParticle( FWeatherPcl& Particle )
 	for( INT i=0; i<pclBlockers.Num(); i++ )
 	{
 		AVolume* Volume = pclBlockers(i);
-		const FVector Start = Particle.pos - Volume->Location + Volume->PrePivot;
+		const FVector Start = Particle.Pos - Volume->Location + Volume->PrePivot;
 		FCheckResult Hit(0);
 		if( !Volume->Brush->LineCheck( Hit, NULL, NULL, Start + Particle.Vel * Seconds, Start, FVector(0,0,0), 0, 0 ) )
 			Particle.HitTime = Max( Particle.HitTime, 1.f - Hit.Time );
@@ -184,7 +184,7 @@ UBOOL AxWeatherEffect::Tick( FLOAT DeltaTime, ELevelTick TickType )
 	if( !bHidden && Level->NetMode!=NM_DedicatedServer && DetailLevel<=Level->DetailMode )
 	{
 		numActive	= pcl.Num();
-		Box			= FBox( Location, Location );
+		box			= FBox( Location, Location );
 		for( INT i=0; i<pcl.Num(); i++ )
 		{
 			FWeatherPcl& Particle = pcl(i);
@@ -193,8 +193,8 @@ UBOOL AxWeatherEffect::Tick( FLOAT DeltaTime, ELevelTick TickType )
 				InitParticle( Particle );
 			else if( Particle.Life>=Particle.HitTime )
 			{
-				Particle.pos		+= Particle.Vel * DeltaTime;
-				Particle.DistAtten	= 1.f - (Particle.pos - eyePos).SizeSquared() / Square(maxPclEyeDist);
+				Particle.Pos		+= Particle.Vel * DeltaTime;
+				Particle.DistAtten	= 1.f - (Particle.Pos - eyePos).SizeSquared() / Square(maxPclEyeDist);
 				if( Particle.DistAtten<=0.f )
 					Particle.Life = 0.f;
 				if( WeatherType==WT_Snow && appFrand()<=deviation )
@@ -210,7 +210,7 @@ UBOOL AxWeatherEffect::Tick( FLOAT DeltaTime, ELevelTick TickType )
 				}
 			}
 			else continue;
-			Box += Particle.pos;
+			box += Particle.Pos;
 		}
 	}
 	return Super::Tick( DeltaTime, TickType );
@@ -237,7 +237,7 @@ void AxWeatherEffect::Render( FLevelSceneNode* SceneNode, FRenderInterface* RI )
 	for( INT i=0; i<pcl.Num() && Stream.Vertices.Num()<MaxDrawn*4; i++ )
 	{
 		FWeatherPcl& Particle = pcl(i);
-		Particle.Visible = Particle.Life>0.f && Particle.Life>=Particle.HitTime && Eye.PlaneDot(Particle.pos)>=0.f;
+		Particle.Visible = Particle.Life>0.f && Particle.Life>=Particle.HitTime && Eye.PlaneDot(Particle.Pos)>=0.f;
 		if( !Particle.Visible )
 			continue;
 
@@ -247,13 +247,13 @@ void AxWeatherEffect::Render( FLevelSceneNode* SceneNode, FRenderInterface* RI )
 		const DWORD Color	= Bright * 0x01010101;
 		const INT Columns	= (INT)numCols;
 		const FLOAT U = Particle.frame % Columns * texU, V = Particle.frame / Columns * texV;
-		const FVector Here	= SceneNode->WorldToCamera.TransformFVector( Particle.pos );
+		const FVector Here	= SceneNode->WorldToCamera.TransformFVector( Particle.Pos );
 		const FVector Side( Particle.Size, 0, 0 ), Up( 0, Particle.Size, 0 );
 		const INT First		= Stream.Vertices.Num();
 		if( WeatherType==WT_Rain )
 		{
 			// A streak as long as the way of a thirtieth of a second.
-			const FVector End = SceneNode->WorldToCamera.TransformFVector( Particle.pos + Particle.Vel * 0.03f );
+			const FVector End = SceneNode->WorldToCamera.TransformFVector( Particle.Pos + Particle.Vel * 0.03f );
 			Stream.AddCorner( Here + Side, Color, U + texU, V );
 			Stream.AddCorner( Here - Side, Color, U, V );
 			Stream.AddCorner( End - Side, Color, U, V + texV );

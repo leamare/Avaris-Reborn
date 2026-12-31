@@ -6,7 +6,7 @@ class ENGINE_API UMotionBlur : public UCameraEffect
 {
 	DECLARE_CLASS(UMotionBlur, UCameraEffect, 0, Engine);
 
-	BYTE		BlurAlpha;
+	BYTE		BlurAlpha GCC_PACK(4);
 	INT			RenderTargets[2];						// The new picture and the mixed one, pointer numbers.
 	FLOAT		LastFrameTime;
 

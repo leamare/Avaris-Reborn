@@ -127,6 +127,6 @@ void APlayerController::CompareWithClient(FLOAT TimeStamp, const FVector& Client
 	LastUpdateTime = Level->TimeSeconds;
 	PendingAdjustment.TimeStamp = TimeStamp;
 	const FStateFrame* const Frame = GetStateFrame();
-	PendingAdjustment.NewState = Frame && Frame->StateNode ? Frame->StateNode->GetFName() : FName(NAME_None);
+	PendingAdjustment.newState = Frame && Frame->StateNode ? Frame->StateNode->GetFName() : FName(NAME_None);
 	unguard;
 }

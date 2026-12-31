@@ -67,7 +67,7 @@ void FDynamicActor::Update()
 		if (const AEmitter* const Emitter = Cast<AEmitter>(Actor))
 			BoundingBox = Emitter->BoundingBox;
 		else if (Actor->IsA(AxWeatherEffect::StaticClass()))
-			BoundingBox = ((AxWeatherEffect*)Actor)->Box.ExpandBy(65535.f);
+			BoundingBox = ((AxWeatherEffect*)Actor)->box.ExpandBy(65535.f);
 		if (GIsEditor)
 		{
 			// With its picture.

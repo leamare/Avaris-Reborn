@@ -129,7 +129,7 @@ struct FFixes : public UObject
 		APlayerController* const Player = (APlayerController*)this;
 		if (Player->Role != ROLE_Authority || Player->Level->Role == ROLE_Authority || !Player->myHUD)
 			return;
-		UObject* const Board = (UObject*)Player->myHUD->ScoreBoard;
+		UObject* const Board = (UObject*)Player->myHUD->Scoreboard;
 		Call(this, TEXT("ClientSetHUD"), Player->myHUD->GetClass(), Board ? Board->GetClass() : (UClass*)NULL);
 	}
 

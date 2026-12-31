@@ -1,7 +1,7 @@
-diff --git a/src/Engine/Inc/UnEngineWin.h b/src/Engine/Inc/UnEngineWin.h
+diff --git a/src/UnrealEd/Inc/UnEngineWin.h b/src/UnrealEd/Inc/UnEngineWin.h
 index ce539a869ab62ee7c9ddeab039e7946fc61b42c2..85e5e1e5c392f23c1bd3888f8be7bd0aa113669a 100644
---- a/src/Engine/Inc/UnEngineWin.h
-+++ b/src/Engine/Inc/UnEngineWin.h
+--- a/src/UnrealEd/Inc/UnEngineWin.h
++++ b/src/UnrealEd/Inc/UnEngineWin.h
 @@ -172,9 +172,9 @@ class WConfigPageSafeMode : public WWizardPage
  	WCoolButton RunButton, SafeModeButton, WebButton;
  	WConfigPageSafeMode( WConfigWizard* InOwner )

@@ -446,7 +446,7 @@ static void AddPathsAlongFlight(AJumpPad* Pad, AScout* Scout)
 			if (!Actor || Actor == Pad || Actor->bBlockActors)
 				continue;
 			const APickup* const Item = Cast<APickup>(Actor);
-			ANavigationPoint* const Node = Item ? Item->myMarker : Cast<ANavigationPoint>(Actor);
+			ANavigationPoint* const Node = Item ? Item->MyMarker : Cast<ANavigationPoint>(Actor);
 			if (!Node || Pad->GetReachSpecTo(Node))
 				continue;
 			UReachSpec* const Path = UReachSpec::Add(Pad, Node, R_FORCED, DistanceBetween(Pad, Node));
@@ -746,7 +746,7 @@ INT APickup::AddMyMarker(AActor* Helper)
 	if (!Spot)
 		return 0;
 	Spot->markedItem = this;
-	myMarker = Spot;
+	MyMarker = Spot;
 	return 1;
 }
 
@@ -771,6 +771,6 @@ INT AAIScript::AddMyMarker(AActor* Helper)
 	return 1;
 }
 
-void APickup::ClearMarker()		{ myMarker = NULL; }
+void APickup::ClearMarker()		{ MyMarker = NULL; }
 void AMover::ClearMarker()		{ myMarker = NULL; }
 void AAIScript::ClearMarker()	{ myMarker = NULL; }

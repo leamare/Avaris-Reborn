@@ -149,7 +149,7 @@ void APickup::CheckForErrors()
 {
 	guard(APickup::CheckForErrors);
 	AActor::CheckForErrors();
-	if (!myMarker)
+	if (!MyMarker)
 	{
 		Complain(MCTYPE_ERROR, this, TEXT("%s has no inventory spot"), GetName());
 		return;
@@ -158,9 +158,9 @@ void APickup::CheckForErrors()
 	// The way between both has to be free, there with a line and back with a small box.
 	const DWORD Flags = TRACE_World | TRACE_StopAtFirstHit;
 	FCheckResult Hit(1.f);
-	GetLevel()->SingleLineCheck(Hit, this, myMarker->Location, Location, Flags);
+	GetLevel()->SingleLineCheck(Hit, this, MyMarker->Location, Location, Flags);
 	if (!Hit.Actor)
-		GetLevel()->SingleLineCheck(Hit, this, Location, myMarker->Location, Flags, FVector(2, 2, 2));
+		GetLevel()->SingleLineCheck(Hit, this, Location, MyMarker->Location, Flags, FVector(2, 2, 2));
 	if (Hit.Actor)
 		Complain(MCTYPE_ERROR, this, TEXT("%s is inside of something"), GetName());
 	unguard;

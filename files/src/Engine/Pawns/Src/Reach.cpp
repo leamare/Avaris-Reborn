@@ -178,7 +178,7 @@ INT APawn::actorReachable(AActor* Other, UBOOL bKnowVisible, UBOOL bNoAnchorChec
 
 	// The network of paths may know it already.
 	const APickup* const Pickup = Cast<APickup>(Other);
-	if (ANavigationPoint* const Node = Pickup && Pickup->myMarker ? Pickup->myMarker : Cast<ANavigationPoint>(Other))
+	if (ANavigationPoint* const Node = Pickup && Pickup->MyMarker ? Pickup->MyMarker : Cast<ANavigationPoint>(Other))
 	{
 		const FVector Way = Node->Location - Location;
 		if (!bNoAnchorCheck)

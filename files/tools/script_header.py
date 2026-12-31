@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Writes the C++ header of a script package, <Package>Classes.h, from its scripts.
 
-    tools/script_header.py                write the header of GUI anew
-    tools/script_header.py --check        only tell whether the header fits the scripts
+    tools/script_header.py                write the headers of Engine and GUI anew
+    tools/script_header.py --check        only tell whether the headers fit the scripts
     tools/script_header.py --print IpDrv  show what the header of another package would be
 
 The scripts decide which native classes there are, which members they have in which order, and which functions
@@ -10,21 +10,27 @@ native code has to offer. What is written by hand stays: in the header everythin
 the end of a class, and everything before the first AUTOGENERATE_NAME. An event or delegate gets a function in C++ if
 the native code calls it.
 
-A class that is declared noexport has its members in another header, those are not checked here.
+A class that is declared noexport has its members in another header, those are not checked here. The same goes for
+classes that another header of the package declares: EngineClasses.h includes MaterialClasses.h at their place.
 
 The scripts of the game are not part of this repository, AVARIS_SCRIPTS names the directory with their packages.
 
-Only the header of GUI is written by this script. Those of other packages have more parts by hand.
+Only the headers of Engine and GUI are written by this script. Those of other packages have more parts by hand.
 """
 import argparse
 import os
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src"
 ORIGINAL = ROOT / "Original"
+# The headers that this script writes, and where the C++ is that calls their events.
+WRITTEN = {"Engine": "**/*", "GUI": "**/GUI/*/*"}
+# Classes without "native" in their script that the compiled package calls native nevertheless.
+KNOWN = {"Engine": {"console", "savedmove"}}
 SCRIPTS = Path(os.environ.get("AVARIS_SCRIPTS", ROOT.parent / "Avaris-UC2004"))
 WIDTH = 108
 
@@ -37,6 +43,7 @@ MODIFIERS = {
     "preoperator", "postoperator", "operator", "editconstarray", "norepnotify", "precache", "simulate", "debugonly", "duplicatetransient",
 }
 FUNCTIONS = {"event", "function", "delegate", "operator", "preoperator", "postoperator"}
+OPERATORS = {"+": "Add", "-": "Subtract", "*": "Multiply", "/": "Divide"}
 TOKEN = re.compile(r'"(?:\\.|[^"\\\n])*"|\'[^\'\n]*\'|[A-Za-z_]\w*|\d[\w.]*|::|[^\s\w]')
 
 
@@ -129,7 +136,7 @@ class Script:
             or FUNCTIONS & set(found) and self.tokens[self.at + 1] == "("
         ):
             found.append(self.next().lower())
-            if self.peek() == "(" and found[-1] in ("native", "var", "config"):
+            if self.peek() == "(" and found[-1] in ("native", "var", "config", "operator"):
                 content = self.skip_brackets()
                 if found[-1] == "native":
                     index = int(content[-1])
@@ -145,7 +152,7 @@ class Script:
             self.next()
             name = self.next()
         inner = None
-        if self.peek() == "<":
+        if self.peek() == "<" and name.lower() in ("array", "class", "map"):
             self.next()
             while self.peek() in MODIFIERS:
                 self.next()
@@ -257,6 +264,8 @@ class Script:
             if self.peek() == ",":
                 self.next()
         self.next()
+        if {"operator", "preoperator", "postoperator"} & set(words):
+            name = "_".join((OPERATORS.get(name, name), "".join(parameter.kind[0].capitalize() for parameter in parameters)))
         function = Function(name, result, parameters, words, index)
         self.functions.append(function)
         if "delegate" in words:
@@ -338,17 +347,26 @@ def wrap(first, pieces, indent):
 class Header:
     def __init__(self, scripts, package):
         self.scripts, self.package, self.upper = scripts, package, package.upper()
-        name = f"{package}/Inc/{package}Classes.h"
-        self.path = next(SOURCE.glob(f"**/{name}"), ORIGINAL / name)
+        name = f"Inc/{package}Classes.h"
+        self.path = next(SOURCE.glob(f"**/{name}"), ORIGINAL / package / name)
         self.old = self.path.read_text(encoding="latin-1")
         code = "\n".join(
             path.read_text(encoding="latin-1")
-            for path in sorted([*SOURCE.glob(f"**/{package}/*/*"), *(ORIGINAL / package).rglob("*")])
-            if path.suffix in (".cpp", ".h") and path != self.path
+            for path in sorted([*SOURCE.glob(WRITTEN.get(package, f"**/{package}/*/*")), *(ORIGINAL if package == "Engine" else ORIGINAL / package).rglob("*")])
+            if path.suffix in (".cpp", ".h") and path != self.path and "ThirdParty" not in path.parts
         ) + "\n".join(self.by_hand().values())
         self.called = set(re.findall(r"\b((?:event|delegate)\w+)\s*\(", code))
         self.named = set(re.findall(rf"\b{self.upper}_(\w+)", code))
         self.constants = set(re.findall(r"\bUCONST_(\w+)", code))
+
+    def declared_elsewhere(self):
+        """Classes of this package that another header declares, and the name of that header."""
+        return {
+            name: path.name
+            for path in sorted(SOURCE.glob("**/Inc/*Classes.h"))
+            if path != self.path
+            for name in re.findall(rf"DECLARE_CLASS\(\s*(\w+)\s*,[^)]*\b{self.package}\)", path.read_text(encoding="latin-1"))
+        }
 
     def by_hand(self):
         """The part of each class after DECLARE_CLASS."""
@@ -371,9 +389,10 @@ class Header:
                 return f"[{match.group(1)}]"
         raise RuntimeError(f"{script.path}: unknown size {count}")
 
-    def members(self, script, variables, plain=False):
-        """Members, those of one type together. After a byte or bit field the next member needs its alignment."""
-        lines, group, last = [], None, ""
+    def members(self, script, variables, plain=False, first=""):
+        """Members, those of one type together. After a byte or bit field the next member needs its alignment, and so
+        does the first one: otherwise g++ puts it behind the last byte of the parent class."""
+        lines, group, last = [], None, "" if plain else first
 
         def flush():
             if group:
@@ -382,7 +401,7 @@ class Header:
         for variable in variables:
             kind = self.scripts.cpp(variable.kind, not plain)
             if kind != "BITFIELD":
-                pack = " GCC_PACK(4)" if last and last != kind else ""
+                pack = " GCC_PACK(4)" if last and last != kind and (last != "parent" or kind == "BYTE") else ""
                 item = variable.name + self.size(script, variable.count) + pack
             else:
                 pack = " GCC_PACK(4)" if last != kind else ""
@@ -405,7 +424,17 @@ class Header:
     def struct(self, script, declared):
         name, base, members, modifiers = declared
         parent = f" : public F{self.scripts.structs[base.lower()]}" if base else ""
-        return [f"struct {self.upper}_API F{name}{parent}", "{", *self.members(script, members, "transient" in modifiers), "};", ""]
+        plain = bool({"transient", "export"} & set(modifiers))
+        lines = [f"struct {self.upper}_API F{name}{parent}", "{", *self.members(script, members, plain)]
+        if "export" in modifiers:
+            lines += [
+                "",
+                f"\tfriend FArchive& operator<<(FArchive& Ar, F{name}& Item)",
+                "\t{",
+                *textwrap.wrap(f"return Ar << {' << '.join('Item.' + member.name for member in members)};", WIDTH, initial_indent="\t\t", subsequent_indent="\t\t\t"),
+                "\t}",
+            ]
+        return [*lines, "};", ""]
 
     def caller(self, function):
         """The function in C++ that calls an event or a delegate."""
@@ -497,7 +526,7 @@ class Header:
         lines += [f"class {self.upper}_API {name} : public {parent}", "{", "public:"]
         delegates = [Variable(("delegate", None), f"__{function.name}__Delegate") for function in script.delegates]
         variables = [variable for variable in script.variables]
-        lines += self.members(script, variables + delegates)
+        lines += self.members(script, variables + delegates, first="parent")
         lines += [f"\tDECLARE_FUNCTION(exec{function.name});" for function in self.native_functions(script)]
         for function in self.callers(script):
             lines += self.caller(function)
@@ -506,7 +535,12 @@ class Header:
 
     def order(self):
         """Classes after those that they extend, otherwise in the order of the alphabet."""
-        native = [script for script in self.scripts.packages[self.package] if "native" in script.modifiers and "noexport" not in script.modifiers]
+        known = KNOWN.get(self.package, ())
+        native = [
+            script
+            for script in self.scripts.packages[self.package]
+            if ("native" in script.modifiers or script.name.lower() in known) and "noexport" not in script.modifiers
+        ]
         native.sort(key=lambda script: script.name.lower())
         names = {script.name.lower() for script in native}
 
@@ -543,13 +577,26 @@ class Header:
         parts = [self.old[:start]]
         parts += [f"AUTOGENERATE_NAME({name})\n" for name in names]
         parts.append(("\n" if names else "") + "#ifndef NAMES_ONLY\n\n")
-        parts.append("\n".join(self.write_class(script, by_hand) for script in order))
+        elsewhere, included = self.declared_elsewhere(), set()
+        classes = []
+        for script in order:
+            header = elsewhere.get(self.scripts.class_name(script.name))
+            if not header:
+                classes.append(self.write_class(script, by_hand))
+            elif header not in included:
+                included.add(header)
+                classes.append(f'#include "{header}"\n')
+        parts.append("\n".join(classes))
         parts.append("\n#endif\n\n")
         for script in sorted(order, key=lambda script: script.name.lower()):
             for function in self.native_functions(script):
                 parts.append(f"AUTOGENERATE_FUNCTION({self.scripts.class_name(script.name)}, {function.index}, exec{function.name})\n")
-        parts.append(self.old[self.old.index("\n#ifndef NAMES_ONLY\n#undef AUTOGENERATE_NAME"):])
-        return "".join(parts)
+        rest = self.old[self.old.index("\n#ifndef NAMES_ONLY\n#undef AUTOGENERATE_NAME"):]
+        sizes = re.search(r"^#ifdef VERIFY_CLASS_SIZES\n(.*?)^#endif", rest, re.S | re.M)
+        if sizes:
+            listed = sorted(self.scripts.class_name(script.name) for script in order)
+            rest = rest[:sizes.start(1)] + "".join(f"VERIFY_CLASS_SIZE_NODIE({name})\n" for name in listed) + rest[sizes.end(1):]
+        return "".join(parts) + rest
 
 
 def main():
@@ -557,11 +604,11 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="change nothing, fail if the header does not fit the scripts")
     mode.add_argument("--print", action="store_true", dest="show", help="print the header instead of writing it")
-    parser.add_argument("package", nargs="*", default=["GUI"])
+    parser.add_argument("package", nargs="*", default=[*WRITTEN])
     arguments = parser.parse_args()
-    if not arguments.show and arguments.package != ["GUI"]:
-        parser.error("only --print works for packages other than GUI")
-    if not (SCRIPTS / "GUI" / "Classes").is_dir():
+    if not arguments.show and set(arguments.package) - set(WRITTEN):
+        parser.error(f"only --print works for packages other than {' and '.join(WRITTEN)}")
+    if not (SCRIPTS / "Engine" / "Classes").is_dir():
         parser.error(f"there are no scripts in {SCRIPTS}")
     scripts = Scripts()
     failed = False

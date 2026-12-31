@@ -526,7 +526,7 @@ SCRIPT_BODY(AUCHUD, DrawComboMenu)
 // The best players of a game without teams, and the player at the end if not among them.
 void AUCHUD::DrawFFALeaderboard(UCanvas* Canvas)
 {
-	if (!Canvas || !PlayerOwner || !ScoreBoard || !PlayerOwner->GameReplicationInfo)
+	if (!Canvas || !PlayerOwner || !Scoreboard || !PlayerOwner->GameReplicationInfo)
 		return;
 	const FHudSide Move(Canvas, GetLeaderboardSide());
 	const FLOAT TextScale = 0.9f;

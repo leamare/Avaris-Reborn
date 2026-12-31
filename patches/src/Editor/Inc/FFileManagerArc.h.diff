@@ -1,10 +1,10 @@
-diff --git a/Avaris-UC2004/Core/Inc/FFileManagerArc.h b/src/Core/Inc/FFileManagerArc.h
+diff --git a/Avaris-UC2004/Core/Inc/FFileManagerArc.h b/src/Editor/Inc/FFileManagerArc.h
 similarity index 93%
 rename from Avaris-UC2004/Core/Inc/FFileManagerArc.h
-rename to src/Core/Inc/FFileManagerArc.h
+rename to src/Editor/Inc/FFileManagerArc.h
 index 397b5945ada1c2bff9ad625b034de851c00384ce..8bbc7dbffc5be0dd2f3411683f0872ea01d6543c 100644
 --- a/Avaris-UC2004/Core/Inc/FFileManagerArc.h
-+++ b/src/Core/Inc/FFileManagerArc.h
++++ b/src/Editor/Inc/FFileManagerArc.h
 @@ -254,14 +254,6 @@ public:
  	{
  		return FM->Move( Dest, Src, Replace, EvenIfReadOnly, Attributes );
