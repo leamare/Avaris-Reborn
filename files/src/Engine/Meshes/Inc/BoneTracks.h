@@ -167,7 +167,7 @@ public:
 	void Erase();
 	void GetKey(INT Track, FLOAT Time, const FVector& Reference, FQuat& Rotation, FVector& Position) const;
 	void Keys(FKeyBlock& Block);
-	INT CalculateMemFootprint(UBOOL bOnlyDrawn = 0);
+	INT CalculateMemFootprint() const;
 
 	friend ENGINE_API FArchive& operator<<(FArchive& Ar, MotionChunk& M);
 };

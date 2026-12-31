@@ -1,4 +1,4 @@
-// Skeletal meshes: packed keys, movements on channels, bones that something else turns, and the skin over them.
+// Skeletal meshes: packed keys, movements on channels, bones that something else turns, the skin over them, and making them.
 #include "Engine.h"
 #include "SkinningStream.h"
 #include "FConfigCacheIni.h"
@@ -335,6 +335,132 @@ static void TestCollision()
 	Expect(Near(Box.Min, FVector(15, -5, -5), 0.1f) && Near(Box.Max, FVector(25, 5, 5), 0.1f), "the room around the sphere");
 }
 
+// A strip of squares along X. The first half goes with the root, the second one with the hand, the middle with both.
+static void AddRawSkin(USkeletalMesh* Mesh, INT NumSquares)
+{
+	for (INT Column = 0; Column <= NumSquares; ++Column)
+		for (INT Row = 0; Row < 2; ++Row)
+		{
+			const _WORD Point = Mesh->RawVerts.AddItem(FVector(Column, Row, 0));
+			FMeshWedge& Wedge = Mesh->RawWedges(Mesh->RawWedges.AddZeroed());
+			Wedge.iVertex = Point;
+			Wedge.TexUV.U = Column;
+			Wedge.TexUV.V = Row;
+			const UBOOL bMiddle = Column * 2 == NumSquares;
+			if (bMiddle)
+				Mesh->RawInfluences.AddItem({ 0.25f, Point, 0 });
+			Mesh->RawInfluences.AddItem({ bMiddle ? 0.75f : 1.f, Point, (_WORD)(Column * 2 < NumSquares ? 0 : 2) });
+			// Each column can go to the one before it.
+			Mesh->RawCollapseWedges.AddItem(Max(Point - 2, 0));
+		}
+	for (INT Column = 0; Column < NumSquares; ++Column)
+	{
+		const _WORD First = Column * 2;
+		Mesh->RawFaces.AddItem({ { First, (_WORD)(First + 2), (_WORD)(First + 1) }, 0, 0, 1 });
+		Mesh->RawFaces.AddItem({ { (_WORD)(First + 1), (_WORD)(First + 2), (_WORD)(First + 3) }, 0, 0, 1 });
+		Mesh->RawFaceLevel.AddItem(First + 3);
+		Mesh->RawFaceLevel.AddItem(First + 4);
+	}
+}
+
+static void TestMaking()
+{
+	USkeletalMesh* const Mesh = MakeMesh();
+	USkeletalMeshInstance* const Instance = InstanceOf(MakeActor(Mesh));
+	AddRawSkin(Mesh, 8);
+	Mesh->LODMinVerts = 4;
+	Mesh->GenerateLodModel(0, 1.f, 1.f, 4, 1);
+	const FStaticLODModel& Full = Mesh->LODModels(0);
+	Expect(Full.Faces.Num() == 16 && Full.Points.Num() == 18 && Full.SmoothIndexBuffer.Indices.Num() == 48, "a model with all triangles");
+	Expect(Full.SmoothSections.Num() == 1 && Full.SmoothSections(0).TotalFaces == 16 && Full.SmoothSections(0).TotalVerts == 18, "in one section");
+	FLOAT Sum = 0;
+	for (const FVertInfluence& Influence : Full.Influences)
+		Sum += Influence.Weight;
+	Expect(Near(Sum, 18) && Full.Influences.Num() == 20, "each point has the whole weight");
+
+	TArray<FAnimMeshVertex> Skin;
+	Skin.AddZeroed(18);
+	Instance->SkinStream.Instance = Instance;
+	Bone(Instance, 0);
+	Expect(Instance->SkinStream.GetSize() == 18 * sizeof(FAnimMeshVertex), "the stream has all vertices");
+	Instance->SkinStream.GetStreamData(&Skin(0));
+	UBOOL bSame = 1;
+	for (INT Index = 0; Index < 18; ++Index)
+		bSame = bSame && Near(Skin(Index).Position, FVector(Skin(Index).U, Skin(Index).V, 0)) && Near(Abs(Skin(Index).Normal.SafeNormal().Z), 1);
+	Expect(bSame, "each at its place");
+
+	Mesh->GenerateLodModel(2, 0.5f, 0.5f, 1, 1);
+	Expect(Mesh->LODModels.Num() == 3 && !Mesh->LODModels(1).Faces.Num(), "levels between are empty");
+	const FStaticLODModel& Half = Mesh->LODModels(2);
+	Expect(Half.Faces.Num() > 0 && Half.Faces.Num() < 16 && Half.Points.Num() <= 9 && Half.Influences.Num() == Half.Points.Num(), "fewer triangles and bones");
+	Mesh->GenerateLodModel(2, 0, 0, 0, 1);
+	Expect(Mesh->LODModels.Num() == 2, "the last level is taken away");
+	Mesh->GenerateLodModel(9, 1, 1, 1, 1);
+	Mesh->ExtractRigidParts(9, 0, 9, MSM_Mixed);
+	Expect(Mesh->LODModels.Num() == 2, "a level that cannot be");
+
+	Mesh->LODModels(0).ConstructGPUStream(Instance, GPUBONES_MAX);
+	Expect(Full.GPUMultiBoneSections.Num() == 1 && !Full.GPUBoneChunks(0).ChunkBoneIndices.Num() && Full.GPUVertexStream.Vertices.Num() == 18, "all bones fit");
+	Mesh->LODModels(0).ConstructGPUStream(Instance, 2);
+	Expect(Full.GPUMultiBoneSections.Num() == 1 && Full.GPUBoneChunks(0).ChunkBoneIndices.Num() == 2, "only the used bones");
+	Mesh->LODModels(0).ConstructGPUStream(Instance, 1);
+	INT NumFaces = 0;
+	for (const FSkelMeshSection& Section : Full.GPUMultiBoneSections)
+		NumFaces += Section.TotalFaces;
+	Expect(Full.GPUMultiBoneSections.Num() > 2 && NumFaces == 16, "cut into sections, no triangle is lost");
+
+	Mesh->ExtractRigidParts(0, 0, 9, MSM_RigidOnly);
+	Expect(Full.RigidSections.Num() == 2 && Full.RigidIndexBuffer.Indices.Num() == 36 && !Full.SmoothSections.Num(), "parts with one bone");
+	Mesh->GenerateLodModel(0, 1.f, 1.f, 4, 1);
+	Mesh->ExtractRigidParts(0, 0, 9, MSM_Mixed);
+	Expect(Full.RigidSections.Num() == 2 && Full.SmoothSections.Num() == 1 && Full.SmoothSections(0).TotalFaces == 4 && Full.Faces.Num() == 16, "the rest stays smooth");
+	Mesh->GenerateLodModel(0, 1.f, 1.f, 4, 1);
+	Mesh->ExtractRigidParts(0, 0, 1, MSM_Mixed);
+	Expect(!Full.RigidSections.Num() && Full.SmoothSections(0).TotalFaces == 16, "too many parts are left as they were");
+
+	Instance->MeshBuildBounds();
+	Expect(Mesh->BoundingBox.Min.X < 0 && Mesh->BoundingBox.Max.X > 8 && Mesh->BoundingSphere.W >= 4, "the room around the mesh");
+}
+
+static void TestSets()
+{
+	const FName Wave(TEXT("Wave")), Bend(TEXT("Bend"));
+	UMeshAnimation* const Set = MakeMesh()->DefaultAnim;
+	Expect(Set->SortSequencesByName() == 2 && Set->AnimSeqs(0).Name == Bend, "in the order of the names");
+	Expect(Set->MoveSequenceByIndex(0, 1) == 1 && Set->AnimSeqs(1).Name == Bend && Set->MoveSequenceByIndex(1, 2) == INDEX_NONE, "one place on");
+	const INT Before = Set->SequenceMemFootprint(Wave);
+	Expect(Before > 0 && Set->MemFootprint() == Before + Set->SequenceMemFootprint(Bend) && !Set->SequenceMemFootprint(FName(TEXT("Nothing"))), "sizes");
+
+	FQuat Rotation, Wanted;
+	FVector Position;
+	FCoords Shift = GMath.UnitCoords;
+	Shift.Origin = FVector(1, 2, 3);
+	Expect(!Set->AdjustMovement(FName(TEXT("Nothing")), Shift), "a movement that is not there");
+
+	// The other set has the bones of the mesh in their order and a new one, but no tail.
+	USkeletalMesh* const Mesh = MakeMesh();
+	UMeshAnimation* const Other = Make<UMeshAnimation>();
+	for (const TCHAR* Name : { TEXT("Root"), TEXT("Arm"), TEXT("Hand"), TEXT("Ear") })
+		Other->RefBones(Other->RefBones.AddZeroed()).Name = FName(Name);
+	Set->GetMovement(Wave)->GetKey(1, 2, FVector(0, 0, 0), Wanted, Position);
+	Set->ConformBones(Other, Mesh);
+	MotionChunk* const Move = Set->GetMovement(Wave);
+	Expect(Set->RefBones.Num() == 5 && Set->RefBones(1).Name == FName(TEXT("Arm")) && Set->RefBones(4).Name == FName(TEXT("Tail")), "bones of both sets");
+	Expect(Move->BoneTracks.Num() == 5, "a track for each");
+	Move->GetKey(1, 2, FVector(0, 0, 0), Rotation, Position);
+	Expect(Alike(Rotation, Wanted), "that goes with its bone");
+	Move->GetKey(3, 2, FVector(4, 5, 6), Rotation, Position);
+	Expect(Alike(Rotation, Turned(0)) && Position == FVector(4, 5, 6), "a new bone stands still");
+	Move->GetKey(0, 2, FVector(0, 0, 0), Rotation, Position);
+	const FVector Root = Position;
+	Expect(Set->AdjustMovement(Wave, Shift), "a movement is shifted");
+	Move->GetKey(0, 2, FVector(0, 0, 0), Rotation, Position);
+	Expect(Near(Position, Root + Shift.Origin), "at its root");
+	Other->Moves.AddItem(MotionChunk());
+	Other->ConformMoves(Set, Mesh);
+	Expect(Other->Moves(0).AnimTracks.Num() == 5, "missing tracks");
+}
+
 int main()
 {
 	static FSystemFileManager Files;
@@ -362,6 +488,8 @@ int main()
 	TestSkin();
 	TestPackages();
 	TestCollision();
+	TestMaking();
+	TestSets();
 	fprintf(stderr, "SkeletalMeshTests: %i failures\n", Failures);
 	fflush(NULL);
 	_exit(Failures ? 1 : 0);

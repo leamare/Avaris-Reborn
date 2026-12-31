@@ -230,11 +230,20 @@ public:
 	UBOOL						bUniqueSubset;			// An artist made it, not a program.
 	UBOOL						bUseSmoothing;
 
+	// Making a model: put in the influences, wedges, faces and points, then these in this order.
+	void SortFaces();
+	void SortCorners();
+	void MakeSkinningStream(INT NumBones);
 	void ConstructGPUStream(UMeshInstance* Instance, INT MaxBonesPerChunk);
+
+	void CalculateNormals(TArray<FVector>& Normals);		// For each point.
 	// Makes the stream for the processor from the vertices for the graphics chip, as the disc has only those.
 	void RestoreSkinningStream(class USkeletalMesh* Mesh);
 
 	friend ENGINE_API FArchive& operator<<(FArchive& Ar, FStaticLODModel& M);
+
+private:
+	void ReadGPUStream(UBOOL bStrips);
 };
 
 // =====================================================================================================================
@@ -302,12 +311,9 @@ public:
 
 	// Making and converting meshes.
 	void ReconstructRawMesh();
-	void GenerateLodModel(INT Level, FLOAT Part, FLOAT DistanceFactor, INT MaxInfluences, UBOOL bProgress);
-	void InsertLodModel(INT Level, USkeletalMesh* Source, FLOAT DistanceFactor, UBOOL bProgress);
-	void ExtractRigidParts(INT Level, INT MinVerts, INT MaxParts, UBOOL bDuplicateVerts);
-	void CalculateNormals(TArray<FVector>& Normals, UBOOL bDisplace);
-	void NormalizeInfluences(INT Level);
-	INT RenderPreProcess();
+	void GenerateLodModel(INT Level, FLOAT Part, FLOAT DistanceFactor, INT MaxInfluences, UBOOL bSortFaces);
+	void InsertLodModel(INT Level, USkeletalMesh* Source, FLOAT DistanceFactor, UBOOL bSortFaces);
+	void ExtractRigidParts(INT Level, INT MinCorners, INT MaxParts, INT Method);
 	void FlipFaces();
 	UBOOL ConformSkeletonTo(USkeletalMesh* Source);		// Reports which bones the other mesh does not have.
 	void ComputeCompressionScales();
@@ -316,5 +322,7 @@ public:
 	INT LODFootprint(INT Level, UBOOL bOnlyDrawn);
 
 private:
+	void LoadRaw();
+	FStaticLODModel& NewLodModel(INT Level);
 	void ReadDisc();
 };

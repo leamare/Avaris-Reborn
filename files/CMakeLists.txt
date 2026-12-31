@@ -382,6 +382,7 @@ add_library(Engine SHARED
   src/Engine/View/Src/ViewportCommands.cpp
   src/Engine/View/Src/ViewportInput.cpp
   src/Engine/Meshes/Src/Mesh.cpp
+  src/Engine/Meshes/Src/AnimationEditing.cpp
   src/Engine/Meshes/Src/AnimNotify.cpp
   src/Engine/Meshes/Src/BoneTracks.cpp
   src/Engine/Meshes/Src/MeshAnimation.cpp
@@ -389,6 +390,8 @@ add_library(Engine SHARED
   src/Engine/Meshes/Src/SkeletalMesh.cpp
   src/Engine/Meshes/Src/SkeletalMeshCollision.cpp
   src/Engine/Meshes/Src/SkeletalMeshDrawing.cpp
+  src/Engine/Meshes/Src/SkeletalMeshMaking.cpp
+  src/Engine/Meshes/Src/SkeletalMeshParts.cpp
   src/Engine/Meshes/Src/SkeletalSkinning.cpp
   src/Engine/Meshes/Src/SkeletonPose.cpp
   src/Engine/Meshes/Src/StaticMesh.cpp
@@ -416,7 +419,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRenderStaticMesh.cpp
   Original/Engine/Src/UnRenderUtil.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
-  Original/Engine/Src/UnSkeletalTools.cpp
   src/Commons/Src/UnXboxData.cpp
   src/Engine/Net/Src/ActorChannel.cpp
   src/Engine/Net/Src/FileChannel.cpp

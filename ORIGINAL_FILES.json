@@ -100,7 +100,6 @@
   "src/Engine/Src/UnRenderStaticMesh.cpp",
   "src/Engine/Src/UnRenderUtil.cpp",
   "src/Engine/Src/UnRenderVisibility.cpp",
-  "src/Engine/Src/UnSkeletalTools.cpp",
   "src/ImpersonatorLib/include/ImpersonatorLib.h",
   "src/Setup/Inc/Setup.h",
   "src/UnrealEd/Inc/BottomBar.h",

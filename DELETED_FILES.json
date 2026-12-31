@@ -767,6 +767,7 @@
   "Avaris-UC2004/Engine/Src/UnShadowProjector.cpp",
   "Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp",
   "Avaris-UC2004/Engine/Src/UnSkeletalMeshCollision.cpp",
+  "Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp",
   "Avaris-UC2004/Engine/Src/UnSparkEmitter.cpp",
   "Avaris-UC2004/Engine/Src/UnSplitScreenMgr.cpp",
   "Avaris-UC2004/Engine/Src/UnSpriteEmitter.cpp",
