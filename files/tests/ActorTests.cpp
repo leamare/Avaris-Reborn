@@ -237,6 +237,50 @@ static void TestSending()
 	Expect(Collect() == 3 && Changes[0] == 0 && Changes[1] == 2 && Changes[2] == 5, "the number, the text and the third place");
 }
 
+static void TestRules()
+{
+	const TCHAR* const File = TEXT("ServerRules.ini");
+	GConfig->SetString(TEXT("Modified"), TEXT("GameInfo.GoalScore"), TEXT("1-9,30"), File);
+	GConfig->SetString(TEXT("Non-standard"), TEXT("GameInfo.GoalScore"), TEXT("0,100-"), File);
+	GConfig->SetString(TEXT("Modified"), TEXT("Global.GoalScore"), TEXT("-15"), File);
+	const AGameInfo* const Game = Make<AGameInfo>(Level);
+	const auto Rate = [&](INT Value) { return Game->GetPropertyClassification(TEXT("GoalScore"), Value); };
+	Expect(Rate(20) == VC_Pure && Rate(99) == VC_Pure, "a usual value");
+	Expect(Rate(1) == VC_Modified && Rate(9) == VC_Modified && Rate(30) == VC_Modified, "a range and a single value");
+	Expect(Rate(12) == VC_Modified, "a rule for all the game types");
+	Expect(Rate(0) == VC_Nonstandard && Rate(100) == VC_Nonstandard && Rate(5000) == VC_Nonstandard, "a range without an end");
+	Expect(Game->GetPropertyClassification(TEXT("TimeLimit"), 3) == VC_Pure, "no rule");
+
+	TArray<FString> Names;
+	new(Names) FString(TEXT("MutHarmless"));
+	GConfig->SetArray(TEXT("Pure"), TEXT("Global.Mutators"), Names, File);
+	Names(0) = TEXT("MutFast");
+	GConfig->SetArray(TEXT("Modified"), TEXT("GameInfo.Mutators"), Names, File);
+	Names(0) = TEXT("MutWild");
+	GConfig->SetArray(TEXT("Non-standard"), TEXT("Global.Mutators"), Names, File);
+	TArray<FString> Used;
+	new(Used) FString(TEXT("mutharmless"));
+	Expect(Game->GetMutatorClassification(Used) == VC_Pure && Used.Num() == 0, "a harmless mutator does not count");
+	new(Used) FString(TEXT("MutFast"));
+	new(Used) FString(TEXT("MutUnknown"));
+	Expect(Game->GetMutatorClassification(Used) == VC_Modified && Used.Num() == 2, "a mutator that changes something");
+	new(Used) FString(TEXT("MutWild"));
+	Expect(Game->GetMutatorClassification(Used) == VC_Nonstandard && Used.Num() == 3, "the worst of them decides");
+	GConfig->UnloadFile(File);
+}
+
+static void TestMovingVectors()
+{
+	FVector Place(0, 0, 0);
+	const FVector Goal(100, 0, 0), Speed(50, 50, 50);
+	Info->MoveVectorTo(Place, Place, Goal, Speed, 1.f, 0);
+	Expect(Near(Place, FVector(50, 0, 0)), "half of the way");
+	Info->MoveVectorTo(Place, Place, Goal, Speed, 3.f, 0);
+	Expect(Near(Place, Goal), "not beyond the goal");
+	Info->MoveVectorTo(Place, Place, Goal, Speed, 1.f, 0);
+	Expect(Near(Place, Goal), "it stays there");
+}
+
 int main()
 {
 	static FSystemFileManager Files;
@@ -270,6 +314,8 @@ int main()
 	TestSizes();
 	TestReceiving();
 	TestSending();
+	TestRules();
+	TestMovingVectors();
 
 	printf("%s\n", Failures ? "FAILED" : "PASS");
 	fflush(NULL);

@@ -38,7 +38,17 @@ template<class T, INT Count> struct TArrayOf
 namespace Detail
 {
 
-template<class T> struct TValue				{ T Value; TValue() : Value() {} };
+// Zero if the script gives nothing. The constructors of vectors and their like leave them as they are.
+template<class T> struct TValue
+{
+	T Value;
+
+	TValue() : Value()
+	{
+		if constexpr (std::is_trivially_destructible<T>::value)
+			appMemzero((void*)&Value, sizeof(T));
+	}
+};
 template<> struct TValue<FName>				{ FName Value; TValue() : Value(NAME_None) {} };
 
 // The next argument in the bytecode.
@@ -150,6 +160,13 @@ template<class C, class R, class... P> void Invoke(C*, R (*Static)(P...), FFrame
 	TReader<R, P...>::Run(Stack, Result, Static);
 }
 
+// For a function outside of the class. It gets the object first.
+template<class C, class R, class... P> void InvokeFor(C* Object, R (*Function)(C*, P...), FFrame& Stack, void* Result)
+{
+	auto Bound = [&](auto&&... Arguments) -> R { return Function(Object, std::forward<decltype(Arguments)>(Arguments)...); };
+	TReader<R, P...>::Run(Stack, Result, Bound);
+}
+
 // The parameters of an event lie one behind the other, aligned like the members of a class of the scripts.
 template<class... P> struct TFrame;
 template<> struct TFrame<>
@@ -217,6 +234,19 @@ template<class R, class... P, class... A> R Delegate(UObject* Object, FName Name
 	return Detail::Launch<R, P...>([&](void* Frame) { Object->ProcessDelegate(Name, &Target, Frame); }, std::forward<A>(Arguments)...);
 }
 
+// For the loop of a script (foreach): runs it once for each time that Next() finds something. The function has to be an
+// iterator in the script and takes an FFrame& as its last parameter.
+template<class F> void Loop(FFrame& Stack, F&& Next)
+{
+	PRE_ITERATOR
+		if (!Next())
+		{
+			Stack.Code = &Stack.Node->Script(wEndOffset + 1);
+			break;
+		}
+	POST_ITERATOR
+}
+
 // A member of a native class that is read from the configuration. To be called by StaticConstructor.
 template<class TProperty, class T> void Setting(UObject* Object, const TCHAR* Name, T& Member, const TCHAR* Category)
 {
@@ -230,6 +260,15 @@ template<class TProperty, class T> void Setting(UObject* Object, const TCHAR* Na
 	{ \
 		guard(cls::exec##func); \
 		Script::Detail::Invoke(this, &cls::func, Stack, Result); \
+		unguardexec; \
+	}
+
+// For Natives::func, an ordinary function whose first parameter is the object.
+#define SCRIPT_CODE(cls, func) \
+	void cls::exec##func(FFrame& Stack, RESULT_DECL) \
+	{ \
+		guard(cls::exec##func); \
+		Script::Detail::InvokeFor(this, &Natives::func, Stack, Result); \
 		unguardexec; \
 	}
 

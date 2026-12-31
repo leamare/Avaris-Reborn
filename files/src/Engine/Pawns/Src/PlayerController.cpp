@@ -533,3 +533,45 @@ UBOOL APlayerController::GetDisconnectFlagValue(BYTE&)
 	return 0;
 }
 SCRIPT_BODY(APlayerController, GetDisconnectFlagValue)
+
+/*-----------------------------------------------------------------------------
+	Addresses and the clipboard.
+-----------------------------------------------------------------------------*/
+
+namespace Natives
+{
+
+static FString GetPlayerNetworkAddress(APlayerController* Player)
+{
+	UNetConnection* const Connection = Cast<UNetConnection>(Player->Player);
+	return Connection ? Connection->LowLevelGetRemoteAddress() : FString();
+}
+
+static FString GetServerNetworkAddress(APlayerController* Player)
+{
+	UNetDriver* const Driver = Player->XLevel ? Player->XLevel->NetDriver : NULL;
+	return Driver && Driver->ServerConnection ? Driver->ServerConnection->LowLevelGetRemoteAddress() : FString();
+}
+
+static void CopyToClipboard(APlayerController* Player, FString Text)
+{
+	appClipboardCopy(*Text);
+}
+
+static FString PasteFromClipboard(APlayerController* Player)
+{
+	return appClipboardPaste();
+}
+
+static FString GetBuildVersion(APlayerController* Player)
+{
+	return LocalizeGeneral(TEXT("BuildVersion"), TEXT("Core"));
+}
+
+} // namespace Natives
+
+SCRIPT_CODE(APlayerController, GetPlayerNetworkAddress)
+SCRIPT_CODE(APlayerController, GetServerNetworkAddress)
+SCRIPT_CODE(APlayerController, CopyToClipboard)
+SCRIPT_CODE(APlayerController, PasteFromClipboard)
+SCRIPT_CODE(APlayerController, GetBuildVersion)

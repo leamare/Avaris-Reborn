@@ -27,8 +27,6 @@
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 1537, "count": 47},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 2039, "count": 90},
   {"path": "src/Engine/Src/UnRenderVisibility.cpp", "first": 2248, "count": 14},
-  {"path": "src/Engine/Src/UnScript.cpp", "first": 28, "count": 90},
-  {"path": "src/Engine/Src/UnScript.cpp", "first": 525, "count": 105},
   {"path": "src/Engine/Src/UnSkeletalMesh.cpp", "first": 441, "count": 17},
   {"path": "src/Engine/Src/UnSkeletalMesh.cpp", "first": 604, "count": 241},
   {"path": "src/Engine/Src/UnSkeletalMesh.cpp", "first": 4858, "count": 42},

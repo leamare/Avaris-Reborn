@@ -216,18 +216,14 @@
 	virtual void SetBlendInTime(INT Channel, FLOAT Time);
 	virtual void SetBlendOutTime(INT Channel, FLOAT Time);
 	virtual void SetBlendTargetInterval(INT Channel, FLOAT Time);
-	virtual void SetBlendTargetAlpha(INT Channel, FLOAT Time);
+	virtual void SetBlendTargetAlpha(INT Channel, FLOAT Alpha);
 	virtual void SetTweenProgress(INT Channel, FLOAT Time);
 	virtual void SetTimedBlend(INT Channel, UBOOL B);
 	virtual void SetGlobalPose(INT Channel, UBOOL B);
 	virtual void SetCachedSeq(INT Channel, FName NewSeq);
 	virtual void SetCachedFrame(INT Channel, FLOAT NewFrame);
 	virtual void SetStartBone(INT Channel, INT NewBone);
-	virtual void SetAnimRangeStart(INT Channel, FLOAT NewRate);
-	virtual void SetAnimRangeEnd(INT Channel, FLOAT NewRate);
 	virtual void SetNotifyIgnore(INT Channel, UBOOL B);
-	virtual void SetAltRange(INT Channel, UBOOL B);
-	virtual void SetTweening(INT Channel, UBOOL B);
 	virtual void SetMeshAnimIndex(INT Channel, INT Index);
 
 	/*---- Sound ----*/

@@ -62,7 +62,18 @@ struct FReceiver
 	void Out(INT& Value, INT Add)									{ Value += Add; }
 	UBOOL Flag(UBOOL Value, UObject* InObject)						{ Object = InObject; return !Value; }
 	void Nothing()													{ Whole = 99; }
+	void Place(INT InWhole, FVector InPlace)						{ Whole = InWhole; Where[0] = InPlace.X; Where[1] = InPlace.Y; Where[2] = InPlace.Z; }
+
+	FLOAT			Where[3];
 };
+
+// Leaves something behind where the next function has its variables.
+static void DirtyStack()
+{
+	volatile BYTE Bytes[4096];
+	for (INT Index = 0; Index < 4096; ++Index)
+		Bytes[Index] = 0x41;
+}
 
 template<class M> static const BYTE* Run(FReceiver& Receiver, M Method, FCode& Code, void* Result, BYTE* Locals = NULL)
 {
@@ -118,6 +129,13 @@ static void TestArguments()
 		R.Object = UObject::StaticClass();
 		Run(R, &FReceiver::Flag, Code, &Result);
 		Expect(Result == 0 && !R.Object, "a flag and no object");
+	}
+	{
+		FCode Code;
+		Code.Int(8);
+		DirtyStack();
+		Run(R, &FReceiver::Place, Code, NULL);
+		Expect(R.Whole == 8 && R.Where[0] == 0 && R.Where[1] == 0 && R.Where[2] == 0, "a vector that is left out is zero");
 	}
 	{
 		FCode Code;

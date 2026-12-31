@@ -289,31 +289,50 @@ void AProjector::AbandonProjector(Script::Optional<FLOAT> Lifetime)
 }
 SCRIPT_BODY(AProjector, AbandonProjector)
 
+// An actor keeps the projectors that shine on it. Those that are over leave the list when the next one comes.
+void AActor::AttachProjector(AProjector* Projector)
+{
+	FProjectorRenderInfo* const Info = Projector->GetRenderInfo();
+	if (!Info)
+		return;
+	for (INT Index = Projectors.Num() - 1; Index >= 0; --Index)
+		if (!Projectors(Index)->Render(Level->TimeSeconds))
+			Projectors.Remove(Index);
+
+	if (Projectors.FindItemIndex(Info) == INDEX_NONE)
+	{
+		Projectors.AddItem(Info);
+		Info->AddReference();
+	}
+}
+
+void AActor::DetachProjector(AProjector* Projector)
+{
+	const INT Index = Projector->RenderInfo ? Projectors.FindItemIndex(Projector->RenderInfo) : INDEX_NONE;
+	if (Index != INDEX_NONE)
+	{
+		Projectors.Remove(Index);
+		Projector->RenderInfo->RemoveReference();
+	}
+}
+
+// Whose list is used. What only decorates another actor has no light of its own.
+AActor* AActor::GetProjectorBase()
+{
+	return !bCollideActors && bAcceptsProjectors && Base ? Base->GetProjectorBase() : this;
+}
+
 void AProjector::AttachActor(AActor* Actor)
 {
-	if (!RenderInfo || !Actor || !UTexture::__Client->Projectors)
-		return;
-
-	for (INT Index = Actor->Projectors.Num() - 1; Index >= 0; --Index)
-		if (!Actor->Projectors(Index)->Render(Level->TimeSeconds))
-			Actor->Projectors.Remove(Index);
-
-	if (Actor->Projectors.FindItemIndex(RenderInfo) == INDEX_NONE)
-	{
-		Actor->Projectors.AddItem(RenderInfo);
-		RenderInfo->AddReference();
-	}
+	if (RenderInfo && Actor && UTexture::__Client->Projectors)
+		Actor->AttachProjector(this);
 }
 SCRIPT_BODY(AProjector, AttachActor)
 
 void AProjector::DetachActor(AActor* Actor)
 {
-	const INT Index = RenderInfo && Actor ? Actor->Projectors.FindItemIndex(RenderInfo) : INDEX_NONE;
-	if (Index != INDEX_NONE)
-	{
-		Actor->Projectors.Remove(Index);
-		RenderInfo->RemoveReference();
-	}
+	if (Actor)
+		Actor->DetachProjector(this);
 }
 SCRIPT_BODY(AProjector, DetachActor)
 

@@ -257,6 +257,7 @@ class ENGINE_API ULevel : public ULevelBase
 	void UpdateTerrainArrays();
 	void DetailChange(EDetailMode NewDetailMode);
 	void ForceDetailLevel(EDetailMode NewDetailMode);
+	void StopAmbientSounds();
 	UBOOL Exec(const TCHAR* Cmd, FOutputDevice& Ar = *GLog);
 
 	// Editor.

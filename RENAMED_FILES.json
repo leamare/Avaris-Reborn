@@ -364,10 +364,6 @@
     "to": "src/Engine/Src/UnRenderVisibility.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnScript.cpp",
-    "to": "src/Engine/Src/UnScript.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp",
     "to": "src/Engine/Src/UnSkeletalMesh.cpp"
   },

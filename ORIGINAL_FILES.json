@@ -139,7 +139,6 @@
   "src/Engine/Src/UnRenderStaticMesh.cpp",
   "src/Engine/Src/UnRenderUtil.cpp",
   "src/Engine/Src/UnRenderVisibility.cpp",
-  "src/Engine/Src/UnScript.cpp",
   "src/Engine/Src/UnScriptedTexture.cpp",
   "src/Engine/Src/UnSkeletalMesh.cpp",
   "src/Engine/Src/UnSkeletalMeshCollision.cpp",

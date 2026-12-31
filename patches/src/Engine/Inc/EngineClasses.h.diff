@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
-index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b6024cee6 100644
+index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1f6f5c85d749d652fe0fa4866d2022a9d44d256c 100644
 --- a/src/Engine/Inc/EngineClasses.h
 +++ b/src/Engine/Inc/EngineClasses.h
 @@ -743,7 +743,7 @@ public:
@@ -33,7 +33,15 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      FLOAT GameDifficulty GCC_PACK(4);
      INT GoreLevel;
      FLOAT AutoAim;
-@@ -3323,7 +3323,7 @@ public:
+@@ -3127,7 +3127,6 @@ public:
+ 	EValueClassification GetPropertyClassification( const FString& PropName, INT PropValue ) const;
+ 	EValueClassification GetMutatorClassification( TArray<FString>& MutatorClassNames ) const;
+ 	EValueClassification CalculatePurity() const;
+-	BYTE CalculateAverageSkill() const;
+ };
+ 
+ 
+@@ -3323,7 +3322,7 @@ public:
      BITFIELD bDoneLoading:1;
      BITFIELD bRespawnWhenDelayExpires:1;
      BITFIELD bTeamChat:1;
@@ -42,7 +50,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      class UPlayerStatCache* StatCache GCC_PACK(4);
      class AExtraPlayerReplicationInfo* ExtraPRI;
      class UClass* PawnClass;
-@@ -4056,7 +4056,7 @@ public:
+@@ -4056,7 +4055,7 @@ public:
      FLOAT CoronaRotationOffset;
      BITFIELD UseOwnFinalBlend:1 GCC_PACK(4);
      DECLARE_CLASS(ALight,AActor,0|CLASS_Config,Engine)
@@ -51,7 +59,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -4232,12 +4232,13 @@ public:
+@@ -4232,12 +4231,13 @@ public:
      BITFIELD bSpecialForced:1;
      BITFIELD bMustBeReachable:1;
      BITFIELD bAcceptRaidenTeleport:1;
@@ -66,7 +74,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      DECLARE_FUNCTION(execIsForcedPathTo);
      DECLARE_FUNCTION(execSetObjectiveDistance);
      BITFIELD eventSuggestMovePreparation(class APawn* Other)
-@@ -4305,9 +4306,9 @@ public:
+@@ -4305,9 +4305,9 @@ public:
      FVector NeededJump[8];
      FLOAT CalculatedGravityZ[8];
      DECLARE_CLASS(AJumpDest,ANavigationPoint,0|CLASS_Config,Engine)
@@ -78,7 +86,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -4321,7 +4322,7 @@ public:
+@@ -4321,7 +4321,7 @@ public:
      BITFIELD bNoAirControl:1 GCC_PACK(4);
      BITFIELD bAffectProjectiles:1;
      DECLARE_CLASS(AJumpPad,ANavigationPoint,0|CLASS_Config,Engine)
@@ -87,7 +95,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  	void RenderEditorSelected(FLevelSceneNode* SceneNode,FRenderInterface* RI, FDynamicActor* FDA);
  };
  
-@@ -4358,9 +4359,8 @@ class ENGINE_API APathNode : public ANavigationPoint
+@@ -4358,9 +4358,8 @@ class ENGINE_API APathNode : public ANavigationPoint
  {
  public:
      DECLARE_CLASS(APathNode,ANavigationPoint,0|CLASS_Config,Engine)
@@ -99,7 +107,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -4377,7 +4377,7 @@ class ENGINE_API AAIMarker : public ASmallNavigationPoint
+@@ -4377,7 +4376,7 @@ class ENGINE_API AAIMarker : public ASmallNavigationPoint
  public:
      class AAIScript* markedScript;
      DECLARE_CLASS(AAIMarker,ASmallNavigationPoint,0|CLASS_Config,Engine)
@@ -108,7 +116,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -4386,7 +4386,7 @@ class ENGINE_API AInventorySpot : public ASmallNavigationPoint
+@@ -4386,7 +4385,7 @@ class ENGINE_API AInventorySpot : public ASmallNavigationPoint
  public:
      class APickup* markedItem;
      DECLARE_CLASS(AInventorySpot,ASmallNavigationPoint,0|CLASS_Config,Engine)
@@ -117,7 +125,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      virtual AInventorySpot* GetAInventorySpot() { return this; }
  };
  
-@@ -5098,7 +5098,7 @@ public:
+@@ -5098,7 +5097,7 @@ public:
      TArrayNoInit<class UMatSubAction*> SubActions;
      FOrientation CamOrientation;
      FOrientation PrevOrientation;
@@ -126,7 +134,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      FVector CameraShake;
      FVector DollyOffset;
      DECLARE_FUNCTION(execGetTotalSceneTime);
-@@ -5420,6 +5420,9 @@ public:
+@@ -5420,6 +5419,9 @@ public:
      BITFIELD Reset:1;
      BYTE Enabled GCC_PACK(4);
      BITFIELD FullscreenOnly:1 GCC_PACK(4);
@@ -136,7 +144,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      DECLARE_CLASS(UCameraEffect,UObject,0,Engine)
  
  	virtual void PreRender(UViewport* Viewport,FRenderInterface* RI) {}
-@@ -6460,6 +6463,9 @@ public:
+@@ -6460,6 +6462,9 @@ public:
      FLOAT PctEnding;
      FLOAT PctDuration;
      BYTE Status;
@@ -146,7 +154,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      void eventEndAction(class ASceneManager* SM)
      {
          UMatAction_eventEndAction_Parms Parms;
-@@ -6557,7 +6563,7 @@ class ENGINE_API USubActionCameraShake : public UMatSubAction
+@@ -6557,7 +6562,7 @@ class ENGINE_API USubActionCameraShake : public UMatSubAction
  public:
      FRangeVector Shake;
      DECLARE_CLASS(USubActionCameraShake,UMatSubAction,0,Engine)
@@ -155,7 +163,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -6566,7 +6572,7 @@ class ENGINE_API USubActionFOV : public UMatSubAction
+@@ -6566,7 +6571,7 @@ class ENGINE_API USubActionFOV : public UMatSubAction
  public:
      FRange FOV;
      DECLARE_CLASS(USubActionFOV,UMatSubAction,0,Engine)
@@ -164,7 +172,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -6576,7 +6582,7 @@ public:
+@@ -6576,7 +6581,7 @@ public:
      FColor FadeColor;
      BITFIELD bFadeOut:1 GCC_PACK(4);
      DECLARE_CLASS(USubActionFade,UMatSubAction,0,Engine)
@@ -173,7 +181,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -6585,7 +6591,7 @@ class ENGINE_API USubActionGameSpeed : public UMatSubAction
+@@ -6585,7 +6590,7 @@ class ENGINE_API USubActionGameSpeed : public UMatSubAction
  public:
      FRange GameSpeed;
      DECLARE_CLASS(USubActionGameSpeed,UMatSubAction,0,Engine)
@@ -182,7 +190,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -6594,7 +6600,9 @@ class ENGINE_API USubActionOrientation : public UMatSubAction
+@@ -6594,7 +6599,9 @@ class ENGINE_API USubActionOrientation : public UMatSubAction
  public:
      FOrientation CamOrientation;
      DECLARE_CLASS(USubActionOrientation,UMatSubAction,0,Engine)
@@ -193,7 +201,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -6603,7 +6611,7 @@ class ENGINE_API USubActionSceneSpeed : public UMatSubAction
+@@ -6603,7 +6610,7 @@ class ENGINE_API USubActionSceneSpeed : public UMatSubAction
  public:
      FRange SceneSpeed;
      DECLARE_CLASS(USubActionSceneSpeed,UMatSubAction,0,Engine)
@@ -202,7 +210,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -6612,7 +6620,7 @@ class ENGINE_API USubActionTrigger : public UMatSubAction
+@@ -6612,7 +6619,7 @@ class ENGINE_API USubActionTrigger : public UMatSubAction
  public:
      FName EventName;
      DECLARE_CLASS(USubActionTrigger,UMatSubAction,0,Engine)
@@ -211,7 +219,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  enum EAlphaOperation
-@@ -6815,6 +6823,9 @@ public:
+@@ -6815,6 +6822,9 @@ public:
      BYTE TexCoordSource;
      BYTE TexCoordCount;
      BITFIELD TexCoordProjected:1 GCC_PACK(4);
@@ -221,7 +229,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      DECLARE_CLASS(UTexModifier,UModifier,0,Engine)
  	
  	virtual FMatrix* GetMatrix(FLOAT TimeSeconds) { return NULL; }
-@@ -7040,9 +7051,11 @@ public:
+@@ -7040,9 +7050,11 @@ public:
  	
  	void Dispose(void);
  	
@@ -236,7 +244,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  	
  	void PreSetMaterial(FLOAT TimeSeconds)
  	{
-@@ -7104,8 +7117,6 @@ public:
+@@ -7104,8 +7116,6 @@ public:
  	virtual UBitmapMaterial* Get(FTime Time,UViewport* Viewport);
  	
  	
@@ -245,7 +253,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -8050,8 +8061,6 @@ public:
+@@ -8050,8 +8060,6 @@ public:
      BITFIELD bFrustumClipPixels:1 GCC_PACK(4);
      class UTexture* DefaultOpacity GCC_PACK(4);
      DECLARE_CLASS(UProjectorMultiMaterial,URenderedMaterial,0,Engine)
@@ -254,7 +262,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  enum EOutputBlending
-@@ -8427,6 +8436,9 @@ public:
+@@ -8427,6 +8435,9 @@ public:
      BITFIELD RealDisableFogging:1;
      BITFIELD AllParticlesDead:1;
      BITFIELD WarmedUp:1;
@@ -264,7 +272,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      DECLARE_FUNCTION(execDie);
      DECLARE_FUNCTION(execReset);
      DECLARE_FUNCTION(execTrigger);
-@@ -8843,7 +8855,7 @@ public:
+@@ -8843,7 +8854,7 @@ public:
      BITFIELD bAppearOffline:1;
      BITFIELD bVoiceOverSpeakers:1;
      BITFIELD bAlternateAnnouncer:1;
@@ -273,7 +281,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
      BITFIELD bUseVariantCharacter:1;
      BYTE VoiceMaskingType GCC_PACK(4);
      BYTE GoreLevel;
-@@ -8923,6 +8935,7 @@ public:
+@@ -8923,6 +8934,7 @@ public:
          ProcessDelegate(ENGINE_UpdateOnlineState,&__UpdateOnlineState__Delegate,NULL);
      }
      DECLARE_CLASS(UPlayerProfile,UObject,0,Engine)
@@ -281,7 +289,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b
  };
  
  
-@@ -8944,7 +8957,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+@@ -8944,7 +8956,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
  public:
      BITFIELD bQueryStarted:1 GCC_PACK(4);
      BITFIELD bQueryComplete:1;

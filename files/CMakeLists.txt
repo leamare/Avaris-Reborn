@@ -276,6 +276,8 @@ add_library(Engine SHARED
   src/Engine/Level/Src/LevelTick.cpp
   src/Engine/Level/Src/LevelTraces.cpp
   src/Engine/Level/Src/PlayerSpawning.cpp
+  src/Engine/Level/Src/GameRules.cpp
+  src/Engine/Level/Src/LevelScript.cpp
   src/Engine/Level/Src/Level.cpp
   src/Engine/Level/Src/LevelCommands.cpp
   src/Engine/Level/Src/LevelEditing.cpp
@@ -290,13 +292,20 @@ add_library(Engine SHARED
   src/Engine/Pawns/Src/RouteChoice.cpp
   src/Engine/Pawns/Src/Senses.cpp
   src/Engine/Pawns/Src/ServerMove.cpp
+  src/Engine/Pawns/Src/StateStack.cpp
   src/Engine/Pawns/Src/Targeting.cpp
   src/Engine/Actors/Src/Actor.cpp
+  src/Engine/Actors/Src/ActorAnimation.cpp
   src/Engine/Actors/Src/ActorAttachment.cpp
   src/Engine/Actors/Src/ActorClasses.cpp
   src/Engine/Actors/Src/ActorCollision.cpp
+  src/Engine/Actors/Src/ActorIterators.cpp
   src/Engine/Actors/Src/ActorNetReceive.cpp
+  src/Engine/Actors/Src/ActorRemoteCalls.cpp
   src/Engine/Actors/Src/ActorReplication.cpp
+  src/Engine/Actors/Src/ActorScript.cpp
+  src/Engine/Actors/Src/ActorSound.cpp
+  src/Engine/Actors/Src/ActorState.cpp
   src/Engine/Actors/Src/MapChecks.cpp
   src/Engine/Physics/Src/Falling.cpp
   src/Engine/Physics/Src/Flying.cpp
@@ -365,7 +374,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRenderStaticMesh.cpp
   Original/Engine/Src/UnRenderUtil.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
-  Original/Engine/Src/UnScript.cpp
   Original/Engine/Src/UnScriptedTexture.cpp
   Original/Engine/Src/UnSkeletalMesh.cpp
   Original/Engine/Src/UnSkeletalMeshCollision.cpp
