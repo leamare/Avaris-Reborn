@@ -238,6 +238,7 @@ public:
 	void SetMesh(UMesh* Mesh) override									{ OurMesh = (ULodMesh*)Mesh; }
 	INT GetStatus() override											{ return StatusFlags; }
 	void SetStatus(INT Flags) override									{ StatusFlags = Flags; }
+	UMaterial* GetMaterial(INT Index, AActor* Owner) override;
 
 	// The vertices as they are now in the world, for conversions.
 	virtual void GetMeshVerts(AActor* Owner, FVector* Result, INT Size, INT& NumVertices)	{}

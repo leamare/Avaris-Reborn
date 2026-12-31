@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp b/src/UnrealEd/Src/
 similarity index 95%
 rename from Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
 rename to src/UnrealEd/Src/BrowserAnimation.cpp
-index 46671bfd29193dd22d9d3d60891de4eb770df9c9..1e9539effbdbc6cb6903d968011d21a4f2d51c89 100644
+index 46671bfd29193dd22d9d3d60891de4eb770df9c9..baf59052a68859c2ac71856186bf9a2fbc374663 100644
 --- a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
 +++ b/src/UnrealEd/Src/BrowserAnimation.cpp
 @@ -223,8 +223,8 @@ class WDlgNewMesh : public WDialog
@@ -129,3 +129,24 @@ index 46671bfd29193dd22d9d3d60891de4eb770df9c9..1e9539effbdbc6cb6903d968011d21a4
  
  	SetText( *Caption );
  	unguard;
+@@ -2778,8 +2778,6 @@ void WBrowserAnimation::OnMeshDelete()
+ 	if( CurrentMeshInstance() )
+ 	{
+ 		CurrentMeshInstance()->ClearSkelAnims();
+-		CurrentMeshInstance()->SkinStream.AnimMesh = NULL;
+-		CurrentMeshInstance()->SkinStream.MeshInstance = NULL;
+ 	}	
+ 	
+ 	UMeshAnimation* SavedAnim = MeshToDelete->DefaultAnim;
+@@ -2795,11 +2793,6 @@ void WBrowserAnimation::OnMeshDelete()
+ 		USkeletalMeshInstance* TestInstance = *It;
+ 		if( TestInstance->OurMesh ) // Not a remnant instance..
+ 		{
+-			if( TestInstance->SkinStream.AnimMesh == MeshToDelete )
+-			{
+-				TestInstance->SkinStream.AnimMesh = NULL;
+-				// debugf(TEXT("# Found dependent SkinStream AnimMesh linkup to this mesh in instance: [%s] "),TestInstance->GetName());
+-			}
+ 						
+ 			// Any linkup dependent on this mesh ?
+ 			INT DependentLinkups = 0;

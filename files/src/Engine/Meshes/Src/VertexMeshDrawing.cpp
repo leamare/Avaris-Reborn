@@ -35,18 +35,6 @@ INT UVertMesh::RenderPreProcess()
 	unguard;
 }
 
-UMaterial* UVertMeshInstance::GetMaterial(INT Index, AActor* Owner)
-{
-	const TArray<UMaterial*>& Own = OurMesh->Materials;
-	if (UMaterial* const Skin = Owner ? Owner->GetSkin(Index) : NULL)
-		return Skin;
-	if (Index > 0 && Index < Own.Num())
-		return Own(Index);
-	if (Owner && Owner->Skins.Num())
-		return Owner->Skins(0);
-	return Own.Num() ? Own(0) : NULL;
-}
-
 // =====================================================================================================================
 //  Points
 // =====================================================================================================================

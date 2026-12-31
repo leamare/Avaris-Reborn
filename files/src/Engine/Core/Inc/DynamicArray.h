@@ -112,6 +112,8 @@ public:
 	const T& Last(INT FromEnd = 0) const	{ check(FromEnd < ArrayNum); return (*this)(ArrayNum - 1 - FromEnd); }
 	T& Top()								{ return Last(); }
 	const T& Top() const					{ return Last(); }
+	T* GetData()							{ return (T*)Data; }
+	const T* GetData() const				{ return (const T*)Data; }
 	T* begin()								{ return (T*)Data; }
 	T* end()								{ return (T*)Data + ArrayNum; }
 	const T* begin() const					{ return (const T*)Data; }

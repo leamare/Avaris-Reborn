@@ -382,6 +382,15 @@ add_library(Engine SHARED
   src/Engine/View/Src/ViewportCommands.cpp
   src/Engine/View/Src/ViewportInput.cpp
   src/Engine/Meshes/Src/Mesh.cpp
+  src/Engine/Meshes/Src/AnimNotify.cpp
+  src/Engine/Meshes/Src/BoneTracks.cpp
+  src/Engine/Meshes/Src/MeshAnimation.cpp
+  src/Engine/Meshes/Src/SkeletalChannels.cpp
+  src/Engine/Meshes/Src/SkeletalMesh.cpp
+  src/Engine/Meshes/Src/SkeletalMeshCollision.cpp
+  src/Engine/Meshes/Src/SkeletalMeshDrawing.cpp
+  src/Engine/Meshes/Src/SkeletalSkinning.cpp
+  src/Engine/Meshes/Src/SkeletonPose.cpp
   src/Engine/Meshes/Src/StaticMesh.cpp
   src/Engine/Meshes/Src/StaticMeshBuild.cpp
   src/Engine/Meshes/Src/StaticMeshFormat.cpp
@@ -407,8 +416,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRenderStaticMesh.cpp
   Original/Engine/Src/UnRenderUtil.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
-  Original/Engine/Src/UnSkeletalMesh.cpp
-  Original/Engine/Src/UnSkeletalMeshCollision.cpp
   Original/Engine/Src/UnSkeletalTools.cpp
   src/Commons/Src/UnXboxData.cpp
   src/Engine/Net/Src/ActorChannel.cpp
@@ -828,6 +835,9 @@ if(BUILD_TESTING)
   add_executable(VertexMeshTests tests/VertexMeshTests.cpp)
   target_link_libraries(VertexMeshTests PRIVATE avaris_build_flags SDLDrv)
   add_test(NAME VertexMeshTests COMMAND VertexMeshTests)
+  add_executable(SkeletalMeshTests tests/SkeletalMeshTests.cpp)
+  target_link_libraries(SkeletalMeshTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME SkeletalMeshTests COMMAND SkeletalMeshTests)
 
   add_executable(RenderTraceTests tests/RenderTraceTests.cpp)
   target_include_directories(RenderTraceTests PRIVATE Original/Engine/Src)

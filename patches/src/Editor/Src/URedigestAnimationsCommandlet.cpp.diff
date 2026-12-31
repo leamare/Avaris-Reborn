@@ -1,0 +1,27 @@
+diff --git a/src/Editor/Src/URedigestAnimationsCommandlet.cpp b/src/Editor/Src/URedigestAnimationsCommandlet.cpp
+index a96576b616c2807bd6208849564a4bc6dd585ef0..e4e580dbfc104905657cebc4399ec8267d3a4191 100644
+--- a/src/Editor/Src/URedigestAnimationsCommandlet.cpp
++++ b/src/Editor/Src/URedigestAnimationsCommandlet.cpp
+@@ -117,12 +117,21 @@ class URedigestAnimationsCommandlet : public UCommandlet
+ 
+ private:
+ 	// reprocess the animation set
+-	// this is just used for some flextrack processing ATM
++	// Brings the tracks of older packages to the smallest format.
+ 	void RedigestAnimSet( UMeshAnimation* AnimSet, UBOOL* bModified )
+ 	{
+ 		guard(URedigestAnimationsCommandlet::RedigestAnimSet);
+         check(AnimSet);
+ 
++		INT NumRepacked = 0;
++		for( INT m=0; m<AnimSet->Moves.Num(); m++ )
++			for( INT b=0; b<AnimSet->Moves(m).BoneTracks.Num(); b++ )
++				if( AnimSet->Moves(m).BoneTracks(b).Repack() )
++					NumRepacked++;
++		if( bModified )
++			*bModified = NumRepacked>0;
++		if( NumRepacked )
++			warnf( TEXT("%d tracks repacked"), NumRepacked );
+ 
+ 		unguard;
+ 	}

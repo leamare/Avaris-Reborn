@@ -1,0 +1,39 @@
+diff --git a/src/Editor/Src/UnMeshEd.cpp b/src/Editor/Src/UnMeshEd.cpp
+index 66660ea7e856aed568214c1eddef0a4d04b07adf..2e8b87e2a292e79a6fbbb783085e26b13230ddd4 100644
+--- a/src/Editor/Src/UnMeshEd.cpp
++++ b/src/Editor/Src/UnMeshEd.cpp
+@@ -1180,12 +1180,14 @@ void ConvertToType( UMeshAnimation* Anim, INT MoveIndex, INT AnimCompressMethod
+ 		return;
+ 
+ 	
+-	// Allocate.
+-	Anim->Moves(MoveIndex).FlexTracks.AddZeroed( Anim->Moves(MoveIndex).AnimTracks.Num());
++	MotionChunk& Move = Anim->Moves(MoveIndex);
++	Move.BoneTracks.AddZeroed( Move.AnimTracks.Num() );
+ 
+ 	//#SKEL
+ 	debugf(TEXT("Converting data for sequence: [%s] - moves: %i "),*(Anim->AnimSeqs(MoveIndex).Name),Anim->Moves(MoveIndex).AnimTracks.Num());
+ 
++	for( INT b=0; b<Move.AnimTracks.Num(); b++ )
++		Move.BoneTracks(b).Pack( Move.AnimTracks(b), Move.TrackTime );
+ 
+ 	unguard;
+ }
+@@ -1205,7 +1207,7 @@ void UEditorEngine::movementFlexConvert( UMeshAnimation* Anim, INT MoveIndex )
+ 		if(  Anim->Moves(MoveIndex).AnimTracks.Num() == 0 )
+ 			return;
+ 		// Ensure flextrack empty.
+-		Anim->Moves(MoveIndex).FlexTracks.Empty();
++		Anim->Moves(MoveIndex).BoneTracks.Empty();
+ 
+ 		ConvertToType( Anim, MoveIndex, ACM_Quantized16bit );
+ 		// Erase classic moves data.
+@@ -1221,7 +1223,7 @@ void UEditorEngine::movementFlexConvert( UMeshAnimation* Anim, INT MoveIndex )
+ 			if(  Anim->Moves(a).AnimTracks.Num() != 0 )
+ 			{
+ 				// Ensure flextrack empty.
+-				Anim->Moves(a).FlexTracks.Empty();
++				Anim->Moves(a).BoneTracks.Empty();
+ 				// Convert.
+ 				ConvertToType( Anim, a, ACM_Quantized16bit );
+ 				// Erase old data.

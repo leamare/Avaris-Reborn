@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..7c840041efc9d99c8bac17cfc766e78a4b498d26 100644
+index 510273b4c8f15092aae75d94310c06984a56ab64..3142b82b8fef15d077355c004cf4e850fce69946 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -31,11 +31,6 @@
@@ -70,7 +70,7 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..7c840041efc9d99c8bac17cfc766e78a
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -227,54 +204,63 @@ struct ENGINE_API FPlayerNameInfo
+@@ -227,41 +204,67 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -138,22 +138,14 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..7c840041efc9d99c8bac17cfc766e78a
 +#include "OutlineText.h"		// Text from outlines.
 +#include "CameraEffects.h"	// Camera effects.
  #include "UnRender.h"			// High-level rendering definitions.
--#include "UnProjector.h"		// Projected textures and Decals.
--#include "UnMesh.h"				// Mesh base.
--#include "UnLodMesh.h"			// LOD mesh base class.
 +#include "Projectors.h"			// Projected textures and Decals.
 +#include "Mesh.h"
 +#include "LodMesh.h"
- #include "UnSkeletalMesh.h"		// Skeletal animated mesh.
--#include "UnVertMesh.h"			// Vertex animated mesh.
--#include "UnActor.h"			// Actor inlines.
--#include "UnAudio.h"			// Audio code.
--#include "UnTerrain.h"			// Terrain objects.
--#include "UnTerrainTools.h"		// Terrain tools.
--#include "UnStaticMesh.h"		// Static T&L meshes.
--#include "UnMatineeTools.h"		// Matinee tools.
--#include "UnFluidSurface.h"		// Fluid Surface
--#include "UnStatGraph.h"		// Stat drawing utility.
++#include "BoneTracks.h"
++#include "MeshAnimation.h"
++#include "SkeletalMesh.h"
++#include "SkeletalImport.h"
++#include "SkeletalMeshInstance.h"
 +#include "VertexMesh.h"
 +#include "ActorInlines.h"		// Actor inlines.
 +#include "SoundSystem.h"

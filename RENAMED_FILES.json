@@ -260,10 +260,6 @@
     "to": "src/Engine/Inc/UnRenderUtil.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h",
-    "to": "src/Engine/Inc/UnSkeletalMesh.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnVoiceChat.h",
     "to": "src/Engine/Inc/UnVoiceChat.h"
   },
@@ -290,10 +286,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp",
     "to": "src/Engine/Src/UnRenderVisibility.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp",
-    "to": "src/Engine/Src/UnSkeletalMesh.cpp"
   },
   {
     "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",

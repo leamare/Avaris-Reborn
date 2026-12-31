@@ -70,7 +70,6 @@ public:
 
 	FBox GetRenderBoundingBox(const AActor* Owner) override;
 	FSphere GetRenderBoundingSphere(const AActor* Owner) override;
-	UMaterial* GetMaterial(INT Index, AActor* Owner) override;
 	void GetFrame(AActor* Owner, FLevelSceneNode* SceneNode, FVector* Result, INT Size, INT& NumVertices, DWORD Task) override;
 	void GetMeshVerts(AActor* Owner, FVector* Result, INT Size, INT& NumVertices) override;
 	FMatrix MeshToWorld() override;

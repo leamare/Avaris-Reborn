@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp b/src/Engine/Src/UnSkeletalTools.cpp
-similarity index 93%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp
 rename to src/Engine/Src/UnSkeletalTools.cpp
-index f1ea4d9a6f1c122e64f88362ffb459ad05173dd8..2d938c865b284bd3457adff9ea09decc60473a20 100644
+index f1ea4d9a6f1c122e64f88362ffb459ad05173dd8..6996e57d2fa097cba9ffdde127ec4efb2ee5e3c8 100644
 --- a/Avaris-UC2004/Engine/Src/UnSkeletalTools.cpp
 +++ b/src/Engine/Src/UnSkeletalTools.cpp
 @@ -13,7 +13,7 @@
@@ -14,7 +14,7 @@ index f1ea4d9a6f1c122e64f88362ffb459ad05173dd8..2d938c865b284bd3457adff9ea09decc
  #include "UnRender.h"
  
  
-@@ -430,6 +430,116 @@ void CreateSkinningStream( FStaticLODModel* NewLOD, USkeletalMesh* ParentMesh )
+@@ -430,6 +430,117 @@ void CreateSkinningStream( FStaticLODModel* NewLOD, USkeletalMesh* ParentMesh )
  }
  
  
@@ -23,9 +23,10 @@ index f1ea4d9a6f1c122e64f88362ffb459ad05173dd8..2d938c865b284bd3457adff9ea09decc
 +// Xbox. Meshes in the shared packages have the points it is made from. Those
 +// inside of a map only have the vertices for the graphics chip.
 +//
-+void RestoreSkinningStream( FStaticLODModel* Model, USkeletalMesh* Mesh )
++void FStaticLODModel::RestoreSkinningStream( USkeletalMesh* Mesh )
 +{
 +	guard(RestoreSkinningStream);
++	FStaticLODModel* const Model = this;
 +
 +	Model->Influences.Load();
 +	Model->Wedges.Load();
@@ -131,3 +132,78 @@ index f1ea4d9a6f1c122e64f88362ffb459ad05173dd8..2d938c865b284bd3457adff9ea09decc
  //
  // Resort and prepare the skinning stream for this LOD model
  //
+@@ -1755,8 +1866,6 @@ void USkeletalMesh::ExtractRigidParts( INT LODModelIndex, INT PartMinVerts, INT
+ 		Model.RigidVertexStream.Vertices.AddItem(NewVert);
+ 	}
+ 
+-	// No software skinning callback for rigid segments.
+-	Model.RigidVertexStream.bStreamCallback = false; 
+ 
+ 	//
+ 	// Main bone index for each vertex; -1 if multiple indices...
+@@ -2049,7 +2158,6 @@ INT UMeshAnimation::SortSequencesByName()
+ 		ReorderSeqTags(n).OriginalIndex = n;
+ 				
+ 		// Copy all data.				
+-                TempMoves(n).FlexTracks.AddZeroed( Moves(n).FlexTracks.Num()); 
+ 		TempMoves(n) = Moves(n);
+ 		Moves(n).Erase();      		
+ 		// Store the animseqs.
+@@ -2419,17 +2527,14 @@ void UMeshAnimation::ConformMoves( UMeshAnimation* NewAnimObject, USkeletalMesh*
+ 		MotionChunk& Motion = Moves(m);
+ 
+ 		// motion data is in compressed flextrack form
+-		if( Motion.FlexTracks.Num() )
++		if( Motion.BoneTracks.Num() )
+ 		{
+-			INT MissingTracks = NewAnimObject->RefBones.Num() - Motion.FlexTracks.Num();
++			INT MissingTracks = NewAnimObject->RefBones.Num() - Motion.BoneTracks.Num();
+ 			if( MissingTracks > 0 )
+ 			{
+-				INT StartIdx = Motion.FlexTracks.AddZeroed( MissingTracks );
+-				for( INT b=StartIdx; b < Motion.FlexTracks.Num(); b++ )
++				INT StartIdx = Motion.BoneTracks.AddZeroed( MissingTracks );
++				for( INT b=StartIdx; b < Motion.BoneTracks.Num(); b++ )
+ 				{
+-					// create a static flex track
+-					Motion.FlexTracks(b).AllocateTrack( ADT_Static );
+-
+ 					FQuat RefQuat = FQuat(0,0,0,0);
+ 					if( ReferenceMesh )
+ 					{
+@@ -2450,7 +2555,7 @@ void UMeshAnimation::ConformMoves( UMeshAnimation* NewAnimObject, USkeletalMesh*
+ 					}
+ 
+ 					// store single orientation
+-					((FlexTrackStatic*)(Motion.FlexTracks(b).FlexTrackPtr))->Orientation = FQuatPacked( RefQuat );
++					Motion.BoneTracks(b).SetStatic( RefQuat );
+ 				}
+ 			}
+ 		}
+@@ -2534,13 +2639,10 @@ INT MotionChunk::CalculateMemFootprint( UBOOL RenderDataOnly )
+ 
+ 
+ 	// Flextracks memory.
+-	if( FlexTracks.Num() )
++	if( BoneTracks.Num() )
+ 	{
+-		for(INT f=0;f<FlexTracks.Num(); f++)
+-		{
+-			if( FlexTracks(f).FlexTrackPtr )
+-				TotalFlexMem += FlexTracks(f).FlexTrackPtr->FootPrint();
+-		}
++		for(INT f=0;f<BoneTracks.Num(); f++)
++			TotalFlexMem += BoneTracks(f).Footprint();
+ 		TotalMem += TotalFlexMem;
+ 
+ 		return TotalMem;
+@@ -2917,9 +3019,6 @@ void FStaticLODModel::ConstructGPUStream( UMeshInstance* MInst, INT MaxBonesPerC
+ 	Points.Load();
+ 
+ 	USkeletalMesh* SkelMesh = (USkeletalMesh*)(MInst->GetMesh());
+-	GPUVertexStream.MeshInstance = MInst;
+-	GPUVertexStream.AnimMesh = SkelMesh;
+-	GPUVertexStream.bStreamCallback = false;
+ 
+ 	//debugf(TEXT(" Converting skeletal GPU vertex stream for [%s]  lod level %i -done. verts: %i "),SkelMesh->GetName(),Lod,SkelMesh->LODModels(CurrentLODLevel).GPUVertexStream.Vertices.Num() ); 
+ 
