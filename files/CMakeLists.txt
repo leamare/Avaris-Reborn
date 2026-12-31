@@ -262,6 +262,14 @@ add_library(Engine SHARED
   src/Engine/Profiles/Src/PlayerProfile.cpp
   src/Engine/Profiles/Src/SavedGames.cpp
   src/Engine/Profiles/Src/Statistics.cpp
+  src/Engine/Level/Src/ActorMovement.cpp
+  src/Engine/Level/Src/ActorSpawning.cpp
+  src/Engine/Level/Src/ActorTick.cpp
+  src/Engine/Level/Src/ActorZones.cpp
+  src/Engine/Level/Src/LevelReplication.cpp
+  src/Engine/Level/Src/LevelTick.cpp
+  src/Engine/Level/Src/LevelTraces.cpp
+  src/Engine/Level/Src/PlayerSpawning.cpp
   src/Engine/Level/Src/Level.cpp
   src/Engine/Level/Src/LevelCommands.cpp
   src/Engine/Level/Src/LevelEditing.cpp
@@ -319,8 +327,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnGame.cpp
   Original/Engine/Src/UnGameUtilities.cpp
   Original/Engine/Src/UnkDOP.cpp
-  Original/Engine/Src/UnLevAct.cpp
-  Original/Engine/Src/UnLevTic.cpp
   Original/Engine/Src/UnLodMesh.cpp
   Original/Engine/Src/UnMaterial.cpp
   Original/Engine/Src/UnMesh.cpp

@@ -151,8 +151,6 @@
   "src/Engine/Src/UnFont.cpp",
   "src/Engine/Src/UnGame.cpp",
   "src/Engine/Src/UnGameUtilities.cpp",
-  "src/Engine/Src/UnLevAct.cpp",
-  "src/Engine/Src/UnLevTic.cpp",
   "src/Engine/Src/UnLodMesh.cpp",
   "src/Engine/Src/UnMaterial.cpp",
   "src/Engine/Src/UnMesh.cpp",

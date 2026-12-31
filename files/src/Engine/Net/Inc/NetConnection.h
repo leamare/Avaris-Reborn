@@ -100,8 +100,7 @@ class ENGINE_API UNetConnection : public UPlayer
 
 	// What the level uses while it sends the actors.
 	AActor*				Viewer = NULL;
-	AActor**			OwnedConsiderList = NULL;
-	INT					OwnedConsiderListSize = 0;
+	TArray<AActor*>		OwnedActors;			// Those that only this player gets.
 
 	TArray<UChildConnection*> Children;			// The other players on the same machine.
 
@@ -130,7 +129,7 @@ class ENGINE_API UNetConnection : public UPlayer
 
 	UNetDriver* GetDriver() { return Driver; }
 	UBOOL IsLoadingAssets() const;
-	void SetActorDirty(AActor* DirtyActor);		// In the level.
+	void SetActorDirty(AActor* DirtyActor);
 	void SendPackageMap();
 	UChannel* CreateChannel(EChannelType Type, UBOOL bOpenedLocally, INT ChannelIndex = INDEX_NONE);
 	void ReceiveFile(INT PackageIndex);

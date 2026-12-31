@@ -530,6 +530,14 @@ void UNetConnection::SetLastBunch(FOutBunch& SentBunch, FOutBunch* Kept)
 	Channels.
 -----------------------------------------------------------------------------*/
 
+// A script has changed the actor.
+void UNetConnection::SetActorDirty(AActor* DirtyActor)
+{
+	UActorChannel* const Channel = Actor && State == USOCK_Open ? ActorChannels.FindRef(DirtyActor) : NULL;
+	if (Channel)
+		Channel->bActorDirty = true;
+}
+
 UChannel* UNetConnection::CreateChannel(EChannelType Type, UBOOL bOpenedLocally, INT ChannelIndex)
 {
 	check(UChannel::IsKnownChannelType(Type));

@@ -665,6 +665,8 @@
   "Avaris-UC2004/Engine/Src/UnIn.cpp",
   "Avaris-UC2004/Engine/Src/UnInteraction.cpp",
   "Avaris-UC2004/Engine/Src/UnInteractionMaster.cpp",
+  "Avaris-UC2004/Engine/Src/UnLevAct.cpp",
+  "Avaris-UC2004/Engine/Src/UnLevTic.cpp",
   "Avaris-UC2004/Engine/Src/UnLevel.cpp",
   "Avaris-UC2004/Engine/Src/UnMatineeTools.cpp",
   "Avaris-UC2004/Engine/Src/UnMeshEmitter.cpp",

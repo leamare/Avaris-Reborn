@@ -295,15 +295,13 @@ class ENGINE_API ULevel : public ULevelBase
 	UBOOL MoveActor(AActor* Actor, const FVector& Delta, const FRotator& NewRotation, FCheckResult& Hit, UBOOL Test = 0, UBOOL IgnorePawns = 0, UBOOL bIgnoreBases = 0, UBOOL bNoFail = 0);
 	UBOOL FarMoveActor(AActor* Actor, const FVector& DestLocation, UBOOL Test = 0, UBOOL bNoCheck = 0, UBOOL bAttachedMove = 0);
 	UBOOL FindSpot(FVector Extent, FVector& Location);
-	UBOOL CheckSlice(FVector& Location, FVector Extent, INT& bKeepTrying);
 	UBOOL CheckEncroachment(AActor* Actor, FVector TestLocation, FRotator TestRotation, UBOOL bTouchNotify);
 
 	// Lines and points.
-	UBOOL SinglePointCheck(FCheckResult& Hit, const FVector& Location, const FVector& Extent, DWORD ExtraNodeFlags, ALevelInfo* Level, UBOOL bActors);
 	UBOOL EncroachingWorldGeometry(FCheckResult& Hit, const FVector& Location, const FVector& Extent, DWORD ExtraNodeFlags, ALevelInfo* Level);
 	UBOOL SingleLineCheck(FCheckResult& Hit, AActor* SourceActor, const FVector& End, const FVector& Start, DWORD TraceFlags, FVector Extent = FVector(0,0,0));
 	FCheckResult* MultiPointCheck(FMemStack& Mem, const FVector& Location, const FVector& Extent, DWORD ExtraNodeFlags, ALevelInfo* Level, UBOOL bActors, UBOOL bOnlyWorldGeometry = 0, UBOOL bSingleResult = 0);
-	FCheckResult* MultiLineCheck(FMemStack& Mem, const FVector& End, const FVector& Start, const FVector& Size, ALevelInfo* LevelInfo, DWORD TraceFlags, AActor* SourceActor);
+	FCheckResult* MultiLineCheck(FMemStack& Mem, const FVector& End, const FVector& Start, const FVector& Extent, ALevelInfo* LevelInfo, DWORD TraceFlags, AActor* SourceActor);
 
 	// Network.
 	UBOOL Listen(FString& Error);
@@ -343,6 +341,12 @@ class ENGINE_API ULevel : public ULevelBase
 	}
 
 private:
+	UBOOL CheckSlice(FVector& Location, FVector Extent, INT& bKeepTrying);
+	void TickActors(ELevelTick TickType, FLOAT DeltaSeconds);
+	void TickPausedActors(ELevelTick TickType, FLOAT DeltaSeconds);
+	void CollectNetActors(TArray<AActor*>& Shared, FLOAT DeltaSeconds);
+	void UpdateSoon(AActor* Actor);
+	INT ReplicateTo(UNetConnection* Connection, const TArray<AActor*>& Shared, FLOAT DeltaSeconds);
 	void BuildStaticMeshBatches();
 	void AddToBatches(AActor* Actor);
 	void SpawnServerActors(const TArray<FString>& Descriptions);
