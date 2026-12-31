@@ -236,10 +236,6 @@
     "to": "src/Engine/Inc/ADecoration.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AEmitter.h",
-    "to": "src/Engine/Inc/AEmitter.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/AGameReplicationInfo.h",
     "to": "src/Engine/Inc/AGameReplicationInfo.h"
   },
@@ -320,10 +316,6 @@
     "to": "src/Engine/Inc/PushBuffer.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UBeamEmitter.h",
-    "to": "src/Engine/Inc/UBeamEmitter.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UCombiner.h",
     "to": "src/Engine/Inc/UCombiner.h"
   },
@@ -336,10 +328,6 @@
     "to": "src/Engine/Inc/ULevelSummary.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UMeshEmitter.h",
-    "to": "src/Engine/Inc/UMeshEmitter.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UModifier.h",
     "to": "src/Engine/Inc/UModifier.h"
   },
@@ -348,24 +336,8 @@
     "to": "src/Engine/Inc/UShader.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/USparkEmitter.h",
-    "to": "src/Engine/Inc/USparkEmitter.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/USplitScreenMgr.h",
     "to": "src/Engine/Inc/USplitScreenMgr.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/USpriteEmitter.h",
-    "to": "src/Engine/Inc/USpriteEmitter.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UUCRibbonEmitter.h",
-    "to": "src/Engine/Inc/UUCRibbonEmitter.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UUCTrailEmitter.h",
-    "to": "src/Engine/Inc/UUCTrailEmitter.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnAnim.h",
@@ -418,10 +390,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnObj.h",
     "to": "src/Engine/Inc/UnObj.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnParticleSystem.h",
-    "to": "src/Engine/Inc/UnParticleSystem.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnPhysic.h",

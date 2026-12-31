@@ -244,6 +244,16 @@ add_library(Engine SHARED
   src/Engine/Bsp/Src/ModelProjection.cpp
   src/Engine/Bsp/Src/ModelSections.cpp
   src/Engine/Bsp/Src/ModelWireframe.cpp
+  src/Engine/Particles/Src/BeamEmitter.cpp
+  src/Engine/Particles/Src/Emitter.cpp
+  src/Engine/Particles/Src/MeshEmitter.cpp
+  src/Engine/Particles/Src/ParticleDrawing.cpp
+  src/Engine/Particles/Src/ParticleEmitter.cpp
+  src/Engine/Particles/Src/ParticleMotion.cpp
+  src/Engine/Particles/Src/RibbonEmitter.cpp
+  src/Engine/Particles/Src/SparkEmitter.cpp
+  src/Engine/Particles/Src/SpriteEmitter.cpp
+  src/Engine/Particles/Src/TrailEmitter.cpp
   src/Engine/Projectors/Src/Projector.cpp
   src/Engine/Projectors/Src/ProjectorCollision.cpp
   src/Engine/Projectors/Src/ProjectorMaterials.cpp
@@ -269,7 +279,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnActCol.cpp
   Original/Engine/Src/UnActor.cpp
   src/Engine/Sound/Src/SoundSystem.cpp
-  Original/Engine/Src/UnBeamEmitter.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
@@ -294,14 +303,11 @@ add_library(Engine SHARED
   Original/Engine/Src/UnLodMesh.cpp
   Original/Engine/Src/UnMaterial.cpp
   Original/Engine/Src/UnMesh.cpp
-  Original/Engine/Src/UnMeshEmitter.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
   Original/Engine/Src/UnMover.cpp
   Original/Engine/Src/UnOctree.cpp
   Original/Engine/Src/UnParams.cpp
-  Original/Engine/Src/UnParticleEmitter.cpp
-  Original/Engine/Src/UnParticleSystem.cpp
   Original/Engine/Src/UnPawn.cpp
   Original/Engine/Src/UnPhysic.cpp
   Original/Engine/Src/UnPixelShaderMaterial.cpp
@@ -324,9 +330,7 @@ add_library(Engine SHARED
   Original/Engine/Src/UnSkeletalMesh.cpp
   Original/Engine/Src/UnSkeletalMeshCollision.cpp
   Original/Engine/Src/UnSkeletalTools.cpp
-  Original/Engine/Src/UnSparkEmitter.cpp
   Original/Engine/Src/UnSplitScreenMgr.cpp
-  Original/Engine/Src/UnSpriteEmitter.cpp
   Original/Engine/Src/UnStatGraph.cpp
   Original/Engine/Src/UnStaticMesh.cpp
   Original/Engine/Src/UnStaticMeshBuild.cpp
@@ -337,8 +341,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnTex.cpp
   src/Commons/Src/UnXboxData.cpp
   Original/Engine/Src/UnTrace.cpp
-  Original/Engine/Src/UnUCRibbonEmitter.cpp
-  Original/Engine/Src/UnUCTrailEmitter.cpp
   Original/Engine/Src/UnURL.cpp
   Original/Engine/Src/UnVertexShaderConfigs.cpp
   Original/Engine/Src/UnVertMesh.cpp
@@ -352,7 +354,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -562,6 +564,10 @@ if(BUILD_TESTING)
   add_executable(ProjectorTests tests/ProjectorTests.cpp)
   target_link_libraries(ProjectorTests PRIVATE avaris_build_flags Engine)
   add_test(NAME ProjectorTests COMMAND ProjectorTests)
+  add_executable(ParticleTests tests/ParticleTests.cpp)
+  target_include_directories(ParticleTests PRIVATE src/Engine/Particles/Src)
+  target_link_libraries(ParticleTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME ParticleTests COMMAND ParticleTests)
 
   add_executable(NavigationTests tests/NavigationTests.cpp)
   target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)
