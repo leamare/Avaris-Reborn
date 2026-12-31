@@ -216,10 +216,6 @@
     "to": "src/Editor/Src/xObjExporters.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AAIController.h",
-    "to": "src/Engine/Inc/AAIController.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/AActor.h",
     "to": "src/Engine/Inc/AActor.h"
   },
@@ -260,14 +256,6 @@
     "to": "src/Engine/Inc/APhysicsVolume.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/APickup.h",
-    "to": "src/Engine/Inc/APickup.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/APlayerController.h",
-    "to": "src/Engine/Inc/APlayerController.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/APlayerReplicationInfo.h",
     "to": "src/Engine/Inc/APlayerReplicationInfo.h"
   },
@@ -286,10 +274,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/AWeaponAttachment.h",
     "to": "src/Engine/Inc/AWeaponAttachment.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AZoneInfo.h",
-    "to": "src/Engine/Inc/AZoneInfo.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/Engine.h",

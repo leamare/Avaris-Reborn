@@ -196,3 +196,17 @@ APhysicsVolume* ALevelInfo::GetPhysicsVolume(FVector Loc, AActor* A, UBOOL bUseT
 	return Best;
 	unguard;
 }
+
+// The editor shows a new light of the zone at once.
+void AZoneInfo::PostEditChange()
+{
+	guard(AZoneInfo::PostEditChange);
+	Super::PostEditChange();
+	if (!GIsEditor)
+		return;
+	AmbientVector = FGetHSV(AmbientHue, AmbientSaturation, AmbientBrightness);
+	for (INT Index = 0; Index < XLevel->Actors.Num(); ++Index)
+		if (AActor* const Actor = XLevel->Actors(Index))
+			Actor->ClearRenderData();
+	unguard;
+}
