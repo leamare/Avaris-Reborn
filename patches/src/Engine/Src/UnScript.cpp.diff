@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnScript.cpp b/src/Engine/Src/UnScript.cpp
-index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15fa6b49b3 100644
+index dadd14ced2a4eeb58c45af14bca00b873c5d0fef..4472b29b270e70b2c6e836085eb6481f4968dcee 100644
 --- a/src/Engine/Src/UnScript.cpp
 +++ b/src/Engine/Src/UnScript.cpp
 @@ -9,12 +9,12 @@ Revision history:
@@ -17,7 +17,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  #endif
  
  //scion rwd - added forward declaration of this func to be used by funcs like RadiusPlaySoundCue
-@@ -3350,7 +3350,7 @@ static inline void InternalProcessRemoteFunction
+@@ -3260,7 +3260,7 @@ static inline void InternalProcessRemoteFunction
  	}
  
  	// Make sure initial channel-opening replication has taken place.
@@ -26,7 +26,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  	{
  		if( !IsServer )
  			return;
-@@ -4140,7 +4140,6 @@ void AGameInfo::execParseKillMessage( FFrame& Stack, RESULT_DECL )
+@@ -4050,7 +4050,6 @@ void AGameInfo::execParseKillMessage( FFrame& Stack, RESULT_DECL )
  
  	unguardexec;
  }
@@ -34,7 +34,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  
  void AActor::execMultiply_ColorFloat( FFrame& Stack, RESULT_DECL )
  {
-@@ -4280,17 +4279,23 @@ void AActor::AttachProjector( AProjector* Projector )
+@@ -4190,17 +4189,23 @@ void AActor::AttachProjector( AProjector* Projector )
  	// Remove old projectors.
  
  	for(INT ProjectorIndex = 0;ProjectorIndex < Projectors.Num();ProjectorIndex++)
@@ -61,7 +61,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  	Projectors.RemoveItem( Projector->RenderInfo );
  }
  
-@@ -4671,9 +4676,9 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+@@ -4581,9 +4586,9 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
  	{
  		// gather the current state info
  		FStateInfo StateInfo;
@@ -74,7 +74,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  		StateInfo.StateName = GetStateFrame()->StateNode ? GetStateFrame()->StateNode->GetFName() : FName(NAME_None);
  
  		// and do a normal transition to the new state, skipping notification
-@@ -4681,10 +4686,10 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
+@@ -4591,10 +4596,10 @@ void AAIController::execPushState(FFrame &Stack, RESULT_DECL)
  		if (StateResult != GOTOSTATE_Success)
  		{
  			// if we failed to transition, pop back to the last state
@@ -88,7 +88,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
  		}
  		else
-@@ -4737,10 +4742,10 @@ void AAIController::execPopState(FFrame &Stack, RESULT_DECL)
+@@ -4647,10 +4652,10 @@ void AAIController::execPopState(FFrame &Stack, RESULT_DECL)
  #endif
  
  			FStateInfo& StateInfo = StateStack(Idx);
@@ -102,7 +102,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  			GetStateFrame()->ProbeMask = (StateNode->ProbeMask | GetClass()->ProbeMask) & StateNode->IgnoreMask;
  			GetStateFrame()->LatentAction = 0;
  			// and remove up to and including the state we just popped from the stack
-@@ -4808,7 +4813,7 @@ void AAIController::execIsInState(FFrame &Stack,RESULT_DECL)
+@@ -4718,7 +4723,7 @@ void AAIController::execIsInState(FFrame &Stack,RESULT_DECL)
  	// check the state stack first
  	for (INT i = 0; bResult == 0 && i < StateStack.Num(); i++)
  	{
@@ -111,7 +111,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  	}
  	// if no luck, try our current state
  	if (bResult == 0 &&
-@@ -4832,11 +4837,7 @@ void ALevelInfo::execBackgroundCacheFile(FFrame& Stack,RESULT_DECL)
+@@ -4742,11 +4747,7 @@ void ALevelInfo::execBackgroundCacheFile(FFrame& Stack,RESULT_DECL)
  	P_GET_STR(FileName);
  	P_FINISH;
  
@@ -124,7 +124,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  
  	unguard;
  }
-@@ -4851,14 +4852,7 @@ void ALevelInfo::execIsCachingDone(FFrame& Stack,RESULT_DECL)
+@@ -4761,14 +4762,7 @@ void ALevelInfo::execIsCachingDone(FFrame& Stack,RESULT_DECL)
  {
  	guard(ALevelInfo::execIsCachingDone);
  	P_FINISH;
@@ -140,7 +140,7 @@ index 05376aebb35fa2f706c88aea1a36a14036389f51..25b23cfbb7c0113832f607e4a35cdb15
  	unguard;
  }
  
-@@ -5023,7 +5017,7 @@ void ALevelInfo::execSetPauser(FFrame& Stack, RESULT_DECL)
+@@ -4933,7 +4927,7 @@ void ALevelInfo::execSetPauser(FFrame& Stack, RESULT_DECL)
  	unguard;
  }
  

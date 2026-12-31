@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/APawn.h b/src/Engine/Inc/APawn.h
-similarity index 91%
+similarity index 77%
 rename from Avaris-UC2004/Engine/Inc/APawn.h
 rename to src/Engine/Inc/APawn.h
-index a3cade0cf3e9785bf86decd6d8b0890b0d331204..0c71de2aff67acd201f0d436084e1f2a69379551 100644
+index a3cade0cf3e9785bf86decd6d8b0890b0d331204..ec62c8a5ea64e6a44f197e933657f89edb753b76 100644
 --- a/Avaris-UC2004/Engine/Inc/APawn.h
 +++ b/src/Engine/Inc/APawn.h
 @@ -19,9 +19,6 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
@@ -24,7 +24,43 @@ index a3cade0cf3e9785bf86decd6d8b0890b0d331204..0c71de2aff67acd201f0d436084e1f2a
  	int calcMoveFlags();
  	void SetAnchor(ANavigationPoint *NewAnchor);
  
-@@ -101,15 +96,15 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
+@@ -82,17 +77,24 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
+ 	//epic moelfke: added APawn version of setPhysics() to record when pawn starts falling for stats
+ 	virtual void setPhysics(BYTE NewPhysics, AActor* NewFloor = NULL, const FVector& NewFloorV = FVector(0,0,1));
+ 	void performPhysics(FLOAT DeltaSeconds);
+-	FVector CheckForLedges(const FVector& AccelDir, const FVector& Delta, const FVector& GravDir, int &bCheckedFall, int &bMustJump);
+-	void physWalking(FLOAT deltaTime, INT Iterations);
+-	void physFlying(FLOAT deltaTime, INT Iterations);
+-	void physFalling(FLOAT deltaTime, INT Iterations);
+-	void startNewPhysics(FLOAT deltaTime, INT Iterations);
+-	void physicsRotation(FLOAT deltaTime, const FVector& OldVelocity);
+-	void processLanded(const FVector& HitNormal, AActor *HitActor, FLOAT remainingTime, INT Iterations);
+-	void processHitWall(FVector HitNormal, AActor *HitActor);
+-	void SmoothHitWall(const FVector& HitNormal, AActor *HitActor);
+-	FVector NewFallVelocity(const FVector& OldVelocity, const FVector& OldAcceleration, FLOAT timeTick);
+-	void stepUp(const FVector& GravDir, const FVector& DesiredDir, FVector Delta, FCheckResult &Hit);
++	void MoveByPhysics(FLOAT DeltaSeconds, INT Steps);
++	void MoveWalking(FLOAT DeltaSeconds, INT Steps);
++	void MoveFlying(FLOAT DeltaSeconds);
++	void MoveFalling(FLOAT DeltaSeconds, INT Steps);
++	void Accelerate(const FVector& Direction, FLOAT DeltaSeconds, FLOAT MaxSpeed, FLOAT Friction, UBOOL InFluid, UBOOL Brakes);
++	FVector AvoidLedge(const FVector& Direction, const FVector& Delta, const FVector& Down, UBOOL& AskedToFall, UBOOL& MustJump);
++	void StandOnFloor(const FVector& Down, const FVector& Delta, FCheckResult& Hit);
++	void StartFalling(FLOAT TimeLeft, INT Steps, UBOOL Jumped);
++	FLOAT LimitAirControl(FLOAT DeltaSeconds);
++	void NoticeJumpApex(FLOAT OldSpeed);
++	void PredictLanding();
++	void Land(const FVector& Normal, AActor* Ground, FLOAT TimeLeft, INT Steps);
++	UBOOL PushesAway(const FCheckResult& Hit, const FVector& Direction);
++	void WallHit(const FVector& Normal, AActor* Wall);
++	void WallBrushed(const FVector& Normal, AActor* Wall);
++	void TurnPawn(FLOAT DeltaSeconds, const FVector& OldVelocity);
++	INT BotTurnRate(FLOAT DeltaSeconds);
++	INT LeanAngle(const FRotator& Turned, FLOAT DeltaSeconds, const FVector& OldVelocity);
+ 
+ 	// animation functions - temp FIXME - create animation objects with this functionality
+ 	void UpdateMovementAnimation(FLOAT DeltaSeconds);
+@@ -101,15 +103,15 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
  	UBOOL IsSpectatorTarget();
  
  	// Controller interface
@@ -43,3 +79,12 @@ index a3cade0cf3e9785bf86decd6d8b0890b0d331204..0c71de2aff67acd201f0d436084e1f2a
  	{
  		return (Controller && Controller->LocalPlayerController());
  	}
+@@ -154,8 +156,6 @@ typedef FLOAT ( *NodeEvaluator ) (ANavigationPoint*, APawn*, FLOAT);
+ 
+ private:
+ 	UBOOL Pick3DWallAdjust(const FVector& WallHitNormal);
+-	FVector findWaterLine(const FVector& Start, const FVector& End);
+-	void calcVelocity(const FVector& AccelDir, FLOAT deltaTime, FLOAT maxSpeed, FLOAT friction, INT bFluid, INT bBrake );
+ 
+ /*-----------------------------------------------------------------------------
+ 	The End.

@@ -220,6 +220,10 @@
     "to": "src/Engine/Inc/AAIController.h"
   },
   {
+    "from": "Avaris-UC2004/Engine/Inc/AActor.h",
+    "to": "src/Engine/Inc/AActor.h"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Inc/AAmmunition.h",
     "to": "src/Engine/Inc/AAmmunition.h"
   },
@@ -230,10 +234,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/ACamera.h",
     "to": "src/Engine/Inc/ACamera.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ADecoration.h",
-    "to": "src/Engine/Inc/ADecoration.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/AGameReplicationInfo.h",
@@ -250,10 +250,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/ALineOfSightTrigger.h",
     "to": "src/Engine/Inc/ALineOfSightTrigger.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AMover.h",
-    "to": "src/Engine/Inc/AMover.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/ANote.h",
@@ -274,10 +270,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/APlayerReplicationInfo.h",
     "to": "src/Engine/Inc/APlayerReplicationInfo.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AProjectile.h",
-    "to": "src/Engine/Inc/AProjectile.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/ATeamInfo.h",
@@ -390,10 +382,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnObj.h",
     "to": "src/Engine/Inc/UnObj.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnPhysic.h",
-    "to": "src/Engine/Inc/UnPhysic.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnPixelShaderMaterial.h",

@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Inc/AActor.h b/src/Engine/Inc/AActor.h
-similarity index 96%
-rename from Avaris-UC2004/Engine/Inc/AActor.h
-rename to src/Engine/Inc/AActor.h
-index be20111b217f94db0ef78f9ef12f511281f2feef..fc436860bc3896ebcd5a0d71387d8b906502562b 100644
---- a/Avaris-UC2004/Engine/Inc/AActor.h
+diff --git a/src/Engine/Inc/AActor.h b/src/Engine/Inc/AActor.h
+index 9d5b6f7f0f745d6bcf1a8579e45ac56570cf2306..0d9ec9f84d6ed0daf205fd70185e4229adfda06f 100644
+--- a/src/Engine/Inc/AActor.h
 +++ b/src/Engine/Inc/AActor.h
 @@ -23,7 +23,7 @@
  	// AActor interface.
@@ -24,7 +21,41 @@ index be20111b217f94db0ef78f9ef12f511281f2feef..fc436860bc3896ebcd5a0d71387d8b90
  
  	virtual void UpdateAnimation(FLOAT DeltaSeconds);
  	virtual void StartAnimPoll();
-@@ -248,7 +245,7 @@
+@@ -223,20 +220,36 @@
+ 	virtual void setPhysics(BYTE NewPhysics, AActor* NewFloor = NULL, const FVector& NewFloorV = FVector(0,0,1));
+ 	void FindBase();
+ 	virtual void performPhysics(FLOAT DeltaSeconds);
++	void FinishTouch();
++	void MoveAsProjectile(FLOAT DeltaSeconds);
++	void MoveByAnimation(FLOAT DeltaSeconds);
++	virtual void MoveFalling(FLOAT DeltaSeconds, INT Steps);
++	void MeasureFall(const FVector& OldLocation, const FVector& OldVelocity, FLOAT Seconds);
++	void MeasureImpact(const FVector& OldLocation, FLOAT Seconds, FLOAT HitTime);
++	UBOOL FallAlongWall(const FVector& Delta, FLOAT ClimbFactor, FCheckResult& Hit);
++	UBOOL SlideInAir(const FVector& Delta, FLOAT ClimbFactor, FCheckResult& Hit);
++	virtual void Land(const FVector& Normal, AActor* Ground, FLOAT TimeLeft, INT Steps);
++	UBOOL BounceOffVolume();
++	static UBOOL IsAcrossStair(const FVector& Normal, FLOAT Downwards);
++	void ClimbStair(const FVector& Down, const FVector& Direction, FVector Delta, FCheckResult& Hit);
++	virtual UBOOL PushesAway(const FCheckResult& Hit, const FVector& Direction);
++	virtual void WallHit(const FVector& Normal, AActor* Wall);
++	virtual void WallBrushed(const FVector& Normal, AActor* Wall);
++	virtual void LimitProjectileSpeed();
++	virtual UBOOL ShrinkToPoint(AActor* Obstacle);
++	virtual void RestoreSize();
++	INT TurnAngle(INT Angle, INT Wanted, INT Rate) const;
++	void TurnByRate(FLOAT DeltaSeconds);
++	static void TwoWallAdjust(const FVector& DesiredDir, FVector& Delta, const FVector& HitNormal, const FVector& OldHitNormal, FLOAT HitTime);
+ 	//jg -- made a ref so there is no copy
+ 	UBOOL moveSmooth(const FVector& Delta);
+ 	//jg -- made a ref so there is no copy
+ 	virtual FRotator FindSlopeRotation(const FVector& FloorNormal, FRotator NewRotation);
+ 	void UpdateRelativeRotation();
+-	//jg -- made a ref so there is no copy
+-	virtual void SmoothHitWall(const FVector& HitNormal, AActor *HitActor);
+-	//jg -- made a ref so there is no copy
+-	virtual void stepUp(const FVector& GravDir, const FVector& DesiredDir, FVector Delta, FCheckResult &Hit);
+-	virtual UBOOL ShrinkCollision(AActor *HitActor);
  	virtual FLOAT GetMaxSpeed();
  
  	//scion superville: Gravity accessor function
