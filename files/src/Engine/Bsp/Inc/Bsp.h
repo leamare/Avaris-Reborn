@@ -153,12 +153,9 @@ class ENGINE_API UModel : public UPrimitive
 	UBOOL HasOnlyFinishedLight() const						{ return LightMapTextures.Num() && !LightMaps.Num(); }
 
 	// Collision.
-	typedef void (*PLANE_FILTER_CALLBACK)(UModel* Model, INT iNode, int Param);
-	typedef void (*SPHERE_FILTER_CALLBACK)(UModel* Model, INT iNode, int IsBack, int Outside, int Param);
 	BYTE FastLineCheck(const FVector& End, const FVector& Start);
 	FPointRegion PointRegion(AZoneInfo* Zone, FVector Location) const;
 	FLOAT FindNearestVertex(const FVector& SourcePoint, FVector& DestPoint, FLOAT MinRadius, INT& pVertex) const;
-	void PrecomputeSphereFilter(const FPlane& Sphere);
 	INT ConvexVolumeMultiCheck(FBox& Box, FPlane* Planes, INT NumPlanes, const FVector& Normal, TArray<INT>& Result);
 };
 

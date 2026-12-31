@@ -71,13 +71,11 @@ static void AddMesh( TArray<FLOAT>& Numbers, AActor* Actor, UStaticMesh* Mesh, U
 	FMatrix ToWorld = Actor->LocalToWorld();
 	FVector Scale = ActorScale( Actor );
 	FPackedPosition::SetCompressionVectors( &Mesh->CompressionScale, &Mesh->CompressionInvScale, &Mesh->CompressionOffset );
-	for( INT i=0; i<Mesh->kDOPTree.Triangles.Num(); i++ )
+	for( INT i=0; i<Mesh->CollisionTree.Triangles.Num(); i++ )
 	{
-		const FkDOPCollisionTriangle& Triangle = Mesh->kDOPTree.Triangles(i);
-		const _WORD Corners[3] = { Triangle.v1, Triangle.v2, Triangle.v3 };
-		for( INT j=0; j<3; j++ )
+		for( _WORD Corner : Mesh->CollisionTree.Triangles(i).Corners )
 		{
-			FVector Point = Mesh->VertexStream.Vertices(Corners[j]).Position;
+			FVector Point = Mesh->VertexStream.Vertices(Corner).Position;
 			AddPoint( Numbers, InWorld ? ToWorld.TransformFVector(Point) : (Point-Actor->PrePivot)*Scale );
 		}
 	}
@@ -216,7 +214,7 @@ static void Update( FLevelBodies* Bodies, AActor* Actor )
 			AddCylinder( Numbers, Actor );
 		if( Falling )
 			New.Body = RigidBodyAdd( Bodies->World, Place, &Numbers(0), Numbers.Num()/3, Actor->Mass );
-		else if( Mesh && Mesh->kDOPTree.Triangles.Num() )
+		else if( Mesh && Mesh->CollisionTree.Triangles.Num() )
 			New.Body = RigidBodyAddMovedTriangles( Bodies->World, Place, &Numbers(0), Numbers.Num()/9 );
 		else
 			New.Body = RigidBodyAddMoved( Bodies->World, Place, &Numbers(0), Numbers.Num()/3 );

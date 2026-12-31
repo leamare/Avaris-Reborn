@@ -196,8 +196,6 @@ void ULevel::Tick(ELevelTick TickType, FLOAT DeltaSeconds)
 		if (NetDriver->ServerConnection)
 			TickNetClient(DeltaSeconds);
 	}
-	if (Hash)
-		Hash->Tick();
 
 	// The clock.
 	if (!GIsBenchmarking)

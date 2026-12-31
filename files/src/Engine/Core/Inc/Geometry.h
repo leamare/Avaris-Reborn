@@ -81,20 +81,26 @@ inline UBOOL FOnBox(const FVector& P, const FBox& Box)
 	return P.X > Box.Min.X - Slack && P.X < Box.Max.X + Slack && P.Y > Box.Min.Y - Slack && P.Y < Box.Max.Y + Slack
 		&& P.Z > Box.Min.Z - Slack && P.Z < Box.Max.Z + Slack;
 }
-// Whether a line touches a box. Direction is End - Start, and the caller has worked out 1 / Direction for many boxes.
-FORCEINLINE UBOOL FLineBoxIntersection(const FBox& Box, const FVector& Start, const FVector& End, const FVector& Direction, const FVector& OneOverDirection)
+// When a line comes to a box: 0 for a start inside of it. Direction is End - Start, and the caller has worked out
+// 1 / Direction for many boxes.
+FORCEINLINE UBOOL FLineBoxIntersection(const FBox& Box, const FVector& Start, const FVector& Direction, const FVector& OneOverDirection, FLOAT& Time)
 {
+	Time = 0.f;
 	FVector Way;
 	if (!FWayToBox(Start.X, Direction.X, Box.Min.X, Box.Max.X, Way.X) || !FWayToBox(Start.Y, Direction.Y, Box.Min.Y, Box.Max.Y, Way.Y)
 		|| !FWayToBox(Start.Z, Direction.Z, Box.Min.Z, Box.Max.Z, Way.Z))
 		return 0;
 	if (Way.IsZero())
 		return 1;
-	FLOAT Time = 0.f;
 	for (INT Axis = 0; Axis < 3; ++Axis)
 		if (Way.Component(Axis) != 0.f)
 			Time = Max(Time, Way.Component(Axis) * OneOverDirection.Component(Axis));
 	return Time <= 1.f && FOnBox(Start + Direction * Time, Box);
+}
+FORCEINLINE UBOOL FLineBoxIntersection(const FBox& Box, const FVector& Start, const FVector& End, const FVector& Direction, const FVector& OneOverDirection)
+{
+	FLOAT Time;
+	return FLineBoxIntersection(Box, Start, Direction, OneOverDirection, Time);
 }
 // The same for a box that moves along the line, with where, when (from 0 to 1) and on which side it hits.
 CORE_API UBOOL FLineExtentBoxIntersection(const FBox& Box, const FVector& Start, const FVector& End, const FVector& Extent,

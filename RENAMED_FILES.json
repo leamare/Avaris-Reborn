@@ -332,10 +332,6 @@
     "to": "src/Engine/Inc/UnAnim.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnCollision.h",
-    "to": "src/Engine/Inc/UnCollision.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnComponents.h",
     "to": "src/Engine/Inc/UnComponents.h"
   },
@@ -370,14 +366,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnMaterial.h",
     "to": "src/Engine/Inc/UnMaterial.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnMesh.h",
-    "to": "src/Engine/Inc/UnMesh.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnObj.h",
-    "to": "src/Engine/Inc/UnObj.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnPixelShaderMaterial.h",
@@ -420,10 +408,6 @@
     "to": "src/Engine/Inc/UnVolume.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnkDOP.h",
-    "to": "src/Engine/Inc/UnkDOP.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnCanvas.cpp",
     "to": "src/Engine/Src/UnCanvas.cpp"
   },
@@ -440,8 +424,8 @@
     "to": "src/Engine/Src/UnMaterial.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnOctreePrivate.h",
-    "to": "src/Engine/Src/UnOctreePrivate.h"
+    "from": "Avaris-UC2004/Engine/Src/UnRenderBatch.cpp",
+    "to": "src/Engine/Src/UnRenderBatch.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderPrivate.h",

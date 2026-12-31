@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp b/src/Engine/Src/UnStatic
 similarity index 81%
 rename from Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 rename to src/Engine/Src/UnStaticMesh.cpp
-index c82e03632ad576c783f5eea231847b34eface699..950ad802743e18d508be12e6ba52b4615ade2385 100644
+index c82e03632ad576c783f5eea231847b34eface699..f3be72f941945b4a35020dcd5bd815857de9ed70 100644
 --- a/Avaris-UC2004/Engine/Src/UnStaticMesh.cpp
 +++ b/src/Engine/Src/UnStaticMesh.cpp
 @@ -6,7 +6,7 @@
@@ -107,7 +107,17 @@ index c82e03632ad576c783f5eea231847b34eface699..950ad802743e18d508be12e6ba52b461
  //
  //	UStaticMesh::Serialize
  //
-@@ -450,6 +527,54 @@ void UStaticMesh::Serialize(FArchive& Ar)
+@@ -419,8 +496,7 @@ void UStaticMesh::Serialize(FArchive& Ar)
+ 
+ 		Ar << CollisionModel;
+ 
+-		// kDOP collision code
+-		Ar << kDOPTree;
++		Ar << CollisionTree;
+ 
+ 		if(Ar.Ver() < 114)
+ 			Ar 	<< UseSimpleLineCollision
+@@ -450,6 +526,55 @@ void UStaticMesh::Serialize(FArchive& Ar)
  	// Content authentication.
  	Ar << AuthenticationKey;
  
@@ -145,15 +155,16 @@ index c82e03632ad576c783f5eea231847b34eface699..950ad802743e18d508be12e6ba52b461
 +		INT Used = 0;
 +		for( i=0; i<IndexBuffer.Indices.Num(); i++ )
 +			Used = Max<INT>( Used, IndexBuffer.Indices(i)+1 );
-+		for( i=0; i<kDOPTree.Triangles.Num(); i++ )
-+			Used = Max<INT>( Used, Max(kDOPTree.Triangles(i).v1,Max(kDOPTree.Triangles(i).v2,kDOPTree.Triangles(i).v3))+1 );
++		for( i=0; i<CollisionTree.Triangles.Num(); i++ )
++			for( _WORD Corner : CollisionTree.Triangles(i).Corners )
++				Used = Max<INT>( Used, Corner+1 );
 +		if( VertexStream.Vertices.Num()<Used )
 +		{
 +			for( i=0; i<Sections.Num(); i++ )
 +				Sections(i).NumTriangles = Sections(i).NumPrimitives = 0;
 +			IndexBuffer.Indices.Empty();
-+			kDOPTree.Nodes.Empty();
-+			kDOPTree.Triangles.Empty();
++			CollisionTree.Nodes.Empty();
++			CollisionTree.Triangles.Empty();
 +		}
 +		if( GIsEditor )
 +			MakeEditorData( this );

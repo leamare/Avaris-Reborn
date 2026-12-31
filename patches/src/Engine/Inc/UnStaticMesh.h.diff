@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/Engine/Inc/UnStaticMesh.h b/src/Engine/Inc/UnStaticMesh.h
-similarity index 93%
+similarity index 92%
 rename from Avaris-UC2004/Engine/Inc/UnStaticMesh.h
 rename to src/Engine/Inc/UnStaticMesh.h
-index d0a150dc57f6fa53e12bea5f1abd02d3fa25c0b1..24e6239ba354a5b0c39809bc93ed4fdd8e75d326 100644
+index d0a150dc57f6fa53e12bea5f1abd02d3fa25c0b1..f24a37f49fb2660916c562a15a0b96e7e458d045 100644
 --- a/Avaris-UC2004/Engine/Inc/UnStaticMesh.h
 +++ b/src/Engine/Inc/UnStaticMesh.h
 @@ -108,6 +108,11 @@ public:
@@ -38,3 +38,23 @@ index d0a150dc57f6fa53e12bea5f1abd02d3fa25c0b1..24e6239ba354a5b0c39809bc93ed4fdd
  };
  
  //
+@@ -333,8 +343,7 @@ public:
+ 	}
+ };
+ 
+-//scion jg -- Include the kDOP code here
+-#include "UnkDOP.h"
++#include "TriangleTree.h"
+ 
+ 
+ // Bulk data loading printf strings
+@@ -370,8 +379,7 @@ public:
+ 	TArray<FStaticMeshMaterial>				Materials;
+ 
+ 	UModel*									CollisionModel;
+-	//scion jg -- New kDOP collision code
+-	FkDOPTree kDOPTree;
++	FTriangleTree CollisionTree;
+ 	//jg -- Compression scaling vectors
+ 	FVector CompressionScale;
+ 	FVector CompressionInvScale;

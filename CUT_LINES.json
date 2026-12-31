@@ -24,6 +24,7 @@
   {"path": "src/Engine/Src/UnGame.cpp", "first": 2608, "count": 26},
   {"path": "src/Engine/Src/UnGame.cpp", "first": 2702, "count": 13},
   {"path": "src/Engine/Src/UnMaterial.cpp", "first": 1086, "count": 317},
+  {"path": "src/Engine/Src/UnRenderBatch.cpp", "first": 340, "count": 565},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 1537, "count": 47},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 2039, "count": 90},
   {"path": "src/Engine/Src/UnRenderVisibility.cpp", "first": 2248, "count": 14},

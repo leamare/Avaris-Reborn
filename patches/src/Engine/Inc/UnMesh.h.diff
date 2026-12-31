@@ -1,0 +1,17 @@
+diff --git a/Avaris-UC2004/Engine/Inc/UnMesh.h b/src/Engine/Inc/UnMesh.h
+similarity index 96%
+rename from Avaris-UC2004/Engine/Inc/UnMesh.h
+rename to src/Engine/Inc/UnMesh.h
+index 09676b230ea800d3812d6850ea1d87ff29a0c1ce..d3e8302b96c4949a36c9fc6df1ed0dc555c5f4ca 100644
+--- a/Avaris-UC2004/Engine/Inc/UnMesh.h
++++ b/src/Engine/Inc/UnMesh.h
+@@ -14,6 +14,9 @@
+ class UMesh;
+ class UMeshInstance;
+ 
++// A sequence of whichever mesh it is.
++typedef void* HMeshAnim;
++
+ // Flags
+ enum MInstanceFlags
+ {

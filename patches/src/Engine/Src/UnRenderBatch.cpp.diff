@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp b/src/Engine/Src/UnRenderBatch.cpp
-similarity index 95%
-rename from Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
-rename to src/Engine/Src/UnRenderBatch.cpp
-index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..ccf0e885274bf8e107ceee25b04ad578ea1f675f 100644
---- a/Avaris-UC2004/Engine/Src/UnRenderBatch.cpp
+diff --git a/src/Engine/Src/UnRenderBatch.cpp b/src/Engine/Src/UnRenderBatch.cpp
+index 53a0a7ed8000e28474b6e8faba33773db9398e04..81673ffd1ef23dccdf1cf5a777f0e255d8984509 100644
+--- a/src/Engine/Src/UnRenderBatch.cpp
 +++ b/src/Engine/Src/UnRenderBatch.cpp
 @@ -6,7 +6,7 @@
  		* Created by Andrew Scheidecker
@@ -14,7 +11,21 @@ index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..ccf0e885274bf8e107ceee25b04ad578
  #include "UnRenderPrivate.h"
  
  /* scion ======================================================================
-@@ -1054,10 +1054,10 @@ void FStaticMeshBatchVertexStream::GetStreamData(void* Dest)
+@@ -347,13 +347,6 @@ void FProjectorRenderBatchBSPNodes::Render(FSceneNode* SceneNode,FRenderInterfac
+ {
+ 	check( 0 && "not used with XBOX_ASSET_FORMAT" );
+ }
+-void EncodeIndicesIntoPushBuffer( _WORD* NodeIndices, INT NumNodeIndices,
+-	const TArray<FkDOPNode>& Nodes, 
+-	const TArray<FkDOPCollisionTriangle>& Triangles,
+-	FRenderInterface* pRI )
+-{
+-	check( 0 && "not used with XBOX_ASSET_FORMAT" );
+-}
+ void FProjectorRenderBatchStaticMesh::Render(FSceneNode* SceneNode,FRenderInterface* RI)
+ {
+ 	check( 0 && "not used with XBOX_ASSET_FORMAT" );
+@@ -489,10 +482,10 @@ void FStaticMeshBatchVertexStream::GetStreamData(void* Dest)
  			else if(StaticMeshInstance)
  			{
  				*DestLighting = StaticMeshInstance->ColorStream.Colors(VertexIndex);
@@ -27,7 +38,7 @@ index 33a5c7bd96f989856049c0987fd1e4dd51571f0e..ccf0e885274bf8e107ceee25b04ad578
  
  			for(INT UVIndex = 0;UVIndex < NumExistingUVs;UVIndex++)
  			{
-@@ -1192,28 +1192,10 @@ INT FStaticMeshBatch::AddElement(AActor* Actor,INT SectionIndex)
+@@ -627,28 +620,10 @@ INT FStaticMeshBatch::AddElement(AActor* Actor,INT SectionIndex)
  // FSortedStaticMeshBatchIndexBuffer
  //
  

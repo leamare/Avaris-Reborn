@@ -169,17 +169,12 @@ public:
 		}
 		return First;
 	}
-	void Tick() {}
 	void AddActor(AActor* Actor)	{ ++NumActors; }
 	void RemoveActor(AActor* Actor)	{ --NumActors; }
 	FCheckResult* ActorLineCheck(FMemStack& Mem, const FVector&, const FVector&, const FVector&, DWORD, DWORD, AActor*)	{ return List(Mem); }
 	FCheckResult* ActorPointCheck(FMemStack& Mem, const FVector&, const FVector&, DWORD TraceFlags, DWORD, UBOOL)		{ return TraceFlags == TRACE_Volumes ? NULL : List(Mem); }
 	FCheckResult* ActorRadiusCheck(FMemStack&, const FVector&, FLOAT, DWORD)					{ return NULL; }
 	FCheckResult* ActorEncroachmentCheck(FMemStack&, AActor*, FVector, FRotator, DWORD, DWORD)	{ return NULL; }
-	FCheckResult* ActorOverlapCheck(FMemStack&, AActor*, FBox*, UBOOL)							{ return NULL; }
-	void CheckActorNotReferenced(AActor*) {}
-	void CheckIsEmpty() {}
-	void CheckActorLocations(ULevel*) {}
 };
 
 static void TestTraces()

@@ -240,10 +240,16 @@ add_library(Engine SHARED
   src/Engine/Bsp/Src/LightRays.cpp
   src/Engine/Bsp/Src/LightView.cpp
   src/Engine/Bsp/Src/Model.cpp
+  src/Engine/Bsp/Src/ModelCollision.cpp
   src/Engine/Bsp/Src/ModelFormat.cpp
   src/Engine/Bsp/Src/ModelProjection.cpp
   src/Engine/Bsp/Src/ModelSections.cpp
   src/Engine/Bsp/Src/ModelWireframe.cpp
+  src/Engine/Bsp/Src/Polygon.cpp
+  src/Engine/Collision/Src/ActorOctree.cpp
+  src/Engine/Collision/Src/MeshCollision.cpp
+  src/Engine/Collision/Src/Primitive.cpp
+  src/Engine/Collision/Src/TriangleTree.cpp
   src/Engine/Particles/Src/BeamEmitter.cpp
   src/Engine/Particles/Src/Emitter.cpp
   src/Engine/Particles/Src/MeshEmitter.cpp
@@ -307,7 +313,6 @@ add_library(Engine SHARED
   Original/Engine/Src/NullDrv.cpp
   src/Commons/Src/TextureBlocks.cpp
   Original/Engine/Src/ULodMesh.cpp
-  Original/Engine/Src/UnActCol.cpp
   Original/Engine/Src/UnActor.cpp
   src/Engine/Sound/Src/SoundSystem.cpp
   src/Engine/Input/Src/InputSystem.cpp
@@ -323,21 +328,17 @@ add_library(Engine SHARED
   Original/Engine/Src/UnEngine.cpp
   Original/Engine/Src/UnErrorChecking.cpp
   Original/Engine/Src/UnFont.cpp
-  Original/Engine/Src/UnFPoly.cpp
   Original/Engine/Src/UnGame.cpp
   Original/Engine/Src/UnGameUtilities.cpp
-  Original/Engine/Src/UnkDOP.cpp
   Original/Engine/Src/UnLodMesh.cpp
   Original/Engine/Src/UnMaterial.cpp
   Original/Engine/Src/UnMesh.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
-  Original/Engine/Src/UnOctree.cpp
   Original/Engine/Src/UnParams.cpp
   Original/Engine/Src/UnPawn.cpp
   Original/Engine/Src/UnPixelShaderMaterial.cpp
   Original/Engine/Src/UnPlayer.cpp
-  Original/Engine/Src/UnPrim.cpp
   Original/Engine/Src/UnRebuildTools.cpp
   Original/Engine/Src/UnRender.cpp
   Original/Engine/Src/UnRenderActorLighting.cpp
@@ -359,11 +360,9 @@ add_library(Engine SHARED
   Original/Engine/Src/UnStatGraph.cpp
   Original/Engine/Src/UnStaticMesh.cpp
   Original/Engine/Src/UnStaticMeshBuild.cpp
-  Original/Engine/Src/UnStaticMeshCollision.cpp
   Original/Engine/Src/UnStats.cpp
   Original/Engine/Src/UnTex.cpp
   src/Commons/Src/UnXboxData.cpp
-  Original/Engine/Src/UnTrace.cpp
   Original/Engine/Src/UnURL.cpp
   Original/Engine/Src/UnVertexShaderConfigs.cpp
   Original/Engine/Src/UnVertMesh.cpp
@@ -377,7 +376,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -600,6 +599,9 @@ if(BUILD_TESTING)
   add_executable(PhysicsTests tests/PhysicsTests.cpp)
   target_link_libraries(PhysicsTests PRIVATE avaris_build_flags Engine)
   add_test(NAME PhysicsTests COMMAND PhysicsTests)
+  add_executable(CollisionTests tests/CollisionTests.cpp)
+  target_link_libraries(CollisionTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME CollisionTests COMMAND CollisionTests)
   add_executable(LevelTests tests/LevelTests.cpp)
   target_link_libraries(LevelTests PRIVATE avaris_build_flags Engine)
   add_test(NAME LevelTests COMMAND LevelTests)

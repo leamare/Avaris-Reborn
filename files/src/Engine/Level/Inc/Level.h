@@ -37,17 +37,12 @@ class FCollisionHashBase
 {
 public:
 	virtual ~FCollisionHashBase() {}
-	virtual void Tick() = 0;
 	virtual void AddActor(AActor* Actor) = 0;
 	virtual void RemoveActor(AActor* Actor) = 0;
 	virtual FCheckResult* ActorLineCheck(FMemStack& Mem, const FVector& End, const FVector& Start, const FVector& Extent, DWORD TraceFlags, DWORD ExtraNodeFlags, AActor* SourceActor) = 0;
 	virtual FCheckResult* ActorPointCheck(FMemStack& Mem, const FVector& Location, const FVector& Extent, DWORD TraceFlags, DWORD ExtraNodeFlags, UBOOL bSingleResult = 0) = 0;
 	virtual FCheckResult* ActorRadiusCheck(FMemStack& Mem, const FVector& Location, FLOAT Radius, DWORD ExtraNodeFlags) = 0;
 	virtual FCheckResult* ActorEncroachmentCheck(FMemStack& Mem, AActor* Actor, FVector Location, FRotator Rotation, DWORD TraceFlags, DWORD ExtraNodeFlags) = 0;
-	virtual FCheckResult* ActorOverlapCheck(FMemStack& Mem, AActor* Actor, FBox* Box, UBOOL bBlockKarmaOnly) = 0;
-	virtual void CheckActorNotReferenced(AActor* Actor) = 0;
-	virtual void CheckIsEmpty() = 0;
-	virtual void CheckActorLocations(ULevel* Level) = 0;
 };
 
 ENGINE_API FCollisionHashBase* GNewCollisionHash();

@@ -36,12 +36,39 @@ template <class T> void Skip(FArchive& Ar)
 	Ar << Unused;
 }
 
+struct FOldLightMap
+{
+	friend FArchive& operator<<(FArchive& Ar, FOldLightMap& Map)
+	{
+		INT Index;
+		BYTE Bits;
+		const UBOOL bWithMatrices = Ar.Ver() >= 92;
+		Ar << Index;
+		if (bWithMatrices)
+		{
+			Ar << Index;
+			Skip<FMatrix>(Ar);
+			Skip<FMatrix>(Ar);
+			Ar << Bits << Bits;
+		}
+		else
+			Skip<FVector>(Ar);
+		for (INT Vector = 0; Vector < 3 && Ar.Ver() >= 96; ++Vector)
+			Skip<FVector>(Ar);
+		for (INT Size = 0; Size < (bWithMatrices ? 4 : 2); ++Size)
+			Ar << AR_INDEX(Index);
+		for (INT Number = 0; Number < 3 && !bWithMatrices; ++Number)
+			Ar << Index;
+		return Ar;
+	}
+};
+
 // Light of packages that are older than the light maps of today. It has to be calculated again.
 void SkipOldLightMaps(FArchive& Ar)
 {
 	if (Ar.Ver() >= 105)
 		return;
-	Skip<TArray<FLightMapIndex>>(Ar);
+	Skip<TArray<FOldLightMap>>(Ar);
 	if (Ar.Ver() < 92)
 		Skip<TArray<BYTE>>(Ar);
 	else
@@ -56,6 +83,34 @@ void SkipOldVertices(FArchive& Ar)
 		Skip<FBspVertexStream>(Ar);
 }
 
+}
+
+FArchive& operator<<(FArchive& Ar, FZoneProperties& Zone)
+{
+	guard(FZoneProperties<<);
+	Ar << *(UObject**)&Zone.ZoneActor;
+	if (Ar.Ver() < 141)			// Which zones it is connected to and sees, and when it was drawn.
+	{
+		Skip<QWORD>(Ar);
+		Skip<QWORD>(Ar);
+		Skip<FLOAT>(Ar);
+	}
+	return Ar;
+	unguard;
+}
+
+ENGINE_API FArchive& operator<<(FArchive& Ar, FLeaf& Leaf)
+{
+	guard(FLeaf<<);
+	INT Zone = Leaf.iZone, Permeating = Leaf.iPermeating, Volumetric;
+	Ar << AR_INDEX(Zone) << AR_INDEX(Permeating);
+	Leaf = FLeaf(Zone, Permeating);
+	if (Ar.Ver() < 144 && Ar.IsLoading())
+		Ar << AR_INDEX(Volumetric);
+	if (Ar.Ver() < 134)
+		Skip<QWORD>(Ar);
+	return Ar;
+	unguard;
 }
 
 ENGINE_API FArchive& operator<<(FArchive& Ar, FBspSurf& Surf)
