@@ -262,6 +262,16 @@ add_library(Engine SHARED
   src/Engine/Profiles/Src/PlayerProfile.cpp
   src/Engine/Profiles/Src/SavedGames.cpp
   src/Engine/Profiles/Src/Statistics.cpp
+  src/Engine/Terrain/Src/Terrain.cpp
+  src/Engine/Terrain/Src/TerrainCollision.cpp
+  src/Engine/Terrain/Src/TerrainDecorations.cpp
+  src/Engine/Terrain/Src/TerrainDrawing.cpp
+  src/Engine/Terrain/Src/TerrainEditing.cpp
+  src/Engine/Terrain/Src/TerrainLayers.cpp
+  src/Engine/Terrain/Src/TerrainLighting.cpp
+  src/Engine/Terrain/Src/TerrainProjection.cpp
+  src/Engine/Terrain/Src/TerrainSector.cpp
+  src/Engine/Terrain/Src/TerrainTools.cpp
   src/Engine/Water/Src/FluidDrawing.cpp
   src/Engine/Water/Src/FluidSurface.cpp
   src/Engine/World/Src/WeatherEffect.cpp
@@ -337,8 +347,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnStaticMeshBuild.cpp
   Original/Engine/Src/UnStaticMeshCollision.cpp
   Original/Engine/Src/UnStats.cpp
-  Original/Engine/Src/UnTerrain.cpp
-  Original/Engine/Src/UnTerrainTools.cpp
   Original/Engine/Src/UnTex.cpp
   src/Commons/Src/UnXboxData.cpp
   Original/Engine/Src/UnTrace.cpp
@@ -355,7 +363,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -572,6 +580,9 @@ if(BUILD_TESTING)
   add_executable(WaterTests tests/WaterTests.cpp)
   target_link_libraries(WaterTests PRIVATE avaris_build_flags Engine)
   add_test(NAME WaterTests COMMAND WaterTests)
+  add_executable(TerrainTests tests/TerrainTests.cpp)
+  target_link_libraries(TerrainTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME TerrainTests COMMAND TerrainTests)
 
   add_executable(NavigationTests tests/NavigationTests.cpp)
   target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)
