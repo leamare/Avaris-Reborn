@@ -1,11 +1,16 @@
-diff --git a/Avaris-UC2004/Engine/Inc/UnRender.h b/src/Engine/Inc/UnRender.h
-similarity index 95%
-rename from Avaris-UC2004/Engine/Inc/UnRender.h
-rename to src/Engine/Inc/UnRender.h
-index fba102978e82c768d346f0a1f2be2d51f2a29a84..4e01b7d8f72ead9eb8ad517c37d715f66c92839f 100644
---- a/Avaris-UC2004/Engine/Inc/UnRender.h
+diff --git a/src/Engine/Inc/UnRender.h b/src/Engine/Inc/UnRender.h
+index 491da7ce4c15395e5f9f59ea35c51ffafc041f7e..0391dd4f1e654fa0e73a0d17d4ad6ba26444829b 100644
+--- a/src/Engine/Inc/UnRender.h
 +++ b/src/Engine/Inc/UnRender.h
-@@ -558,7 +558,7 @@ public:
+@@ -216,6 +216,7 @@ public:
+ 	FLOAT	DistanceLODFactor;
+ 	// scion sz - these are needed when bUseLightingFromBase is used
+ 	FLightList*	ActorLights;
++	FActorLighting	Lighting;
+ 	FProjectorList*	ActorProjectors;
+ 	FLOAT	LastLightUpdateTime;
+ 
+@@ -353,7 +354,7 @@ public:
  	// Update - Calculates render data for the actor.
  	void Update();
  	// scion sz - update deferred rendering flags for sorting
@@ -14,16 +19,30 @@ index fba102978e82c768d346f0a1f2be2d51f2a29a84..4e01b7d8f72ead9eb8ad517c37d715f6
  	// scion sz - add a new projector list entry
  	// scion sz - delete light entries
  	FORCEINLINE void EmptyLights()
-@@ -596,7 +596,7 @@ public:
+@@ -362,12 +363,7 @@ public:
+ 		FLightList*	pTemp = NULL;
+ 		while( pCur )
+ 		{	
+-			if( !GIsGarbageCollecting &&
+-				pCur->Element->Dynamic )
+-			{
+-				pCur->Element->RemoveActorRef(this);
+-			}
+-
++			pCur->Element->RemoveUser(this);
+ 			pTemp = pCur;
+ 			pCur = pCur->Next;
+ 			//delete pTemp;
+@@ -391,7 +387,7 @@ public:
  	}
  
  	// scion sz - remove a deleted light from this dyn actor's light list
 -	FORCEINLINE void RemoveVolatileLight(class FVolatileDynamicLight* pDynLight );
-+	void RemoveVolatileLight(class FVolatileDynamicLight* pDynLight );
++	void RemoveLight(FDynamicLight* pDynLight );
  
  	// Render
  	void Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lights,TList<FProjectorRenderInfo*>* Projectors,FRenderInterface* RI);
-@@ -718,6 +718,7 @@ public:
+@@ -461,6 +457,7 @@ public:
  
  	FRotator	ViewRotation;
  	FLOAT		ViewFOV;
@@ -31,7 +50,7 @@ index fba102978e82c768d346f0a1f2be2d51f2a29a84..4e01b7d8f72ead9eb8ad517c37d715f6
  };
  
  //
-@@ -762,7 +763,11 @@ public:
+@@ -505,7 +502,11 @@ public:
  	// Constructor.
  	FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone);
  

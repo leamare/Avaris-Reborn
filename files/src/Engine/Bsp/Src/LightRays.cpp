@@ -278,8 +278,10 @@ UBOOL FLightFinder::Reaches(const AActor* Light, const FBspNode& Node, UBOOL Two
 		&& (TwoSided || Node.Plane.PlaneDot(Light->Location) > 0.f);
 }
 
+}
+
 // The part of a light map that is near enough to a light.
-FLightBitmap MakeBitmap(AActor* Light, const FLightMap& LightMap, const FPlane& Wall)
+FLightBitmap MakeLightBitmap(AActor* Light, const FLightMap& LightMap, const FPlane& Wall)
 {
 	const INT LastX = LightMap.SizeX - 1, LastY = LightMap.SizeY - 1;
 	if (Light->LightEffect == LE_Sunlight)
@@ -292,8 +294,6 @@ FLightBitmap MakeBitmap(AActor* Light, const FLightMap& LightMap, const FPlane& 
 	return FLightBitmap(Light,
 		Clamp((INT)(Center.X - RadiusX), 0, LastX), Clamp((INT)(Center.Y - RadiusY), 0, LastY),
 		Clamp((INT)(Center.X + RadiusX), 0, LastX), Clamp((INT)(Center.Y + RadiusY), 0, LastY));
-}
-
 }
 
 void UModel::Illuminate(AActor* Owner, UBOOL ChangedOnly)
@@ -342,7 +342,7 @@ void UModel::Illuminate(AActor* Owner, UBOOL ChangedOnly)
 			{
 				if (IsHidden(Light) || (ChangedOnly && !Light->bLightChanged))
 					continue;
-				const INT Bitmap = LightMap.Bitmaps.AddItem(MakeBitmap(Light, LightMap, Surfs(LightMap.iSurf).Plane));
+				const INT Bitmap = LightMap.Bitmaps.AddItem(MakeLightBitmap(Light, LightMap, Surfs(LightMap.iSurf).Plane));
 				Painter.Paint(Index, Bitmap);
 				Texels += LightMap.Bitmaps(Bitmap).SizeX * LightMap.Bitmaps(Bitmap).SizeY;
 				LightMap.Revision++;

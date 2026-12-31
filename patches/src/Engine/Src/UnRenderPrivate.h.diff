@@ -1,0 +1,17 @@
+diff --git a/src/Engine/Src/UnRenderPrivate.h b/src/Engine/Src/UnRenderPrivate.h
+index 1865117f6919bb56aacc1439168ebf81ee592e27..eb03a1e539843f66ef922f2ed363a7ef0b020b03 100644
+--- a/src/Engine/Src/UnRenderPrivate.h
++++ b/src/Engine/Src/UnRenderPrivate.h
+@@ -662,12 +662,6 @@ public:
+ 	void Render(FLevelSceneNode* SceneNode,FRenderInterface* RI);
+ };
+ 
+-//
+-//	GetRelevantLights
+-//
+-
+-extern TList<FDynamicLight*>* GetRelevantLights(FSceneNode* SceneNode,FDynamicActor* DynamicActor,FSphere& RealBoundingSphere,FDynamicLight** Consider,INT NumConsider);
+-
+ //
+ //	RenderLevel
+ //

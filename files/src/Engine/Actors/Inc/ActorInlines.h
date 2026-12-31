@@ -84,7 +84,7 @@ FORCEINLINE FDynamicLight* AActor::GetLightRenderData()
 {
 	check(!bDeleteMe || GIsEditor);
 	if (!LightRenderData)
-		LightRenderData = appPointerIndex(bDynamicLight ? NEW FVolatileDynamicLight(this) : NEW FDynamicLight(this));
+		LightRenderData = appPointerIndex(NEW FDynamicLight(this));
 	FDynamicLight* const Data = (FDynamicLight*)appPointerFromIndex(LightRenderData);
 	if (Data->Revision != RenderRevision)
 		Data->Update();

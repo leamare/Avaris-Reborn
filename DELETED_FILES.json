@@ -773,6 +773,8 @@
   "Avaris-UC2004/Engine/Src/UnProjector.cpp",
   "Avaris-UC2004/Engine/Src/UnReach.cpp",
   "Avaris-UC2004/Engine/Src/UnRebuildTools.cpp",
+  "Avaris-UC2004/Engine/Src/UnRenderActorLighting.cpp",
+  "Avaris-UC2004/Engine/Src/UnRenderLight.cpp",
   "Avaris-UC2004/Engine/Src/UnRenderPool.cpp",
   "Avaris-UC2004/Engine/Src/UnRenderResource.cpp",
   "Avaris-UC2004/Engine/Src/UnRenderUtil.cpp",

@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Src/UnRender.cpp b/src/Engine/Src/UnRender.cpp
-index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7cfaf68b7 100644
+index 0702c5be15159ca9f956dc7bf7e38e26d591902c..3b4ae69c762b9c7abba80da7ea05f718a728a09c 100644
 --- a/src/Engine/Src/UnRender.cpp
 +++ b/src/Engine/Src/UnRender.cpp
-@@ -6,7 +6,7 @@
+@@ -6,11 +6,10 @@
  		* Created by Andrew Scheidecker
  =============================================================================*/
  
@@ -11,7 +11,11 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  #include "UnRenderPrivate.h"
  
  // scion sz - keeps track of considered lights
-@@ -306,7 +306,6 @@ void FCoronaRender::RenderCoronas( FLevelSceneNode* SceneNode, FRenderInterface*
+-TArray<FDynamicLight*> FDynamicLight::MarkedUsed;
+ 
+ //
+ //	FSceneNode::FSceneNode
+@@ -306,7 +305,6 @@ void FCoronaRender::RenderCoronas( FLevelSceneNode* SceneNode, FRenderInterface*
  		Up		*= ScaleY;
  
  		FColor RenderColor	= Color;
@@ -19,7 +23,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  		RenderColor.A		= 255;
  
  		CoronaVertices.Vertices[0].Position	= Actor->Location - Right - Up;
-@@ -1087,12 +1086,6 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lig
+@@ -1087,12 +1085,6 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lig
  	{
  		Actor->Brush->Render(this,SceneNode,RI);
  	}
@@ -32,7 +36,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  #ifndef FINAL_RELEASE
  	// AntiPortal
-@@ -1138,7 +1131,7 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lig
+@@ -1138,7 +1130,7 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lig
  		{
  			if( Actor->bCollideActors )
  			{
@@ -41,7 +45,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  				//epic superville: Help debug weapon cylinders
  				if( Actor->IsAPawn() )
-@@ -1147,7 +1140,7 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lig
+@@ -1147,7 +1139,7 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lig
  					FVector CylLocation = P->Location;
  					FVector WpnExtent	= P->GetWeaponExtent( &CylLocation );
  
@@ -50,7 +54,25 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  				}
  			}
  
-@@ -1243,7 +1236,7 @@ FLevelSceneNode::FLevelSceneNode(UViewport* InViewport,FRenderTarget* InRenderTa
+@@ -1168,14 +1160,14 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode,TList<FDynamicLight*>* Lig
+ }
+ 
+ /* scion ======================================================================
+-* FDynamicActor::RemoveVolatileLight
++* FDynamicActor::RemoveLight
+ * Author: sz
+ * 
+ * =============================================================================
+ */
+-void FDynamicActor::RemoveVolatileLight(class FVolatileDynamicLight* pDynLight )
++void FDynamicActor::RemoveLight(FDynamicLight* pDynLight )
+ {
+-	guard(FDynamicActor::RemoveVolatileLight);
++	guard(FDynamicActor::RemoveLight);
+ 	if( !pDynLight || !ActorLights )
+ 		return;
+ 
+@@ -1243,7 +1235,7 @@ FLevelSceneNode::FLevelSceneNode(UViewport* InViewport,FRenderTarget* InRenderTa
  	StencilMask = 0;
  
  	// If necessary, build model render data.
@@ -59,7 +81,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  		Model->BuildRenderData();
  
  	if(!Level->BuiltRenderData)
-@@ -1741,8 +1734,7 @@ void FLevelSceneNode::Render(FRenderInterface* RI)
+@@ -1741,8 +1733,7 @@ void FLevelSceneNode::Render(FRenderInterface* RI)
  
  #ifndef FINAL_RELEASE
  	// Render the graph
@@ -69,7 +91,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  #endif
  
  	RI->PopState();
-@@ -1771,17 +1763,36 @@ FCameraSceneNode::FCameraSceneNode(UViewport* InViewport,FRenderTarget* InRender
+@@ -1771,17 +1762,36 @@ FCameraSceneNode::FCameraSceneNode(UViewport* InViewport,FRenderTarget* InRender
  	unguard;
  }
  
@@ -109,7 +131,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  	if(!Viewport->IsOrtho())
  		WorldToCamera = WorldToCamera * FInverseRotationMatrix(ViewRotation);
  
-@@ -1828,12 +1839,25 @@ void FCameraSceneNode::UpdateMatrices()
+@@ -1828,12 +1838,25 @@ void FCameraSceneNode::UpdateMatrices()
  		FOVX *= Viewport->ScaleFOVX;
  		FOVY *= Viewport->ScaleFOVY;
  
@@ -137,7 +159,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  							AspectRatio,
  							NEAR_CLIPPING_PLANE,
  							FAR_CLIPPING_PLANE
-@@ -1987,10 +2011,10 @@ void FCameraSceneNode::Render(FRenderInterface* RI)
+@@ -1987,10 +2010,10 @@ void FCameraSceneNode::Render(FRenderInterface* RI)
  		}
  	}
  
@@ -151,7 +173,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  	//scion jg -- Restore stencil state
  	if(Viewport->Actor->RendMap == REN_DepthComplexity)
-@@ -2012,7 +2036,7 @@ FPlayerSceneNode::FPlayerSceneNode(UViewport* InViewport,FRenderTarget* InRender
+@@ -2012,7 +2035,7 @@ FPlayerSceneNode::FPlayerSceneNode(UViewport* InViewport,FRenderTarget* InRender
  }
  
  //jg -- Movie hack
@@ -160,7 +182,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  //
  //	FPlayerSceneNode::Render
-@@ -2037,8 +2061,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2037,8 +2060,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		// Update the console.
  		Viewport->Canvas->Update();
  
@@ -171,7 +193,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  		// Send all the Interaction PreRenders
  
-@@ -2049,8 +2073,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2049,8 +2072,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  
  		UNCLOCK();
  
@@ -182,7 +204,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  #ifndef FINAL_RELEASE
  		if( !GIsEditor && (Viewport->Actor->ShowFlags & SHOW_Actors) )
-@@ -2062,8 +2086,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2062,8 +2085,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  			if ( Viewport->Actor->myHUD )
  				Viewport->Actor->myHUD->eventPostRender(Viewport->Canvas);
  
@@ -193,7 +215,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  			GUglyHackFlags &= ~1;
  		}
-@@ -2093,8 +2117,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2093,8 +2116,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		}
  #endif
  
@@ -204,7 +226,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  		RI->PopState();
  	}
-@@ -2112,8 +2136,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2112,8 +2135,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		// Update the console.
  		Viewport->Canvas->Update();
  
@@ -215,7 +237,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  		// Send all the Interaction PreRenders
  
-@@ -2131,7 +2155,7 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2131,7 +2154,7 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  			RI->Clear( 1, FColor(0,0,0), 0, 0, 0, 0 );
  			Viewport->ScaleFOVY = 1.f / Viewport->CinematicsRatio;
  			UpdateMatrices();
@@ -224,7 +246,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  			RI->SetViewport( 0, (Viewport->SizeY - SizeY ) / 2, Viewport->SizeX, SizeY );
  		}
  
-@@ -2169,9 +2193,11 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2169,9 +2192,11 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		{
  			FLevelSceneNode::Render(RI);
  		}
@@ -238,7 +260,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  		// scion sz
  		// draw 3d hud items here so that they are affected by camera effects
-@@ -2194,6 +2220,33 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2194,6 +2219,33 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  			//scion jg -- Pop the viewport change
  			RI->ResetViewport();
  			UpdateMatrices();
@@ -272,7 +294,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  		}
  
  		// PostRender camera effects.
-@@ -2216,14 +2269,6 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2216,14 +2268,6 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  			}
  		}
  
@@ -287,7 +309,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  		// Render the HUD and first person weapon.
  
  #ifndef FINAL_RELEASE
-@@ -2236,12 +2281,16 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2236,12 +2280,16 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  			if ( Viewport->Actor->myHUD )
  				Viewport->Actor->myHUD->eventPostRender(Viewport->Canvas);
  
@@ -306,7 +328,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  		// Send along PostRenders to the Interactions
  
  		CLOCK(IntPostRen,GStats.DWORDStats(GEngineStats.STATS_Game_InteractionPostRender));
-@@ -2257,7 +2306,7 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2257,7 +2305,7 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		GStats.Render( Viewport, Level->Engine );
  		if( Level->Engine->bShowSlowestStats )
  		{
@@ -315,7 +337,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  		}
  		UNCLOCK();
  #endif
-@@ -2365,7 +2414,7 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2365,7 +2413,7 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		}
  #endif
  
@@ -324,7 +346,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  #ifdef _XBOX
  		//jg -- Hack to display "stat net" for debugging purposes
-@@ -2377,8 +2426,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2377,8 +2425,8 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  		}
  #endif
  
@@ -335,7 +357,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  
  	#ifndef FINAL_RELEASE
  		//scion jg -- Reset stencil state
-@@ -2394,12 +2443,49 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
+@@ -2394,12 +2442,49 @@ void FPlayerSceneNode::Render(FRenderInterface* RI)
  	unguard;
  }
  
@@ -385,7 +407,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  }
  
  /* scion ======================================================================
-@@ -2442,7 +2528,7 @@ public:
+@@ -2442,7 +2527,7 @@ public:
  		appMemzero( DrawLists, sizeof(DrawLists) );
  	}
  
@@ -394,7 +416,42 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  	{
  		DrawLists[Type] = new(GSceneMem) TList<FDynamicActor*>( DynamicActor, DrawLists[Type] );
  	}
-@@ -2778,16 +2864,6 @@ void FActorSceneNode::Render(FRenderInterface* RI)
+@@ -2649,11 +2734,8 @@ void FActorSceneNode::Render(FRenderInterface* RI)
+ 
+ 					// scion sz - skip if already in use instead of 
+ 					// searching the consider[] array for each light
+-					if( DynamicLight->IsUsed() ) {
++					if( !DynamicLight->MeetFirst() )
+ 						continue;
+-					}
+-					// mark as used
+-					DynamicLight->MarkUsed();
+ 
+ 					// Cull lights.
+ 					if(RenderActor->DrawType == DT_StaticMesh && RenderActor->bStatic && !RenderActor->bLightChanged && !(DynamicLight->Dynamic || DynamicLight->Changed))
+@@ -2701,11 +2783,8 @@ void FActorSceneNode::Render(FRenderInterface* RI)
+ 				FDynamicLight*	DynamicLight = LightActor->GetLightRenderData();
+ 
+ 				// skip if already in use
+-				if( DynamicLight->IsUsed() ) {
++				if( !DynamicLight->MeetFirst() )
+ 					continue;
+-				}
+-				// mark as used
+-				DynamicLight->MarkUsed();
+ 				// update the light since we know it is dynamic
+ 				DynamicLight->Update();
+                 // dist squared to actor
+@@ -2723,7 +2802,7 @@ void FActorSceneNode::Render(FRenderInterface* RI)
+ 		}
+ 
+ 		// scion sz - clear used flags
+-		FDynamicLight::UnMarkAllUsed();
++		FDynamicLight::StartGathering();
+ 
+ 		DynamicActor->ActorLights = GetRelevantLights(this,DynamicActor,DynamicActor->BoundingSphere,Consider,NumConsider);
+ 	}
+@@ -2778,16 +2857,6 @@ void FActorSceneNode::Render(FRenderInterface* RI)
  		}
  	}
  
@@ -411,7 +468,7 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  	if( FilterAttachment( DynamicActor->Actor ) )
  	{
  		// scion sz - 
-@@ -2829,6 +2905,16 @@ FSkySceneNode::FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone) :
+@@ -2829,6 +2898,16 @@ FSkySceneNode::FSkySceneNode(FLevelSceneNode* InParent,INT InViewZone) :
  {
  }
  
@@ -428,12 +485,12 @@ index 0702c5be15159ca9f956dc7bf7e38e26d591902c..719992859bad7fdf0202b19e77ee89f7
  //
  // MirrorMatrix
  //
-@@ -2973,9 +3059,9 @@ FSceneMemStack	GSceneMem;
+@@ -2972,10 +3051,8 @@ FSceneMemStack	GSceneMem;
+ // scion sz -
  //FSceneMemStack GSceneActorLightingMem;
  // scion sz -
- // the singleton pool of light lists
+-// the singleton pool of light lists
 -TPooledList<FLightList>::TPoolInstance<FLightList> TPooledList<FLightList>::PoolInstance;
-+IMPLEMENT_POOL(FLightList)
  // the singleton pool of projector lists
 -TPooledList<FProjectorList>::TPoolInstance<FProjectorList> TPooledList<FProjectorList>::PoolInstance;
 +IMPLEMENT_POOL(FProjectorList)

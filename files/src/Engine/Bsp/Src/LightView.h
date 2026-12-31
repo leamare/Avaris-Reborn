@@ -2,6 +2,8 @@
 #ifndef AVARIS_LIGHTVIEW_H
 #define AVARIS_LIGHTVIEW_H
 
+// The part of a light map that is near enough to a light.
+FLightBitmap MakeLightBitmap(AActor* Light, const FLightMap& LightMap, const FPlane& Wall);
 
 class FLightView : public FLevelSceneNode
 {
