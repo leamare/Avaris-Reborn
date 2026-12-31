@@ -354,7 +354,6 @@ add_library(Engine SHARED
   src/Commons/Src/OutlineFont.cpp
   Original/Engine/Src/NullDrv.cpp
   src/Commons/Src/TextureBlocks.cpp
-  Original/Engine/Src/ULodMesh.cpp
   src/Engine/Sound/Src/SoundSystem.cpp
   src/Engine/Counters/Src/CounterGraph.cpp
   src/Engine/Counters/Src/CounterScreen.cpp
@@ -382,17 +381,18 @@ add_library(Engine SHARED
   src/Engine/View/Src/Viewport.cpp
   src/Engine/View/Src/ViewportCommands.cpp
   src/Engine/View/Src/ViewportInput.cpp
+  src/Engine/Meshes/Src/Mesh.cpp
   src/Engine/Meshes/Src/StaticMesh.cpp
   src/Engine/Meshes/Src/StaticMeshBuild.cpp
   src/Engine/Meshes/Src/StaticMeshFormat.cpp
   src/Engine/Meshes/Src/StaticMeshLighting.cpp
+  src/Engine/Meshes/Src/VertexMesh.cpp
+  src/Engine/Meshes/Src/VertexMeshDrawing.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
   src/Engine/Input/Src/Vibration.cpp
   Original/Engine/Src/UnConvexVolume.cpp
-  Original/Engine/Src/UnLodMesh.cpp
-  Original/Engine/Src/UnMesh.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
   Original/Engine/Src/UnRebuildTools.cpp
@@ -411,7 +411,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnSkeletalMeshCollision.cpp
   Original/Engine/Src/UnSkeletalTools.cpp
   src/Commons/Src/UnXboxData.cpp
-  Original/Engine/Src/UnVertMesh.cpp
   src/Engine/Net/Src/ActorChannel.cpp
   src/Engine/Net/Src/FileChannel.cpp
   src/Engine/Net/Src/NetBunch.cpp
@@ -826,6 +825,9 @@ if(BUILD_TESTING)
   add_executable(StaticMeshTests tests/StaticMeshTests.cpp)
   target_link_libraries(StaticMeshTests PRIVATE avaris_build_flags Engine)
   add_test(NAME StaticMeshTests COMMAND StaticMeshTests)
+  add_executable(VertexMeshTests tests/VertexMeshTests.cpp)
+  target_link_libraries(VertexMeshTests PRIVATE avaris_build_flags SDLDrv)
+  add_test(NAME VertexMeshTests COMMAND VertexMeshTests)
 
   add_executable(RenderTraceTests tests/RenderTraceTests.cpp)
   target_include_directories(RenderTraceTests PRIVATE Original/Engine/Src)

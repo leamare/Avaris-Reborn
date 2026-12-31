@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..b0f0ae84e8da2c4aa1e34b4dbdc4805b3937e814 100644
+index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..7c840041efc9d99c8bac17cfc766e78a4b498d26 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -31,11 +31,6 @@
@@ -97,10 +97,11 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..b0f0ae84e8da2c4aa1e34b4dbdc4805b
 -#include "UnPixelShaderMaterial.h"	// Pixel Shader Materials
 -#include "UnTex.h"				// Texture and palette.
 -#include "UnModel.h"			// Model class.
+-#include "UnAnim.h"				// Animation.
 +#include "Materials.h"			// Materials
 +#include "Textures.h"			// Texture and palette.
 +#include "Bsp.h"				// Model class.
- #include "UnAnim.h"				// Animation.
++#include "AnimSequence.h"
  #include "UnComponents.h"		// Forward declarations of object components of actors
 -#include "UnParticleSystem.h"	// Particle System.
 +#include "Particles.h"			// Particle System.
@@ -138,11 +139,13 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..b0f0ae84e8da2c4aa1e34b4dbdc4805b
 +#include "CameraEffects.h"	// Camera effects.
  #include "UnRender.h"			// High-level rendering definitions.
 -#include "UnProjector.h"		// Projected textures and Decals.
+-#include "UnMesh.h"				// Mesh base.
+-#include "UnLodMesh.h"			// LOD mesh base class.
 +#include "Projectors.h"			// Projected textures and Decals.
- #include "UnMesh.h"				// Mesh base.
- #include "UnLodMesh.h"			// LOD mesh base class.
++#include "Mesh.h"
++#include "LodMesh.h"
  #include "UnSkeletalMesh.h"		// Skeletal animated mesh.
- #include "UnVertMesh.h"			// Vertex animated mesh.
+-#include "UnVertMesh.h"			// Vertex animated mesh.
 -#include "UnActor.h"			// Actor inlines.
 -#include "UnAudio.h"			// Audio code.
 -#include "UnTerrain.h"			// Terrain objects.
@@ -151,6 +154,7 @@ index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..b0f0ae84e8da2c4aa1e34b4dbdc4805b
 -#include "UnMatineeTools.h"		// Matinee tools.
 -#include "UnFluidSurface.h"		// Fluid Surface
 -#include "UnStatGraph.h"		// Stat drawing utility.
++#include "VertexMesh.h"
 +#include "ActorInlines.h"		// Actor inlines.
 +#include "SoundSystem.h"
 +#include "Terrain.h"			// Terrain objects.

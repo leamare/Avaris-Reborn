@@ -232,10 +232,6 @@
     "to": "src/Engine/Inc/PushBuffer.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnAnim.h",
-    "to": "src/Engine/Inc/UnAnim.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnComponents.h",
     "to": "src/Engine/Inc/UnComponents.h"
   },
@@ -256,10 +252,6 @@
     "to": "src/Engine/Inc/UnEngineWin.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnLodMesh.h",
-    "to": "src/Engine/Inc/UnLodMesh.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnRebuildTools.h",
     "to": "src/Engine/Inc/UnRebuildTools.h"
   },
@@ -270,10 +262,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h",
     "to": "src/Engine/Inc/UnSkeletalMesh.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnVertMesh.h",
-    "to": "src/Engine/Inc/UnVertMesh.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnVoiceChat.h",
