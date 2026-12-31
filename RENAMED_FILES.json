@@ -280,6 +280,10 @@
     "to": "src/Engine/Inc/UnRebuildTools.h"
   },
   {
+    "from": "Avaris-UC2004/Engine/Inc/UnRenderUtil.h",
+    "to": "src/Engine/Inc/UnRenderUtil.h"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Inc/UnSkeletalMesh.h",
     "to": "src/Engine/Inc/UnSkeletalMesh.h"
   },
@@ -306,10 +310,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnVolume.h",
     "to": "src/Engine/Inc/UnVolume.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnCanvas.cpp",
-    "to": "src/Engine/Src/UnCanvas.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnEngine.cpp",

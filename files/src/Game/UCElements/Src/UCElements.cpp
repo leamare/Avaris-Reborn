@@ -159,7 +159,7 @@ void UElement_Text::Render(UCanvas* Canvas, const FElementFrame& Parent)
 	Canvas->Color = DrawColor;
 	Canvas->CurX = GetLeft(Parent, TextOffsetX);
 	Canvas->CurY = GetTop(Parent, TextOffsetY);
-	Canvas->ClippedPrint(Font, ScaleW * TextScale, ScaleH * TextScale, 0, *Text);
+	Canvas->ClippedPrint(Font, ScaleW * TextScale, ScaleH * TextScale, *Text);
 	unguardobj;
 }
 

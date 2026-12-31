@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnSkeletalMesh.cpp b/src/Engine/Src/UnSkeletalMesh.cpp
-index f25c0330310993c53b6594b06bca70727495a465..6b2870606ef8257723c28020a17b031a28c3063f 100644
+index f25c0330310993c53b6594b06bca70727495a465..18f83bfabb82802a87efcc5d1d0ab74126ebb2e2 100644
 --- a/src/Engine/Src/UnSkeletalMesh.cpp
 +++ b/src/Engine/Src/UnSkeletalMesh.cpp
 @@ -35,7 +35,7 @@
@@ -99,6 +99,15 @@ index f25c0330310993c53b6594b06bca70727495a465..6b2870606ef8257723c28020a17b031a
  
  		Ar << DebugPivots;
  		Ar << DebugParents;
+@@ -3960,7 +3999,7 @@ void DrawStat(UCanvas* Canvas,FColor Color,INT X,const TCHAR* Format,...)
+ 	GET_VARARGS(TempStr,ARRAY_COUNT(TempStr),Format,Format);
+ 	Canvas->Color = Color;
+ 	Canvas->CurX = X;
+-	Canvas->WrappedPrintf(Canvas->SmallFont, 1.0f,1.0f, 0,TempStr);
++	Canvas->WrappedPrintf(Canvas->SmallFont, 0,TempStr);
+ 	Canvas->CurY -= 4;	
+ 	unguard;
+ }
 @@ -5435,6 +5474,7 @@ void USkeletalMeshInstance::Render( FDynamicActor* Owner, FLevelSceneNode* Scene
  		LOCAL_CLOCK(IdxCycles);
  		SkinStream.MeshInstance = this;  // Make aware of current mesh/Instance
