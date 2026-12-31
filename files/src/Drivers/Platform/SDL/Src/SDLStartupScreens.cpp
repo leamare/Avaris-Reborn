@@ -61,6 +61,9 @@ void FSDLStartupScreens::Finish()
 void FSDLStartupScreens::End()
 {
 	guard(FSDLStartupScreens::End);
+	// The game has its window already. Closing this renderer takes the current OpenGL context away, whoever's it is.
+	SDL_Window* const CurrentWindow = SDL_GL_GetCurrentWindow();
+	const SDL_GLContext CurrentContext = SDL_GL_GetCurrentContext();
 	if( Picture )
 		SDL_DestroyTexture( Picture );
 	if( Renderer )
@@ -70,6 +73,8 @@ void FSDLStartupScreens::End()
 		SDL_ShowCursor();
 		SDL_DestroyWindow( Window );
 	}
+	if( CurrentContext && CurrentWindow != Window )
+		SDL_GL_MakeCurrent( CurrentWindow, CurrentContext );
 	Picture = NULL;
 	Renderer = NULL;
 	Window = NULL;
