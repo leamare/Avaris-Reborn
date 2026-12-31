@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Inc/UnrealEd.h b/src/UnrealEd/Inc/UnrealEd.h
 similarity index 87%
 rename from Avaris-UC2004/UnrealEd/Inc/UnrealEd.h
 rename to src/UnrealEd/Inc/UnrealEd.h
-index aa8c7a3fb1bfc15d50f6bde856d20beede3ac794..3ec98c2025803854ee47d7d734bb2f12daa63a32 100644
+index aa8c7a3fb1bfc15d50f6bde856d20beede3ac794..c788c091b601c220d17b5997cd4e5f50c1108409 100644
 --- a/Avaris-UC2004/UnrealEd/Inc/UnrealEd.h
 +++ b/src/UnrealEd/Inc/UnrealEd.h
 @@ -22,9 +22,54 @@
@@ -71,3 +71,23 @@ index aa8c7a3fb1bfc15d50f6bde856d20beede3ac794..3ec98c2025803854ee47d7d734bb2f12
  #include "UnrealEdMisc.h"
  #include "Browser.h"
  #include "BrowserMaster.h"
+@@ -45,9 +90,6 @@
+ #include "DlgTexProp.h"
+ #include "BrowserAnimation.h"
+ 
+-#ifdef WITH_LIPSINC
+-	#include "BrowserLIPSinc.h"
+-#endif
+ 
+ #include "SurfacePropSheet.h"
+ #include "BuildPropSheet.h"
+@@ -75,9 +117,6 @@ extern UNREALED_API class FMaterialTools* GMaterialTools;
+ extern WBrowserMaster* GBrowserMaster;
+ extern WBrowserAnimation* GBrowserAnimation;
+ 
+-#ifdef WITH_LIPSINC
+-	extern WBrowserLIPSinc* GBrowserLIPSinc;
+-#endif
+ 
+ extern UPrefab* GCurrentPrefab;
+ extern ULevel* GPrefabLevel;		// A temporary level we assign to the prefab viewport, where we hold the prefabs actors for viewing.

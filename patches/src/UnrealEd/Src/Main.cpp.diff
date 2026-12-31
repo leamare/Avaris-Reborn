@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
-similarity index 96%
-rename from Avaris-UC2004/UnrealEd/Src/Main.cpp
-rename to src/UnrealEd/Src/Main.cpp
-index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400e5ee312e 100644
---- a/Avaris-UC2004/UnrealEd/Src/Main.cpp
+diff --git a/src/UnrealEd/Src/Main.cpp b/src/UnrealEd/Src/Main.cpp
+index 5e9d53c1f876902660b0bac3b83a87ee9545cd91..a0de0861c03b8f9675f5b7285c9a8561d39a14b6 100644
+--- a/src/UnrealEd/Src/Main.cpp
 +++ b/src/UnrealEd/Src/Main.cpp
 @@ -18,9 +18,6 @@
  #include "WExportComboSceneManagerDlg.h"
@@ -39,11 +36,11 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400
 -// Log file.
 -#include "FOutputDeviceFile.h"
 -FOutputDeviceFile Log;
- 
+-
 -// Error handler.
 -#include "FOutputDeviceWindowsError.h"
 -FOutputDeviceWindowsError Error;
--
+ 
 -// Feedback.
 -#include "FFeedbackContextWindows.h"
 -FFeedbackContextWindows Warn;
@@ -61,7 +58,39 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400
  
  // Config.
  #include "FConfigCacheIni.h"
-@@ -853,7 +837,7 @@ class WLevelFrame : public WWindow
+@@ -230,9 +214,6 @@ WBrowserGroup* GBrowserGroup = NULL;
+ WBrowserActor* GBrowserActor = NULL;
+ WBrowserTexture* GBrowserTexture = NULL;
+ 
+-#ifdef WITH_LIPSINC
+-	WBrowserLIPSinc* GBrowserLIPSinc = NULL;
+-#endif
+ 
+ HWND GBrowserTextureHwnd = NULL;
+ WBrowserStaticMesh* GBrowserStaticMesh = NULL;
+@@ -420,9 +401,6 @@ void RefreshEditor( INT InFlags )
+ 	if( InFlags&ERefreshEditor_StaticMeshBrowser ) GBrowserMaster->RefreshBrowser( eBROWSER_STATICMESH );
+ 	if( InFlags&ERefreshEditor_TextureBrowser ) GBrowserMaster->RefreshBrowser( eBROWSER_TEXTURE );
+ 
+-#ifdef WITH_LIPSINC
+-	if( InFlags&ERefreshEditor_LIPSincBrowser ) GBrowserMaster->RefreshBrowser( eBROWSER_LIPSINC );
+-#endif
+ 
+ 	if( InFlags&ERefreshEditor_Matinee )
+ 	{
+@@ -582,11 +560,6 @@ class WLevelFrame : public WWindow
+ 		GConfig->SetString( TEXT("Directories"), TEXT("PSK"), *GLastDir[eLASTDIR_PSA], TEXT("UnrealEd.ini") );
+ 		GConfig->SetString( TEXT("Directories"), TEXT("PSA"), *GLastDir[eLASTDIR_PSK], TEXT("UnrealEd.ini") );
+ 
+-#ifdef WITH_LIPSINC
+-		GConfig->SetString( TEXT("Directories"), TEXT("LBP"), *GLastDir[eLASTDIR_LBP], TEXT("UnrealEd.ini") );
+-		GConfig->SetString( TEXT("Directories"), TEXT("LTF"), *GLastDir[eLASTDIR_LTF], TEXT("UnrealEd.ini") );
+-		GConfig->SetString( TEXT("Directories"), TEXT("IEX"), *GLastDir[eLASTDIR_IEX], TEXT("UnrealEd.ini") );
+-#endif
+ 
+ 		// Background image
+ 		GConfig->SetInt( TEXT("Background Image"), TEXT("Active"), (hImage != NULL), TEXT("UnrealEd.ini") );
+@@ -853,7 +826,7 @@ class WLevelFrame : public WWindow
  				SizeY = pVC->ViewportFrame->Viewport->SizeY;
  
  				GConfig->GetString( l_chName, TEXT("Device"), Device, TEXT("UnrealEd.ini") );
@@ -70,7 +99,74 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400
  
  				pVC->ViewportFrame->Viewport->TryRenderDevice( *Device, SizeX, SizeY, 0 );
  			}
-@@ -3127,6 +3111,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -1371,9 +1344,6 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+ 		SAFEDELETENULL(GBrowserMusic);
+ 		SAFEDELETENULL(GBrowserGroup);
+ 
+-#ifdef WITH_LIPSINC
+-		SAFEDELETENULL(GBrowserLIPSinc);
+-#endif
+ 
+ 		SAFEDELETENULL(GBrowserMaster);
+ 		SAFEDELETENULL(GBrowserActor);
+@@ -1406,9 +1376,6 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+ 		guard(WEditorFrame::OnCommand);
+ 		TCHAR l_chCmd[512];
+ 
+-#ifdef WITH_LIPSINC
+-		static UBOOL bLIPSincCanPaste = 0;
+-#endif
+ 
+ 		if( Command >= IDMN_ACTORPOPUPITEMS_BASE && Command < IDMN_ACTORPOPUPITEMS_MAX )
+ 		{
+@@ -1799,14 +1766,6 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+ 			}
+ 			break;
+ 
+-#ifdef WITH_LIPSINC
+-			case ID_BrowserLIPSinc:
+-			{
+-				GBrowserMaster->ShowBrowser(eBROWSER_LIPSINC);
+-				if( GBrowserLIPSinc->IsDocked() ) GBrowserMaster->Show(1);
+-			}
+-			break;
+-#endif
+ 
+ 			case IDMN_CODE_FRAME:
+ 			{
+@@ -2360,15 +2319,6 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+ 						GBrowserMaster->ShowBrowser(eBROWSER_GROUP);
+ 						break;
+ 
+-#ifdef WITH_LIPSINC
+-					case eBROWSER_LIPSINC:
+-						SAFEDELETENULL(GBrowserLIPSinc);
+-						GBrowserLIPSinc = NEW WBrowserLIPSinc( TEXT("LIPSinc Browser"), GBrowserMaster, GEditorFrame->hWnd );
+-						check(GBrowserLIPSinc);
+-						GBrowserLIPSinc->OpenWindow( 1 );
+-						GBrowserMaster->ShowBrowser(eBROWSER_LIPSINC);
+-						break;
+-#endif
+ 
+ 					case eBROWSER_MUSIC:
+ 						SAFEDELETENULL(GBrowserMusic);
+@@ -2453,15 +2403,6 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+ 						GBrowserMaster->ShowBrowser(eBROWSER_GROUP);
+ 						break;
+ 
+-#ifdef WITH_LIPSINC
+-					case eBROWSER_LIPSINC:
+-						SAFEDELETENULL(GBrowserLIPSinc);
+-						GBrowserLIPSinc = NEW WBrowserLIPSinc( TEXT("LIPSinc Browser"), GEditorFrame, GEditorFrame->hWnd );
+-						check(GBrowserLIPSinc);
+-						GBrowserLIPSinc->OpenWindow( 0 );
+-						GBrowserMaster->ShowBrowser(eBROWSER_LIPSINC);
+-						break;
+-#endif
+ 
+ 					case eBROWSER_MUSIC:
+ 						SAFEDELETENULL(GBrowserMusic);
+@@ -3088,6 +3029,8 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  
  			case WM_EDC_MAPCHANGE:
  			{
@@ -79,7 +175,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400
  				GPrefabLevel = NULL;
  				GBrowserPrefab->RefreshLevel();
  				GBrowserPrefab->RefreshViewport();
-@@ -3140,7 +3126,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
+@@ -3101,7 +3044,7 @@ class WEditorFrame : public WMdiFrame, public FNotifyHook
  				// Rebuild the collision hash if necessary
  				// A "1" will be in the lParam if this map change is something major ("new", "open", etc).  Minor things like 
  				// brush subtraction will set it to "0".
@@ -88,7 +184,7 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400
  				{
  					GUnrealEd->Level->SetActorCollision(0, 1);
  					GUnrealEd->Level->SetActorCollision(1);
-@@ -4228,11 +4214,7 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+@@ -4189,11 +4132,7 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
  		appSprintf( chLogFilename, TEXT("%s%s"), appBaseDir(), TEXT("Editor.log"));
  		appStrcpy( Log.Filename, chLogFilename );
  
@@ -101,3 +197,71 @@ index c1d4bd2140712536c377cca3f84f631a2392c435..edbfe9dc3a28849ae5ea7b9c08a06400
  
  		// Init windowing.
  		InitWindowing();
+@@ -4210,9 +4149,6 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+ 		IMPLEMENT_WINDOWCLASS(WBrowserMusic,CS_DBLCLKS | CS_VREDRAW | CS_HREDRAW);
+ 		IMPLEMENT_WINDOWCLASS(WBrowserGroup,CS_DBLCLKS | CS_VREDRAW | CS_HREDRAW);
+ 
+-#ifdef WITH_LIPSINC
+-		IMPLEMENT_WINDOWCLASS(WBrowserLIPSinc,CS_DBLCLKS | CS_VREDRAW | CS_HREDRAW);
+-#endif
+ 
+ 		IMPLEMENT_WINDOWCLASS(WBrowserMaster,CS_DBLCLKS  | CS_VREDRAW | CS_HREDRAW);
+ 		IMPLEMENT_WINDOWCLASS(WBrowserTexture,CS_DBLCLKS | CS_VREDRAW | CS_HREDRAW);
+@@ -4354,9 +4290,6 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+ 		GLogWindow->OpenWindow( ShowLog, 0 );
+ 		GLogWindow->MoveWindow( 100, 100, 450, 450, 0 );
+ 
+-#ifdef WITH_LIPSINC
+-		GLIPSincInitEditor();  
+-#endif
+ 
+ 		// Init engine.
+ 		GEditor = GUnrealEd = InitUnrealEdEngine();
+@@ -4394,11 +4327,6 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+ 		if( !GConfig->GetString( TEXT("Directories"), TEXT("PSA"), GLastDir[eLASTDIR_PSA], TEXT("UnrealEd.ini") ) )		GLastDir[eLASTDIR_PSA] = TEXT("..\\animations");
+ 		if( !GConfig->GetString( TEXT("Directories"), TEXT("PSK"), GLastDir[eLASTDIR_PSK], TEXT("UnrealEd.ini") ) )		GLastDir[eLASTDIR_PSK] = TEXT("..\\animations");
+ 
+-#ifdef WITH_LIPSINC
+-		if( !GConfig->GetString( TEXT("Directories"), TEXT("LBP"), GLastDir[eLASTDIR_LBP], TEXT("UnrealEd.ini") ) )		GLastDir[eLASTDIR_LBP] = TEXT(".\\LIPSincData");
+-		if( !GConfig->GetString( TEXT("Directories"), TEXT("LTF"), GLastDir[eLASTDIR_LTF], TEXT("UnrealEd.ini") ) )     GLastDir[eLASTDIR_LTF] = TEXT(".\\LIPSincData");
+-		if( !GConfig->GetString( TEXT("Directories"), TEXT("IEX"), GLastDir[eLASTDIR_IEX], TEXT("UnrealEd.ini") ) )     GLastDir[eLASTDIR_IEX] = TEXT(".\\LIPSincData");
+-#endif
+ 
+ 		if( !GConfig->GetString( TEXT("URL"), TEXT("MapExt"), GMapExt, TEXT("avaris.ini") ) )		GMapExt = TEXT("unr");
+ 		GUnrealEd->Exec( *FString::Printf(TEXT("MODE MAPEXT=%s"), *GMapExt ) );
+@@ -4444,9 +4372,6 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+ 		GBrowserMaster->Browsers[eBROWSER_STATICMESH] = (WBrowser**)(&GBrowserStaticMesh);
+ 		GBrowserMaster->Browsers[eBROWSER_PREFAB] = (WBrowser**)(&GBrowserPrefab);
+ 		
+-#ifdef WITH_LIPSINC
+-		GBrowserMaster->Browsers[eBROWSER_LIPSINC] = (WBrowser**)(&GBrowserLIPSinc);
+-#endif 
+ 		
+ 		GBuildSheet = NEW WBuildPropSheet( TEXT("Build Options"), GEditorFrame );
+ 		GBuildSheet->OpenWindow();
+@@ -4527,15 +4452,6 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+ 			GBrowserGroup->Show( bActive );
+ 		}
+ 
+-#ifdef WITH_LIPSINC
+-		if(!GConfig->GetInt( TEXT("LIPSinc Browser"), TEXT("Docked"), bDocked, TEXT("UnrealEd.ini") ))	bDocked = FALSE;
+-		SendMessageX( GEditorFrame->hWnd, WM_COMMAND, bDocked ? WM_BROWSER_DOCK : WM_BROWSER_UNDOCK, eBROWSER_LIPSINC );
+-		if( !bDocked )
+-		{
+-			if(!GConfig->GetInt( *GBrowserLIPSinc->PersistentName, TEXT("Active"), bActive, TEXT("UnrealEd.ini") ))	bActive = FALSE;
+-			GBrowserLIPSinc->Show( bActive );
+-		}
+-#endif
+ 
+ 		if(!GConfig->GetInt( TEXT("Static Mesh Browser"), TEXT("Docked"), bDocked, TEXT("UnrealEd.ini") ))	bDocked = FALSE;
+ 		SendMessageX( GEditorFrame->hWnd, WM_COMMAND, bDocked ? WM_BROWSER_DOCK : WM_BROWSER_UNDOCK, eBROWSER_STATICMESH );
+@@ -4601,9 +4517,6 @@ INT WINAPI WinMain( HINSTANCE hInInstance, HINSTANCE hPrevInstance, char* InCmdL
+ 		if( !GIsRequestingExit )
+ 			MainLoop( GUnrealEd );
+ 
+-#ifdef WITH_LIPSINC
+-		GLIPSincShutdownEditor();
+-#endif
+ 
+ 		GRebuildTools.Shutdown();
+ 		GFileManager->Delete(TEXT("Running.ini"),0,0);

@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp b/src/UnrealEd/Src/UnEdRend
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp
 rename to src/UnrealEd/Src/UnEdRend.cpp
-index 53bdb5ad2a8d735099327ee4c5dd70f436e07eec..c636934f3a1bba1eeac94b65b4f4ce25e6faff61 100644
+index 53bdb5ad2a8d735099327ee4c5dd70f436e07eec..d64ee85e4c9d1a8ce99f4047e2c0b2873c4dc76a 100644
 --- a/Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp
 +++ b/src/UnrealEd/Src/UnEdRend.cpp
 @@ -7,7 +7,6 @@
@@ -13,3 +13,13 @@ index 53bdb5ad2a8d735099327ee4c5dd70f436e07eec..c636934f3a1bba1eeac94b65b4f4ce25
  #pragma DISABLE_OPTIMIZATION
  
  extern TArray<FVertexHit> VertexHitList;
+@@ -277,9 +276,6 @@ void UUnrealEdEngine::DrawWireBackground( FSceneNode* SceneNode )
+ 				|| SceneNode->Viewport->Actor->RendMap == REN_MeshView
+ 				|| SceneNode->Viewport->Actor->RendMap == REN_Animation
+ 				
+-#ifdef WITH_LIPSINC
+-				|| SceneNode->Viewport->Actor->RendMap == REN_LIPSinc
+-#endif
+ 
+ 				)
+ 		{

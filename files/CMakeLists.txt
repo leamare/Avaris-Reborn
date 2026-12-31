@@ -599,7 +599,6 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     Original/Editor/Src/UListBrokenDistortionCommandlet.cpp
     Original/Editor/Src/UListDuplicateEmittersCommandlet.cpp
     Original/Editor/Src/UMapConvertCommandlet.cpp
-    Original/Editor/Src/UMasterCommandlet.cpp
     Original/Editor/Src/UPkgCommandlet.cpp
     Original/Editor/Src/URebuildPathsCommandlet.cpp
     Original/Editor/Src/URedigestAnimationsCommandlet.cpp

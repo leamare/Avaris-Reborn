@@ -1,8 +1,8 @@
 diff --git a/Avaris-UC2004/UnrealEd/Src/ViewportFrame.cpp b/src/UnrealEd/Src/ViewportFrame.cpp
-similarity index 96%
+similarity index 95%
 rename from Avaris-UC2004/UnrealEd/Src/ViewportFrame.cpp
 rename to src/UnrealEd/Src/ViewportFrame.cpp
-index af4bd838b7c2714adf1995cd28d8c45fe39ff4e6..57da02ff81987d74cc84e7eb42afd80393ef44cb 100644
+index af4bd838b7c2714adf1995cd28d8c45fe39ff4e6..82f9cd889adc43d7bec1aca7f3c91feaf50854ed 100644
 --- a/Avaris-UC2004/UnrealEd/Src/ViewportFrame.cpp
 +++ b/src/UnrealEd/Src/ViewportFrame.cpp
 @@ -10,7 +10,7 @@
@@ -14,3 +14,15 @@ index af4bd838b7c2714adf1995cd28d8c45fe39ff4e6..57da02ff81987d74cc84e7eb42afd803
  
  extern WSurfacePropSheet* GSurfPropSheet;
  extern WBuildPropSheet* GBuildSheet;
+@@ -926,11 +926,6 @@ void WViewportFrame::UpdateWindow( void )
+ 			Caption = TEXT("Animation Viewer");
+ 			break;
+ 
+-#ifdef WITH_LIPSINC
+-		case REN_LIPSinc:
+-			Caption = TEXT("LIPSinc Browser");
+-			break;
+-#endif
+ 
+ 		case REN_MaterialEditor:
+ 			Caption = TEXT("Material Editor");

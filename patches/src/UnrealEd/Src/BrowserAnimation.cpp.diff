@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp b/src/UnrealEd/Src/
 similarity index 95%
 rename from Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
 rename to src/UnrealEd/Src/BrowserAnimation.cpp
-index 46671bfd29193dd22d9d3d60891de4eb770df9c9..f9675eaee4aba9e0d22235563ddb9d62502a6701 100644
+index 46671bfd29193dd22d9d3d60891de4eb770df9c9..623b0c31491c517d210fb0e32e2a359830c5d597 100644
 --- a/Avaris-UC2004/UnrealEd/Src/BrowserAnimation.cpp
 +++ b/src/UnrealEd/Src/BrowserAnimation.cpp
 @@ -223,8 +223,8 @@ class WDlgNewMesh : public WDialog
@@ -150,7 +150,17 @@ index 46671bfd29193dd22d9d3d60891de4eb770df9c9..f9675eaee4aba9e0d22235563ddb9d62
  						
  			// Any linkup dependent on this mesh ?
  			INT DependentLinkups = 0;
-@@ -4758,7 +4751,7 @@ void WBrowserAnimation::Draw( UViewport* Viewport )
+@@ -2862,9 +2855,6 @@ void WBrowserAnimation::OnMeshDelete()
+ 		OnPackageSelectionChange(); 
+ 		RefreshAll();
+ 
+-#ifdef WITH_LIPSINC
+-		GBrowserMaster->RefreshAll();
+-#endif
+ 
+ 	}
+ 	else
+@@ -4758,7 +4748,7 @@ void WBrowserAnimation::Draw( UViewport* Viewport )
  		FLineBatcher LineBatcher(Viewport->RI);
          Viewport->RI->SetTransform(TT_LocalToWorld, FMatrix::Identity);
  		FColor Color(245,63,93,0);		

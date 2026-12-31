@@ -1,0 +1,35 @@
+diff --git a/Avaris-UC2004/UnrealEd/Inc/UnrealEdMisc.h b/src/UnrealEd/Inc/UnrealEdMisc.h
+similarity index 90%
+rename from Avaris-UC2004/UnrealEd/Inc/UnrealEdMisc.h
+rename to src/UnrealEd/Inc/UnrealEdMisc.h
+index b1e0b00bd400bfb4daa6e2ef6eea1d769d59bea1..4d496cfcbe0643b3ea3fbce2debf745a1ec41921 100644
+--- a/Avaris-UC2004/UnrealEd/Inc/UnrealEdMisc.h
++++ b/src/UnrealEd/Inc/UnrealEdMisc.h
+@@ -21,12 +21,7 @@ enum eBROWSER {
+ 	eBROWSER_SOUND		= 7,
+ 	eBROWSER_MUSIC		= 8,
+ 
+-#ifdef WITH_LIPSINC
+-	eBROWSER_LIPSINC	= 9,
+-	eBROWSER_MAX		= 10
+-#else
+ 	eBROWSER_MAX		= 9
+-#endif
+ 
+ };
+ 
+@@ -46,14 +41,7 @@ enum eLASTDIR {
+ 	eLASTDIR_PSA    = 12,
+ 	eLASTDIR_PSK    = 13,
+ 
+-#ifdef WITH_LIPSINC
+-	eLASTDIR_LBP	= 14,
+-	eLASTDIR_LTF	= 15,
+-	eLASTDIR_IEX    = 16,
+-	eLASTDIR_MAX	= 17
+-#else
+ 	eLASTDIR_MAX	= 14 
+-#endif
+ 
+ };
+ 

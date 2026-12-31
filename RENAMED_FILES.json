@@ -92,10 +92,6 @@
     "to": "src/Editor/Src/UMapConvertCommandlet.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UMasterCommandlet.cpp",
-    "to": "src/Editor/Src/UMasterCommandlet.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UPkgCommandlet.cpp",
     "to": "src/Editor/Src/UPkgCommandlet.cpp"
   },
@@ -208,16 +204,8 @@
     "to": "src/UnrealEd/Inc/UnEngineWin.h"
   },
   {
-    "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",
-    "to": "src/ImpersonatorLib/include/ImpersonatorLib.h"
-  },
-  {
     "from": "Avaris-UC2004/Launch/Src/Res/afxres.h",
     "to": "src/WinDrv/Src/Res/afxres.h"
-  },
-  {
-    "from": "Avaris-UC2004/Setup/Inc/Setup.h",
-    "to": "src/Setup/Inc/Setup.h"
   },
   {
     "from": "Avaris-UC2004/Setup/Src/Res/afxres.h",
@@ -328,16 +316,16 @@
     "to": "src/UnrealEd/Inc/UnrealEdClasses.h"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Inc/UnrealEdMisc.h",
-    "to": "src/UnrealEd/Inc/UnrealEdMisc.h"
-  },
-  {
     "from": "Avaris-UC2004/UnrealEd/Inc/ViewportFrame.h",
     "to": "src/UnrealEd/Inc/ViewportFrame.h"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Inc/WExportComboSceneManagerDlg.h",
     "to": "src/UnrealEd/Inc/WExportComboSceneManagerDlg.h"
+  },
+  {
+    "from": "Avaris-UC2004/UnrealEd/Src/BrowserLIPSinc.cpp",
+    "to": "src/UnrealEd/Src/BrowserLIPSinc.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/BuildPropSheet.cpp",
@@ -362,6 +350,10 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/KarmaEditorSupport.cpp",
     "to": "src/UnrealEd/Src/KarmaEditorSupport.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/UnrealEd/Src/Main.cpp",
+    "to": "src/UnrealEd/Src/Main.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/ParticleEditorComponent.cpp",
