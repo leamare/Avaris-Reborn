@@ -13,8 +13,6 @@
 #include "FConfigCacheIni.h"
 #include "Messages.h"
 #include "SystemFiles.h"
-#ifdef _WIN32
-#endif
 
 extern "C" { TCHAR GPackage[64] = TEXT("SDLLaunch"); }
 
@@ -23,8 +21,6 @@ static FLogFile Log;
 static FConsoleErrors Error;
 static FConsoleMessages Warn;
 static FSystemFileManager FileManager;
-#ifdef _WIN32
-#endif
 
 // -BENCHMARK -SECONDS=n plays n seconds of game time in equal steps, however long the frames take, and
 // writes their durations to ../Benchmark.

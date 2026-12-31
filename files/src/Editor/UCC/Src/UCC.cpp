@@ -22,8 +22,6 @@ static FLogFile Log;
 static FConsoleErrors Error;
 static FConsoleMessages Warn;
 static FSystemFileManager FileManager;
-#ifdef _WIN32
-#endif
 
 static INT Compare(FString& First, FString& Second)
 {
