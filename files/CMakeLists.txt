@@ -222,7 +222,6 @@ target_link_libraries(Core PRIVATE avaris_build_flags avaris_zlib Threads::Threa
 set_target_properties(Core PROPERTIES PREFIX "")
 
 add_library(Engine SHARED
-  Original/Engine/Src/AFileLog.cpp
   src/Engine/Render/Src/RenderTrace.cpp
   src/Engine/Navigation/Src/NavigationPoint.cpp
   src/Engine/Navigation/Src/PathNetwork.cpp
@@ -360,6 +359,21 @@ add_library(Engine SHARED
   src/Engine/Counters/Src/CounterGraph.cpp
   src/Engine/Counters/Src/CounterScreen.cpp
   src/Engine/Counters/Src/Counters.cpp
+  src/Engine/Game/Src/EngineBase.cpp
+  src/Engine/Game/Src/GameCommands.cpp
+  src/Engine/Game/Src/GameDrawing.cpp
+  src/Engine/Game/Src/GameEngine.cpp
+  src/Engine/Game/Src/GameLoading.cpp
+  src/Engine/Game/Src/GameTravel.cpp
+  src/Engine/Game/Src/GameUrl.cpp
+  src/Engine/Game/Src/LevelStart.cpp
+  src/Engine/Game/Src/LogFile.cpp
+  src/Engine/Game/Src/MapFixes.cpp
+  src/Engine/Game/Src/MapNames.cpp
+  src/Engine/Game/Src/MemoryCommands.cpp
+  src/Engine/Game/Src/Player.cpp
+  src/Engine/Game/Src/GameSaves.cpp
+  src/Engine/Game/Src/ServerCommandlet.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
@@ -368,14 +382,10 @@ add_library(Engine SHARED
   Original/Engine/Src/UnCameraEffects.cpp
   Original/Engine/Src/UnCamMgr.cpp
   Original/Engine/Src/UnConvexVolume.cpp
-  Original/Engine/Src/UnEngine.cpp
-  Original/Engine/Src/UnGame.cpp
-  Original/Engine/Src/UnGameUtilities.cpp
   Original/Engine/Src/UnLodMesh.cpp
   Original/Engine/Src/UnMesh.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
-  Original/Engine/Src/UnPlayer.cpp
   Original/Engine/Src/UnRebuildTools.cpp
   Original/Engine/Src/UnRender.cpp
   Original/Engine/Src/UnRenderActorLighting.cpp
@@ -395,7 +405,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnStaticMesh.cpp
   Original/Engine/Src/UnStaticMeshBuild.cpp
   src/Commons/Src/UnXboxData.cpp
-  Original/Engine/Src/UnURL.cpp
   Original/Engine/Src/UnVertMesh.cpp
   Original/Engine/Src/UnViewportMgr.cpp
   src/Engine/Net/Src/ActorChannel.cpp
@@ -407,7 +416,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc src/Engine/Materials/Inc src/Engine/Canvas/Inc src/Engine/Counters/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc src/Engine/Materials/Inc src/Engine/Canvas/Inc src/Engine/Counters/Inc src/Engine/Game/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -630,6 +639,9 @@ if(BUILD_TESTING)
   add_executable(CanvasTests tests/CanvasTests.cpp)
   target_link_libraries(CanvasTests PRIVATE avaris_build_flags Engine)
   add_test(NAME CanvasTests COMMAND CanvasTests)
+  add_executable(UrlTests tests/UrlTests.cpp)
+  target_link_libraries(UrlTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME UrlTests COMMAND UrlTests)
   add_executable(CounterTests tests/CounterTests.cpp)
   target_link_libraries(CounterTests PRIVATE avaris_build_flags Engine)
   add_test(NAME CounterTests COMMAND CounterTests)

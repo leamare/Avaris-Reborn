@@ -252,10 +252,6 @@
     "to": "src/Engine/Inc/UnDDraw.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnEngine.h",
-    "to": "src/Engine/Inc/UnEngine.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnEngineGnuG.h",
     "to": "src/Engine/Inc/UnEngineGnuG.h"
   },
@@ -264,16 +260,8 @@
     "to": "src/Engine/Inc/UnEngineWin.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnGame.h",
-    "to": "src/Engine/Inc/UnGame.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnLodMesh.h",
     "to": "src/Engine/Inc/UnLodMesh.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnPlayer.h",
-    "to": "src/Engine/Inc/UnPlayer.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnRebuildTools.h",
@@ -288,10 +276,6 @@
     "to": "src/Engine/Inc/UnSkeletalMesh.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnURL.h",
-    "to": "src/Engine/Inc/UnURL.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnVertMesh.h",
     "to": "src/Engine/Inc/UnVertMesh.h"
   },
@@ -302,14 +286,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnVolume.h",
     "to": "src/Engine/Inc/UnVolume.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnEngine.cpp",
-    "to": "src/Engine/Src/UnEngine.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnGame.cpp",
-    "to": "src/Engine/Src/UnGame.cpp"
   },
   {
     "from": "Avaris-UC2004/Engine/Src/UnRenderBatch.cpp",
