@@ -4,7 +4,6 @@
   {"path": "src/Editor/Src/UnEdExp.cpp", "first": 640, "count": 74},
   {"path": "src/Editor/Src/UnEdExp.cpp", "first": 729, "count": 62},
   {"path": "src/Editor/Src/UnEdSrv.cpp", "first": 4902, "count": 24},
-  {"path": "src/Engine/Classes/MovieMaterial.uc", "first": 119, "count": 33},
   {"path": "src/Engine/Inc/Engine.h", "first": 255, "count": 128},
   {"path": "src/Engine/Inc/Engine.h", "first": 384, "count": 51},
   {"path": "src/Engine/Inc/Engine.h", "first": 436, "count": 21},
@@ -42,5 +41,7 @@
   {"path": "src/UnrealEd/Inc/TerrainEditSheet.h", "first": 1366, "count": 16},
   {"path": "src/UnrealEd/Inc/UnrealEdClasses.h", "first": 216, "count": 41},
   {"path": "src/UnrealEd/Src/BuildPropSheet.cpp", "first": 128, "count": 22},
-  {"path": "src/UnrealEd/Src/SurfacePropSheet.cpp", "first": 345, "count": 16}
+  {"path": "src/UnrealEd/Src/SurfacePropSheet.cpp", "first": 345, "count": 16},
+  {"path": "src/WinDrv/Src/WinViewport.cpp", "first": 488, "count": 18},
+  {"path": "src/WinDrv/Src/WinViewport.cpp", "first": 2591, "count": 27}
 ]

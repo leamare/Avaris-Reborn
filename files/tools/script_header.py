@@ -12,6 +12,8 @@ the native code calls it.
 
 A class that is declared noexport has its members in another header, those are not checked here.
 
+The scripts of the game are not part of this repository, AVARIS_SCRIPTS names the directory with their packages.
+
 Only the header of GUI is written by this script. Those of other packages have more parts by hand.
 """
 import argparse
@@ -23,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src"
 ORIGINAL = ROOT / "Original"
+SCRIPTS = Path(os.environ.get("AVARIS_SCRIPTS", ROOT.parent / "Avaris-UC2004"))
 WIDTH = 108
 
 PLAIN_TYPES = {"int": "INT", "float": "FLOAT", "bool": "BITFIELD", "byte": "BYTE", "name": "FName", "pointer": "void*", "delegate": "FScriptDelegate"}
@@ -271,7 +274,7 @@ class Scripts:
         self.classes = {}
         self.packages = {}
         self.parsed = {}
-        for path in sorted([*SOURCE.glob("**/Classes/*.uc"), *ORIGINAL.glob("*/Classes/*.uc")], key=lambda path: path.parts[-3:]):
+        for path in sorted([*SOURCE.glob("**/Classes/*.uc"), *SCRIPTS.glob("*/Classes/*.uc")], key=lambda path: path.parts[-3:]):
             script = Script(path)
             self.classes.setdefault(script.name.lower(), script)
             self.packages.setdefault(path.parent.parent.name, []).append(script)
@@ -558,6 +561,8 @@ def main():
     arguments = parser.parse_args()
     if not arguments.show and arguments.package != ["GUI"]:
         parser.error("only --print works for packages other than GUI")
+    if not (SCRIPTS / "GUI" / "Classes").is_dir():
+        parser.error(f"there are no scripts in {SCRIPTS}")
     scripts = Scripts()
     failed = False
     for package in arguments.package:
