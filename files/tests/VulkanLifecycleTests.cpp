@@ -130,7 +130,7 @@ int RunTests()
 		BumpTexture->Mips(0).DataArray.Load();
 		const BYTE BumpBytes[] = {128, 128, 128, 0};
 		appMemcpy(&BumpTexture->Mips(0).DataArray(0), BumpBytes, sizeof(BumpBytes));
-		FStaticTexture StaticBump(BumpTexture);
+		FTexture& StaticBump = *(FTexture*)BumpTexture->GetRenderInterface();
 		const FVulkanTexture* DistortionTexture = Gpu->Initialize(Window) ? BumpDevice->RenderInterface.GetTexture(&StaticBump) : nullptr;
 		{
 			// Only textures of the interface get upscaled with this setting, also when the world used them first.
@@ -142,7 +142,7 @@ int RunTests()
 			Panel->UBits = Panel->VBits = 4;
 			new(Panel->Mips)FMipmap(4, 4, 16 * 16 * 4);
 			Panel->Mips(0).DataArray.Load();
-			FStaticTexture StaticPanel(Panel);
+			FTexture& StaticPanel = *(FTexture*)Panel->GetRenderInterface();
 			const FLOAT Perspective = Interface.State.Projection.M[2][3];
 			const auto GetUpscaledWidth = [&]()
 			{

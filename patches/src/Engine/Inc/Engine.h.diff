@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..b53133337af97b1c77e505c234afcc5c35dd415a 100644
+index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..a01b04540656cbb61a02811b9ada1266330569fa 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -109,14 +109,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
@@ -58,7 +58,7 @@ index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..b53133337af97b1c77e505c234afcc5c
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -227,13 +209,17 @@ struct ENGINE_API FPlayerNameInfo
+@@ -227,55 +209,63 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -79,11 +79,13 @@ index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..b53133337af97b1c77e505c234afcc5c
  #include "UnRenderResource.h"	// Render resource objects.
  #include "PushBuffer.h"//jg -- Include our generic pushbuffer definition
  #include "UnRenDev.h"			// Rendering interface definition.
-@@ -241,41 +227,46 @@ struct ENGINE_API FPlayerNameInfo
- #include "UnMaterial.h"			// Materials
- #include "UnPixelShaderMaterial.h"	// Pixel Shader Materials
- #include "UnTex.h"				// Texture and palette.
+ #include "UnRenderUtil.h"		// Rendering utilities.
+-#include "UnMaterial.h"			// Materials
+-#include "UnPixelShaderMaterial.h"	// Pixel Shader Materials
+-#include "UnTex.h"				// Texture and palette.
 -#include "UnModel.h"			// Model class.
++#include "Materials.h"			// Materials
++#include "Textures.h"			// Texture and palette.
 +#include "Bsp.h"				// Model class.
  #include "UnAnim.h"				// Animation.
  #include "UnComponents.h"		// Forward declarations of object components of actors

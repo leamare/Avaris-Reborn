@@ -133,6 +133,16 @@ private:
 	UMovieMaterial* Movie;
 };
 
+void UMovieMaterial::PreSetMaterial(FLOAT TimeSeconds)
+{
+	// Shown until the first picture is there.
+	if (!LoadingFallback)
+		LoadingFallback = LoadObject<UMaterial>(NULL, TEXT("T_Portrait.Arena.UI_Arena_Null_Portrait"), NULL, 0, NULL);
+
+	bNeedsFrameUpdate = TimeSeconds != LastAdvanceTime || bUpdateWhenPaused;
+	LastAdvanceTime = TimeSeconds;
+}
+
 FBaseTexture* UMovieMaterial::GetRenderInterface()
 {
 	if (!RenderInterface)

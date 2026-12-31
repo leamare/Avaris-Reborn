@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
-index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1f6f5c85d749d652fe0fa4866d2022a9d44d256c 100644
+index 95c3d0ccf2da2884d17ce0d743b582691fe180ff..b194e053121285aab99d0df843f062d03b95032c 100644
 --- a/src/Engine/Inc/EngineClasses.h
 +++ b/src/Engine/Inc/EngineClasses.h
 @@ -743,7 +743,7 @@ public:
@@ -210,59 +210,286 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1f6f5c85d749d652fe0fa4866d2022a9
  };
  
  
-@@ -6612,7 +6619,7 @@ class ENGINE_API USubActionTrigger : public UMatSubAction
+@@ -6612,162 +6619,165 @@ class ENGINE_API USubActionTrigger : public UMatSubAction
  public:
      FName EventName;
      DECLARE_CLASS(USubActionTrigger,UMatSubAction,0,Engine)
--    #include "USubActionTrigger.h"
 +    #include "SubActionMethods.h"
  };
  
- enum EAlphaOperation
-@@ -6815,6 +6822,9 @@ public:
-     BYTE TexCoordSource;
-     BYTE TexCoordCount;
-     BITFIELD TexCoordProjected:1 GCC_PACK(4);
-+#ifndef _WIN32
-+    BYTE _RetailPadding[3];
-+#endif
-     DECLARE_CLASS(UTexModifier,UModifier,0,Engine)
- 	
- 	virtual FMatrix* GetMatrix(FLOAT TimeSeconds) { return NULL; }
-@@ -7040,9 +7050,11 @@ public:
- 	
- 	void Dispose(void);
- 	
--	void LoadInMemoryMovie(void);
++#include "MaterialClasses.h"
+ 
+-class ENGINE_API UTexCoordSource : public UTexModifier
++enum EBoneTranslationMethod
+ {
+-public:
+-    INT SourceChannel;
+-    DECLARE_CLASS(UTexCoordSource,UTexModifier,0,Engine)
+-	void PostEditChange();
++    BTM_Automatic           =0,
++    BTM_UseKeyPosition      =1,
++    BTM_UseBoneLength       =2,
++    BTM_MAX                 =3,
+ };
+-
+-enum ETexEnvMapType
++enum EAnimCompressMethod
+ {
+-    EM_WorldSpace           =0,
+-    EM_CameraSpace          =1,
+-    EM_SphereMap            =2,
+-    EM_ProjectSpace         =3,
+-    EM_SphereMapOld         =4,
+-    EM_MAX                  =5,
++    ACM_Raw                 =0,
++    ACM_Classic             =1,
++    ACM_Quantized16bit      =2,
++    ACM_MAX                 =3,
+ };
+-
+-class ENGINE_API UTexEnvMap : public UTexModifier
++enum EMeshHardwareStreamDesired
+ {
+-public:
+-    BYTE EnvMapType;
+-    DECLARE_CLASS(UTexEnvMap,UTexModifier,0,Engine)
 -	
--	void StopLoadOfInMemoryMovie(void);
-+	UBOOL LoadInMemoryMovie();
-+
-+	// The sound track plays beside the picture, one movie at a time
-+	void StartSound(void);
-+	void StopSound(void);
- 	
- 	void PreSetMaterial(FLOAT TimeSeconds)
- 	{
-@@ -7104,8 +7116,6 @@ public:
- 	virtual UBitmapMaterial* Get(FTime Time,UViewport* Viewport);
- 	
- 	
--	void ClearShadowBitmap(FRenderTarget* Target,FRenderInterface* RI,
--		FColor ClearColor);
+-	virtual FMatrix* GetMatrix(FLOAT TimeSeconds);
++    MHW_SoftwareOnly        =0,
++    MHW_GPUSkinning         =1,
++    MHW_GPUSingleInfluence  =2,
++    MHW_MAX                 =3,
+ };
+-
+-
+-class ENGINE_API UTexMatrix : public UTexModifier
++enum EMeshSectionMethod
+ {
+-public:
+-    FMatrix Matrix;
+-    DECLARE_CLASS(UTexMatrix,UTexModifier,0,Engine)
+-	
+-	virtual FMatrix* GetMatrix(FLOAT TimeSeconds) { return &Matrix; }
++    MSM_SmoothOnly          =0,
++    MSM_RigidOnly           =1,
++    MSM_Mixed               =2,
++    MSM_SinglePiece         =3,
++    MSM_ForcedRigid         =4,
++    MSM_MAX                 =5,
+ };
+-
+-enum ETexOscillationType
++enum EImpLightMode
+ {
+-    OT_Pan                  =0,
+-    OT_Stretch              =1,
+-    OT_StretchRepeat        =2,
+-    OT_Jitter               =3,
+-    OT_MAX                  =4,
++    ILM_Unlit               =0,
++    ILM_PseudoShaded        =1,
++    ILM_Uniform             =2,
++    ILM_MAX                 =3,
+ };
+-
+-class ENGINE_API UTexOscillator : public UTexModifier
++enum EImpDrawMode
+ {
++    IDM_Normal              =0,
++    IDM_Fading              =1,
++    IDM_MAX                 =2,
+ };
+-
+-enum ERetriggerAction
++enum EImpSpaceMode
+ {
+-    RTA_Reverse             =0,
+-    RTA_Reset               =1,
+-    RTA_Ignore              =2,
+-    RTA_Retrigger           =3,
+-    RTA_MAX                 =4,
++    ISM_Sprite              =0,
++    ISM_Fixed               =1,
++    ISM_PivotVertical       =2,
++    ISM_PivotHorizontal     =3,
++    ISM_MAX                 =4,
  };
  
- 
-@@ -8050,8 +8060,6 @@ public:
-     BITFIELD bFrustumClipPixels:1 GCC_PACK(4);
-     class UTexture* DefaultOpacity GCC_PACK(4);
-     DECLARE_CLASS(UProjectorMultiMaterial,URenderedMaterial,0,Engine)
--	void AddProjectorEntry( FProjectorRenderInfo* ProjRenInfo );
--	void ResetProjectorEntries();
+-class ENGINE_API UTexOscillatorTriggered : public UTexOscillator
++class ENGINE_API UMeshObject : public UObject
+ {
+ public:
+-    BYTE RetriggerAction;
+-    FLOAT StopAfterPeriod GCC_PACK(4);
+-    FLOAT TriggeredTime;
+-    BITFIELD Reverse:1 GCC_PACK(4);
+-    BITFIELD Triggered:1;
+-    DECLARE_CLASS(UTexOscillatorTriggered,UTexOscillator,0,Engine)
+-	
+-	virtual FMatrix* GetMatrix(FLOAT TimeSeconds);
++    DECLARE_CLASS(UMeshObject,UObject,0,Engine)
++    NO_DEFAULT_CONSTRUCTOR(UMeshObject)
  };
  
- enum EOutputBlending
-@@ -8427,6 +8435,9 @@ public:
+-
+-class ENGINE_API UTexPanner : public UTexModifier
++enum ESkelLocationUpdate
+ {
+-public:
+-    FRotator PanDirection;
+-    FLOAT PanRate;
+-    FMatrix M;
+-    DECLARE_CLASS(UTexPanner,UTexModifier,0,Engine)
+-	
+-	virtual FMatrix* GetMatrix(FLOAT TimeSeconds);
++    PTSU_None               =0,
++    PTSU_SpawnOffset        =1,
++    PTSU_Location           =2,
++    PTSU_MAX                =3,
+ };
+-
+-
+-class ENGINE_API UTexPannerTriggered : public UTexPanner
++enum EParticleMeshSpawning
+ {
+-public:
+-    BYTE RetriggerAction;
+-    FLOAT StopAfterPeriod GCC_PACK(4);
+-    FLOAT TriggeredTime;
+-    BITFIELD Reverse:1 GCC_PACK(4);
+-    BITFIELD Triggered:1;
+-    DECLARE_CLASS(UTexPannerTriggered,UTexPanner,0,Engine)
+-	
+-	virtual FMatrix* GetMatrix(FLOAT TimeSeconds);
++    PTMS_None               =0,
++    PTMS_Linear             =1,
++    PTMS_Random             =2,
++    PTMS_MAX                =3,
+ };
+-
+-enum ETexRotationType
++enum EParticleCollisionSound
+ {
+-    TR_FixedRotation        =0,
+-    TR_ConstantlyRotating   =1,
+-    TR_OscillatingRotation  =2,
+-    TR_MAX                  =3,
++    PTSC_None               =0,
++    PTSC_LinearGlobal       =1,
++    PTSC_LinearLocal        =2,
++    PTSC_Random             =3,
++    PTSC_MAX                =4,
+ };
+-
+-class ENGINE_API UTexRotator : public UTexModifier
++enum EParticleEffectAxis
+ {
++    PTEA_NegativeX          =0,
++    PTEA_PositiveZ          =1,
++    PTEA_MAX                =2,
+ };
+-
+-
+-class ENGINE_API UTexScaler : public UTexModifier
++enum EParticleStartLocationShape
+ {
+-public:
+-    FMatrix M;
+-    FLOAT UScale;
+-    FLOAT VScale;
+-    FLOAT UOffset;
+-    FLOAT VOffset;
+-    DECLARE_CLASS(UTexScaler,UTexModifier,0,Engine)
+-	
+-	virtual FMatrix* GetMatrix(FLOAT TimeSeconds);
++    PTLS_Box                =0,
++    PTLS_Sphere             =1,
++    PTLS_Polar              =2,
++    PTLS_All                =3,
++    PTLS_MAX                =4,
+ };
+-
+-
+-struct UMovieMaterial_eventOnDonePlaying_Parms
++enum EParticleVelocityDirection
+ {
++    PTVD_None               =0,
++    PTVD_StartPositionAndOwner=1,
++    PTVD_OwnerAndStartPosition=2,
++    PTVD_AddRadial          =3,
++    PTVD_MAX                =4,
+ };
+-class ENGINE_API UMovieMaterial : public UBitmapMaterial
++enum EParticleRotationSource
+ {
++    PTRS_None               =0,
++    PTRS_Actor              =1,
++    PTRS_Offset             =2,
++    PTRS_Normal             =3,
++    PTRS_MAX                =4,
+ };
+-
+-
+-class ENGINE_API UScriptedTexture : public UBitmapMaterial
++enum EParticleCoordinateSystem
+ {
++    PTCS_Independent        =0,
++    PTCS_Relative           =1,
++    PTCS_Absolute           =2,
++    PTCS_MAX                =3,
+ };
+-
+-
+-class ENGINE_API UShadowBitmapMaterial : public UBitmapMaterial
++enum EParticleDrawStyle
+ {
++    PTDS_Regular            =0,
++    PTDS_AlphaBlend         =1,
++    PTDS_Modulated          =2,
++    PTDS_Translucent        =3,
++    PTDS_AlphaModulate_MightNotFogCorrectly=4,
++    PTDS_Darken             =5,
++    PTDS_Brighten           =6,
++    PTDS_SourceDarken       =7,
++    PTDS_MAX                =8,
+ };
+-
+-
+-class ENGINE_API UConstantMaterial : public URenderedMaterial
++enum EBlendMode
+ {
+-public:
+-    DECLARE_CLASS(UConstantMaterial,URenderedMaterial,0,Engine)
+-	
+-	
+-	
+-	virtual FColor GetColor(FLOAT TimeSeconds) { return FColor(0,0,0,0); }
++    BM_MODULATE             =0,
++    BM_MODULATE2X           =1,
++    BM_MODULATE4X           =2,
++    BM_ADD                  =3,
++    BM_ADDSIGNED            =4,
++    BM_ADDSIGNED2X          =5,
++    BM_SUBTRACT             =6,
++    BM_ADDSMOOTH            =7,
++    BM_BLENDDIFFUSEALPHA    =8,
++    BM_BLENDTEXTUREALPHA    =9,
++    BM_BLENDFACTORALPHA     =10,
++    BM_BLENDTEXTUREALPHAPM  =11,
++    BM_BLENDCURRENTALPHA    =12,
++    BM_PREMODULATE          =13,
++    BM_MODULATEALPHA_ADDCOLOR=14,
++    BM_MODULATEINVALPHA_ADDCOLOR=15,
++    BM_MODULATEINVCOLOR_ADDALPHA=16,
++    BM_HACK                 =17,
++    BM_MAX                  =18,
+ };
+ 
++class ENGINE_API UParticleEmitter : public UObject
+ {
+ public:
+     BITFIELD bTransformAccel:1 GCC_PACK(4);
+@@ -6928,6 +6938,9 @@ public:
      BITFIELD RealDisableFogging:1;
      BITFIELD AllParticlesDead:1;
      BITFIELD WarmedUp:1;
@@ -272,7 +499,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1f6f5c85d749d652fe0fa4866d2022a9
      DECLARE_FUNCTION(execDie);
      DECLARE_FUNCTION(execReset);
      DECLARE_FUNCTION(execTrigger);
-@@ -8843,7 +8854,7 @@ public:
+@@ -7344,7 +7357,7 @@ public:
      BITFIELD bAppearOffline:1;
      BITFIELD bVoiceOverSpeakers:1;
      BITFIELD bAlternateAnnouncer:1;
@@ -281,7 +508,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1f6f5c85d749d652fe0fa4866d2022a9
      BITFIELD bUseVariantCharacter:1;
      BYTE VoiceMaskingType GCC_PACK(4);
      BYTE GoreLevel;
-@@ -8923,6 +8934,7 @@ public:
+@@ -7424,6 +7437,7 @@ public:
          ProcessDelegate(ENGINE_UpdateOnlineState,&__UpdateOnlineState__Delegate,NULL);
      }
      DECLARE_CLASS(UPlayerProfile,UObject,0,Engine)
@@ -289,7 +516,7 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1f6f5c85d749d652fe0fa4866d2022a9
  };
  
  
-@@ -8944,7 +8956,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
+@@ -7445,7 +7459,7 @@ class ENGINE_API UPlayerStatCache : public UPlayerStats
  public:
      BITFIELD bQueryStarted:1 GCC_PACK(4);
      BITFIELD bQueryComplete:1;

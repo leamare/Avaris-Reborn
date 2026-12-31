@@ -232,22 +232,6 @@
     "to": "src/Engine/Inc/PushBuffer.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UCombiner.h",
-    "to": "src/Engine/Inc/UCombiner.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UFinalBlend.h",
-    "to": "src/Engine/Inc/UFinalBlend.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UModifier.h",
-    "to": "src/Engine/Inc/UModifier.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UShader.h",
-    "to": "src/Engine/Inc/UShader.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/USplitScreenMgr.h",
     "to": "src/Engine/Inc/USplitScreenMgr.h"
   },
@@ -286,14 +270,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnLodMesh.h",
     "to": "src/Engine/Inc/UnLodMesh.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnMaterial.h",
-    "to": "src/Engine/Inc/UnMaterial.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnPixelShaderMaterial.h",
-    "to": "src/Engine/Inc/UnPixelShaderMaterial.h"
   },
   {
     "from": "Avaris-UC2004/Engine/Inc/UnPlayer.h",
@@ -344,10 +320,6 @@
     "to": "src/Engine/Src/UnGame.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnMaterial.cpp",
-    "to": "src/Engine/Src/UnMaterial.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Src/UnRenderBatch.cpp",
     "to": "src/Engine/Src/UnRenderBatch.cpp"
   },
@@ -370,10 +342,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnStats.cpp",
     "to": "src/Engine/Src/UnStats.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnTex.cpp",
-    "to": "src/Engine/Src/UnTex.cpp"
   },
   {
     "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",
@@ -548,8 +516,8 @@
     "to": "src/UnrealEd/Src/UnEdAct.cpp"
   },
   {
-    "from": "Avaris-UC2004/UnrealEd/Src/UnEdClick.cpp",
-    "to": "src/UnrealEd/Src/UnEdClick.cpp"
+    "from": "Avaris-UC2004/UnrealEd/Src/UnEdCam.cpp",
+    "to": "src/UnrealEd/Src/UnEdCam.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnEdModeTools.cpp",

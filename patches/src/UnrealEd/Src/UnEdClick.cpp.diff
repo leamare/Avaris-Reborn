@@ -1,0 +1,17 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/UnEdClick.cpp b/src/UnrealEd/Src/UnEdClick.cpp
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Src/UnEdClick.cpp
+rename to src/UnrealEd/Src/UnEdClick.cpp
+index 8050fa0cd7eb389224a3ec901b94ef08e115241c..ede02090de7bf9f708b35db41ed3a6421b263c49 100644
+--- a/Avaris-UC2004/UnrealEd/Src/UnEdClick.cpp
++++ b/src/UnrealEd/Src/UnEdClick.cpp
+@@ -212,9 +212,6 @@ void HTextureView::Click( const FHitCause& Cause )
+ {
+ 	guard(HTextureView::Click);
+ 	check(Material);
+-	UTexture* Texture = Cast<UTexture>(Material);
+-	if( Texture )
+-		Texture->Click( Cause.Buttons, Cause.MouseX*Texture->USize/ViewX, Cause.MouseY*Texture->VSize/ViewY );
+ 	unguard;
+ }
+ 

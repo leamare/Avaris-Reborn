@@ -100,7 +100,7 @@ int RunTests(int argc, char** argv)
 	BumpTexture->Mips(0).DataArray.Load();
 	const BYTE BumpBytes[] = {64, 192, 128, 255};
 	appMemcpy(&BumpTexture->Mips(0).DataArray(0), BumpBytes, sizeof(BumpBytes));
-	FStaticTexture StaticBump(BumpTexture);
+	FTexture& StaticBump = *(FTexture*)BumpTexture->GetRenderInterface();
 	const FVulkanTexture* UploadedBump = Interface.GetTexture(&StaticBump);
 	if (!UploadedBump || UploadedBump->Pixels.size() != 8 || UploadedBump->Pixels[0] != 64 || UploadedBump->Pixels[1] != 192 ||
 		UploadedBump->Pixels[4] != 128 || UploadedBump->Pixels[5] != 255)
@@ -2034,7 +2034,6 @@ int RunTests(int argc, char** argv)
 
 	UCubemap* ReflectionCube = ConstructObject<UCubemap>(UCubemap::StaticClass());
 	UTexture* CubeFaces[6] = {};
-	FStaticTexture* CubeFaceResources[6] = {};
 	for (INT Face = 0; Face < 6; ++Face)
 	{
 		CubeFaces[Face] = ConstructObject<UTexture>(UTexture::StaticClass());
@@ -2054,8 +2053,6 @@ int RunTests(int argc, char** argv)
 			memcpy(&CubeFaces[Face]->Mips(0).DataArray(Pixel * 4), &FaceColors[Face], 4);
 		const FColor MipFaceColor(0, 0, BYTE(40 + Face), 255);
 		memcpy(&CubeFaces[Face]->Mips(1).DataArray(0), &MipFaceColor, 4);
-		CubeFaceResources[Face] = new FStaticTexture(CubeFaces[Face]);
-		CubeFaces[Face]->RenderInterface = appPointerIndex(CubeFaceResources[Face]);
 		ReflectionCube->Faces[Face] = CubeFaces[Face];
 	}
 	const FVulkanTexture* ResolvedReflectionCube = RotationInterface.GetTexture(ReflectionCube->GetRenderInterface());
@@ -2072,8 +2069,8 @@ int RunTests(int argc, char** argv)
 		RotationDevice->Destroy();
 		for (INT Face = 0; Face < 6; ++Face)
 		{
+			delete (FTexture*)appPointerFromIndex(CubeFaces[Face]->RenderInterface);
 			CubeFaces[Face]->RenderInterface = 0;
-			delete CubeFaceResources[Face];
 		}
 		return 1;
 	}
@@ -2086,8 +2083,8 @@ int RunTests(int argc, char** argv)
 			RotationDevice->Destroy();
 			for (INT CleanupFace = 0; CleanupFace < 6; ++CleanupFace)
 			{
+				delete (FTexture*)appPointerFromIndex(CubeFaces[CleanupFace]->RenderInterface);
 				CubeFaces[CleanupFace]->RenderInterface = 0;
-				delete CubeFaceResources[CleanupFace];
 			}
 			return 1;
 		}
@@ -2109,8 +2106,8 @@ int RunTests(int argc, char** argv)
 		RotationDevice->Destroy();
 		for (INT CleanupFace = 0; CleanupFace < 6; ++CleanupFace)
 		{
+			delete (FTexture*)appPointerFromIndex(CubeFaces[CleanupFace]->RenderInterface);
 			CubeFaces[CleanupFace]->RenderInterface = 0;
-			delete CubeFaceResources[CleanupFace];
 		}
 		return 1;
 	}
@@ -2120,8 +2117,8 @@ int RunTests(int argc, char** argv)
 	RotationDevice->Destroy();
 	for (INT Face = 0; Face < 6; ++Face)
 	{
+		delete (FTexture*)appPointerFromIndex(CubeFaces[Face]->RenderInterface);
 		CubeFaces[Face]->RenderInterface = 0;
-		delete CubeFaceResources[Face];
 	}
 
 	FSolidColorTexture CubeFaceColors[] = {
@@ -2614,8 +2611,7 @@ int RunTests(int argc, char** argv)
 		std::fprintf(stderr, "FAIL: detail fixture mip allocation is not 2x2 RGBA8\n");
 		return 1;
 	}
-	FStaticTexture StaticDetailTexture(DetailTexture);
-	DetailTexture->RenderInterface = appPointerIndex(&StaticDetailTexture);
+	DetailTexture->GetRenderInterface();
 	UTexture* DiffuseWithDetail = ConstructObject<UTexture>(UTexture::StaticClass());
 	DiffuseWithDetail->Format = TEXF_RGBA8;
 	DiffuseWithDetail->USize = DiffuseWithDetail->VSize = 2;
@@ -2630,8 +2626,7 @@ int RunTests(int argc, char** argv)
 		std::fprintf(stderr, "FAIL: diffuse fixture mip allocation is not 2x2 RGBA8\n");
 		return 1;
 	}
-	FStaticTexture StaticDiffuseWithDetail(DiffuseWithDetail);
-	DiffuseWithDetail->RenderInterface = appPointerIndex(&StaticDiffuseWithDetail);
+	DiffuseWithDetail->GetRenderInterface();
 	DiffuseWithDetail->Detail = DetailTexture;
 	DiffuseWithDetail->DetailScale = 4.f;
 	DiffuseWithDetail->FilterMode = TF_NEAREST;

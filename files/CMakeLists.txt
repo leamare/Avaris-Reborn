@@ -314,6 +314,17 @@ add_library(Engine SHARED
   src/Engine/Physics/Src/PhysicsModes.cpp
   src/Engine/Physics/Src/Turning.cpp
   src/Engine/Physics/Src/Walking.cpp
+  src/Engine/Materials/Src/ColorMaterials.cpp
+  src/Engine/Materials/Src/Font.cpp
+  src/Engine/Materials/Src/Material.cpp
+  src/Engine/Materials/Src/Palette.cpp
+  src/Engine/Materials/Src/PixelShaderMaterials.cpp
+  src/Engine/Materials/Src/ScriptedTexture.cpp
+  src/Engine/Materials/Src/SurfaceFlags.cpp
+  src/Engine/Materials/Src/Texture.cpp
+  src/Engine/Materials/Src/TextureModifiers.cpp
+  src/Engine/Materials/Src/TexturePixels.cpp
+  src/Engine/Materials/Src/TextureResource.cpp
   src/Engine/Terrain/Src/Terrain.cpp
   src/Engine/Terrain/Src/TerrainCollision.cpp
   src/Engine/Terrain/Src/TerrainDecorations.cpp
@@ -351,16 +362,13 @@ add_library(Engine SHARED
   Original/Engine/Src/UnCanvas.cpp
   Original/Engine/Src/UnConvexVolume.cpp
   Original/Engine/Src/UnEngine.cpp
-  Original/Engine/Src/UnFont.cpp
   Original/Engine/Src/UnGame.cpp
   Original/Engine/Src/UnGameUtilities.cpp
   Original/Engine/Src/UnLodMesh.cpp
-  Original/Engine/Src/UnMaterial.cpp
   Original/Engine/Src/UnMesh.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
   Original/Engine/Src/UnParams.cpp
-  Original/Engine/Src/UnPixelShaderMaterial.cpp
   Original/Engine/Src/UnPlayer.cpp
   Original/Engine/Src/UnRebuildTools.cpp
   Original/Engine/Src/UnRender.cpp
@@ -374,7 +382,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnRenderStaticMesh.cpp
   Original/Engine/Src/UnRenderUtil.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
-  Original/Engine/Src/UnScriptedTexture.cpp
   Original/Engine/Src/UnSkeletalMesh.cpp
   Original/Engine/Src/UnSkeletalMeshCollision.cpp
   Original/Engine/Src/UnSkeletalTools.cpp
@@ -383,10 +390,8 @@ add_library(Engine SHARED
   Original/Engine/Src/UnStaticMesh.cpp
   Original/Engine/Src/UnStaticMeshBuild.cpp
   Original/Engine/Src/UnStats.cpp
-  Original/Engine/Src/UnTex.cpp
   src/Commons/Src/UnXboxData.cpp
   Original/Engine/Src/UnURL.cpp
-  Original/Engine/Src/UnVertexShaderConfigs.cpp
   Original/Engine/Src/UnVertMesh.cpp
   Original/Engine/Src/UnViewportMgr.cpp
   src/Engine/Net/Src/ActorChannel.cpp
@@ -398,7 +403,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc src/Engine/Terrain/Inc src/Engine/Physics/Inc src/Engine/Level/Inc src/Engine/Collision/Inc src/Engine/Pawns/Inc src/Engine/Actors/Inc src/Engine/Materials/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -615,6 +620,9 @@ if(BUILD_TESTING)
   add_executable(WaterTests tests/WaterTests.cpp)
   target_link_libraries(WaterTests PRIVATE avaris_build_flags Engine)
   add_test(NAME WaterTests COMMAND WaterTests)
+  add_executable(MaterialTests tests/MaterialTests.cpp)
+  target_link_libraries(MaterialTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME MaterialTests COMMAND MaterialTests)
   add_executable(TerrainTests tests/TerrainTests.cpp)
   target_link_libraries(TerrainTests PRIVATE avaris_build_flags Engine)
   add_test(NAME TerrainTests COMMAND TerrainTests)
