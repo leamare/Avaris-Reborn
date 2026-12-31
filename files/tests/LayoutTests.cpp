@@ -195,7 +195,6 @@ int main()
 	UObject::StaticInit();
 	GSys = new USystem;
 	GSys->AddToRoot();
-	GEngineStats.Init();
 	struct FDelegateConstructionProbe
 	{
 		FScriptDelegate OnPreDraw;

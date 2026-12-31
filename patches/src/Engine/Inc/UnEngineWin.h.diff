@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/UnEngineWin.h b/src/Engine/Inc/UnEngineWin.h
-index ce539a869ab62ee7c9ddeab039e7946fc61b42c2..0c02c4a812e39ba79bcc71e65a020252f84f3c74 100644
+index ce539a869ab62ee7c9ddeab039e7946fc61b42c2..bab437d2fb6dd03e642c6e08690de3388c303396 100644
 --- a/src/Engine/Inc/UnEngineWin.h
 +++ b/src/Engine/Inc/UnEngineWin.h
 @@ -172,9 +172,9 @@ class WConfigPageSafeMode : public WWizardPage
@@ -29,3 +29,20 @@ index ce539a869ab62ee7c9ddeab039e7946fc61b42c2..0c02c4a812e39ba79bcc71e65a020252
  		//else if( !AlreadyRunning && GFileManager->FileSize(TEXT("Running.ini"))>=0 )
  		//	{Page = new WConfigPageSafeMode(&D); D.Title=LocalizeGeneral(TEXT("RecoveryMode"),TEXT("Startup"));}
  		if( Page )
+@@ -865,14 +858,14 @@ inline void	CMainLoop::RunLoop(void)
+ 		if( BMFrames == 1 )
+ 		{
+ 			// Get descriptions.
+-			GStats.UpdateString( BMStrings(0), 1 );
++			BMStrings(0) = GStats.TableRow( 1 );
+ 			BMFrameTimes(0) = 0.f;
+ 		}
+ 		else
+ 		{
+ 			// Get frame stats. (Index already implies the +1 for descriptions)
+ 			INT BMStringsIndex = Clamp( BMFrames - BMDiscardedFrames, 2, BMMaxFrames - BMDiscardedFrames );
+-			GStats.UpdateString( BMStrings(BMStringsIndex - 1), 0 );
++			BMStrings(BMStringsIndex - 1) = GStats.TableRow( 0 );
+ 			BMFrameTimes( BMStringsIndex - 1 ) = GStats.DWORDStats( GEngineStats.STATS_Frame_TotalCycles ) * GSecondsPerCycle * 1000.f;
+ 		}
+ 	}

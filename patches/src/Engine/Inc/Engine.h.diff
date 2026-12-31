@@ -1,8 +1,20 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..ca757d27239ed6b230f088b067e0c82ce6d9b397 100644
+index 3d21ecde466421022ee8e2fbf1e8e752ebe5504b..f443fdc50c220c3e2d37532e8362ce3fcabc465b 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
-@@ -109,14 +109,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
+@@ -31,11 +31,6 @@
+ 
+ ENGINE_API extern class FMemStack			GEngineMem;
+ ENGINE_API extern class FMemCache			GCache;
+-#ifndef FINAL_RELEASE
+-ENGINE_API extern class FStats				GStats;
+-ENGINE_API extern class FEngineStats		GEngineStats;
+-ENGINE_API extern class FStatGraph*			GStatGraph;
+-#endif
+ ENGINE_API extern class FTempLineBatcher*	GTempLineBatcher;
+ ENGINE_API extern class FMatineeTools		GMatineeTools;
+ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
+@@ -109,14 +104,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
  	const MeReal K_U2Rad = (MeReal)0.000095875262;
  #endif
  
@@ -17,7 +29,7 @@ index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..ca757d27239ed6b230f088b067e0c82c
  /*-----------------------------------------------------------------------------
  	Editor callback codes.
  -----------------------------------------------------------------------------*/
-@@ -156,9 +148,6 @@ enum EUnrealEdCallbacks
+@@ -156,9 +143,6 @@ enum EUnrealEdCallbacks
  	EDC_MaterialTreeClick			= 60,
  	EDC_RtClickMatAction			= 61,
  
@@ -27,7 +39,7 @@ index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..ca757d27239ed6b230f088b067e0c82c
  };
  
  // Used with the EDC_RefreshEditor callback to selectively refresh parts of the editor.
-@@ -177,25 +166,18 @@ enum ERefreshEditor
+@@ -177,25 +161,18 @@ enum ERefreshEditor
  	ERefreshEditor_Matinee				= 1024,
  	ERefreshEditor_Terrain				= 2048,
  
@@ -40,25 +52,25 @@ index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..ca757d27239ed6b230f088b067e0c82c
 -	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser | ERefreshEditor_LIPSincBrowser
 -#else
  	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser
--#endif
  
+-/*-----------------------------------------------------------------------------
+-	FRotatorF.
+------------------------------------------------------------------------------*/
  
 +#include "CinematicTypes.h"
  
--// Ease In and Ease Out Interpolation is done by calculating the
--// acceleration which will cover exactly half the distance in half
--// the specified time. That acceleration is applied for the first
--// half, then the inverse is applied for the second half to slow
--// down so the data point stops as it reaches the target point.
+-typedef class FDynamicActor* FActorRenderDataPtr;
+-typedef class FDynamicLight* FLightRenderDataPtr;
 +typedef INT FActorRenderDataPtr;
 +typedef INT FLightRenderDataPtr;
  
+-typedef struct FProjectorRenderInfo* FProjectorRenderInfoPtr;
 +struct FProjectorRenderInfo;
 +typedef TPointerHandle<FProjectorRenderInfo> FProjectorRenderInfoPtr;
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -227,55 +209,63 @@ struct ENGINE_API FPlayerNameInfo
+@@ -227,54 +204,61 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -68,9 +80,10 @@ index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..ca757d27239ed6b230f088b067e0c82c
  
  #include "UnRebuildTools.h"		// Tools used by UnrealEd for rebuilding the level.
 -#include "Bezier.h"				// Class for computing bezier curves
- #include "UnStats.h"			// Performance stat gathering.
+-#include "UnStats.h"			// Performance stat gathering.
 -#include "UnObj.h"				// Standard object definitions.
 -#include "UnPrim.h"				// Primitive class.
++#include "Counters.h"
 +#include "Primitive.h"
 +#include "BspNodes.h"
 +#include "Polygon.h"
@@ -133,14 +146,13 @@ index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..ca757d27239ed6b230f088b067e0c82c
  #include "UnStaticMesh.h"		// Static T&L meshes.
 -#include "UnMatineeTools.h"		// Matinee tools.
 -#include "UnFluidSurface.h"		// Fluid Surface
+-#include "UnStatGraph.h"		// Stat drawing utility.
 +#include "MatineeTools.h"
 +#include "FluidSurface.h"		// Fluid Surface
- #include "UnStatGraph.h"		// Stat drawing utility.
- 
++
 +#if SUPPORTS_PRAGMA_PACK
 +#pragma pack (pop)
 +#endif
-+
+ 
  /*-----------------------------------------------------------------------------
  	Hit proxies.
- -----------------------------------------------------------------------------*/

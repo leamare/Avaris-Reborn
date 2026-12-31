@@ -246,7 +246,6 @@ int main()
 	GIsStarted = 1;
 	appInit(TEXT("Avaris"), TEXT("Test -NOHOMEDIR"), GNull, &Errors, &Messages, &Files, FConfigCacheIni::Factory, 0);
 	GIsScriptable = 0;
-	GEngineStats.Init();
 	Info = Make<ALevelInfo>();
 	Info->Level = Info;
 	Info->XLevel = (ULevel*)UObject::StaticConstructObject(ULevel::StaticClass());

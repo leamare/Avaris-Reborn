@@ -562,7 +562,6 @@ int main(int Count, char** Arguments)
 	GIsClient = GIsServer = GIsEditor = 1;		// Objects for either are loaded.
 	UObject::StaticInit();
 	GSys = new USystem;
-	GEngineStats.Init();
 	AddRole(TEXT("Role"));
 	AddRole(TEXT("RemoteRole"));
 

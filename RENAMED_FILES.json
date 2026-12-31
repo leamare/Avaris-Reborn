@@ -288,14 +288,6 @@
     "to": "src/Engine/Inc/UnSkeletalMesh.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/UnStatGraph.h",
-    "to": "src/Engine/Inc/UnStatGraph.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnStats.h",
-    "to": "src/Engine/Inc/UnStats.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/UnURL.h",
     "to": "src/Engine/Inc/UnURL.h"
   },
@@ -338,10 +330,6 @@
   {
     "from": "Avaris-UC2004/Engine/Src/UnSkeletalMesh.cpp",
     "to": "src/Engine/Src/UnSkeletalMesh.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnStats.cpp",
-    "to": "src/Engine/Src/UnStats.cpp"
   },
   {
     "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",

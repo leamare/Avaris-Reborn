@@ -239,7 +239,6 @@ int main()
 	GIsStarted = 1;
 	appInit(TEXT("Avaris"), TEXT("Test -NOHOMEDIR"), GNull, &Errors, &Messages, &Files, FConfigCacheIni::Factory, 0);
 	GIsScriptable = 0;
-	GEngineStats.Init();
 	GMem.Init(65536);
 	GEngineMem.Init(65536);
 	Level = Make<ULevel>();

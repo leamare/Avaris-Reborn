@@ -374,7 +374,6 @@ int main()
 	GIsStarted = 1;
 	appInit(TEXT("Avaris"), TEXT("Test -NOHOMEDIR"), GNull, &Errors, &Messages, &Files, FConfigCacheIni::Factory, 0);
 	GIsScriptable = 0;
-	GEngineStats.Init();
 	GGlobalTempObjects = (UGlobalTempObjects*)UObject::StaticConstructObject(UGlobalTempObjects::StaticClass());
 
 	static FScreen Screen;

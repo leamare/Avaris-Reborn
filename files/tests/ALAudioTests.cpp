@@ -219,7 +219,6 @@ int main(int argc, char** argv)
 	UObject::StaticInit();
 	GSys = new USystem;
 	GSys->AddToRoot();
-	GEngineStats.Init();
 	void* OpenAL = appGetDllHandle(TEXT("libopenal.so.1"));
 	void* Module = argc >= 2 ? appGetDllHandle(appFromAnsi(argv[1])) : nullptr;
 	if (Module)
