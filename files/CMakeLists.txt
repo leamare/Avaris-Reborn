@@ -262,6 +262,8 @@ add_library(Engine SHARED
   src/Engine/Profiles/Src/PlayerProfile.cpp
   src/Engine/Profiles/Src/SavedGames.cpp
   src/Engine/Profiles/Src/Statistics.cpp
+  src/Engine/Water/Src/FluidDrawing.cpp
+  src/Engine/Water/Src/FluidSurface.cpp
   src/Engine/World/Src/WeatherEffect.cpp
   src/Engine/World/Src/LipSync.cpp
   src/Engine/World/Src/ScriptFixes.cpp
@@ -291,7 +293,6 @@ add_library(Engine SHARED
   Original/Engine/Src/UnConvexVolume.cpp
   Original/Engine/Src/UnEngine.cpp
   Original/Engine/Src/UnErrorChecking.cpp
-  Original/Engine/Src/UnFluidSurface.cpp
   Original/Engine/Src/UnFont.cpp
   Original/Engine/Src/UnFPoly.cpp
   Original/Engine/Src/UnGame.cpp
@@ -354,7 +355,7 @@ add_library(Engine SHARED
   src/Engine/Net/Src/NetDownload.cpp
   src/Engine/Net/Src/NetJoin.cpp
   src/Engine/Net/Src/NetworkDriver.cpp)
-target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc Original/Engine/Inc
+target_include_directories(Engine PUBLIC src/Engine/Net/Inc src/Engine/Render/Inc src/Engine/Input/Inc src/Engine/Sound/Inc src/Engine/World/Inc src/Engine/Navigation/Inc src/Engine/Profiles/Inc src/Engine/Cinematics/Inc src/Engine/Projectors/Inc src/Engine/Bsp/Inc src/Engine/Particles/Inc src/Engine/Water/Inc Original/Engine/Inc
   PRIVATE Original/Engine/Src src/ThirdParty/bcdec src/ThirdParty/stb)
 target_compile_definitions(Engine PRIVATE GPackage=GPackageEngine ThisPackage=Engine)
 target_link_libraries(Engine PRIVATE avaris_build_flags avaris_meshoptimizer avaris_unibreak PUBLIC Core)
@@ -568,6 +569,9 @@ if(BUILD_TESTING)
   target_include_directories(ParticleTests PRIVATE src/Engine/Particles/Src)
   target_link_libraries(ParticleTests PRIVATE avaris_build_flags Engine)
   add_test(NAME ParticleTests COMMAND ParticleTests)
+  add_executable(WaterTests tests/WaterTests.cpp)
+  target_link_libraries(WaterTests PRIVATE avaris_build_flags Engine)
+  add_test(NAME WaterTests COMMAND WaterTests)
 
   add_executable(NavigationTests tests/NavigationTests.cpp)
   target_link_libraries(NavigationTests PRIVATE avaris_build_flags Engine)
