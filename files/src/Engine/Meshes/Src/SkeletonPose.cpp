@@ -3,7 +3,6 @@
 // SurrealEngine by Magnus Norddahl, Lupert Everett and contributors
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 #include "Engine.h"
-#include "UnRender.h"
 
 // =====================================================================================================================
 //  One pose

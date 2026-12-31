@@ -82,7 +82,6 @@ public:
 	void RebuildClampedBitmap();
 
 	void Render(FDynamicActor* Actor, FLevelSceneNode* SceneNode, TList<FDynamicLight*>* Lights, FRenderInterface* RI);
-	void RenderEditorInfo(FLevelSceneNode* SceneNode, FRenderInterface* RI, FDynamicActor* FDA);
 
 	void FillVertexBuffer(void* Dest) const;
 	void FillIndexBuffer(void* Dest) const;

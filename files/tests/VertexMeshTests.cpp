@@ -1,6 +1,5 @@
 // Vertex meshes: playing movements, points between two frames, and the picture with fewer details.
 #include "Engine.h"
-#include "UnRender.h"
 #include "SDLDrv.h"
 #include "FConfigCacheIni.h"
 #include "Messages.h"

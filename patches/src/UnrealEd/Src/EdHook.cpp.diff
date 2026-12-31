@@ -2,19 +2,20 @@ diff --git a/Avaris-UC2004/UnrealEd/Src/EdHook.cpp b/src/UnrealEd/Src/EdHook.cpp
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Src/EdHook.cpp
 rename to src/UnrealEd/Src/EdHook.cpp
-index d85c62cc5d3598b0ff5ffa3ebd8894628e8cecad..f2f9c7ede07313b3f49b2ac8791973f3002ca883 100644
+index d85c62cc5d3598b0ff5ffa3ebd8894628e8cecad..7e00fb0a83da3533dd5c06605d333753d129401f 100644
 --- a/Avaris-UC2004/UnrealEd/Src/EdHook.cpp
 +++ b/src/UnrealEd/Src/EdHook.cpp
-@@ -14,7 +14,7 @@ Revision history:
+@@ -13,8 +13,7 @@ Revision history:
+ #include <windows.h>
  #include <shlobj.h>
  #include "UnrealEd.h"
- #include "UnRender.h"
+-#include "UnRender.h"
 -#include "..\..\Core\Inc\UnMsg.h"
 +#include "EditorMessages.h"
  
  // Thread exchange.
  HANDLE			hEngineThreadStarted;
-@@ -405,7 +405,7 @@ void UUnrealEdEngine::PlayMap()
+@@ -405,7 +404,7 @@ void UUnrealEdEngine::PlayMap()
  	DisableRealtimeViewports();
  	TCHAR Parms[256];
  	Exec( *FString::Printf(TEXT("MAP SAVE FILE=..\\Maps\\Autoplay.%s"), *GMapExt), *GLog );

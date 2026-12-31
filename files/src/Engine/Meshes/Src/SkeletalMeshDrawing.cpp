@@ -3,8 +3,7 @@
 // SurrealEngine by Magnus Norddahl, Lupert Everett and contributors
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 #include "Engine.h"
-#include "UnRender.h"
-#include "UnRenderPrivate.h"
+#include "SceneParts.h"
 #include "SkinningStream.h"
 
 // =====================================================================================================================
@@ -128,22 +127,12 @@ void USkeletalMeshInstance::RenderImpostor(FDynamicActor* Owner, FLevelSceneNode
 		Color = FPlane(0.5f, 0.9f, 0.5f, 1.f);
 	Color.W = 1.f;
 
-	FLitSpriteVertexStream Corners;
 	const FVector Base = Actor->Location + Props.RelativeLocation * Actor->DrawScale;
 	const FVector Straight = (X ^ Y).SafeNormal();
-	for (INT Corner = 0; Corner < 4; ++Corner)
-	{
-		const UBOOL bRight = Corner == 1 || Corner == 2, bLow = Corner >= 2;
-		const FVector Out = (bRight ? X : -X) + (bLow ? Y : -Y);
-		FLitSpriteVertexStream::FLitSpriteVertex& Vertex = Corners.Vertices[Corner];
-		Vertex.Position = Base + Out;
-		Vertex.Normal = Props.ImpLightMode == ILM_PseudoShaded ? Out : Straight;
-		Vertex.Diffuse = FColor(Color);
-		Vertex.U = bRight ? 1.f : 0.f;
-		Vertex.V = bLow ? 1.f : 0.f;
-	}
+	FSpriteCorners Corners(Base, X, Y, FColor(Color));
+	for (FSpriteCorners::FCorner& Corner : Corners.Corners)
+		Corner.Normal = Props.ImpLightMode == ILM_PseudoShaded ? Corner.Position - Base : Straight;
 
-	const INT BaseVertex = RI->SetDynamicStream(VS_FixedFunction, &Corners);
 	RI->SetTransform(TT_LocalToWorld, FMatrix::Identity);
 	if (Props.ImpLightMode == ILM_Unlit)
 		RI->EnableLighting(0, 1);
@@ -154,9 +143,7 @@ void USkeletalMeshInstance::RenderImpostor(FDynamicActor* Owner, FLevelSceneNode
 		for (INT Light = 0; Lights; Lights = Lights->Next)
 			RI->SetLight(Light++, Lights->Element);
 	}
-	RI->SetMaterial(ImpostorMaterial(Material, Actor));
-	RI->SetIndexBuffer(NULL, 0);
-	RI->DrawPrimitive(PT_TriangleFan, BaseVertex, 2);
+	Corners.Draw(RI, ImpostorMaterial(Material, Actor));
 	unguard;
 }
 

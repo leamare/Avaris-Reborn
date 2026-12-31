@@ -85,7 +85,7 @@ void UParticleEmitter::PostLoad()
 	Super::PostLoad();
 
 	// Materials that distort what is behind them need alpha.
-	if (DrawStyle == PTDS_Translucent && Texture && (Texture->IsPostProcess() || Texture->IsA(UPSDistortionBaseMaterial::StaticClass())))
+	if (DrawStyle == PTDS_Translucent && Texture && Texture->IsA(UPSDistortionBaseMaterial::StaticClass()))
 		DrawStyle = PTDS_AlphaBlend;
 	Initialize(MaxParticles);
 
@@ -162,7 +162,6 @@ void UParticleEmitter::Initialize(INT InMaxParticles)
 	RealMeshNormal = MeshNormal.SafeNormal();
 	MaxActiveParticles = InMaxParticles;
 	DynAttenMaxActive = 1.f;
-	HasPostProcessMaterial = 0;
 	Initialized = 1;
 
 	// The acceleration turns with the actor from its first own rotation on.

@@ -416,14 +416,20 @@ add_library(Engine SHARED
   src/Engine/Scene/Src/VisibleNodes.cpp
   src/Engine/Scene/Src/VisibleActors.cpp
   src/Engine/Scene/Src/VisibleFrameDrawing.cpp
+  src/Engine/Scene/Src/ActorView.cpp
+  src/Engine/Scene/Src/CameraView.cpp
+  src/Engine/Scene/Src/Coronas.cpp
+  src/Engine/Scene/Src/DrawnActor.cpp
+  src/Engine/Scene/Src/EditorMarks.cpp
+  src/Engine/Scene/Src/PlayerView.cpp
+  src/Engine/Scene/Src/SceneNodes.cpp
+  src/Engine/Scene/Src/Sprites.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
   src/Engine/Input/Src/Vibration.cpp
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
-  Original/Engine/Src/UnRender.cpp
-  Original/Engine/Src/UnRenderEditorActor.cpp
   src/Commons/Src/UnXboxData.cpp
   src/Engine/Net/Src/ActorChannel.cpp
   src/Engine/Net/Src/FileChannel.cpp
@@ -842,6 +848,9 @@ if(BUILD_TESTING)
   add_executable(SurfaceDrawingTests tests/SurfaceDrawingTests.cpp)
   target_link_libraries(SurfaceDrawingTests PRIVATE avaris_build_flags SDLDrv)
   add_test(NAME SurfaceDrawingTests COMMAND SurfaceDrawingTests)
+  add_executable(SceneTests tests/SceneTests.cpp)
+  target_link_libraries(SceneTests PRIVATE avaris_build_flags SDLDrv)
+  add_test(NAME SceneTests COMMAND SceneTests)
   add_executable(VisibilityTests tests/VisibilityTests.cpp)
   target_link_libraries(VisibilityTests PRIVATE avaris_build_flags SDLDrv)
   add_test(NAME VisibilityTests COMMAND VisibilityTests)

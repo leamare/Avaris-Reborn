@@ -4,6 +4,7 @@
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 
 #include "Engine.h"
+#include "Coronas.h"
 #ifdef WITH_BULLET
 #include "RigidPhysics.h"
 #endif
@@ -12,7 +13,6 @@
 IMPLEMENT_CLASS(ULevelBase);
 IMPLEMENT_CLASS(ULevel);
 
-extern FCoronaRender GCoronaRender;
 
 /*-----------------------------------------------------------------------------
 	ULevelBase.
@@ -144,7 +144,7 @@ void ULevel::Destroy()
 #ifdef WITH_BULLET
 	RigidPhysicsForget(this);
 #endif
-	GCoronaRender.Reset();
+	GCoronas.Reset();
 	Super::Destroy();
 	unguard;
 }
@@ -269,7 +269,7 @@ void ULevel::UpdateTerrainArrays()
 void ULevel::DetailChange(EDetailMode NewDetailMode)
 {
 	guard(ULevel::DetailChange);
-	GCoronaRender.Reset();
+	GCoronas.Reset();
 
 	// The script destroys the actors that are too much for this level of detail.
 	GetLevelInfo()->eventLevelDetailChange(NewDetailMode, 0);

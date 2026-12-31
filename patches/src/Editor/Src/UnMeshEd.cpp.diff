@@ -1,8 +1,16 @@
 diff --git a/src/Editor/Src/UnMeshEd.cpp b/src/Editor/Src/UnMeshEd.cpp
-index 66660ea7e856aed568214c1eddef0a4d04b07adf..2e8b87e2a292e79a6fbbb783085e26b13230ddd4 100644
+index 66660ea7e856aed568214c1eddef0a4d04b07adf..6d13adfa475b3f5986b422136269e0624f2e96e2 100644
 --- a/src/Editor/Src/UnMeshEd.cpp
 +++ b/src/Editor/Src/UnMeshEd.cpp
-@@ -1180,12 +1180,14 @@ void ConvertToType( UMeshAnimation* Anim, INT MoveIndex, INT AnimCompressMethod
+@@ -7,7 +7,6 @@
+ =============================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "UnRender.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Data types for importing James' creature meshes.+
+@@ -1180,12 +1179,14 @@ void ConvertToType( UMeshAnimation* Anim, INT MoveIndex, INT AnimCompressMethod
  		return;
  
  	
@@ -19,7 +27,7 @@ index 66660ea7e856aed568214c1eddef0a4d04b07adf..2e8b87e2a292e79a6fbbb783085e26b1
  
  	unguard;
  }
-@@ -1205,7 +1207,7 @@ void UEditorEngine::movementFlexConvert( UMeshAnimation* Anim, INT MoveIndex )
+@@ -1205,7 +1206,7 @@ void UEditorEngine::movementFlexConvert( UMeshAnimation* Anim, INT MoveIndex )
  		if(  Anim->Moves(MoveIndex).AnimTracks.Num() == 0 )
  			return;
  		// Ensure flextrack empty.
@@ -28,7 +36,7 @@ index 66660ea7e856aed568214c1eddef0a4d04b07adf..2e8b87e2a292e79a6fbbb783085e26b1
  
  		ConvertToType( Anim, MoveIndex, ACM_Quantized16bit );
  		// Erase classic moves data.
-@@ -1221,7 +1223,7 @@ void UEditorEngine::movementFlexConvert( UMeshAnimation* Anim, INT MoveIndex )
+@@ -1221,7 +1222,7 @@ void UEditorEngine::movementFlexConvert( UMeshAnimation* Anim, INT MoveIndex )
  			if(  Anim->Moves(a).AnimTracks.Num() != 0 )
  			{
  				// Ensure flextrack empty.

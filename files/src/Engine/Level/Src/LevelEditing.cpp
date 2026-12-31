@@ -4,8 +4,8 @@
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 
 #include "Engine.h"
+#include "Coronas.h"
 
-extern FCoronaRender GCoronaRender;
 
 /*-----------------------------------------------------------------------------
 	The windows of the editor outlive a level. Each needs a camera in the new one.
@@ -41,7 +41,7 @@ void ULevel::ReconcileActors()
 {
 	guard(ULevel::ReconcileActors);
 	check(GIsEditor);
-	GCoronaRender.Reset();
+	GCoronas.Reset();
 
 	for (INT Index = 0; Index < Actors.Num(); ++Index)
 		if (Actors(Index) && Actors(Index)->IsAPlayerController())

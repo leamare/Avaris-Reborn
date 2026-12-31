@@ -9,7 +9,6 @@
 	virtual void Reset();
 	virtual void Die();
 	void Render(FDynamicActor* DynActor, class FLevelSceneNode* SceneNode, TList<class FDynamicLight*>* Lights, FRenderInterface* RI);
-	void RenderEditorInfo(FLevelSceneNode* SceneNode, FRenderInterface* RI, FDynamicActor* FDA);
 
 private:
 	UBOOL TickEmitter(class UParticleEmitter& Emitter, FLOAT DeltaTime);

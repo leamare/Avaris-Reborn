@@ -1,8 +1,16 @@
 diff --git a/src/UnrealEd/Src/UnEdCam.cpp b/src/UnrealEd/Src/UnEdCam.cpp
-index 8545ec0a1376364d3c324480150f1ec45a811fbb..281603d40c1f0e1717be26cd0e1df2cb7ed2089b 100644
+index 8545ec0a1376364d3c324480150f1ec45a811fbb..5e1214c39fde3cad701f6e0bd06de95b6f04c52d 100644
 --- a/src/UnrealEd/Src/UnEdCam.cpp
 +++ b/src/UnrealEd/Src/UnEdCam.cpp
-@@ -2464,14 +2464,7 @@ void DrawTextureBrowser( UViewport* Viewport )
+@@ -7,7 +7,6 @@
+ =============================================================================*/
+ 
+ #include "UnrealEd.h"
+-#include "UnRender.h"
+ #include <math.h>            //for  fabs()
+ 
+ extern void vertexedit_Click( UViewport* InViewport, ABrush* pBrush, FVector InLocation, UBOOL InCumulative, UBOOL InAllowDuplicates );
+@@ -2464,14 +2463,7 @@ void DrawTextureBrowser( UViewport* Viewport )
  				UMaterial* ErrMat=NULL;
  				INT NumPasses = 0;
  				Viewport->RI->SetMaterial( Material, &ErrStr, &ErrMat, &NumPasses );
@@ -17,7 +25,7 @@ index 8545ec0a1376364d3c324480150f1ec45a811fbb..281603d40c1f0e1717be26cd0e1df2cb
  				if( ErrMat )
  					TextLabel += TEXT(" [ERROR]");
  				else
-@@ -2963,7 +2956,7 @@ void DrawMaterial( UViewport* InViewport, UMaterial* InMaterial, FString InName,
+@@ -2963,7 +2955,7 @@ void DrawMaterial( UViewport* InViewport, UMaterial* InMaterial, FString InName,
  
  	FLOAT TexW, TexH;
  	InViewport->Canvas->WrappedStrLenf( InViewport->Canvas->SmallFont, TexW, TexH, *Title );
@@ -26,7 +34,7 @@ index 8545ec0a1376364d3c324480150f1ec45a811fbb..281603d40c1f0e1717be26cd0e1df2cb
  	if( InName.Len() )
  		DrawField( InViewport, InX+Width+8+W, InY, FColor(0,255,255), TEXT(""), FColor(0,255,255), TEXT(" (%s)"), *InName );
  
-@@ -3694,7 +3687,7 @@ void DrawMatineeActions( UViewport* Viewport )
+@@ -3694,7 +3686,7 @@ void DrawMatineeActions( UViewport* Viewport )
  
  		CurY += FontHeight*2;
  		if( Action->Comment.Len() )
@@ -35,7 +43,7 @@ index 8545ec0a1376364d3c324480150f1ec45a811fbb..281603d40c1f0e1717be26cd0e1df2cb
  
  		CurX = 4;
  
-@@ -4705,7 +4698,7 @@ void UUnrealEdEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit,
+@@ -4705,7 +4697,7 @@ void UUnrealEdEngine::Draw( UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit,
  			}
  		}
  

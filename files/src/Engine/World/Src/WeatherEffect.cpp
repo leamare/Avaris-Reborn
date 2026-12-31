@@ -5,7 +5,6 @@
 // The class and its fields come from the scripts of the game.
 
 #include "Engine.h"
-#include "UnRender.h"
 
 namespace
 {

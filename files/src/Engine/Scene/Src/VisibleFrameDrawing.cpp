@@ -3,10 +3,9 @@
 // SurrealEngine by Magnus Norddahl, Lupert Everett and contributors
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 #include "Engine.h"
+#include "Coronas.h"
 #include "ProjectorBatches.h"
 #include "VisibleFrame.h"
-
-extern FCoronaRender GCoronaRender;
 
 namespace
 {
@@ -51,7 +50,7 @@ void FVisibleFrame::Draw()
 	if (SceneNode->IsParentNode() && (ShowFlags & SHOW_Coronas))
 	{
 		RI->PushState();
-		GCoronaRender.RenderCoronas(SceneNode, RI);
+		GCoronas.Draw(SceneNode, RI);
 		RI->PopState();
 	}
 	if (GIsEditor)
@@ -80,6 +79,7 @@ void FVisibleFrame::DrawActor(FDynamicActor* Drawn)
 	FOcclusionTests::FCounting Counting(SceneNode, Drawn);
 	RI->PushState();
 	RI->SetCullMode(Drawn->Determinant * SceneNode->Determinant < 0.f ? CM_CCW : CM_CW);
+	const FActorLighting::FInUse Light(Lit->Lighting, Lit->ActorLights);
 	Drawn->Render(SceneNode, Lit->ActorLights, Drawn->Actor->bAcceptsProjectors ? Lit->ActorProjectors : NULL, RI);
 	RI->PopState();
 	CountObject();
@@ -132,7 +132,6 @@ void FVisibleFrame::DrawSolid()
 		CountObject();
 	}
 
-	SceneNode->FilterMode = FSceneNode::Filter_Solid;
 	for (FDynamicActor* Drawn : Solid)
 		DrawActor(Drawn);
 	// The same material and the same vertices one after another.
@@ -152,7 +151,6 @@ void FVisibleFrame::DrawSolid()
 
 void FVisibleFrame::DrawEmissive()
 {
-	SceneNode->FilterMode = FSceneNode::Filter_Emissive;
 	for (FDynamicActor* Drawn : Emissive)
 		DrawActor(Drawn);
 	GProjectorBatches.Draw(RI, Viewport->HitTesting);
@@ -215,7 +213,6 @@ void FVisibleFrame::DrawProjectorVolumes()
 
 void FVisibleFrame::DrawSorted()
 {
-	SceneNode->FilterMode = FSceneNode::Filter_Translucent;
 	for (const FSortedThing& Thing : Sorted)
 	{
 		if (Thing.Drawn)

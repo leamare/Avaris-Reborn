@@ -2,10 +2,10 @@ diff --git a/Avaris-UC2004/WinDrv/Inc/WinDrv.h b/src/WinDrv/Inc/WinDrv.h
 similarity index 95%
 rename from Avaris-UC2004/WinDrv/Inc/WinDrv.h
 rename to src/WinDrv/Inc/WinDrv.h
-index d582ead6b9abee1c55656117bba8769fac6bb6b0..39aceaf46df86ef1b8f0f0708ae5a5124ed6966c 100644
+index d582ead6b9abee1c55656117bba8769fac6bb6b0..fce04e8ea5abe2c1f57b935ae0a5c9f3f3cfda71 100644
 --- a/Avaris-UC2004/WinDrv/Inc/WinDrv.h
 +++ b/src/WinDrv/Inc/WinDrv.h
-@@ -27,7 +27,7 @@ Revision history:
+@@ -27,12 +27,11 @@ Revision history:
  #include <windows.h>
  #include <shlobj.h>
  #include <dinput.h>
@@ -14,7 +14,12 @@ index d582ead6b9abee1c55656117bba8769fac6bb6b0..39aceaf46df86ef1b8f0f0708ae5a512
  
  // Unreal includes.
  #include "Engine.h"
-@@ -123,8 +123,7 @@ class DLL_EXPORT UWindowsViewport : public UViewport
+ #include "Window.h"
+-#include "UnRender.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Declarations.
+@@ -123,8 +122,7 @@ class DLL_EXPORT UWindowsViewport : public UViewport
  	EWinViewportStatus  Status;
  	HWND				ParentWindow;
  	HHOOK				hHook;
@@ -24,7 +29,7 @@ index d582ead6b9abee1c55656117bba8769fac6bb6b0..39aceaf46df86ef1b8f0f0708ae5a512
  	DWORD				BlitFlags;
  	UBOOL				Borderless,
  						Captured,
-@@ -178,7 +177,6 @@ class DLL_EXPORT UWindowsViewport : public UViewport
+@@ -178,7 +176,6 @@ class DLL_EXPORT UWindowsViewport : public UViewport
  	UBOOL CauseInputEvent( INT iKey, EInputAction Action, FLOAT Delta=0.0 );
  
  	virtual void TryRenderDevice( const TCHAR* ClassName, INT NewX, INT NewY, UBOOL Fullscreen );

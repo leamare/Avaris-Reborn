@@ -2,10 +2,18 @@ diff --git a/Avaris-UC2004/Editor/Src/UnEditor.cpp b/src/Editor/Src/UnEditor.cpp
 similarity index 96%
 rename from Avaris-UC2004/Editor/Src/UnEditor.cpp
 rename to src/Editor/Src/UnEditor.cpp
-index 46a39b56ec13d078f135079f2f1267782ba22540..00a129d6cb04504901f45948c80e4108c61ae6cc 100644
+index 46a39b56ec13d078f135079f2f1267782ba22540..1d194fd2690d6ad7c6bf5b0ffe84ae43aa32a390 100644
 --- a/Avaris-UC2004/Editor/Src/UnEditor.cpp
 +++ b/src/Editor/Src/UnEditor.cpp
-@@ -203,7 +203,6 @@ void UEditorEngine::Tick( float DeltaSeconds )
+@@ -7,7 +7,6 @@
+ =============================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "UnRender.h"
+ 
+ /*-----------------------------------------------------------------------------
+ 	Globals.
+@@ -203,7 +202,6 @@ void UEditorEngine::Tick( float DeltaSeconds )
  
  	// Update subsystems.
  	StaticTick();				

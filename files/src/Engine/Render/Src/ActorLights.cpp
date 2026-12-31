@@ -135,13 +135,26 @@ FLightList* FActorLighting::MakeList(FDynamicActor* Owner) const
 		if (Candidates[Index].Alpha > 0.f)
 		{
 			FDynamicLight* const Light = Candidates[Index].Light;
-			Light->Alpha = Candidates[Index].Alpha;
 			Light->AddUser(Owner);
 			*End = AddLightListEntry(Light);
 			End = &(*End)->Next;
 			++NumLights;
 		}
 	return First;
+}
+
+FActorLighting::FInUse::FInUse(const FActorLighting& Lighting, FLightList* InLights) : Lights(InLights)
+{
+	for (FLightList* Entry = Lights; Entry; Entry = Entry->Next)
+		for (INT Index = 0; Index < Lighting.NumCandidates; ++Index)
+			if (Lighting.Candidates[Index].Light == Entry->Element)
+				Entry->Element->Alpha = Lighting.Candidates[Index].Alpha;
+}
+
+FActorLighting::FInUse::~FInUse()
+{
+	for (FLightList* Entry = Lights; Entry; Entry = Entry->Next)
+		Entry->Element->Alpha = 1.f;
 }
 
 // Lines to the lights and their names, for those who look for the reason of a wrong light.

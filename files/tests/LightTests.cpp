@@ -218,6 +218,13 @@ static INT Count(FLightList* List)
 	return Number;
 }
 
+// As strong as it is for this thing.
+static FLOAT AlphaFor(const FDynamicActor* Owner, const FDynamicLight* Light)
+{
+	const FActorLighting::FInUse Use(Owner->Lighting, Owner->ActorLights);
+	return Light->Alpha;
+}
+
 static void TestThings()
 {
 	static FScreen Screen;
@@ -239,7 +246,7 @@ static void TestThings()
 	Owner->ActorLights = GetRelevantLights(&Node, Owner, Bounds, Lights, 10);
 	Expect(Count(Owner->ActorLights) == 5, "five lights at a time");
 	Expect(Owner->ActorLights->Element == Lights[9] && Owner->ActorLights->Next->Element == Lights[8], "the nearest first");
-	Expect(Owner->ActorLights->Element->Alpha == 1, "at once when it was not seen before");
+	Expect(AlphaFor(Owner, Lights[9]) == 1, "at once when it was not seen before");
 
 	// A light that ends takes itself out of the lists.
 	delete Lights[9];
@@ -258,11 +265,12 @@ static void TestThings()
 		if (Frame < 24)
 			Owner->EmptyLights();
 	}
-	Expect(Owner->ActorLights->Element == Lights[9] && Near(Owner->ActorLights->Element->Alpha, 0.42f, 0.03f), "a new light fades in");
+	Expect(Owner->ActorLights->Element == Lights[9] && Near(AlphaFor(Owner, Lights[9]), 0.42f, 0.03f), "a new light fades in");
+	Expect(Lights[9]->Alpha == 1, "but only for this thing");
 	Owner->EmptyLights();
 	View->CurrentTime = 100.8;
 	Owner->ActorLights = GetRelevantLights(&Node, Owner, Bounds, Lights, 10);
-	Expect(Owner->ActorLights->Element->Alpha == 1, "until it is all there");
+	Expect(AlphaFor(Owner, Lights[9]) == 1, "until it is all there");
 	Owner->EmptyLights();
 
 	// The sixth light waits in the dark and fades in as well when its turn comes.
@@ -275,7 +283,7 @@ static void TestThings()
 	}
 	View->CurrentTime += 1 / 30.;
 	Owner->ActorLights = GetRelevantLights(&Node, Owner, Bounds, Lights, 9);
-	Expect(Count(Owner->ActorLights) == 5 && Lights[5]->Alpha == 1 && Near(Lights[4]->Alpha, 0.07f), "the next light does not jump in");
+	Expect(Count(Owner->ActorLights) == 5 && AlphaFor(Owner, Lights[5]) == 1 && Near(AlphaFor(Owner, Lights[4]), 0.07f), "the next light does not jump in");
 	Owner->EmptyLights();
 
 	FDynamicLight::StartGathering();

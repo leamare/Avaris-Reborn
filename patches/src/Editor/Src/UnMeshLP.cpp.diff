@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnMeshLP.cpp b/src/Editor/Src/UnMeshLP.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UnMeshLP.cpp
+rename to src/Editor/Src/UnMeshLP.cpp
+index 1128c05db63ec08508195297f88ccb3ff9b4844a..acc1e9fd6d1c4eedc7a5273590ee50ddfacb94d1 100644
+--- a/Avaris-UC2004/Editor/Src/UnMeshLP.cpp
++++ b/src/Editor/Src/UnMeshLP.cpp
+@@ -27,7 +27,6 @@
+ ======================================================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "UnRender.h"
+ 
+ // Older coherence code. ( Static LOD's stripping' moved to UnSkeletalTools.cpp )
+ #define TRIANGLECOHERENCE 0

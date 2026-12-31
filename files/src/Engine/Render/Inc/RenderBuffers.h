@@ -93,6 +93,10 @@ public:
 ENGINE_API FVertexStream* GetVertexPool(FVertexStream* Client);
 void UpdateVertexPools();
 
+// How well the triangles are ordered for a video card.
+ENGINE_API void CalculateVertexCacheHits(UBOOL bIsTriStrip, DWORD dwVertexSize, _WORD* pIndices, DWORD dwNumIndices,
+	DWORD* pdwNumDegenTris, DWORD* pdwNumCacheMisses, DWORD* pdwNumPagesCrossed);
+
 // Without content, but the scripts name them.
 class ENGINE_API UVertexBuffer : public UObject
 {

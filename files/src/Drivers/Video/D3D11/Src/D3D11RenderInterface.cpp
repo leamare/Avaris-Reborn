@@ -992,218 +992,212 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 		}
 		if (UPixelShaderMaterial* PixelShader = Cast<UPixelShaderMaterial>(Current))
 		{
-			if (PixelShader->IsPostProcess() == POSTPROCESS_NONE)
+			PixelShader->PreRender(this);
+			const bool ExplicitBlend = Material.BlendExplicit;
+			const INT ExplicitBlendMode = Material.BlendMode;
+			const INT ExplicitFogOverride = Material.OverrideFogColor;
+			const FColor ExplicitFogColor = Material.OverriddenFogColor;
+			const bool ExplicitAlphaTest = Material.AlphaTest;
+			const FLOAT ExplicitAlphaRef = Material.AlphaRef;
+			Material.ShaderType = PixelShader->PixelShaderType;
+			if (UPSBaseShader* Shader = Cast<UPSBaseShader>(Current))
 			{
-				PixelShader->PreRender(this);
-				const bool ExplicitBlend = Material.BlendExplicit;
-				const INT ExplicitBlendMode = Material.BlendMode;
-				const INT ExplicitFogOverride = Material.OverrideFogColor;
-				const FColor ExplicitFogColor = Material.OverriddenFogColor;
-				const bool ExplicitAlphaTest = Material.AlphaTest;
-				const FLOAT ExplicitAlphaRef = Material.AlphaRef;
-				Material.ShaderType = PixelShader->PixelShaderType;
-				if (UPSBaseShader* Shader = Cast<UPSBaseShader>(Current))
-				{
-					Material.HasOptimizedShader = true;
-					Material.OptimizedShaderTwoSided = Shader->bIsTwoSided;
-				}
-				if (UPSDistortionMaterial* Distortion = Cast<UPSDistortionMaterial>(Current); Distortion && Material.ShaderType == PS_Distortion)
-				{
-					ApplyMaterialTexture(Distortion->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
-					const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
-					Material.DistortionAmount = Min<FLOAT>(Distortion->DistortionAmount, DistortionLimit * 3.f);
-					SetBlend(FB_Overwrite);
-					Material.AlphaTest = true;
-					Material.AlphaRef = 0.f;
-					Material.ZTest = 1;
-					Material.ZWrite = 0;
-				}
-				if (UPSBlendedDistortionMaterial* Blended = Cast<UPSBlendedDistortionMaterial>(Current); Blended && Blended->DistortionMaterial && Blended->Diffuse)
-				{
-					// The color is blended by DiffuseBlendMode, the type of the shader only tells whether alpha scales it.
-					static const INT BlendShaders[DIST_MAX] = {PS_AdditiveDistortion, PS_ModulatedDistortion, PS_SubtractiveDistortion};
-					const bool ScaledByAlpha = Material.ShaderType != PS_ModulatedDistortion;
-					Material.ShaderType = !Blended->ConstantColor.A ? PS_Distortion :
-						BlendShaders[Blended->DiffuseBlendMode < DIST_MAX ? Blended->DiffuseBlendMode : DIST_Add];
-					Material.ShaderColor = Blended->ConstantColor;
-					Material.ShaderColor.A = ScaledByAlpha ? 255 : 0;
-					ApplyMaterialTexture(Blended->Diffuse, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
-					const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
-					Material.DistortionAmount = Min<FLOAT>(Blended->DistortionAmount, DistortionLimit * 3.f);
-					Material.TwoSided |= Blended->bTwoSided;
-					SetBlend(FB_Overwrite);
-					Material.AlphaTest = true;
-					Material.AlphaRef = 0.f;
-					Material.ZTest = 1;
-					Material.ZWrite = 0;
-				}
-				if (UPSColorRemapMaterial* Remap = Cast<UPSColorRemapMaterial>(Current); Remap && Remap->RemapTexture && !Remap->bGrayScaleOnly)
-				{
-					Material.ShaderType = Remap->Mask ? PS_ColorRemapMasked : PS_ColorRemap;
-					Material.ShaderColor = FColor(255, 255, 255, (BYTE)appRound(Clamp(Remap->BlendAmount, 0.f, 1.f) * 255.f));
-					ApplyMaterialTexture(Remap->RemapTexture, Time, Material.Texture, Material.TextureTransform);
-					ApplyMaterialTexture(Remap->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform);
-					Material.TextureTransform = SceneFromView();
-					SetBlend(FB_Overwrite);
-					Material.AlphaTest = false;
-					Material.ZTest = Remap->bUseZ;
-					Material.ZWrite = Remap->bUseZ;
-					return;
-				}
-				if (UPSPlayerCamMaterial* Camera = Cast<UPSPlayerCamMaterial>(Current))
-				{
-					// What a camera sees with noise over it. It shows the present view, like on the Xbox.
-					Material.ShaderType = !Camera->NoiseMask ? PS_PlayerCam : !Camera->Noise2 ? PS_PlayerCamNoise : PS_PlayerCamTwoNoise;
-					ApplyMaterialTexture(Camera->NoiseMask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
-					ApplyMaterialTexture(Camera->Noise1, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					ApplyMaterialTexture(Camera->Noise2, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
-					Material.TextureTransform = SceneFromView();
-					Material.TwoSided |= Camera->bIsTwoSided;
-					SetBlend(FB_Overwrite);
-					Material.AlphaTest = false;
-					Material.ZTest = Material.ZWrite = 1;
-					return;
-				}
-				if (UPSBackBufferEffect* Effect = Cast<UPSBackBufferEffect>(Current))
-				{
-					Material.ShaderType = PS_MaskedLuminance;
-					ApplyMaterialTexture(Effect->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
-					Material.TwoSided = Effect->bIsTwoSided;
-					SetBlend(FB_AlphaBlend);
-					Material.ZTest = Material.ZWrite = 1;
-					return;
-				}
-				if (UPSDiffuseOpacitySpecularMask* Glass = Cast<UPSDiffuseOpacitySpecularMask>(Current))
-				{
-					ApplyMaterialTexture(Glass->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					ApplyMaterialTexture(Glass->SpecMask, Time, Material.MaskTexture, Material.MaskTextureTransform);
-					if (!ExplicitBlend)
-					{
-						SetBlend(FB_AlphaBlend);
-						Material.AlphaTest = false;
-					}
-				}
-				if (UPSDiffuseOpacity* Glass = Cast<UPSDiffuseOpacity>(Current))
-				{
-					ApplyMaterialTexture(Glass->Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform);
-					if (!ExplicitBlend)
-					{
-						SetBlend(FB_AlphaBlend);
-						Material.AlphaTest = true;
-						Material.AlphaRef = 0.f;
-					}
-				}
-				if (UPSTeamShader* Team = Cast<UPSTeamShader>(Current))
-				{
-					Material.ShaderType = Team->PixelShaderType;
-					Material.ShaderColor = Team->Color;
-					if (Material.HasColorModifier)
-					{
-						Material.ShaderColor = Material.MaterialColor;
-						Material.MaterialColor = FColor(255, 255, 255, 255);
-					}
-					ApplyMaterialTexture(Team->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					ApplyMaterialTexture(Team->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
-					ApplyMaterialTexture(Team->TeamMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
-					if (!ExplicitBlend)
-						SetBlend(Material.ShaderColor.A != 255 || Team->bIsTranslucent ? FB_AlphaBlend : FB_Overwrite);
-				}
-				if (UPSSkinShader* Skin = Cast<UPSSkinShader>(Current))
-				{
-					FColor EffectiveSkinColor = Skin->Color;
-					const bool ColorModified = Material.HasColorModifier;
-					if (ColorModified)
-					{
-						EffectiveSkinColor = Material.MaterialColor;
-						Material.MaterialColor = FColor(255, 255, 255, 255);
-					}
-					Material.TwoSided |= Skin->bIsTwoSided;
-					if (Cast<UPSTeamSkinShader>(Current) && !(ColorModified && EffectiveSkinColor.A == 255))
-						Skin->PixelShaderType = PS_TeamSkinShaderSpecLightAlpha;
-					else if (Cast<UPSEmissiveSkinShader>(Current) && ColorModified && EffectiveSkinColor.A != 255)
-						Skin->PixelShaderType = PS_EmissiveSkinShaderSpecLightAlpha;
-					else if (Cast<UPSEmissiveSkinShader>(Current))
-						Skin->PixelShaderType = PS_EmissiveSkinShader + (Skin->bUseLightingForSpecular ? 1 : 0);
-					else
-						Skin->PixelShaderType = Skin->BaseShaderType + (Skin->bUseLightingForSpecular ? 1 : 0);
-					Material.ShaderType = Skin->PixelShaderType;
-					Material.ShaderColor = EffectiveSkinColor;
-					ApplyMaterialTexture(Skin->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					ApplyMaterialTexture(Skin->RimLight, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
-					if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
-						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
-					else if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current))
-						ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
-					if (UPSSkinShaderOpacity* Opacity = Cast<UPSSkinShaderOpacity>(Current))
-						ApplySkinOpacity(Skin, Opacity->Opacity, Time);
-					else if (Cast<UPSTeamSkinShader>(Current))
-						SetBlend(Material.ShaderType == PS_TeamSkinShaderSpecLightAlpha ? FB_AlphaBlend : FB_Overwrite);
-					else
-						SetBlend(EffectiveSkinColor.A == 255 || (Cast<UPSEmissiveSkinShader>(Current) && !ColorModified) ? FB_Overwrite : FB_AlphaBlend);
-					// These two take no blending from outside: "Don't change my render states on me damnit!" in D3DPSMaterialState.cpp.
-					const bool OwnBlend = Cast<UPSEmissiveSkinShader>(Current) ||
-						(Cast<UPSTeamSkinShader>(Current) && !Cast<UPSSkinShaderOpacity>(Current));
-					if (OwnBlend)
-					{
-						Material.AlphaTest = false;
-						Material.ZTest = Material.ZWrite = 1;
-						if (Material.ShaderType == PS_EmissiveSkinShaderSpecLightAlpha || Material.ShaderType == PS_TeamSkinShaderSpecLightAlpha)
-							Material.ColorWriteEnable = 2;
-					}
-					else if (ExplicitBlend)
-					{
-						Material.BlendMode = ExplicitBlendMode;
-						Material.OverrideFogColor = ExplicitFogOverride;
-						Material.OverriddenFogColor = ExplicitFogColor;
-						Material.AlphaTest = ExplicitAlphaTest;
-						Material.AlphaRef = ExplicitAlphaRef;
-					}
-					if (UPSEmissiveSkinShader* EmissiveSkin = Cast<UPSEmissiveSkinShader>(Current))
-						ApplyMaterialTexture(EmissiveSkin->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
-				}
-				if (UPSEmissiveShader* Emissive = Cast<UPSEmissiveShader>(Current))
-				{
-					Material.ShaderColor = Emissive->EmissiveColor;
-					if (Material.HasColorModifier)
-					{
-						Material.ShaderColor = Material.MaterialColor;
-						Material.MaterialColor = FColor(255, 255, 255, 255);
-					}
-					ApplyMaterialTexture(Emissive->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
-					ApplyMaterialTexture(Emissive->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
-					if (Emissive->Specular)
-						ApplyMaterialTexture(Emissive->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
-					// A FinalBlend around it has the last word, like in ApplyFinalBlend of Direct3D 8.
-					if (!ExplicitBlend) switch (Emissive->EmissiveBlendMode)
-					{
-					case EBM_Additive: SetBlend(FB_Brighten); break;
-					case EBM_Subtractive: SetBlend(FB_Darken); break;
-					case EBM_Modulate: SetBlend(FB_Modulate); break;
-					default: SetBlend(FB_Overwrite); break;
-					}
-				}
-				UMaterial* EmissiveMask = PixelShader->TextureStage1 ? PixelShader->TextureStage1 :
-					PixelShader->TextureStage2 ? PixelShader->TextureStage2 : PixelShader->TextureStage3;
-				if (Material.ShaderType == PS_EmissiveShaderDiffuseOnly && EmissiveMask)
-				{
-					const FMaterialState Saved = Material;
-					Material.Texture = nullptr;
-					Material.TextureTransform = FMatrix::Identity;
-					ApplyMaterial(EmissiveMask, Time);
-					const FD3D11Texture* ResolvedMask = Material.Texture;
-					const FMatrix ResolvedMaskTransform = Material.TextureTransform;
-					Material = Saved;
-					Material.MaskTexture = ResolvedMask;
-					Material.MaskTextureTransform = ResolvedMaskTransform;
-				}
-				if (!ReadsScene(Material.ShaderType) && Material.ShaderType != PS_EmissiveSpecular && ReportedMaterials.insert(Current).second)
-					GLog->Logf(TEXT("Direct3D 11 pixel shader approximation: %s"), Current->GetFullName());
-				Current = PixelShader->TextureStage0;
-				continue;
+				Material.HasOptimizedShader = true;
+				Material.OptimizedShaderTwoSided = Shader->bIsTwoSided;
 			}
-			if (ReportedMaterials.insert(Current).second)
-				GLog->Logf(TEXT("Direct3D 11 postprocess material fallback: %s"), Current->GetFullName());
-			return;
+			if (UPSDistortionMaterial* Distortion = Cast<UPSDistortionMaterial>(Current); Distortion && Material.ShaderType == PS_Distortion)
+			{
+				ApplyMaterialTexture(Distortion->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+				const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
+				Material.DistortionAmount = Min<FLOAT>(Distortion->DistortionAmount, DistortionLimit * 3.f);
+				SetBlend(FB_Overwrite);
+				Material.AlphaTest = true;
+				Material.AlphaRef = 0.f;
+				Material.ZTest = 1;
+				Material.ZWrite = 0;
+			}
+			if (UPSBlendedDistortionMaterial* Blended = Cast<UPSBlendedDistortionMaterial>(Current); Blended && Blended->DistortionMaterial && Blended->Diffuse)
+			{
+				// The color is blended by DiffuseBlendMode, the type of the shader only tells whether alpha scales it.
+				static const INT BlendShaders[DIST_MAX] = {PS_AdditiveDistortion, PS_ModulatedDistortion, PS_SubtractiveDistortion};
+				const bool ScaledByAlpha = Material.ShaderType != PS_ModulatedDistortion;
+				Material.ShaderType = !Blended->ConstantColor.A ? PS_Distortion :
+					BlendShaders[Blended->DiffuseBlendMode < DIST_MAX ? Blended->DiffuseBlendMode : DIST_Add];
+				Material.ShaderColor = Blended->ConstantColor;
+				Material.ShaderColor.A = ScaledByAlpha ? 255 : 0;
+				ApplyMaterialTexture(Blended->Diffuse, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+				const FLOAT DistortionLimit = UTexture::__Client && UTexture::__Client->MaxDistortion > 0.f ? UTexture::__Client->MaxDistortion : UTexture::__Client ? 35.f : 20.f;
+				Material.DistortionAmount = Min<FLOAT>(Blended->DistortionAmount, DistortionLimit * 3.f);
+				Material.TwoSided |= Blended->bTwoSided;
+				SetBlend(FB_Overwrite);
+				Material.AlphaTest = true;
+				Material.AlphaRef = 0.f;
+				Material.ZTest = 1;
+				Material.ZWrite = 0;
+			}
+			if (UPSColorRemapMaterial* Remap = Cast<UPSColorRemapMaterial>(Current); Remap && Remap->RemapTexture && !Remap->bGrayScaleOnly)
+			{
+				Material.ShaderType = Remap->Mask ? PS_ColorRemapMasked : PS_ColorRemap;
+				Material.ShaderColor = FColor(255, 255, 255, (BYTE)appRound(Clamp(Remap->BlendAmount, 0.f, 1.f) * 255.f));
+				ApplyMaterialTexture(Remap->RemapTexture, Time, Material.Texture, Material.TextureTransform);
+				ApplyMaterialTexture(Remap->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform);
+				Material.TextureTransform = SceneFromView();
+				SetBlend(FB_Overwrite);
+				Material.AlphaTest = false;
+				Material.ZTest = Remap->bUseZ;
+				Material.ZWrite = Remap->bUseZ;
+				return;
+			}
+			if (UPSPlayerCamMaterial* Camera = Cast<UPSPlayerCamMaterial>(Current))
+			{
+				// What a camera sees with noise over it. It shows the present view, like on the Xbox.
+				Material.ShaderType = !Camera->NoiseMask ? PS_PlayerCam : !Camera->Noise2 ? PS_PlayerCamNoise : PS_PlayerCamTwoNoise;
+				ApplyMaterialTexture(Camera->NoiseMask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+				ApplyMaterialTexture(Camera->Noise1, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+				ApplyMaterialTexture(Camera->Noise2, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
+				Material.TextureTransform = SceneFromView();
+				Material.TwoSided |= Camera->bIsTwoSided;
+				SetBlend(FB_Overwrite);
+				Material.AlphaTest = false;
+				Material.ZTest = Material.ZWrite = 1;
+				return;
+			}
+			if (UPSBackBufferEffect* Effect = Cast<UPSBackBufferEffect>(Current))
+			{
+				Material.ShaderType = PS_MaskedLuminance;
+				ApplyMaterialTexture(Effect->Mask, Time, Material.MaskTexture, Material.MaskTextureTransform, &Material.MaskEnvMap);
+				Material.TwoSided = Effect->bIsTwoSided;
+				SetBlend(FB_AlphaBlend);
+				Material.ZTest = Material.ZWrite = 1;
+				return;
+			}
+			if (UPSDiffuseOpacitySpecularMask* Glass = Cast<UPSDiffuseOpacitySpecularMask>(Current))
+			{
+				ApplyMaterialTexture(Glass->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+				ApplyMaterialTexture(Glass->SpecMask, Time, Material.MaskTexture, Material.MaskTextureTransform);
+				if (!ExplicitBlend)
+				{
+					SetBlend(FB_AlphaBlend);
+					Material.AlphaTest = false;
+				}
+			}
+			if (UPSDiffuseOpacity* Glass = Cast<UPSDiffuseOpacity>(Current))
+			{
+				ApplyMaterialTexture(Glass->Opacity, Time, Material.OpacityTexture, Material.OpacityTextureTransform);
+				if (!ExplicitBlend)
+				{
+					SetBlend(FB_AlphaBlend);
+					Material.AlphaTest = true;
+					Material.AlphaRef = 0.f;
+				}
+			}
+			if (UPSTeamShader* Team = Cast<UPSTeamShader>(Current))
+			{
+				Material.ShaderType = Team->PixelShaderType;
+				Material.ShaderColor = Team->Color;
+				if (Material.HasColorModifier)
+				{
+					Material.ShaderColor = Material.MaterialColor;
+					Material.MaterialColor = FColor(255, 255, 255, 255);
+				}
+				ApplyMaterialTexture(Team->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+				ApplyMaterialTexture(Team->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
+				ApplyMaterialTexture(Team->TeamMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+				if (!ExplicitBlend)
+					SetBlend(Material.ShaderColor.A != 255 || Team->bIsTranslucent ? FB_AlphaBlend : FB_Overwrite);
+			}
+			if (UPSSkinShader* Skin = Cast<UPSSkinShader>(Current))
+			{
+				FColor EffectiveSkinColor = Skin->Color;
+				const bool ColorModified = Material.HasColorModifier;
+				if (ColorModified)
+				{
+					EffectiveSkinColor = Material.MaterialColor;
+					Material.MaterialColor = FColor(255, 255, 255, 255);
+				}
+				Material.TwoSided |= Skin->bIsTwoSided;
+				if (Cast<UPSTeamSkinShader>(Current) && !(ColorModified && EffectiveSkinColor.A == 255))
+					Skin->PixelShaderType = PS_TeamSkinShaderSpecLightAlpha;
+				else if (Cast<UPSEmissiveSkinShader>(Current) && ColorModified && EffectiveSkinColor.A != 255)
+					Skin->PixelShaderType = PS_EmissiveSkinShaderSpecLightAlpha;
+				else if (Cast<UPSEmissiveSkinShader>(Current))
+					Skin->PixelShaderType = PS_EmissiveSkinShader + (Skin->bUseLightingForSpecular ? 1 : 0);
+				else
+					Skin->PixelShaderType = Skin->BaseShaderType + (Skin->bUseLightingForSpecular ? 1 : 0);
+				Material.ShaderType = Skin->PixelShaderType;
+				Material.ShaderColor = EffectiveSkinColor;
+				ApplyMaterialTexture(Skin->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+				ApplyMaterialTexture(Skin->RimLight, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform, &Material.SelfIllumEnvMap);
+				if (UPSTeamSkinShaderOpacity* Team = Cast<UPSTeamSkinShaderOpacity>(Current))
+					ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+				else if (UPSTeamSkinShader* Team = Cast<UPSTeamSkinShader>(Current))
+					ApplyMaterialTexture(Team->SpecularMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+				if (UPSSkinShaderOpacity* Opacity = Cast<UPSSkinShaderOpacity>(Current))
+					ApplySkinOpacity(Skin, Opacity->Opacity, Time);
+				else if (Cast<UPSTeamSkinShader>(Current))
+					SetBlend(Material.ShaderType == PS_TeamSkinShaderSpecLightAlpha ? FB_AlphaBlend : FB_Overwrite);
+				else
+					SetBlend(EffectiveSkinColor.A == 255 || (Cast<UPSEmissiveSkinShader>(Current) && !ColorModified) ? FB_Overwrite : FB_AlphaBlend);
+				// These two take no blending from outside: "Don't change my render states on me damnit!" in D3DPSMaterialState.cpp.
+				const bool OwnBlend = Cast<UPSEmissiveSkinShader>(Current) ||
+					(Cast<UPSTeamSkinShader>(Current) && !Cast<UPSSkinShaderOpacity>(Current));
+				if (OwnBlend)
+				{
+					Material.AlphaTest = false;
+					Material.ZTest = Material.ZWrite = 1;
+					if (Material.ShaderType == PS_EmissiveSkinShaderSpecLightAlpha || Material.ShaderType == PS_TeamSkinShaderSpecLightAlpha)
+						Material.ColorWriteEnable = 2;
+				}
+				else if (ExplicitBlend)
+				{
+					Material.BlendMode = ExplicitBlendMode;
+					Material.OverrideFogColor = ExplicitFogOverride;
+					Material.OverriddenFogColor = ExplicitFogColor;
+					Material.AlphaTest = ExplicitAlphaTest;
+					Material.AlphaRef = ExplicitAlphaRef;
+				}
+				if (UPSEmissiveSkinShader* EmissiveSkin = Cast<UPSEmissiveSkinShader>(Current))
+					ApplyMaterialTexture(EmissiveSkin->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+			}
+			if (UPSEmissiveShader* Emissive = Cast<UPSEmissiveShader>(Current))
+			{
+				Material.ShaderColor = Emissive->EmissiveColor;
+				if (Material.HasColorModifier)
+				{
+					Material.ShaderColor = Material.MaterialColor;
+					Material.MaterialColor = FColor(255, 255, 255, 255);
+				}
+				ApplyMaterialTexture(Emissive->SpecularMask, Time, Material.SelfIlluminationTexture, Material.SelfIlluminationTextureTransform);
+				ApplyMaterialTexture(Emissive->EmissiveMask, Time, Material.SpecularMaskTexture, Material.SpecularMaskTextureTransform);
+				if (Emissive->Specular)
+					ApplyMaterialTexture(Emissive->Specular, Time, Material.SpecularTexture, Material.SpecularTextureTransform, &Material.SpecularEnvMap);
+				// A FinalBlend around it has the last word, like in ApplyFinalBlend of Direct3D 8.
+				if (!ExplicitBlend) switch (Emissive->EmissiveBlendMode)
+				{
+				case EBM_Additive: SetBlend(FB_Brighten); break;
+				case EBM_Subtractive: SetBlend(FB_Darken); break;
+				case EBM_Modulate: SetBlend(FB_Modulate); break;
+				default: SetBlend(FB_Overwrite); break;
+				}
+			}
+			UMaterial* EmissiveMask = PixelShader->TextureStage1 ? PixelShader->TextureStage1 :
+				PixelShader->TextureStage2 ? PixelShader->TextureStage2 : PixelShader->TextureStage3;
+			if (Material.ShaderType == PS_EmissiveShaderDiffuseOnly && EmissiveMask)
+			{
+				const FMaterialState Saved = Material;
+				Material.Texture = nullptr;
+				Material.TextureTransform = FMatrix::Identity;
+				ApplyMaterial(EmissiveMask, Time);
+				const FD3D11Texture* ResolvedMask = Material.Texture;
+				const FMatrix ResolvedMaskTransform = Material.TextureTransform;
+				Material = Saved;
+				Material.MaskTexture = ResolvedMask;
+				Material.MaskTextureTransform = ResolvedMaskTransform;
+			}
+			if (!ReadsScene(Material.ShaderType) && Material.ShaderType != PS_EmissiveSpecular && ReportedMaterials.insert(Current).second)
+				GLog->Logf(TEXT("Direct3D 11 pixel shader approximation: %s"), Current->GetFullName());
+			Current = PixelShader->TextureStage0;
+			continue;
 		}
 		if (UShader* Shader = Cast<UShader>(Current))
 		{

@@ -228,12 +228,7 @@ UBOOL AEmitter::Tick(FLOAT DeltaTime, ELevelTick TickType)
 
 UBOOL AEmitter::IsVisible(const UParticleEmitter& Emitter, FLevelSceneNode* SceneNode, FRenderInterface* RI) const
 {
-	if (!Emitter.Texture || Emitter.Disabled || Emitter.DetailLevel > Level->DetailMode || !(SceneNode->Viewport->Actor->ShowFlags & SHOW_Particles))
-		return 0;
-
-	// Those that change the finished picture are drawn on their own.
-	const UBOOL Finishing = SceneNode->FilterMode == FSceneNode::Filter_PostProcess;
-	return Finishing == (Emitter.HasPostProcessMaterial != POSTPROCESS_NONE);
+	return Emitter.Texture && !Emitter.Disabled && Emitter.DetailLevel <= Level->DetailMode && (SceneNode->Viewport->Actor->ShowFlags & SHOW_Particles);
 }
 
 void AEmitter::Render(FDynamicActor* DynActor, FLevelSceneNode* SceneNode, TList<FDynamicLight*>* Lights, FRenderInterface* RI)

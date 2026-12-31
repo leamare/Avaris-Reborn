@@ -2,19 +2,21 @@ diff --git a/Avaris-UC2004/UnrealEd/Inc/UnrealEd.h b/src/UnrealEd/Inc/UnrealEd.h
 similarity index 96%
 rename from Avaris-UC2004/UnrealEd/Inc/UnrealEd.h
 rename to src/UnrealEd/Inc/UnrealEd.h
-index aa8c7a3fb1bfc15d50f6bde856d20beede3ac794..b6c40ee53b9f92b5dac0724ac90294cf243cf219 100644
+index aa8c7a3fb1bfc15d50f6bde856d20beede3ac794..1c1b6eee04d704dd0f1768e3fbc5ec0dfef492a0 100644
 --- a/Avaris-UC2004/UnrealEd/Inc/UnrealEd.h
 +++ b/src/UnrealEd/Inc/UnrealEd.h
-@@ -24,7 +24,7 @@
+@@ -22,9 +22,8 @@
+ #include <shlobj.h>
+ 
  #include "Engine.h"
- #include "UnRender.h"
+-#include "UnRender.h"
  #include "Window.h"
 -#include "..\..\Editor\Src\EditorPrivate.h"		//!!
 +#include "../../Editor/Src/EditorPrivate.h"		//!!
  
  #include "UnrealEdClasses.h"
  
-@@ -37,7 +37,7 @@
+@@ -37,7 +36,7 @@
  // unrealed stuff
  #include "GenericDlgOptions.h"
  #include "UnTexAlignTools.h"

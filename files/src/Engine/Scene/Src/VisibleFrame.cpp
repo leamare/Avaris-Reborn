@@ -3,11 +3,9 @@
 // SurrealEngine by Magnus Norddahl, Lupert Everett and contributors
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 #include "Engine.h"
-#include "UnRenderPrivate.h"
+#include "SceneParts.h"
 #include "ProjectorBatches.h"
 #include "VisibleFrame.h"
-
-extern FCoronaRender GCoronaRender;
 
 FVisibleFrame* FVisibleFrame::Outermost = NULL;
 
@@ -66,12 +64,6 @@ void FVisibleFrame::Find()
 {
 	guard(FVisibleFrame::Find);
 	LOCAL_CLOCK(SetupTime);
-	SceneNode->FilterMode = FSceneNode::Filter_All;
-	if (SceneNode->IsParentNode())
-	{
-		GCoronaRender.iVisible = 0;
-		appMemzero(GCoronaRender.VisibleLights, sizeof(GCoronaRender.VisibleLights));
-	}
 	RI->SetTransform(TT_WorldToCamera, Viewport->Actor->UseFixedVisibility ? Viewport->Actor->RenderWorldToCamera : SceneNode->WorldToCamera);
 	RI->SetTransform(TT_CameraToScreen, SceneNode->CameraToScreen);
 	RI->SetCullMode(SceneNode->Determinant < 0.f ? CM_CCW : CM_CW);

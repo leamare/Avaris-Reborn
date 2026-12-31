@@ -131,7 +131,7 @@ UBOOL UViewport::Lock(BYTE* HitData, INT* HitSize)
 	HitTesting = HitData != NULL;
 	++FrameCount;
 	RI = RenDev->Lock(this, HitData, HitSize);
-	NextStencilMask = 1 << DEPTH_COMPLEXITY_BITS(this);
+	NextStencilMask = DEPTH_COMPLEXITY_MASK(this) + 1;
 	return RI != NULL;
 	unguard;
 }

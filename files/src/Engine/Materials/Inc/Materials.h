@@ -47,15 +47,6 @@ enum EMaterialRenderHint
 	MRH_ProjectorMultiMaterial		= 0x800000
 };
 
-// How a material uses the picture that is already on the screen.
-enum EPostProcessMaterialType
-{
-	POSTPROCESS_NONE,
-	POSTPROCESS_NOBLEND,
-	POSTPROCESS_BLEND,
-	POSTPROCESS_BACKBUFFER
-};
-
 class ENGINE_API UMaterial : public UObject
 {
 	DECLARE_ABSTRACT_CLASS(UMaterial,UObject,CLASS_AutoPrecache|CLASS_FullDefaults,Engine)
@@ -87,7 +78,6 @@ class ENGINE_API UMaterial : public UObject
 	virtual BYTE RequiredUVStreams()					{ return 1; }		// A bit for each stream.
 	virtual UBOOL RequiresNormal()						{ return 0; }
 	virtual UBOOL IsEmissive()							{ return 0; }
-	virtual EPostProcessMaterialType IsPostProcess()	{ return POSTPROCESS_NONE; }
 
 	// Surfaces of old packages have flags in place of a material.
 	static UMaterial* ConvertPolyFlagsToMaterial(UMaterial* Source, DWORD PolyFlags);

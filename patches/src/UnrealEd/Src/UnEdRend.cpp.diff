@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp b/src/UnrealEd/Src/UnEdRend.cpp
+similarity index 96%
+rename from Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp
+rename to src/UnrealEd/Src/UnEdRend.cpp
+index 53bdb5ad2a8d735099327ee4c5dd70f436e07eec..c636934f3a1bba1eeac94b65b4f4ce25e6faff61 100644
+--- a/Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp
++++ b/src/UnrealEd/Src/UnEdRend.cpp
+@@ -7,7 +7,6 @@
+ =============================================================================*/
+ 
+ #include "UnrealEd.h"
+-#include "UnRender.h"
+ #pragma DISABLE_OPTIMIZATION
+ 
+ extern TArray<FVertexHit> VertexHitList;

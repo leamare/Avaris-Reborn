@@ -114,7 +114,6 @@ private:
 	void VisitLeaf(INT iLeaf, const FReaching& Reaching);
 	void AddActor(FDynamicActor* Drawn, INT iZone);
 	void AddToLists(FDynamicActor* Drawn);
-	void AddAttached(FDynamicActor* Drawn);
 	void AddSorted(FDynamicActor* Drawn);
 	void AddAntiPortals(INT iZone);
 	void AddEditorAntiPortal(FDynamicActor* Drawn, INT iZone);

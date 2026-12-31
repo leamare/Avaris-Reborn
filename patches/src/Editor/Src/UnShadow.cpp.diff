@@ -1,0 +1,15 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnShadow.cpp b/src/Editor/Src/UnShadow.cpp
+similarity index 95%
+rename from Avaris-UC2004/Editor/Src/UnShadow.cpp
+rename to src/Editor/Src/UnShadow.cpp
+index 052850a4b794cf0652a6b0babbc8df326e284c18..defce6962d259a399f798f8f8027a53e395d8bcd 100644
+--- a/Avaris-UC2004/Editor/Src/UnShadow.cpp
++++ b/src/Editor/Src/UnShadow.cpp
+@@ -7,7 +7,6 @@
+ =============================================================================*/
+ 
+ #include "EditorPrivate.h"
+-#include "UnRender.h"
+ 
+ extern ENGINE_API FRebuildTools GRebuildTools;
+ 

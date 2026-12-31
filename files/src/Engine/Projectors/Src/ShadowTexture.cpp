@@ -68,7 +68,6 @@ public:
 	UBOOL FilterAttachment(AActor* Attached) override
 	{
 		return Attached && Attached->bActorShadows && !Attached->bDeleteMe
-			&& Attached->GetActorRenderData()->IsPostProcess == POSTPROCESS_NONE
 			&& FActorSceneNode::FilterAttachment(Attached);
 	}
 

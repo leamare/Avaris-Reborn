@@ -184,20 +184,12 @@
     "to": "src/Editor/Src/UnMeshEd.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UnMeshLP.cpp",
-    "to": "src/Editor/Src/UnMeshLP.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UnParams.cpp",
     "to": "src/Editor/Src/UnParams.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnPrefab.cpp",
     "to": "src/Editor/Src/UnPrefab.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/UnShadow.cpp",
-    "to": "src/Editor/Src/UnShadow.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnStaticMesh.cpp",
@@ -234,18 +226,6 @@
   {
     "from": "Avaris-UC2004/Engine/Inc/UnEngineWin.h",
     "to": "src/Engine/Inc/UnEngineWin.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/UnRender.h",
-    "to": "src/Engine/Inc/UnRender.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnRender.cpp",
-    "to": "src/Engine/Src/UnRender.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Src/UnRenderPrivate.h",
-    "to": "src/Engine/Src/UnRenderPrivate.h"
   },
   {
     "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",
@@ -426,10 +406,6 @@
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnEdModeTools.cpp",
     "to": "src/UnrealEd/Src/UnEdModeTools.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/UnrealEd/Src/UnEdRend.cpp",
-    "to": "src/UnrealEd/Src/UnEdRend.cpp"
   },
   {
     "from": "Avaris-UC2004/UnrealEd/Src/UnTexAlignTools.cpp",

@@ -3,9 +3,9 @@
 // SurrealEngine by Magnus Norddahl, Lupert Everett and contributors
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 #include "Engine.h"
+#include "Coronas.h"
+#include "SceneParts.h"
 #include "VisibleFrame.h"
-
-extern FCoronaRender GCoronaRender;
 
 /*-----------------------------------------------------------------------------
 	Which of them are seen.
@@ -75,7 +75,7 @@ void FVisibleFrame::AddActor(FDynamicActor* Drawn, INT iZone)
 	if (Actor->bCorona && Viewport->GetOuterUClient()->Coronas
 		&& (Actor->LightRadius == 0.f || FDistSquared(Eye, Actor->Location) < Square(Actor->WorldLightRadius()))
 		&& Zones[iZone].Visible(FBox(Actor->Location, Actor->Location)))
-		GCoronaRender.AddVisibleLight(Actor);
+		GCoronas.Add(Viewport, Actor);
 }
 
 // First what is solid, then what glows, then the rest from far to near.
@@ -83,8 +83,7 @@ void FVisibleFrame::AddToLists(FDynamicActor* Drawn)
 {
 	AActor* const Actor = Drawn->Actor;
 	Drawn->UpdateSorting();
-	if (Actor->IsDTMesh() && Actor->Mesh && Actor->Attached.Num())
-		AddAttached(Drawn);
+	ForEachAttached(SceneNode, Actor, [&](FDynamicActor* Attached) { AddToLists(Attached); });
 
 	if (Drawn->IsEmissive)
 		Emissive.Add(Drawn);
@@ -98,24 +97,6 @@ void FVisibleFrame::AddToLists(FDynamicActor* Drawn)
 	}
 	else
 		Solid.Add(Drawn);
-}
-
-// What a mesh carries is drawn with it, at the place where the bone is now.
-void FVisibleFrame::AddAttached(FDynamicActor* Drawn)
-{
-	USkeletalMesh* const Mesh = Cast<USkeletalMesh>(Drawn->Actor->Mesh);
-	if (!Mesh)
-		return;
-	for (INT Index = 0; Index < Drawn->Actor->Attached.Num(); ++Index)
-	{
-		AActor* const Attached = Drawn->Actor->Attached(Index);
-		if (!Attached || Attached->bDeleteMe || !SceneNode->FilterAttachment(Attached) || !SceneNode->FilterActor(Attached, 1))
-			continue;
-		if (Attached->AttachmentBone != NAME_None && !Attached->bForceUpdateWhenAttached && !Mesh->SetAttachmentLocation(Drawn->Actor, Attached))
-			continue;
-		Attached->ClearRenderData();
-		AddToLists(Attached->GetActorRenderData());
-	}
 }
 
 void FVisibleFrame::AddSorted(FDynamicActor* Drawn)
@@ -242,28 +223,12 @@ void FVisibleFrame::FindProjectors(FDynamicActor* Lit)
 	if (!Actor->bAcceptsProjectors)
 		return;
 	FUNC_CLOCK(Projection, GStats.DWORDStats(GEngineStats.STATS_Projector_RenderCycles));
-	const FVector Center = Lit->BoundingBox.GetCenter(), Extent = Lit->BoundingBox.GetExtent();
-	const auto Reaches = [&](const FProjectorRenderInfo* Projection)
-	{
-		for (const FProjectorList* Known = Lit->ActorProjectors; Known; Known = Known->Next)
-			if (Known->Element == Projection)
-				return 0;
-		for (const FPlane& Plane : Projection->FrustumPlanes)
-			if (Plane.PlaneDot(Center) < -FBoxPushOut(Plane, Extent))
-				return 0;
-		return 1;
-	};
 	for (INT Index = 0; Index < Actor->Leaves.Num(); ++Index)
 	{
 		const FReaching* const Reaching = LeafReaching[Actor->Leaves(Index)];
 		for (INT Number = 0; Reaching && Number < Reaching->NumProjectors; ++Number)
-		{
-			FProjectorRenderInfo* const Projection = Reaching->Projectors[Number];
-			if ((Actor->Mesh && !Projection->Projector->bProjectActor) || (Actor->StaticMesh && !Projection->Projector->bProjectStaticMesh))
-				continue;
-			if (Reaches(Projection))
-				Lit->ActorProjectors = AddProjectorListEntry(Projection, Lit->ActorProjectors);
-		}
+			if (Lit->Accepts(Reaching->Projectors[Number]))
+				Lit->AddProjector(Reaching->Projectors[Number]);
 	}
 	unguard;
 }

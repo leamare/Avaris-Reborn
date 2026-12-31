@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index abf62f8ca572c35a006f85df2bdcecab9b1ab3de..2f1c0ca97d06b3051df28cbc3bb23651c3c78a05 100644
+index ce096fdf756a3f59a0876c75f91b20be67ed05b7..bdc6ce1219fd7dd06efb817ca49fb23af0abc679 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
 @@ -31,11 +31,6 @@
@@ -89,7 +89,7 @@ index abf62f8ca572c35a006f85df2bdcecab9b1ab3de..2f1c0ca97d06b3051df28cbc3bb23651
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -235,20 +202,70 @@ struct ENGINE_API FPlayerNameInfo
+@@ -235,8 +202,72 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -120,17 +120,6 @@ index abf62f8ca572c35a006f85df2bdcecab9b1ab3de..2f1c0ca97d06b3051df28cbc3bb23651
 +#include "Vibration.h"
 +#include "Statistics.h"			// Player statistics.
  #include "EngineClasses.h"		// All actor classes.
--#include "UnPhysic.h"			// Physics constants
--#include "UnReach.h"			// Reach specs.
--#include "UnURL.h"				// Uniform resource locators.
--#include "UnLevel.h"			// Level object.
--#include "UnIn.h"				// Input system.
--#include "UnPlayer.h"			// Player class.
--#include "UnEngine.h"			// Unreal engine.
--#include "UnGame.h"				// Unreal game engine.
--#include "UnCanvas.h"			// Canvas interface.
--#include "UnCamera.h"			// Viewport subsystem.
--#include "UnCameraEffects.h"	// Camera effects.
 +#include "GameUrl.h"
 +#include "Level.h"
 +#include "InputSystem.h"
@@ -147,7 +136,9 @@ index abf62f8ca572c35a006f85df2bdcecab9b1ab3de..2f1c0ca97d06b3051df28cbc3bb23651
 +#include "CameraEffects.h"	// Camera effects.
 +#include "Lights.h"
 +#include "Occlusion.h"
- #include "UnRender.h"			// High-level rendering definitions.
++#include "SceneNodes.h"
++#include "DrawnActor.h"
++#include "SceneHits.h"
 +#include "Projectors.h"			// Projected textures and Decals.
 +#include "Mesh.h"
 +#include "LodMesh.h"

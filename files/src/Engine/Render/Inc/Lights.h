@@ -87,6 +87,16 @@ public:
 	void Update(FSceneNode* SceneNode, FDynamicActor* Owner, const FSphere& Bounds, FDynamicLight* const* Lights, INT NumLights);
 	FLightList* MakeList(FDynamicActor* Owner) const;
 
+	// While it exists, the lights of the list are as strong as they are for this thing.
+	class ENGINE_API FInUse
+	{
+	public:
+		FInUse(const FActorLighting& Lighting, FLightList* InLights);
+		~FInUse();
+	private:
+		FLightList* const Lights;
+	};
+
 private:
 	struct FCandidate
 	{
