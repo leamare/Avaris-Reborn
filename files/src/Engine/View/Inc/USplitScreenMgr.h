@@ -20,6 +20,8 @@
 	INT NumActiveSplitViews()								{ return ActiveSplitViews.Num(); }
 	UViewport* GetSplitView(INT Index)						{ return ActiveSplitViews.IsValidIndex(Index) ? ActiveSplitViews(Index) : NULL; }
 
+	void ShareMenus(UViewport* Viewport);					// Tells the menus of the first view of a new one.
+
 	void UpdateSplitViewports();
 	void UpdateSizes();
 	void UpdateDetailLevels();

@@ -137,11 +137,61 @@ UViewport* USDLClient::NewViewport(const FName Name)
 void USDLClient::Tick(FLOAT)
 {
 	guard(USDLClient::Tick);
+	LetPlayersJoin();
+	if (Viewports.Num() > 1 && static_cast<USDLViewport*>(Viewports(1))->Host)
+	{
+		DrawSharedWindow();
+		return;
+	}
 	for (INT Index = 0; Index < Viewports.Num(); ++Index)
 	{
 		UViewport* Viewport = Viewports(Index);
 		if (Viewport->SizeX && Viewport->SizeY && (Viewport->IsRealtime() || Viewport->DirtyViewport))
 			Viewport->Repaint(Viewport->DirtyViewport != -1);
+	}
+	unguard;
+}
+
+// All views together are one picture. The menus lie over the players.
+void USDLClient::DrawSharedWindow()
+{
+	guard(USDLClient::DrawSharedWindow);
+	UBOOL Pending = 0;
+	for (INT Index = 0; Index < Viewports.Num(); ++Index)
+	{
+		Pending |= Viewports(Index)->PendingFrame;
+		Viewports(Index)->PendingFrame = 0;
+	}
+	if (Pending)
+	{
+		Viewports(0)->PendingFrame = 1;
+		Viewports(0)->Present();
+	}
+	for (const bool Overlay : { false, true })
+		for (INT Index = 0; Index < Viewports.Num(); ++Index)
+		{
+			UViewport* Viewport = Viewports(Index);
+			if (Overlay)
+				Viewport->UsingGamepad = Viewports(0)->UsingGamepad;	// The prompts of the menus are for all.
+			if (SplitScreenMgr->IsOverlayViewport(Viewport) == Overlay && Viewport->Actor && !Viewport->bDisableDraw && Viewport->SizeX > 0 && Viewport->SizeY > 0)
+				Viewport->Repaint(1);
+		}
+	unguard;
+}
+
+// Start on a gamepad that nobody plays with brings another player, where the menu allows it.
+void USDLClient::LetPlayersJoin()
+{
+	guard(USDLClient::LetPlayersJoin);
+	const DWORD Pressed = PressedStart;
+	PressedStart = 0;
+	for (INT Pad = 0; Pad < ARRAY_COUNT(Gamepads); ++Pad)
+	{
+		bool Free = (Pressed & (1 << Pad)) != 0;
+		for (INT Index = 0; Index < Viewports.Num(); ++Index)
+			Free = Free && Viewports(Index)->GamepadID != Pad;
+		if (Free)
+			BeginSplitScreen(Pad);
 	}
 	unguard;
 }
@@ -170,7 +220,13 @@ void USDLClient::MakeCurrent(UViewport* Viewport)
 void USDLClient::GetInitScreenSize(INT& SizeX, INT& SizeY)
 {
 	guard(USDLClient::GetInitScreenSize);
-	const bool Fullscreen = Viewports.Num() && Viewports(0) && Viewports(0)->IsFullscreen();
+	USDLViewport* First = Viewports.Num() ? static_cast<USDLViewport*>(Viewports(0)) : nullptr;
+	if (First && First->Window && SDL_GetWindowSizeInPixels(First->Window, &SizeX, &SizeY) && SizeX > 0 && SizeY > 0)
+	{
+		SizeX = Align(SizeX, 2);
+		return;
+	}
+	const bool Fullscreen = First && First->IsFullscreen();
 	SizeX = Fullscreen ? FullscreenViewportX : WindowedViewportX;
 	SizeY = Fullscreen ? FullscreenViewportY : WindowedViewportY;
 	if (SizeX <= 0 || SizeY <= 0)
@@ -242,6 +298,14 @@ void USDLClient::RemoveGamepad(SDL_JoystickID Id)
 		Gamepads[Index] = nullptr;
 	}
 	unguard;
+}
+
+INT USDLClient::FindGamepad(SDL_JoystickID Id) const
+{
+	for (INT Index = 0; Index < ARRAY_COUNT(Gamepads); ++Index)
+		if (Gamepads[Index] && SDL_GetGamepadID(Gamepads[Index]) == Id)
+			return Index;
+	return INDEX_NONE;
 }
 
 UBOOL USDLClient::ReadGamepad(INT Index, FGamepadState& State)

@@ -146,6 +146,11 @@ void USDLViewport::UpdateMouseMode()
 void USDLViewport::SetMouseCapture(UBOOL Capture, UBOOL Clip, UBOOL)
 {
 	guard(USDLViewport::SetMouseCapture);
+	if (Host)
+	{
+		Host->SetMouseCapture(Capture, Clip, 0);
+		return;
+	}
 	if (Window && MouseStateKnown && MouseCaptured == (Capture != 0) && MouseClipped == (Clip != 0))
 		return;
 	MouseCaptured = Capture != 0;
@@ -176,6 +181,13 @@ void USDLViewport::SetMouseCapture(UBOOL Capture, UBOOL Clip, UBOOL)
 void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 {
 	guard(USDLViewport::UpdateInput);
+	if (Host)
+	{
+		// Keyboard and mouse belong to the first player.
+		if (!Reset)
+			UpdateGamepad(DeltaSeconds);
+		return;
+	}
 	UpdateMouseMode();
 	UpdateTextInput();
 	const bool PlainJoystick = GetOuterUSDLClient()->Joystick != nullptr;
@@ -265,6 +277,14 @@ void USDLViewport::HandleEvent(const SDL_Event& Event, FMotion& Motion)
 		break;
 	case SDL_EVENT_MOUSE_WHEEL:
 		WheelTurned(Event.wheel);
+		break;
+	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+		if (Event.gbutton.button == SDL_GAMEPAD_BUTTON_START)
+		{
+			const INT Pad = Client->FindGamepad(Event.gbutton.which);
+			if (Pad != INDEX_NONE)
+				Client->PressedStart |= 1 << Pad;
+		}
 		break;
 	case SDL_EVENT_GAMEPAD_ADDED:
 		Client->AddGamepad(Event.gdevice.which);

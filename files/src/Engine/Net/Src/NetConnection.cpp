@@ -792,6 +792,7 @@ void UChildConnection::HandleClientPlayer(APlayerController* PC)
 	{
 		Viewport = SplitScreen->CreateSplitViewport();
 		check(Viewport);
+		SplitScreen->ShareMenus(Viewport);
 	}
 	else if (Viewport->Actor)
 	{

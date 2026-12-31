@@ -301,7 +301,10 @@ void FVulkanRenderInterface::ResetViewport()
 		SetViewport(0, 0, CurrentTarget->GetWidth(), CurrentTarget->GetHeight());
 		return;
 	}
-	SetViewport(0, 0, Viewport ? Viewport->SizeX : 0, Viewport ? Viewport->SizeY : 0);
+	if (Viewport)
+		SetViewport(Viewport->OffsetX, Viewport->OffsetY, Viewport->SizeX, Viewport->SizeY);
+	else
+		SetViewport(0, 0, 0, 0);
 }
 
 void FVulkanRenderInterface::GetViewport(INT* X, INT* Y, INT* Width, INT* Height)
@@ -1649,7 +1652,10 @@ FMatrix FVulkanRenderInterface::SceneFromView()
 	FMatrix Result = FMatrix::Identity;
 	if (State.ViewportWidth > 0 && State.ViewportHeight > 0)
 	{
-		const FLOAT TargetWidth = Max(GetRenderTarget()->GetWidth(), 1), TargetHeight = Max(GetRenderTarget()->GetHeight(), 1);
+		// The window as a whole, not only the part of the viewport.
+		const FVulkanContext* Window = !CurrentTarget && Device ? Device->GetContext() : nullptr;
+		const FLOAT TargetWidth = Max<INT>(Window ? Window->GetWidth() : GetRenderTarget()->GetWidth(), 1);
+		const FLOAT TargetHeight = Max<INT>(Window ? Window->GetHeight() : GetRenderTarget()->GetHeight(), 1);
 		Result.M[0][0] = State.ViewportWidth / TargetWidth;
 		Result.M[1][1] = State.ViewportHeight / TargetHeight;
 		Result.M[2][0] = State.ViewportX / TargetWidth;

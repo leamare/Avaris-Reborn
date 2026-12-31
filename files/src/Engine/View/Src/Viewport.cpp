@@ -75,6 +75,9 @@ void UViewport::Destroy()
 	CloseWindow();
 
 	delete Input;
+	for (INT Index = 0; Index < Client->Viewports.Num(); ++Index)
+		if (Client->Viewports(Index) != this && Client->Viewports(Index)->Console == Console)
+			Console = NULL;				// The last player at the window deletes it.
 	delete Console;
 	delete Canvas;
 	delete Profile;

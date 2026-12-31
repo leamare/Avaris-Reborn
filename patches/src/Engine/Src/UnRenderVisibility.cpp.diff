@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
-index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d353769ec88abc 100644
+index 7da16bdced66991dcd6b2f38eb776497af418ff9..7b02a735e7ed9bb30329c65dc8ee0ec9657b60f3 100644
 --- a/src/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
 @@ -6,7 +6,7 @@
@@ -40,7 +40,43 @@ index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d35376
  			// Now render it
  			RI->DrawPrimitive(Section.IsStrip ? PT_TriangleStrip : PT_TriangleList,
  				Section.FirstIndex,Section.NumPrimitives,Section.MinVertexIndex,
-@@ -894,7 +902,15 @@ public:
+@@ -784,23 +792,25 @@ public:
+ 		unguard;
+ 	}
+ 
++	// Forgets what a view was still counting. The results may never come, as the frame with
++	// these queries may not have been drawn; a query that is used again starts anew.
+ 	void ClearViewportQueries(UViewport* pViewport)
+ 	{
+ 		guard(FOcclusionQueryManager::ClearViewportQueries);
+-		// Figure out which list we are using
+ 		INT Index = GetViewportIndex(pViewport);
+-		// check for invalid viewport
+ 		if( Index == INDEX_NONE )
+ 			return;
+-		// We have to insert them one at a time
+-		for (FHWOcclusionNode* pQuery = PendingList[Index]; pQuery != NULL;)
+-		{
+-			FHWOcclusionNode* pNext = pQuery->Next;
+-			// Insert the query onto the waiting list
+-			pQuery->Next = WaitingList[Index];
+-			WaitingList[Index] = pQuery;
+-			if( pQuery->Element.GetDynamicActor() != NULL )
++		for (FHWOcclusionNode** List : {&PendingList[Index],&WaitingList[Index]})
++			while (FHWOcclusionNode* pQuery = *List)
+ 			{
++				*List = pQuery->Next;
++				if( pQuery->Element.GetDynamicActor() != NULL )
++				{
++					pQuery->Element.GetDynamicActor()->SetQuery(pViewport,NULL);
++					pQuery->Element.ClearDynamicActor();
++				}
++				FHWOcclusionNode::ReturnInstance(pQuery);
++			}
+ 		unguard;
+ 	}
+ 
+@@ -864,7 +874,15 @@ public:
  			// Make the link between the viewport, dynamic actor, and query
  			pDynActor->SetQuery(pViewport,&PendingList[Index]->Element);
  			// End the query 
@@ -57,7 +93,7 @@ index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d35376
  		}
  		else
  		{
-@@ -908,7 +924,7 @@ public:
+@@ -878,7 +896,7 @@ public:
  // The global occlusion query manager
  FOcclusionQueryManager HWOcclusionManager;
  // The singleton pooled list manager
@@ -66,7 +102,7 @@ index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d35376
  
  // scion sz - needed for splitscreen and flushing queries in unloadmap
  // Simple function accessible everywhere
-@@ -2083,7 +2099,7 @@ static void ProcessNode(FRenderState& RenderState,INT iNode,FDynamicLight** Dyna
+@@ -2053,7 +2071,7 @@ static void ProcessNode(FRenderState& RenderState,INT iNode,FDynamicLight** Dyna
  
  						RenderState.BspDrawLists[Node.iSection]->AddNode(iNode,DynamicLights,NumDynamicLights,DynamicProjectors,NumDynamicProjectors,RenderState.SceneNode);
  
@@ -75,7 +111,7 @@ index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d35376
  						{
  							FLightMap*	LightMap = &RenderState.Model->LightMaps(Node.iLightMap);
  
-@@ -2137,10 +2153,6 @@ static FProjectorRenderInfo**	RootDynamicProjectors = NULL;
+@@ -2107,10 +2125,6 @@ static FProjectorRenderInfo**	RootDynamicProjectors = NULL;
  static INT						RootNumDynamicLights,
  								RootNumDynamicProjectors;
  
@@ -86,7 +122,7 @@ index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d35376
  
  void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  {
-@@ -2180,7 +2192,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+@@ -2150,7 +2164,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  			AActor*	Actor = Level->Actors(ActorIndex);
  
  			if(Actor && Actor->ActorRenderData)
@@ -95,7 +131,7 @@ index d34ca2f0d8c0e1b3ba7bdc7ba528ce5630befd12..05b5d6944783b00c599364f119d35376
  		}
  	}
  
-@@ -2215,11 +2227,6 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+@@ -2185,11 +2199,6 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  							NumDynamicProjectors = 0;
  	GProjectorBatchList = NULL;
  

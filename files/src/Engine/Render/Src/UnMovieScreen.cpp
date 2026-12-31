@@ -21,12 +21,37 @@ UMovieMaterial* FMovieScreen::CreateMovie( const TCHAR* Filename )
 	unguard;
 }
 
+// Movies have the whole window, also if the players share it.
+struct FWholeWindow
+{
+	FWholeWindow( UViewport* InViewport )
+	:	Viewport(InViewport), OffsetX(InViewport->OffsetX), OffsetY(InViewport->OffsetY), SizeX(InViewport->SizeX), SizeY(InViewport->SizeY)
+	{
+		USplitScreenMgr* const SplitScreen = Viewport->GetOuterUClient()->GetSplitScreenMgr();
+		if( SplitScreen && SplitScreen->NumActiveSplitViews() > 1 )
+		{
+			Viewport->OffsetX = Viewport->OffsetY = 0;
+			Viewport->GetOuterUClient()->GetInitScreenSize( Viewport->SizeX, Viewport->SizeY );
+		}
+	}
+	~FWholeWindow()
+	{
+		Viewport->OffsetX = OffsetX;
+		Viewport->OffsetY = OffsetY;
+		Viewport->SizeX = SizeX;
+		Viewport->SizeY = SizeY;
+	}
+	UViewport* Viewport;
+	INT OffsetX, OffsetY, SizeX, SizeY;
+};
+
 // Shows the part of the movie between these lines as large as it fits. Returns 0 if there is no picture any more.
 UBOOL FMovieScreen::Draw( UViewport* Viewport, UMovieMaterial* Movie, FLOAT Time, FLOAT Top, FLOAT Bottom, const TCHAR* Text )
 {
 	guard(FMovieScreen::Draw);
 	if( Viewport->PendingFrame )
 		Viewport->Present();
+	const FWholeWindow WholeWindow( Viewport );
 	if( !Viewport->Lock() )
 		return 1;
 

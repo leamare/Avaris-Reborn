@@ -169,6 +169,17 @@ void USplitScreenMgr::ResetState()
 //  Players
 // =====================================================================================================================
 
+void USplitScreenMgr::ShareMenus(UViewport* Viewport)
+{
+	guard(USplitScreenMgr::ShareMenus);
+	Viewport->GUIController = Client->InteractionMaster->GetGUIController(NULL);
+	if (Viewport->GUIController)
+		Viewport->GUIController->eventAddChildViewport(Viewport);
+	else
+		Viewport->GUIController = Client->Viewports(0)->GUIController;
+	unguard;
+}
+
 APlayerController* USplitScreenMgr::CreateSplitPlayer(UViewport* Viewport, INT GamepadID)
 {
 	guard(USplitScreenMgr::CreateSplitPlayer);
@@ -228,19 +239,15 @@ APlayerController* USplitScreenMgr::CreateSplitPlayer(UViewport* Viewport, INT G
 	APlayerController* const Player = Level->SpawnPlayActor(Viewport, ROLE_SimulatedProxy, URL, Error);
 	if (!Player)
 		debugf(NAME_DevSplitScreen, TEXT("The player cannot join: %s"), *Error);
-	if (!bNewView)
-		return Player;
 	if (!Player)
 	{
-		RemoveSplitViewport(Viewport);
+		if (bNewView)
+			RemoveSplitViewport(Viewport);
 		return NULL;
 	}
-	Viewport->SetGamepadID(GamepadID);
-	Viewport->GUIController = Client->InteractionMaster->GetGUIController(NULL);
-	if (Viewport->GUIController)
-		Viewport->GUIController->eventAddChildViewport(Viewport);
-	else
-		Viewport->GUIController = Client->Viewports(0)->GUIController;
+	Viewport->SetGamepadID(GamepadID);		// The new controller of a view that was there before has the first one.
+	if (bNewView)
+		ShareMenus(Viewport);
 	return Player;
 	unguard;
 }

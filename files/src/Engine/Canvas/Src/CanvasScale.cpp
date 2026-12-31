@@ -30,7 +30,8 @@ void FCanvasUtil::BeginScaledCanvas(UCanvas* Canvas, INT Width, INT Height)
 
 	// On a very wide window the HUD stays where an eye still finds it: 21:9 is the widest it uses.
 	const UClient* Client = Canvas->Viewport ? Canvas->Viewport->GetOuterUClient() : NULL;
-	const FLOAT Widest = (Height * 64.f / 27.f - Width) * 0.5f;
+	const FLOAT PartX = Canvas->Viewport ? Canvas->Viewport->ScaleX : 1.f, PartY = Canvas->Viewport ? Canvas->Viewport->ScaleY : 1.f;
+	const FLOAT Widest = (Height / PartY * 64.f / 27.f * PartX - Width) * 0.5f;
 	Side = HUD_Middle;
 	SideMargin = Client && Client->WideHud ? Clamp(VirtualOffsetX / VirtualScale, 0.f, Max(Widest, 0.f)) : 0.f;
 }

@@ -175,7 +175,7 @@ void UCanvas::DrawActorTile(AActor* Actor, FLOAT X, FLOAT Y, FLOAT XL, FLOAT YL,
 		Util->MapToPhysical(X, Y);
 		Util->MapToPhysical(Right, Bottom);
 	}
-	const FLOAT ScaleX = Viewport->ScaleX, ScaleY = Viewport->ScaleY;
+	const FLOAT ScaleX = Util->bScaledCanvas ? 1.f : Viewport->ScaleX, ScaleY = Util->bScaledCanvas ? 1.f : Viewport->ScaleY;
 	const FViewInTile View(Viewport, appTrunc(X * ScaleX), appTrunc(Y * ScaleY), appTrunc((Right - X) * ScaleX), appTrunc((Bottom - Y) * ScaleY),
 		CameraLocation, CameraRotation);
 	Viewport->RI->Clear(0, FColor(0, 0, 0), 1, 1.f, 0);

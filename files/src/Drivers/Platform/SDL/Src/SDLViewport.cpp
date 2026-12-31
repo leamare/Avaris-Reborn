@@ -76,9 +76,17 @@ void USDLViewport::ShutdownAfterError()
 void USDLViewport::OpenWindow(DWORD, UBOOL, INT NewX, INT NewY, INT, INT)
 {
 	guard(USDLViewport::OpenWindow);
-	check(Actor);
 	USDLClient* Client = GetOuterUSDLClient();
 	ColorBytes = 4;
+	if (!GIsEditor && Client->Viewports(0) != this)
+	{
+		// The player gets a part of the window that is there.
+		Host = static_cast<USDLViewport*>(Client->Viewports(0));
+		Window = Host->Window;
+		RenDev = Host->RenDev;
+		return;
+	}
+	check(Actor);
 	if (NewX != INDEX_NONE)
 		NewX = Align(NewX, 2);
 
@@ -119,6 +127,13 @@ void USDLViewport::OpenWindow(DWORD, UBOOL, INT NewX, INT NewY, INT, INT)
 void USDLViewport::CloseWindow()
 {
 	guard(USDLViewport::CloseWindow);
+	if (Host)
+	{
+		Host = nullptr;
+		Window = nullptr;
+		RenDev = nullptr;
+		return;
+	}
 	if (RenDev)
 		RenDev->Exit(this);
 	if (Window)
@@ -131,7 +146,7 @@ void USDLViewport::CloseWindow()
 void USDLViewport::UpdateWindowFrame()
 {
 	guard(USDLViewport::UpdateWindowFrame);
-	if (!Window || !Actor)
+	if (!Window || !Actor || Host)
 		return;
 	if (!GIsEditor)
 		SetMouseCapture(!bShowWindowsMouse, 0, 1);
@@ -298,6 +313,8 @@ UBOOL USDLViewport::ResizeViewport(DWORD NewBlitFlags, INT NewX, INT NewY, UBOOL
 		}
 		Client->SaveConfig();
 	}
+	if (Client->GetSplitScreenMgr() && Client->GetSplitScreenMgr()->NumActiveSplitViews())
+		Client->GetSplitScreenMgr()->UpdateSizes();
 	return 1;
 	unguard;
 }
@@ -317,8 +334,15 @@ UBOOL USDLViewport::Exec(const TCHAR* Command, FOutputDevice& Ar)
 		GRenderLevel = !GRenderLevel;
 		return 1;
 	}
-	if (UViewport::Exec(Command, Ar) || ExecDisplay(Command, Ar) || ExecRenderer(Command, Ar))
-		return 1;
+	return UViewport::Exec(Command, Ar) || (Host ? Host : this)->ExecWindow(Command, Ar);
+	unguard;
+}
+
+bool USDLViewport::ExecWindow(const TCHAR* Command, FOutputDevice& Ar)
+{
+	guard(USDLViewport::ExecWindow);
+	if (ExecDisplay(Command, Ar) || ExecRenderer(Command, Ar))
+		return true;
 	if (ParseCommand(&Command, TEXT("SAVEDISPLAY")))
 	{
 		// Keeps what changed in the client, the render device and the console and applies the level of detail.
@@ -330,27 +354,27 @@ UBOOL USDLViewport::Exec(const TCHAR* Command, FOutputDevice& Ar)
 			Console->SaveConfig();
 		if (Client->GetSplitScreenMgr())
 			Client->GetSplitScreenMgr()->UpdateDetailLevels();
-		return 1;
+		return true;
 	}
 	if (ParseCommand(&Command, TEXT("OPENLINK")))
 	{
 		// Only pages, as the system would also start programs.
 		if (appStrnicmp(Command, TEXT("http://"), 7) && appStrnicmp(Command, TEXT("https://"), 8))
-			return 1;
+			return true;
 		if (SDL_OpenURL(appToAnsi(Command)))
 			Ar.Log(TEXT("1"));
 		else
 			debugf(TEXT("Cannot open %s: %s"), Command, appFromAnsi(SDL_GetError()));
-		return 1;
+		return true;
 	}
 	if (ParseCommand(&Command, TEXT("SETMOUSE")))
 	{
 		TCHAR* Rest = nullptr;
 		const INT X = appStrtoi(Command, &Rest, 10);
 		SDLWarpMousePixels(Window, X, appAtoi(Rest));
-		return 1;
+		return true;
 	}
-	return 0;
+	return false;
 	unguard;
 }
 
@@ -367,7 +391,11 @@ bool USDLViewport::ExecDisplay(const TCHAR* Command, FOutputDevice& Ar)
 			EndFullscreen();
 	}
 	else if (ParseCommand(&Command, TEXT("GETCURRENTRES")))
-		Ar.Logf(TEXT("%ix%i"), SizeX, SizeY);
+	{
+		INT Width, Height;
+		GetOuterUSDLClient()->GetInitScreenSize(Width, Height);
+		Ar.Logf(TEXT("%ix%i"), Width, Height);
+	}
 	else if (ParseCommand(&Command, TEXT("GETCURRENTCOLORDEPTH")) || ParseCommand(&Command, TEXT("GETCOLORDEPTHS")))
 		Ar.Log(TEXT("32"));
 	else if (ParseCommand(&Command, TEXT("SUPPORTEDRESOLUTION")))

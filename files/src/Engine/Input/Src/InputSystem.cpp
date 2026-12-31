@@ -482,16 +482,33 @@ void UInput::CorrectBindings()
 			if (Aliases[j].Alias == FName(Moves[i].Alias) && Aliases[j].Command == Moves[i].Axis)
 				Aliases[j].Command = FString::Printf(TEXT("%s | Button %s"), Moves[i].Axis, Moves[i].Button);
 
-	// The layouts for controllers only name the sticks when they are swapped, the rest is in a file of the Xbox.
-	static const struct { EInputKey Key; const TCHAR* Command; } Sticks[] =
+	// The layouts for controllers only name the sticks when they are swapped, the rest is in a file of the Xbox. The
+	// buttons are for a further player without a profile, who has no layout.
+	static const struct { EInputKey Key; const TCHAR* Command; } Gamepad[] =
 	{
+		{ IK_Joy1,	TEXT("SmartJump 0") },
+		{ IK_Joy2,	TEXT("MeleeWeapon | MeleeHeavyAttack | MeleePounceAttack") },
+		{ IK_Joy3,	TEXT("button bCombo | ComboPressed") },
+		{ IK_Joy4,	TEXT("MeleeFinishAttack | NextWeapon") },
+		{ IK_Joy5,	TEXT("BlackButton | ToggleThirdCam") },
+		{ IK_Joy6,	TEXT("WhiteButton | Use | VoiceMenuNext") },
+		{ IK_Joy7,	TEXT("AltFire | Shield 1 | onrelease Shield 0") },
+		{ IK_Joy8,	TEXT("Fire") },
+		{ IK_Joy9,	TEXT("Dpad_Up | VoiceMenuUp") },
+		{ IK_Joy10,	TEXT("Dpad_Down | VoiceMenuDown") },
+		{ IK_Joy11,	TEXT("Dpad_Right | ServerSetTeamChat 0") },
+		{ IK_Joy12,	TEXT("Dpad_Left | ServerSetTeamChat 1") },
+		{ IK_Joy13,	TEXT("ShowMenu") },
+		{ IK_Joy14,	TEXT("ShowScores") },
+		{ IK_Joy15,	TEXT("SmartJump 1") },
+		{ IK_Joy16,	TEXT("Lock 1 | onrelease Lock 0") },
 		{ IK_JoyX, TEXT("Axis aStrafe SpeedBase=100.0 DeadZone=0.3") },
 		{ IK_JoyY, TEXT("Axis aForward SpeedBase=100.0 DeadZone=0.3") },
 		{ IK_JoyU, TEXT("Axis aMouseX SpeedBase=100.0 DeadZone=0.3 | Count bXAxis") },
 		{ IK_JoyV, TEXT("Axis aMouseY SpeedBase=100.0 DeadZone=0.3 | Count bYAxis") },
 	};
-	for (INT i = 0; i < ARRAY_COUNT(Sticks); ++i)
-		if (!Bindings[Sticks[i].Key].Len())
-			Bindings[Sticks[i].Key] = Sticks[i].Command;
+	for (INT i = 0; i < ARRAY_COUNT(Gamepad); ++i)
+		if (!Bindings[Gamepad[i].Key].Len())
+			Bindings[Gamepad[i].Key] = Gamepad[i].Command;
 	unguard;
 }

@@ -154,14 +154,22 @@ static void DrawNatives(const TArray<UInteraction*>& Interactions, UCanvas* Canv
 			(Interactions(i)->*Draw)(Canvas);
 }
 
-// Menus are made for 640 x 480. What is drawn between these two is the HUD.
+// Menus are made for 640 x 480. What is drawn between these two is the HUD. On a split screen that of each player has
+// its part of these.
 void UInteractionMaster::MasterProcessPreRender(UViewport* Viewport)
 {
 	guard(UInteractionMaster::MasterProcessPreRender);
-	if (!Viewport->bShowMenu)
-		return;
 	UCanvas* const Canvas = Viewport->Canvas;
 	FCanvasUtil* const Util = Canvas->GetCanvasUtil();
+	if (!Viewport->bShowMenu)
+	{
+		if (Util)
+		{
+			Util->BeginScaledCanvas(Canvas, appRound(640.f * Viewport->ScaleX), appRound(480.f * Viewport->ScaleY));
+			Util->bHudCanvas = 1;
+		}
+		return;
+	}
 	if (Util)
 		Util->BeginScaledCanvas(Canvas, 640, 480);
 	eventProcess_PreRender(Viewport->LocalInteractions, Canvas);
@@ -175,10 +183,17 @@ void UInteractionMaster::MasterProcessPreRender(UViewport* Viewport)
 void UInteractionMaster::MasterProcessPostRender(UViewport* Viewport)
 {
 	guard(UInteractionMaster::MasterProcessPostRender);
-	if (!Viewport->bShowMenu)
-		return;
 	UCanvas* const Canvas = Viewport->Canvas;
 	FCanvasUtil* const Util = Canvas->GetCanvasUtil();
+	if (!Viewport->bShowMenu)
+	{
+		if (Util)
+		{
+			Util->Flush();
+			Util->EndScaledCanvas(Canvas);
+		}
+		return;
+	}
 	if (Util)
 	{
 		Util->BeginScaledCanvas(Canvas, 640, 480);

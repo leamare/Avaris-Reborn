@@ -24,6 +24,7 @@ class USDLClient : public UClient
 
 	SDL_Joystick*		Joystick = nullptr;	// Only with UseJoystick.
 	SDL_Gamepad*		Gamepads[FGamepadState::MAX_GAMEPADS] = {};
+	DWORD				PressedStart = 0;	// One bit for each gamepad.
 	FSDLStartupScreens*	StartupScreens = nullptr;
 
 	USDLClient() {}
@@ -49,6 +50,9 @@ class USDLClient : public UClient
 	void OpenJoystick();
 	void AddGamepad(SDL_JoystickID Id);
 	void RemoveGamepad(SDL_JoystickID Id);
+	INT FindGamepad(SDL_JoystickID Id) const;
+	void LetPlayersJoin();
+	void DrawSharedWindow();
 };
 
 class USDLViewport : public UViewport
@@ -57,6 +61,7 @@ class USDLViewport : public UViewport
 	DECLARE_WITHIN(USDLClient)
 
 	SDL_Window*	Window = nullptr;	// Created by the renderer, see SDLSetVideoMode.
+	USDLViewport* Host = nullptr;	// The first viewport if this one is only a part of its window.
 	DWORD		BlitFlags = 0;
 
 	USDLViewport();
@@ -72,7 +77,7 @@ class USDLViewport : public UViewport
 	void* GetWindow() override { return Window; }
 	void* GetNativeWindow() override;
 	UBOOL EnsurePlatformWindow(INT NewX, INT NewY) override;
-	UBOOL IsFullscreen() override { return (BlitFlags & BLIT_Fullscreen) != 0; }
+	UBOOL IsFullscreen() override { return ((Host ? Host : this)->BlitFlags & BLIT_Fullscreen) != 0; }
 	UBOOL ResizeViewport(DWORD NewBlitFlags, INT NewX = INDEX_NONE, INT NewY = INDEX_NONE, UBOOL SaveSize = true) override;
 	void TryRenderDevice(const TCHAR* ClassName, INT NewX, INT NewY, UBOOL Fullscreen) override;
 	void Repaint(UBOOL Blit, FLOAT DeltaSeconds = 0.f) override;
@@ -116,6 +121,7 @@ private:
 	void WheelTurned(const SDL_MouseWheelEvent& Event);
 	void SendMotion(const FMotion& Motion);
 	void ReadJoystick(FLOAT DeltaSeconds);
+	bool ExecWindow(const TCHAR* Command, FOutputDevice& Ar);
 	bool ExecDisplay(const TCHAR* Command, FOutputDevice& Ar);
 	bool ExecRenderer(const TCHAR* Command, FOutputDevice& Ar);
 	void SetResolution(const TCHAR* Size);

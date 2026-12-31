@@ -30,6 +30,8 @@
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 777, "count": 523},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 1537, "count": 47},
   {"path": "src/Engine/Src/UnRenderUtil.cpp", "first": 2039, "count": 90},
+  {"path": "src/Engine/Src/UnRenderVisibility.cpp", "first": 787, "count": 14},
+  {"path": "src/Engine/Src/UnRenderVisibility.cpp", "first": 818, "count": 16},
   {"path": "src/Engine/Src/UnRenderVisibility.cpp", "first": 2248, "count": 14},
   {"path": "src/UnrealEd/Inc/TerrainEditSheet.h", "first": 1366, "count": 16},
   {"path": "src/UnrealEd/Inc/UnrealEdClasses.h", "first": 216, "count": 41},
