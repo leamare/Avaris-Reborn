@@ -1,4 +1,5 @@
-// The program of the game: installs its content if that is missing, starts the engine and runs its frames.
+// The program of the game: installs its content if that is missing, lets the player choose what to start, starts
+// the engine and runs its frames.
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -221,25 +222,30 @@ static void ReplaceOldRenderer()
 	GConfig->Flush(0);
 }
 
-// After several crashes in a row the player can choose another renderer before the game starts.
-static UBOOL PrepareRenderer(FCrashCounter& Counter)
+// Started without options, the player chooses what to start. After several crashes in a row also another renderer.
+static ESetupChoice AskPlayer(FCrashCounter& Counter)
 {
-	guard(PrepareRenderer);
-	if (Counter.GetCrashes() < 2)
-		return 1;
+	guard(AskPlayer);
+	const UBOOL Crashed = Counter.GetCrashes() >= 2;
+	const TCHAR* Options = appCmdLine();
+	while (*Options == ' ')
+		++Options;
+	if (!Crashed && *Options)
+		return SETUP_Play;
 	std::string Class = appToAnsi(GConfig->GetStr(TEXT("Engine.Engine"), TEXT("RenderDevice")));
-	const UBOOL Play = SetupRenderer(GetSetupRenderers(), Class, GIsRequestingExit);
-	if (Play)
+	const ESetupChoice Choice = SetupStart(Crashed ? GetSetupRenderers() : std::vector<FSetupRenderer>(), Class, Crashed, GIsRequestingExit);
+	if (Crashed && Choice == SETUP_Play)
 	{
 		GConfig->SetString(TEXT("Engine.Engine"), TEXT("RenderDevice"), appFromAnsi(Class.c_str()));
 		GConfig->Flush(0);
 	}
-	Counter.Reset();
-	return Play;
+	if (Crashed)
+		Counter.Reset();
+	return Choice;
 	unguard;
 }
 
-static void Play(const TCHAR* CommandLine, UBOOL DedicatedServer)
+static ESetupChoice Run(const TCHAR* CommandLine, UBOOL DedicatedServer)
 {
 	GIsServer = DedicatedServer;
 	GIsClient = !DedicatedServer;
@@ -257,8 +263,11 @@ static void Play(const TCHAR* CommandLine, UBOOL DedicatedServer)
 	// Test runs and servers have nobody to ask.
 	const UBOOL Attended = !DedicatedServer && !GIsBenchmarking && !appStrfind(appCmdLine(), TEXT("EXITFRAMES="));
 	FCrashCounter* Counter = Attended ? new FCrashCounter : nullptr;
-	if (!Counter || PrepareRenderer(*Counter))
+	const ESetupChoice Choice = Counter ? AskPlayer(*Counter) : SETUP_Play;
+	if (Choice == SETUP_Play)
 	{
+		if (Counter)
+			Counter->Start();
 		UEngine* Engine = StartEngine();
 		FString Script;
 		if (Parse(appCmdLine(), TEXT("EXEC="), Script) && Engine->Client && Engine->Client->Viewports.Num())
@@ -270,6 +279,7 @@ static void Play(const TCHAR* CommandLine, UBOOL DedicatedServer)
 		Counter->Finish();
 	delete Counter;
 	appPreExit();
+	return Choice;
 }
 
 int main(int argc, char** argv)
@@ -301,13 +311,14 @@ int main(int argc, char** argv)
 	appStrcpy(GPackage, appPackage());
 
 	bool Failed = false;
+	ESetupChoice Choice = SETUP_Play;
 #ifdef _DEBUG
-	Play(CommandLine, DedicatedServer);
+	Choice = Run(CommandLine, DedicatedServer);
 #else
 	try
 	{
 		GIsGuarded = 1;
-		Play(CommandLine, DedicatedServer);
+		Choice = Run(CommandLine, DedicatedServer);
 		GIsGuarded = 0;
 	}
 	catch (...)
@@ -324,5 +335,7 @@ int main(int argc, char** argv)
 		fflush(NULL);
 		_Exit(1);
 	}
+	if (Choice == SETUP_Editor)
+		return StartEditor() ? 0 : 1;
 	return 0;
 }

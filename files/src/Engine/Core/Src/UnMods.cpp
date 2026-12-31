@@ -215,7 +215,10 @@ UBOOL appRequestRelaunch( const TCHAR* Args )
 	if( appStrlen(Args)>=ARRAY_COUNT(RelaunchArgs) )
 		return 0;
 
-	appStrcpy( RelaunchArgs, Args );
+	// Without any option the start would ask the player again what to do.
+	while( *Args==' ' )
+		Args++;
+	appStrcpy( RelaunchArgs, *Args ? Args : TEXT("-PLAY") );
 	WantsRelaunch = 1;
 	GConfig->Flush( 0 );
 	appRequestExit( 0 );

@@ -1,5 +1,5 @@
-// The window that opens instead of the game: for the content of the original game while it is missing, and for
-// another renderer after the game has crashed repeatedly.
+// The window that opens before the game: installs the content of the original game while it is missing, then starts
+// the game or the editor. After repeated crashes it offers another renderer.
 #pragma once
 
 #include <string>
@@ -15,12 +15,22 @@ struct FSetupRenderer
 };
 // The renderers that this system has the libraries for.
 std::vector<FSetupRenderer> GetSetupRenderers();
-// Lets the player choose, Class holds the current one. False: the player does not want to play, or Stop has been
-// set, by a signal.
-bool SetupRenderer( const std::vector<FSetupRenderer>& Renderers, std::string& Class, const volatile int& Stop );
 
-// Counts the starts that did not end properly, in Running.ini of the current directory: each start adds one
-// until Finish. Another game that runs at the same time does not count.
+// The program of the editor in the current directory, empty if this installation has none.
+std::string FindEditor();
+// Goes on by itself after this process has ended.
+bool StartEditor();
+
+enum ESetupChoice
+{
+	SETUP_Play, SETUP_Editor, SETUP_Quit
+};
+// Lets the player choose what to start. With Crashed also the renderer, Class holds the current one. Stop is set by
+// a signal.
+ESetupChoice SetupStart( const std::vector<FSetupRenderer>& Renderers, std::string& Class, bool Crashed, const volatile int& Stop );
+
+// Counts the starts that did not end properly, in Running.ini of the current directory: Start adds one until
+// Finish. Another game that runs at the same time does not count.
 class FCrashCounter
 {
 public:
@@ -28,7 +38,8 @@ public:
 	~FCrashCounter();
 
 	int		GetCrashes() const { return Crashes; }
-	void	Reset();		// The player has seen the window.
+	void	Reset() { Crashes = 0; }		// The player has seen the window.
+	void	Start() { Write( Crashes + 1 ); }
 	void	Finish();		// The game ends properly.
 
 private:

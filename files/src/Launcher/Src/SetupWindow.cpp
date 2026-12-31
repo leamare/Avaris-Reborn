@@ -30,6 +30,7 @@ static const SDL_FRect LogoPlace = { 628, 92, 315, 300 };
 struct FRow
 {
 	std::string	Label, Value, Hint;
+	bool		Enabled = true;		// Otherwise it only shows its hint.
 };
 
 enum EAction
@@ -135,6 +136,8 @@ public:
 			}
 			const int Count = (int)Rows.size();
 			Selected = Count ? (Selected + Count) % Count : 0;
+			if( Action == ACTION_Select && Count && !Rows[Selected].Enabled )
+				Action = ACTION_None;
 		}
 		return Action;
 	}
@@ -147,7 +150,7 @@ public:
 		const SDL_FColor Dark = { 0.f, 0.08f, 0.07f, 1.f }, Middle = { 0.01f, 0.23f, 0.2f, 1.f }, Bright = { 0.02f, 0.38f, 0.33f, 1.f };
 		Quad( 0, 0, Width, 0, Width, Height, 0, Height, Dark, Middle, Bright, Middle );
 
-		const SDL_FColor Panel = { 0.f, 0.03f, 0.03f, 0.86f }, White = { 0.86f, 0.9f, 0.89f, 1.f }, Gray = { 0.5f, 0.6f, 0.58f, 1.f };
+		const SDL_FColor Panel = { 0.f, 0.03f, 0.03f, 0.86f }, White = { 0.86f, 0.9f, 0.89f, 1.f }, Gray = { 0.5f, 0.6f, 0.58f, 1.f }, Faint = { 0.24f, 0.32f, 0.31f, 1.f };
 		SDL_RenderTexture( Renderer, Logo, nullptr, &LogoPlace );
 		Print( Title, ListLeft - 30, 44, 0.9f, White );
 
@@ -179,12 +182,13 @@ public:
 			const bool Active = (int)Index == Selected;
 			if( Active )
 			{
-				const SDL_FColor From = { 0.16f, 0.55f, 0.48f, 1.f }, To = { 0.07f, 0.34f, 0.3f, 1.f };
+				const float Light = Rows[Index].Enabled ? 1.f : 0.4f;
+				const SDL_FColor From = { 0.16f * Light, 0.55f * Light, 0.48f * Light, 1.f }, To = { 0.07f * Light, 0.34f * Light, 0.3f * Light, 1.f };
 				const float Right = ListLeft + ListWidth;
 				Quad( ListLeft - 14, RowTop + 3, Right - 14, RowTop + 3, Right, RowTop + 17, ListLeft - 14, RowTop + 17, From, To, To, From );
 				Quad( ListLeft - 14, RowTop + 17, Right, RowTop + 17, Right, RowTop + RowHeight - 3, ListLeft - 14, RowTop + RowHeight - 3, From, To, To, From );
 			}
-			Print( Rows[Index].Label, ListLeft, RowTop + 7, 0.75f, Active ? White : Gray );
+			Print( Rows[Index].Label, ListLeft, RowTop + 7, 0.75f, !Rows[Index].Enabled ? (Active ? Gray : Faint) : Active ? White : Gray );
 			if( !Rows[Index].Value.empty() )
 			{
 				const std::string Value = Active ? "< " + Rows[Index].Value + " >" : Rows[Index].Value;
@@ -498,6 +502,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 	{
 		{ "CHOOSE FILE",		"", "AN IMAGE OF THE XBOX DISC (.XISO, .ISO) OR A .ZIP WITH THE FILES OF THE GAME" },
 		{ "CHOOSE FOLDER",		"", "A FOLDER WITH SYSTEM AND THE REST OF THE GAME" },
+		{ "EDITOR",				"", "NEEDS THE CONTENT OF THE GAME", false },
 		{ "QUIT",				"", "THE GAME ASKS AGAIN AT THE NEXT START" },
 	};
 	for( ;; )
@@ -507,7 +512,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 		while( Window.Chosen.empty() )
 		{
 			const EAction Action = Window.Update( Choices );
-			if( Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == 2) )
+			if( Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == 3) )
 				return false;
 			if( Action == ACTION_Select )
 				Window.Choose( Window.Selected == 1 );
@@ -546,7 +551,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 			return !Closed;
 		if( Work.Good )
 		{
-			const std::vector<FRow> Go = { { "PLAY", "", "THE GAME STARTS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" }, { "QUIT", "", "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" } };
+			const std::vector<FRow> Go = { { "CONTINUE", "", "THE GAME WORKS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" }, { "QUIT", "", "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" } };
 			Window.Selected = 0;
 			for( ;; )
 			{
@@ -564,7 +569,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 }
 
 /*-----------------------------------------------------------------------------
-	Renderer.
+	Start.
 -----------------------------------------------------------------------------*/
 
 std::vector<FSetupRenderer> GetSetupRenderers()
@@ -591,34 +596,71 @@ std::vector<FSetupRenderer> GetSetupRenderers()
 	return Renderers;
 }
 
-bool SetupRenderer( const std::vector<FSetupRenderer>& Renderers, std::string& Class, const volatile int& Stop )
+std::string FindEditor()
+{
+#ifdef _WIN32
+	// The old editor stands in until ours is there. Its settings are only made together with it.
+	if( SDL_GetPathInfo( "AvarisEditor.exe", nullptr ) )
+		return "AvarisEditor.exe";
+	return SDL_GetPathInfo( "UnrealEd.exe", nullptr ) && SDL_GetPathInfo( "Editor.ini", nullptr ) ? "UnrealEd.exe" : "";
+#else
+	return access( "./AvarisEditor", X_OK ) == 0 ? "./AvarisEditor" : "";
+#endif
+}
+
+bool StartEditor()
+{
+	const std::string Program = FindEditor();
+	const char* const Own[] = { Program.c_str(), nullptr };
+	const char* const Old[] = { Program.c_str(), "-INI=Editor.ini", "-USERINI=User.ini", "-nohomedir", nullptr };
+	const SDL_PropertiesID Options = SDL_CreateProperties();
+	SDL_SetPointerProperty( Options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void*)(Program == "UnrealEd.exe" ? Old : Own) );
+	SDL_SetBooleanProperty( Options, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true );
+	SDL_Process* Process = Program.empty() ? nullptr : SDL_CreateProcessWithProperties( Options );
+	SDL_DestroyProperties( Options );
+	if( !Process )
+		SDL_ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, "Unreal Championship 2", (std::string( "Cannot start the editor. " ) + SDL_GetError()).c_str(), nullptr );
+	SDL_DestroyProcess( Process );
+	return Process != nullptr;
+}
+
+ESetupChoice SetupStart( const std::vector<FSetupRenderer>& Renderers, std::string& Class, bool Crashed, const volatile int& Stop )
 {
 	FSetupWindow Window;
-	if( Renderers.empty() || !Window.Open() )
-		return true;
+	Crashed = Crashed && !Renderers.empty();
+	if( !Window.Open() )
+		return SETUP_Play;
 	int Current = 0;
 	for( size_t Index = 0; Index < Renderers.size(); Index++ )
 		if( Renderers[Index].Class == Class )
 			Current = (int)Index;
+	const bool HasEditor = !FindEditor().empty();
 	for( ;; )
 	{
-		const std::vector<FRow> Rows =
-		{
-			{ "PLAY",		"",								"START THE GAME" },
-			{ "RENDERER",	Renderers[Current].Title,		"ANOTHER ONE MAY WORK BETTER ON THIS SYSTEM" },
-			{ "QUIT",		"",								"NOTHING CHANGES" },
-		};
+		std::vector<FRow> Rows = { { "PLAY", "", "START THE GAME" } };
+		if( Crashed )
+			Rows.push_back( { "RENDERER", Renderers[Current].Title, "ANOTHER ONE MAY WORK BETTER ON THIS SYSTEM" } );
+		Rows.push_back( { "EDITOR", "", HasEditor ? "MAKE MAPS AND MODS" : "THIS VERSION OF THE GAME COMES WITHOUT THE EDITOR", HasEditor } );
+		Rows.push_back( { "QUIT", "", "" } );
+
 		const EAction Action = Window.Update( Rows );
-		if( Stop || Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == 2) )
-			return false;
-		if( Action == ACTION_Select && Window.Selected == 0 )
+		const std::string& Row = Rows[Window.Selected].Label;
+		if( Stop || Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Row == "QUIT") )
+			return SETUP_Quit;
+		if( Action == ACTION_Select && Row == "EDITOR" )
+			return SETUP_Editor;
+		if( Action == ACTION_Select && Row == "PLAY" )
 		{
-			Class = Renderers[Current].Class;
-			return true;
+			if( Crashed )
+				Class = Renderers[Current].Class;
+			return SETUP_Play;
 		}
-		if( Window.Selected == 1 && Action != ACTION_None )
+		if( Row == "RENDERER" && Action != ACTION_None )
 			Current = (Current + (Action == ACTION_Left ? (int)Renderers.size() - 1 : 1)) % (int)Renderers.size();
-		Window.Draw( "THE GAME DID NOT CLOSE PROPERLY", { "This happened more than once in a row. If it crashes at the start, try another renderer." }, Rows );
+		if( Crashed )
+			Window.Draw( "THE GAME DID NOT CLOSE PROPERLY", { "This happened more than once in a row. If it crashes at the start, try another renderer." }, Rows );
+		else
+			Window.Draw( "UNREAL CHAMPIONSHIP 2", {}, Rows );
 	}
 }
 
@@ -638,8 +680,8 @@ FCrashCounter::FCrashCounter()
 	char Text[16] = {};
 	DWORD Count = 0;
 	if( File != INVALID_HANDLE_VALUE && Existed && ReadFile( File, Text, sizeof(Text) - 1, &Count, NULL ) )
-		Crashes = SDL_max( atoi( Text ), 1 );
-	Write( Crashes + 1 );
+		Crashes = Text[0] ? SDL_max( atoi( Text ), 0 ) : 1;
+	Write( Crashes );
 }
 
 FCrashCounter::~FCrashCounter()
@@ -681,8 +723,8 @@ FCrashCounter::FCrashCounter()
 	}
 	char Text[16] = {};
 	if( File >= 0 && Existed && read( File, Text, sizeof(Text) - 1 ) >= 0 )
-		Crashes = SDL_max( atoi( Text ), 1 );
-	Write( Crashes + 1 );
+		Crashes = Text[0] ? SDL_max( atoi( Text ), 0 ) : 1;
+	Write( Crashes );
 }
 
 FCrashCounter::~FCrashCounter()
@@ -708,9 +750,3 @@ void FCrashCounter::Finish()
 }
 
 #endif
-
-void FCrashCounter::Reset()
-{
-	Crashes = 0;
-	Write( 1 );
-}
