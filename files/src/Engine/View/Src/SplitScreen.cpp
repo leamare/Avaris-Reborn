@@ -157,9 +157,9 @@ void USplitScreenMgr::ResetState()
 	guard(USplitScreenMgr::ResetState);
 	// What is still being counted for them belongs to their place in the list, which changes.
 	for (INT Index = 0; Index < ActiveSplitViews.Num(); ++Index)
-		ClearQueriesForViewport(ActiveSplitViews(Index));
+		GOcclusionTests.Forget(ActiveSplitViews(Index));
 	if (OverlayView)
-		ClearQueriesForViewport(OverlayView);
+		GOcclusionTests.Forget(OverlayView);
 	while (ActiveSplitViews.Num())
 		RemoveSplitViewport(ActiveSplitViews(0));
 	unguard;

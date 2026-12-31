@@ -32,7 +32,6 @@ COUNTER(Visibility_MaskTests,					RENDER,	"Visibility",		"MaskTests",					NUMBER
 COUNTER(Visibility_MaskRejects,					RENDER,	"Visibility",		"MaskRejects",					NUMBER)
 COUNTER(Visibility_BoxTests,					RENDER,	"Visibility",		"BoxTests",						NUMBER)
 COUNTER(Visibility_BoxRejects,					RENDER,	"Visibility",		"BoxRejects",					NUMBER)
-COUNTER(Visibility_BoxTestCycles,				RENDER,	"Visibility",		"BoxTestCycles",				MSEC)
 COUNTER(Visibility_TraverseCycles,				RENDER,	"Visibility",		"Traverse",						MSEC)
 COUNTER(Visibility_ScratchBytes,				RENDER,	"Visibility",		"ScratchBytes",					NUMBER)
 COUNTER(Visibility_MeshLightCycles,				RENDER,	"Visibility",		"MeshLight",					SMOOTH)

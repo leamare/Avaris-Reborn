@@ -76,7 +76,6 @@
   "src/Engine/Src/UnRender.cpp",
   "src/Engine/Src/UnRenderEditorActor.cpp",
   "src/Engine/Src/UnRenderPrivate.h",
-  "src/Engine/Src/UnRenderVisibility.cpp",
   "src/ImpersonatorLib/include/ImpersonatorLib.h",
   "src/Setup/Inc/Setup.h",
   "src/UnrealEd/Inc/BottomBar.h",

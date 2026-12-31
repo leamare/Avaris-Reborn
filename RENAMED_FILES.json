@@ -248,10 +248,6 @@
     "to": "src/Engine/Src/UnRenderPrivate.h"
   },
   {
-    "from": "Avaris-UC2004/Engine/Src/UnRenderVisibility.cpp",
-    "to": "src/Engine/Src/UnRenderVisibility.cpp"
-  },
-  {
     "from": "Avaris-UC2004/ImpersonatorLib/include/ImpersonatorLib.h",
     "to": "src/ImpersonatorLib/include/ImpersonatorLib.h"
   },

@@ -1,20 +1,9 @@
 diff --git a/src/Engine/Src/UnRenderPrivate.h b/src/Engine/Src/UnRenderPrivate.h
-index 00eb5b4e7bdabbb24ff2ef20224f37b389cbd441..f7880efd83c18f4f32573f51a9120ecf14ac41eb 100644
+index e69de29bb2d1d6434b8b29ae775ad8c2e48c5391..206e82e0c75a4a5788be542a10ad07257e35fdfe 100644
 --- a/src/Engine/Src/UnRenderPrivate.h
 +++ b/src/Engine/Src/UnRenderPrivate.h
-@@ -1,11 +1,8 @@
--/*=============================================================================
--	UnRenderPrivate.h: Private rendering definitions.
--	Copyright 2001 Epic Games, Inc. All Rights Reserved.
--
--	Revision history:
--		* Created by Andrew Scheidecker
--=============================================================================*/
--
+@@ -0,0 +1,5 @@
 +// Declarations between the files that draw a level.
- #define UPDATE_CHANGED_LIGHTMAPS	GIsEditor
- #define UPDATE_DYNAMIC_LIGHTMAPS	0
- 
 +void RenderLevel(FLevelSceneNode* SceneNode, FRenderInterface* RI);
 +void RenderStaticMesh(FDynamicActor* Shown, FLevelSceneNode* SceneNode, TList<FDynamicLight*>* Lights, TList<FProjectorRenderInfo*>* Projectors,
 +	FRenderInterface* RI);

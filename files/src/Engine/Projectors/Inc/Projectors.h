@@ -2,8 +2,6 @@
 #ifndef AVARIS_PROJECTORS_H
 #define AVARIS_PROJECTORS_H
 
-// Covered corners carry their place in the picture and their strength.
-#define DYNAMIC_PROJ_STREAM 1
 
 class AProjector;
 
