@@ -1,0 +1,13 @@
+diff --git a/src/Editor/Src/UnStaticMesh.cpp b/src/Editor/Src/UnStaticMesh.cpp
+index 2f6277ec49dc1d395d88d5646bee126d944c25a3..7c9f7faa08ae6a1da1cd782155aafb494b678d7e 100644
+--- a/src/Editor/Src/UnStaticMesh.cpp
++++ b/src/Editor/Src/UnStaticMesh.cpp
+@@ -1112,6 +1112,8 @@ UObject* UStaticMeshFactory::FactoryCreateText
+ 
+ 			if(Version <= 1.1f)
+ 			{
++				Warn->Logf(NAME_Error,TEXT("Static meshes in text files of version %g are not supported"),Version);
++				return NULL;
+ 			}
+ 			else
+ 			{

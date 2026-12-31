@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp b/src/Engine/Src/UnRenderStaticMesh.cpp
-similarity index 95%
-rename from Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
-rename to src/Engine/Src/UnRenderStaticMesh.cpp
-index c9f0cf38b6c99678f52023ac1a6e8e2a19cc7832..b10feb4936e7cd29ac4e9ba52e74e321301ae166 100644
---- a/Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp
+diff --git a/src/Engine/Src/UnRenderStaticMesh.cpp b/src/Engine/Src/UnRenderStaticMesh.cpp
+index 47790e3015f7e030dbccaa9296465999e04ca870..cf73c0a16e90c9ded5f20ab7c507490fd2be1ae9 100644
+--- a/src/Engine/Src/UnRenderStaticMesh.cpp
 +++ b/src/Engine/Src/UnRenderStaticMesh.cpp
 @@ -6,35 +6,17 @@
  		* Created by Andrew Scheidecker
@@ -44,7 +41,7 @@ index c9f0cf38b6c99678f52023ac1a6e8e2a19cc7832..b10feb4936e7cd29ac4e9ba52e74e321
  
  
  class FSortedIndexBuffer : public FIndexBuffer
-@@ -532,7 +514,7 @@ void RenderStaticMesh(FDynamicActor* Owner,FLevelSceneNode* SceneNode,TList<FDyn
+@@ -451,7 +433,7 @@ void RenderStaticMesh(FDynamicActor* Owner,FLevelSceneNode* SceneNode,TList<FDyn
  		if(Owner->Actor->StaticSectionBatches.Num() != StaticMesh->Sections.Num())
  		{			
  			RI->EnableLighting(1, bUseStaticLighting, 1,NULL,SceneNode->Viewport->Actor->RendMap == REN_LightingOnly,lightSphere);

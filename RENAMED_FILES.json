@@ -292,6 +292,10 @@
     "to": "src/Engine/Src/UnRenderPrivate.h"
   },
   {
+    "from": "Avaris-UC2004/Engine/Src/UnRenderStaticMesh.cpp",
+    "to": "src/Engine/Src/UnRenderStaticMesh.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Engine/Src/UnRenderUtil.cpp",
     "to": "src/Engine/Src/UnRenderUtil.cpp"
   },
