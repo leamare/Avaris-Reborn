@@ -5,10 +5,6 @@ option(AVARIS_32BIT "Build the original 32-bit x86 compatibility engine" OFF)
 option(AVARIS_BULLET "Rigid bodies for actors with PHYS_Karma, made with Bullet (fetched when it is missing)" ON)
 option(AVARIS_SPEECH "Mouths move by the phonemes of a voice, found by PocketSphinx (fetched when it is missing)" ON)
 
-if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
-  message(FATAL_ERROR "Original/ is missing: the folder with the original files that are not replaced yet, or a link to it")
-endif()
-
 set(AVARIS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(AVARIS_SYSTEM_DIR ${CMAKE_BINARY_DIR}/System)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -558,71 +554,89 @@ target_compile_definitions(UWeb PRIVATE GPackage=GPackageUWeb ThisPackage=UWeb)
 target_link_libraries(UWeb PRIVATE avaris_build_flags PUBLIC Engine IpDrv)
 set_target_properties(UWeb PROPERTIES PREFIX "")
 
-# Editor holds the UnrealScript compiler and the content commandlets of UCC.
-add_library(Editor SHARED
-  Original/Editor/Src/Editor.cpp
-  Original/Editor/Src/FTextFilter.cpp
-  Original/Editor/Src/TTFontImport.cpp
-  Original/Editor/Src/UAnalyzeContentCommandlet.cpp
-  Original/Editor/Src/UAnalyzeMeshesCommandlet.cpp
-  Original/Editor/Src/UAnalyzeScriptCommandlet.cpp
-  Original/Editor/Src/UBatchExportCommandlet.cpp
-  Original/Editor/Src/UBrushBuilder.cpp
-  Original/Editor/Src/UCheckLODActorsCommandlet.cpp
-  Original/Editor/Src/UCompileWeaponsCommandlet.cpp
-  Original/Editor/Src/UConformCommandlet.cpp
-  Original/Editor/Src/UContentCommandlets.cpp
-  Original/Editor/Src/UConvertMaterialCommandlet.cpp
-  Original/Editor/Src/UCutdownContentCommandlet.cpp
-  Original/Editor/Src/UDXTConvertCommandlet.cpp
-  Original/Editor/Src/UDumpIntCommandlet.cpp
-  Original/Editor/Src/UFindInstancesCommandlet.cpp
-  Original/Editor/Src/UFindRefCommandlet.cpp
-  Original/Editor/Src/UFontKerningCommandlet.cpp
-  Original/Editor/Src/UFontUpdateCommandlet.cpp
-  Original/Editor/Src/UInvalidMaterialsCommandlet.cpp
-  Original/Editor/Src/UListAmbientSoundsCommandlet.cpp
-  Original/Editor/Src/UListBrokenDistortionCommandlet.cpp
-  Original/Editor/Src/UListDuplicateEmittersCommandlet.cpp
-  Original/Editor/Src/UMakeCommandlet.cpp
-  Original/Editor/Src/UMapConvertCommandlet.cpp
-  Original/Editor/Src/UMasterCommandlet.cpp
-  Original/Editor/Src/UPkgCommandlet.cpp
-  Original/Editor/Src/URebuildPathsCommandlet.cpp
-  Original/Editor/Src/URedigestAnimationsCommandlet.cpp
-  Original/Editor/Src/UReferenceCountCommandlet.cpp
-  Original/Editor/Src/URemoveDuplicatesCommandlet.cpp
-  Original/Editor/Src/URemoveTwoSidedCommandlet.cpp
-  Original/Editor/Src/UResavePackageCommandlet.cpp
-  Original/Editor/Src/UStaticMeshCacheEfficiency.cpp
-  Original/Editor/Src/UStripSourceCommandlet.cpp
-  Original/Editor/Src/UnBsp.cpp
-  Original/Editor/Src/UnEdCnst.cpp
-  Original/Editor/Src/UnEdCsg.cpp
-  Original/Editor/Src/UnEdExp.cpp
-  Original/Editor/Src/UnEdFact.cpp
-  Original/Editor/Src/UnEdLevelStat.cpp
-  Original/Editor/Src/UnEdSrv.cpp
-  Original/Editor/Src/UnEdTran.cpp
-  Original/Editor/Src/UnEditor.cpp
-  Original/Editor/Src/UnLightwaveImporter.cpp
-  Original/Editor/Src/UnMeshEd.cpp
-  Original/Editor/Src/UnMeshLP.cpp
-  Original/Editor/Src/UnParams.cpp
-  Original/Editor/Src/UnPrefab.cpp
-  Original/Editor/Src/UnScrCom.cpp
-  Original/Editor/Src/UnShadow.cpp
-  Original/Editor/Src/UnStaticMesh.cpp
-  Original/Editor/Src/UnTopics.cpp
-  Original/Editor/Src/UnVisi.cpp
-  Original/Editor/Src/xObjExporters.cpp)
-target_include_directories(Editor PUBLIC Original/Editor/Inc PRIVATE Original/Editor/Src)
-target_compile_definitions(Editor PRIVATE GPackage=GPackageEditor ThisPackage=Editor)
-target_link_libraries(Editor PRIVATE avaris_build_flags PUBLIC Engine)
-set_target_properties(Editor PROPERTIES PREFIX "")
+# The compiler of the scripts, for the command line and the editor.
+add_library(ScriptCompiler STATIC
+  src/Editor/Compiler/Src/ClassText.cpp
+  src/Editor/Compiler/Src/Declarations.cpp
+  src/Editor/Compiler/Src/DefaultValues.cpp
+  src/Editor/Compiler/Src/ExpressionCode.cpp
+  src/Editor/Compiler/Src/ExpressionTrees.cpp
+  src/Editor/Compiler/Src/MakePackages.cpp
+  src/Editor/Compiler/Src/Preprocessor.cpp
+  src/Editor/Compiler/Src/ScriptBuild.cpp
+  src/Editor/Compiler/Src/ScriptExec.cpp
+  src/Editor/Compiler/Src/ScriptReader.cpp
+  src/Editor/Compiler/Src/ScriptTypes.cpp
+  src/Editor/Compiler/Src/StatementCode.cpp
+  src/Editor/Compiler/Src/TextureImport.cpp)
+target_include_directories(ScriptCompiler PUBLIC src/Editor/Compiler/Inc)
+target_link_libraries(ScriptCompiler PRIVATE avaris_build_flags PUBLIC Engine)
+
+# The old editor with the content commandlets of UCC, as long as Original/ is there. Nothing else needs it.
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
+  add_library(Editor SHARED
+    Original/Editor/Src/Editor.cpp
+    Original/Editor/Src/TTFontImport.cpp
+    Original/Editor/Src/UAnalyzeContentCommandlet.cpp
+    Original/Editor/Src/UAnalyzeMeshesCommandlet.cpp
+    Original/Editor/Src/UAnalyzeScriptCommandlet.cpp
+    Original/Editor/Src/UBatchExportCommandlet.cpp
+    Original/Editor/Src/UBrushBuilder.cpp
+    Original/Editor/Src/UCheckLODActorsCommandlet.cpp
+    Original/Editor/Src/UCompileWeaponsCommandlet.cpp
+    Original/Editor/Src/UConformCommandlet.cpp
+    Original/Editor/Src/UContentCommandlets.cpp
+    Original/Editor/Src/UConvertMaterialCommandlet.cpp
+    Original/Editor/Src/UCutdownContentCommandlet.cpp
+    Original/Editor/Src/UDXTConvertCommandlet.cpp
+    Original/Editor/Src/UDumpIntCommandlet.cpp
+    Original/Editor/Src/UFindInstancesCommandlet.cpp
+    Original/Editor/Src/UFindRefCommandlet.cpp
+    Original/Editor/Src/UFontKerningCommandlet.cpp
+    Original/Editor/Src/UFontUpdateCommandlet.cpp
+    Original/Editor/Src/UInvalidMaterialsCommandlet.cpp
+    Original/Editor/Src/UListAmbientSoundsCommandlet.cpp
+    Original/Editor/Src/UListBrokenDistortionCommandlet.cpp
+    Original/Editor/Src/UListDuplicateEmittersCommandlet.cpp
+    Original/Editor/Src/UMapConvertCommandlet.cpp
+    Original/Editor/Src/UMasterCommandlet.cpp
+    Original/Editor/Src/UPkgCommandlet.cpp
+    Original/Editor/Src/URebuildPathsCommandlet.cpp
+    Original/Editor/Src/URedigestAnimationsCommandlet.cpp
+    Original/Editor/Src/UReferenceCountCommandlet.cpp
+    Original/Editor/Src/URemoveDuplicatesCommandlet.cpp
+    Original/Editor/Src/URemoveTwoSidedCommandlet.cpp
+    Original/Editor/Src/UResavePackageCommandlet.cpp
+    Original/Editor/Src/UStaticMeshCacheEfficiency.cpp
+    Original/Editor/Src/UStripSourceCommandlet.cpp
+    Original/Editor/Src/UnBsp.cpp
+    Original/Editor/Src/UnEdCnst.cpp
+    Original/Editor/Src/UnEdCsg.cpp
+    Original/Editor/Src/UnEdExp.cpp
+    Original/Editor/Src/UnEdFact.cpp
+    Original/Editor/Src/UnEdLevelStat.cpp
+    Original/Editor/Src/UnEdSrv.cpp
+    Original/Editor/Src/UnEdTran.cpp
+    Original/Editor/Src/UnEditor.cpp
+    Original/Editor/Src/UnLightwaveImporter.cpp
+    Original/Editor/Src/UnMeshEd.cpp
+    Original/Editor/Src/UnMeshLP.cpp
+    Original/Editor/Src/UnParams.cpp
+    Original/Editor/Src/UnPrefab.cpp
+    Original/Editor/Src/UnShadow.cpp
+    Original/Editor/Src/UnStaticMesh.cpp
+    Original/Editor/Src/UnTopics.cpp
+    Original/Editor/Src/UnVisi.cpp
+    Original/Editor/Src/xObjExporters.cpp
+    src/Editor/Compiler/Src/OldEditor.cpp)
+  target_include_directories(Editor PUBLIC Original/Editor/Inc PRIVATE Original/Editor/Src)
+  target_compile_definitions(Editor PRIVATE GPackage=GPackageEditor ThisPackage=Editor)
+  target_link_libraries(Editor PRIVATE avaris_build_flags ScriptCompiler PUBLIC Engine)
+  set_target_properties(Editor PROPERTIES PREFIX "")
+endif()
 
 add_executable(UCC src/Editor/UCC/Src/UCC.cpp)
-target_link_libraries(UCC PRIVATE avaris_build_flags Engine)
+target_link_libraries(UCC PRIVATE avaris_build_flags ScriptCompiler Engine)
 set_target_properties(UCC PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 
 include(CTest)
@@ -824,6 +838,10 @@ if(BUILD_TESTING)
   add_executable(PackageTests tests/PackageTests.cpp)
   target_link_libraries(PackageTests PRIVATE avaris_build_flags Core)
   add_test(NAME PackageTests COMMAND PackageTests)
+
+  add_executable(CompilerTests tests/CompilerTests.cpp)
+  target_link_libraries(CompilerTests PRIVATE avaris_build_flags ScriptCompiler Engine)
+  add_test(NAME CompilerTests COMMAND CompilerTests)
 
   add_executable(ScriptMachineTests tests/ScriptMachineTests.cpp)
   target_link_libraries(ScriptMachineTests PRIVATE avaris_build_flags Core)

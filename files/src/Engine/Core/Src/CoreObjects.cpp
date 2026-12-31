@@ -36,6 +36,8 @@ void* UPackage::GetDllExport(const TCHAR* ExportName, UBOOL Checked)
 	{
 		if (DllHandle)
 			appErrorf(LocalizeError(TEXT("NotInDll"), TEXT("Core")), ExportName, GetName());
+		else if (GIsUCC && GIsEditor)		// The compiler of the scripts looks at functions and calls none.
+			debugf(NAME_DevBind, TEXT("%s is not there, %s stays empty"), GetName(), ExportName);
 		else
 			appErrorf(LocalizeError(TEXT("NotDll"), TEXT("Core")), GetName(), ExportName);
 	}

@@ -43,6 +43,8 @@ private:
 	TScriptMap& operator=(const TScriptMap&);
 };
 
+#pragma pack(push, 4)
+
 class UWEB_API UWebRequest : public UObject
 {
 public:
@@ -100,3 +102,5 @@ private:
 	void SendBinary(const BYTE* Data, INT Count);
 	template<class T> UBOOL ReadFile(const FString& Name, T& Data) const;
 };
+
+#pragma pack(pop)

@@ -728,6 +728,13 @@ SCRIPT_CODE(EX_Assert, Assert)
 		Stack.Logf(NAME_Critical, TEXT("Assertion failed, line %i"), Line);
 }
 
+// In front of a call or a jump, for messages with the number of the line.
+SCRIPT_CODE(EX_LineNumber, LineNumber)
+{
+	GLineNumber = Stack.ReadWord();
+	Stack.Step(Stack.Object, Result);
+}
+
 SCRIPT_CODE(EX_DebugInfo, DebugInfo)
 {
 	const INT Version = 100;

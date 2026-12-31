@@ -54,7 +54,7 @@ fi
 mkdir -p "$root/build"
 exec 9> "$root/build/scripts.lock"
 flock 9
-if [[ -f "$output" && -f "$glyph_output" && -z "$(find "$root/src/Game/$package" "$root/src/Game/$glyphs" "$glyph_config" "$build_dir/System/UCC" "$build_dir/System/Editor.so" -newer "$output" -print -quit)" ]]; then
+if [[ -f "$output" && -f "$glyph_output" && -z "$(find "$root/src/Game/$package" "$root/src/Game/$glyphs" "$glyph_config" "$build_dir/System/UCC" -newer "$output" -print -quit)" ]]; then
 	install_packages
 	exit 0
 fi
@@ -69,7 +69,7 @@ ln -s "$assets_dir"/System/*.u "$stage/System/"
 ln -s "$assets_dir/System/Localization" "$stage/System/Localization"
 cp "$assets_dir"/System/*.ini "$stage/System/"
 cp "$root"/src/Game/Config/{Default,DefUser}.ini "$stage/System/"
-cp "$build_dir"/System/UCC "$build_dir"/System/{Core,Engine,Editor,IpDrv,UWeb,UnrealGame,UCGameplay,UCElements,GUI}.so "$stage/System/"
+cp "$build_dir"/System/UCC "$build_dir"/System/{Core,Engine,IpDrv,UWeb,UnrealGame,UCGameplay,UCElements,GUI}.so "$stage/System/"
 cd "$stage/System"
 for name in "$glyphs" "$package"; do
 	log="ucc-make-$name.log"

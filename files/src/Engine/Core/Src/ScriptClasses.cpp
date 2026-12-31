@@ -398,8 +398,7 @@ void UFunction::Bind()
 		}
 		if (!Found)
 			Found = (Native*)Package->GetDllExport(Export, 1);		// Says that it is missing.
-		if (Found)
-			Func = *Found;
+		Func = Found ? *Found : &UObject::execUndefined;
 	}
 	unguardobj;
 }

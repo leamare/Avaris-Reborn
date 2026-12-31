@@ -25,7 +25,7 @@ NATIVE(HighNative13) NATIVE(HighNative14) NATIVE(HighNative15)
 
 // The way through the code.
 NATIVE(Undefined) NATIVE(Nothing) NATIVE(Iterator) NATIVE(Stop) NATIVE(Jump) NATIVE(JumpIfNot) NATIVE(GotoLabel)
-NATIVE(Conditional) NATIVE(Switch) NATIVE(Case) NATIVE(Assert) NATIVE(DebugInfo)
+NATIVE(Conditional) NATIVE(Switch) NATIVE(Case) NATIVE(Assert) NATIVE(DebugInfo) NATIVE(LineNumber)
 
 // Values.
 NATIVE(IntConst) NATIVE(IntConstByte) NATIVE(IntZero) NATIVE(IntOne) NATIVE(True) NATIVE(False) NATIVE(ByteConst)

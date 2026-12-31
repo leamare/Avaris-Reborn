@@ -1,9 +1,6 @@
-diff --git a/Avaris-UC2004/Editor/Src/UnEditor.cpp b/src/Editor/Src/UnEditor.cpp
-similarity index 96%
-rename from Avaris-UC2004/Editor/Src/UnEditor.cpp
-rename to src/Editor/Src/UnEditor.cpp
-index 46a39b56ec13d078f135079f2f1267782ba22540..1d194fd2690d6ad7c6bf5b0ffe84ae43aa32a390 100644
---- a/Avaris-UC2004/Editor/Src/UnEditor.cpp
+diff --git a/src/Editor/Src/UnEditor.cpp b/src/Editor/Src/UnEditor.cpp
+index 606d11eacc5f3ea4372980beb67f96bd757ce75b..8e7d776b081f539a56084de89ce0c4433f8180a3 100644
+--- a/src/Editor/Src/UnEditor.cpp
 +++ b/src/Editor/Src/UnEditor.cpp
 @@ -7,7 +7,6 @@
  =============================================================================*/

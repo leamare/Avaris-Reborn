@@ -8,10 +8,6 @@
     "to": "src/Editor/Inc/EditorClasses.h"
   },
   {
-    "from": "Avaris-UC2004/Editor/Inc/FTextFilter.h",
-    "to": "src/Editor/Inc/FTextFilter.h"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Inc/UBrushBuilder.h",
     "to": "src/Editor/Inc/UBrushBuilder.h"
   },
@@ -26,14 +22,6 @@
   {
     "from": "Avaris-UC2004/Editor/Src/Editor.cpp",
     "to": "src/Editor/Src/Editor.cpp"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/EditorPrivate.h",
-    "to": "src/Editor/Src/EditorPrivate.h"
-  },
-  {
-    "from": "Avaris-UC2004/Editor/Src/FTextFilter.cpp",
-    "to": "src/Editor/Src/FTextFilter.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UAnalyzeScriptCommandlet.cpp",
@@ -152,6 +140,10 @@
     "to": "src/Editor/Src/UnEdExp.cpp"
   },
   {
+    "from": "Avaris-UC2004/Editor/Src/UnEdFact.cpp",
+    "to": "src/Editor/Src/UnEdFact.cpp"
+  },
+  {
     "from": "Avaris-UC2004/Editor/Src/UnEdLevelStat.cpp",
     "to": "src/Editor/Src/UnEdLevelStat.cpp"
   },
@@ -170,6 +162,10 @@
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdTran.h",
     "to": "src/Editor/Src/UnEdTran.h"
+  },
+  {
+    "from": "Avaris-UC2004/Editor/Src/UnEditor.cpp",
+    "to": "src/Editor/Src/UnEditor.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnLightwaveImporter.cpp",

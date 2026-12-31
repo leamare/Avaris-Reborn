@@ -1,0 +1,18 @@
+diff --git a/Avaris-UC2004/Editor/Src/EditorPrivate.h b/src/Editor/Src/EditorPrivate.h
+similarity index 95%
+rename from Avaris-UC2004/Editor/Src/EditorPrivate.h
+rename to src/Editor/Src/EditorPrivate.h
+index 73bba89ac7732f61a59ebea905207a68e87416bf..632c05f338bc43a3ac8c7718a856bcd907eef172 100644
+--- a/Avaris-UC2004/Editor/Src/EditorPrivate.h
++++ b/src/Editor/Src/EditorPrivate.h
+@@ -123,10 +123,6 @@ class EDITOR_API UClassFactoryUC : public UFactory
+ 	UClassFactoryUC();
+ 	void StaticConstructor();
+ 	UObject* FactoryCreateText( ULevel* InLevel, UClass* Class, UObject* InParent, FName Name, DWORD Flags, UObject* Context, const TCHAR* Type, const TCHAR*& Buffer, const TCHAR* BufferEnd, FFeedbackContext* Warn );
+-	static const TCHAR * const processedFileExtension;
+-	static const TCHAR * const processedFileDirectory;
+-	static const TCHAR * const processedFileOutputParameterName;
+-	static const TCHAR * const suppressPreprocessorParameterName;
+ };
+ 
+ class EDITOR_API ULevelFactory : public UFactory

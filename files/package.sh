@@ -85,9 +85,12 @@ package_linux_in_container() {
 		printf 'The Linux package is built in a container, which needs docker or podman. See --here.\n' >&2
 		exit 1
 	fi
+	# A link leads out of the tree.
+	local original=()
+	[[ ! -d "$root/Original" ]] || original=(-v "$(realpath -- "$root/Original"):$(realpath -- "$root/Original"):ro")
 	"$engine" build --network host -t "$image" -f "$root/packaging/linux.Dockerfile" "$root/packaging"
 	"$engine" run --rm --network host "${user[@]}" -e HOME=/tmp -e AVARIS_PACKAGE_BUILD=linux-package -e AVARIS_JOBS \
-		-v "$root:$root" -v "$(realpath -- "$root/Original"):$(realpath -- "$root/Original"):ro" -v "$assets_dir:$assets_dir:ro" -v "$output:$output" \
+		-v "$root:$root" "${original[@]}" -v "$assets_dir:$assets_dir:ro" -v "$output:$output" \
 		"$image" "$root/package.sh" --here --assets "$assets_dir" --output "$output" linux
 }
 

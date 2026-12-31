@@ -70,13 +70,15 @@ fi
 
 mkdir -p "$runtime_dir/System" "$runtime_dir/Help"
 cp -f "$root/src/Help/Avaris.png" "$runtime_dir/Help/"
-for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so OpenGLDrv.so ALAudio.so UCC Editor.so UWeb.so; do
+for name in Avaris Core.so Engine.so IpDrv.so UnrealGame.so UCGameplay.so GUI.so UCElements.so SDLDrv.so VulkanDrv.so OpenGLDrv.so ALAudio.so UCC UWeb.so; do
 	if [[ ! -f "$build_dir/System/$name" ]]; then
 		printf 'Missing native output: %s\n' "$build_dir/System/$name" >&2
 		exit 1
 	fi
 	cp -f "$build_dir/System/$name" "$runtime_dir/System/$name"
 done
+# The commands of UCC for content, if the old editor was built.
+[[ ! -f "$build_dir/System/Editor.so" ]] || cp -f "$build_dir/System/Editor.so" "$runtime_dir/System/"
 cp -rf "$build_dir/System/Speech" "$runtime_dir/System/"
 if [[ ! -f "$runtime_dir/System/Default.ini" ]]; then
 	cp "$root"/src/Game/Config/{Default,DefUser}.ini "$runtime_dir/System/"

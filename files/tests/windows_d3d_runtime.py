@@ -537,12 +537,13 @@ def main():
                  ["/nodefaultlib:libcpmt", "dinput8.lib", "dxguid.lib"])
         link_dll("UWeb", compile_sources("UWeb", cmake_sources(root, "UWeb"), includes + msvc_includes),
                  [library("IpDrv"), *base], ["/nodefaultlib:libcpmt"])
-        link_dll("Editor", compile_sources("Editor", cmake_sources(root, "Editor"), includes + msvc_includes), base, ["/nodefaultlib:libcpmt"])
+        compiler = compile_sources("ScriptCompiler", cmake_sources(root, "ScriptCompiler", "STATIC"), includes + msvc_includes)
+        link_dll("Editor", compile_sources("Editor", cmake_sources(root, "Editor"), includes + msvc_includes) + compiler, base, ["/nodefaultlib:libcpmt"])
         editor = compile_sources("UnrealEd", sources("UnrealEd"), includes + msvc_includes)
         editor.append(compile_resources("UnrealEd", "UnrealEd/Src/res/UnrealEd.rc"))
         link_exe("UnrealEd", editor, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
         ucc = compile_sources("UCC", [root / "src/Editor/UCC/Src/UCC.cpp"], includes + msvc_includes)
-        link_exe("UCC", ucc, base, "console")
+        link_exe("UCC", ucc + compiler, base, "console")
 
     try:
         core_paths = [*core_includes(root), Path("/usr/include/wine/windows"), Path("/usr/include/wine/msvcrt")]

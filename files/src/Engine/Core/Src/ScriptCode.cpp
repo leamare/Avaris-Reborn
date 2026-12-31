@@ -78,6 +78,7 @@ static const ANSICHAR* PartsOf(BYTE Token)
 	case EX_Jump:					return "w";
 	case EX_JumpIfNot:
 	case EX_Assert:
+	case EX_LineNumber:				// With what it belongs to, it can stand inside of an expression.
 	case EX_Skip:					return "we";
 	case EX_Iterator:				return "ew";
 	case EX_Conditional:			return "ewewe";
