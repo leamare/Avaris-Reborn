@@ -4,63 +4,7 @@
 // What a server tells the clients about the actors of the game: each list names the members that the client has to know
 // under the conditions that the replication blocks of the scripts give.
 #include "UCGameplay.h"
-#include "UnNet.h"
-
-namespace
-{
-
-// Collects the members whose value is not the one that the client got last.
-class FChangeList
-{
-public:
-	FChangeList(AActor* InActor, UPackageMap* InMap, UActorChannel* InChannel, INT* InEnd)
-	:	End(InEnd), Actor(InActor), Map(InMap), Channel(InChannel)
-	{}
-
-	template<class T> void Check(UProperty* Property, const T& Value)
-	{
-		if (Differs(*(const T*)Sent(Property), Value))
-			*End++ = Property->RepIndex;
-	}
-	void CheckFlag(UProperty* Property, UBOOL bValue)
-	{
-		const UBOOL bSent = (*(const BITFIELD*)Sent(Property) & ((UBoolProperty*)Property)->BitMask) != 0;
-		if (bSent != bValue)
-			*End++ = Property->RepIndex;
-	}
-
-	INT* End;
-
-private:
-	const BYTE* Sent(UProperty* Property) const
-	{
-		const BYTE* Value = Channel->GetMapValueAddr(Property->Offset, Actor->bNetTemporary);
-		return Value ? Value : Actor->GetClass()->GetDefaultsSafe(Property->Offset);
-	}
-
-	// Bit by bit, because the client has to get the exact number.
-	template<class T> UBOOL Differs(const T& Sent, const T& Value) const	{ return appMemcmp(&Sent, &Value, sizeof(T)) != 0; }
-
-	template<class T> UBOOL Differs(T* const& Sent, T* const& Value) const
-	{
-		if (Map->CanSerializeObject(Value))
-			return Sent != Value;
-		// The client does not know this object yet. It gets nothing for now, and the actor stays on the list.
-		Channel->bActorMustStayDirty = 1;
-		return Sent != NULL;
-	}
-
-	AActor*			Actor;
-	UPackageMap*	Map;
-	UActorChannel*	Channel;
-};
-
-} // namespace
-
-#define LISTED(cls, member) \
-	([]{ static UProperty* const Property = FindObjectChecked<UProperty>(cls::StaticClass(), TEXT(#member)); return Property; }())
-#define VALUE(cls, member)	List.Check(LISTED(cls, member), member)
-#define FLAG(cls, member)	List.CheckFlag(LISTED(cls, member), member)
+#include "ChangeList.h"
 
 INT* AUCPlayerController::GetOptimizedRepList(BYTE* Defaults, FPropertyRetirement* Retire, INT* Ptr, UPackageMap* Map, UActorChannel* Channel)
 {
@@ -162,12 +106,7 @@ INT* AUCCombo::GetOptimizedRepList(BYTE* Defaults, FPropertyRetirement* Retire, 
 // The members that the list above can name, with the values that a new client starts from.
 void AUCCombo::CreateRecentMap(TMap<_WORD, TArray<BYTE>*>& RecentMap)
 {
-	UObject* Fresh = StaticConstructObject(GetClass());
-	AddToRecentMap(LISTED(AActor, Owner), (BYTE*)Fresh, RecentMap);
-	AddToRecentMap(LISTED(AActor, Instigator), (BYTE*)Fresh, RecentMap);
-	for (UProperty* Property = GetClass()->PropertyLink; Property && Property->GetOuter() != AActor::StaticClass(); Property = Property->PropertyLinkNext)
-		AddToRecentMap(Property, (BYTE*)Fresh, RecentMap);
-	delete Fresh;
+	AddOwnToRecentMap(this, RecentMap, { LISTED(AActor, Owner), LISTED(AActor, Instigator) });
 }
 
 // Continues the list of AInventory. What AWeapon would add is not sent for these weapons.

@@ -24,8 +24,8 @@
 	UBOOL ShouldTrace(AActor* SourceActor, DWORD TraceFlags);
 	void PreNetReceive();
 	void PostNetReceive();
-	void PostNetReceiveLocation();
-	void PostNetReceiveRotation();
+	void PostNetReceiveLocation(const FVector& Received);
+	void PostNetReceiveRotation(const FRotator& Received);
 	void RenderEditorSelected(FLevelSceneNode* SceneNode, FRenderInterface* RI, FDynamicActor* FDA);
 	void SetZone(UBOOL bTest, UBOOL bForceRefresh);
 	virtual UBOOL IsAPawn() { return 1; }

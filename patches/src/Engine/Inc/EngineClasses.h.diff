@@ -1,5 +1,5 @@
 diff --git a/src/Engine/Inc/EngineClasses.h b/src/Engine/Inc/EngineClasses.h
-index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..bc86d8af71f6eb8cfda75fd409f081481b139c3f 100644
+index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..1ca1c67315cabf97e2bf2d5555a1be1b6024cee6 100644
 --- a/src/Engine/Inc/EngineClasses.h
 +++ b/src/Engine/Inc/EngineClasses.h
 @@ -743,7 +743,7 @@ public:
@@ -42,6 +42,15 @@ index 9f4634ea9e9fc3d26c6f22ed358424cc600e5a44..bc86d8af71f6eb8cfda75fd409f08148
      class UPlayerStatCache* StatCache GCC_PACK(4);
      class AExtraPlayerReplicationInfo* ExtraPRI;
      class UClass* PawnClass;
+@@ -4056,7 +4056,7 @@ public:
+     FLOAT CoronaRotationOffset;
+     BITFIELD UseOwnFinalBlend:1 GCC_PACK(4);
+     DECLARE_CLASS(ALight,AActor,0|CLASS_Config,Engine)
+-    #include "ALight.h"
++    NO_DEFAULT_CONSTRUCTOR(ALight)
+ };
+ 
+ 
 @@ -4232,12 +4232,13 @@ public:
      BITFIELD bSpecialForced:1;
      BITFIELD bMustBeReachable:1;

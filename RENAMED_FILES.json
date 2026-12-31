@@ -216,66 +216,6 @@
     "to": "src/Editor/Src/xObjExporters.cpp"
   },
   {
-    "from": "Avaris-UC2004/Engine/Inc/AActor.h",
-    "to": "src/Engine/Inc/AActor.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AAmmunition.h",
-    "to": "src/Engine/Inc/AAmmunition.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ABrush.h",
-    "to": "src/Engine/Inc/ABrush.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ACamera.h",
-    "to": "src/Engine/Inc/ACamera.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AGameReplicationInfo.h",
-    "to": "src/Engine/Inc/AGameReplicationInfo.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AInventory.h",
-    "to": "src/Engine/Inc/AInventory.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ALight.h",
-    "to": "src/Engine/Inc/ALight.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ALineOfSightTrigger.h",
-    "to": "src/Engine/Inc/ALineOfSightTrigger.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ANote.h",
-    "to": "src/Engine/Inc/ANote.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/APhysicsVolume.h",
-    "to": "src/Engine/Inc/APhysicsVolume.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/APlayerReplicationInfo.h",
-    "to": "src/Engine/Inc/APlayerReplicationInfo.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/ATeamInfo.h",
-    "to": "src/Engine/Inc/ATeamInfo.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AVolume.h",
-    "to": "src/Engine/Inc/AVolume.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AWeapon.h",
-    "to": "src/Engine/Inc/AWeapon.h"
-  },
-  {
-    "from": "Avaris-UC2004/Engine/Inc/AWeaponAttachment.h",
-    "to": "src/Engine/Inc/AWeaponAttachment.h"
-  },
-  {
     "from": "Avaris-UC2004/Engine/Inc/Engine.h",
     "to": "src/Engine/Inc/Engine.h"
   },

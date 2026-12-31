@@ -12,3 +12,4 @@
 	// Lets bots find it, if it does not lie where the level designer has put it.
 	void AddToNavigation();
 	void RemoveFromNavigation();
+	void ReplicateOnlyHidden(UBOOL bNewValue);

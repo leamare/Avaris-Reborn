@@ -442,8 +442,8 @@ void UObjectProperty::Link(FArchive& Ar, UProperty* Prev)
 
 void UObjectProperty::CopyCompleteValue(void* Dest, void* Src, UObject* SuperObject) const
 {
-	// Not in network games, and not while the scripts are compiled.
-	const bool bOwn = SuperObject && PropertyFlags & CPF_NeedCtorLink && !(GUglyHackFlags & 0x20000) && !(GIsEditor && GIsUCC);
+	// Not while the scripts are compiled.
+	const bool bOwn = SuperObject && PropertyFlags & CPF_NeedCtorLink && !(GIsEditor && GIsUCC);
 	for (INT i = 0; i < ArrayDim; ++i)
 	{
 		UObject* Object = ((UObject**)Src)[i];

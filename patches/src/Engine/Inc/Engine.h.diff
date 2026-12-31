@@ -1,8 +1,8 @@
 diff --git a/src/Engine/Inc/Engine.h b/src/Engine/Inc/Engine.h
-index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..e3864d08e5024e7e1bb79bd1a196ae7d8d9e84fc 100644
+index b8ee0330e4bc6509f0d564a8921c1c4a49cee2a7..b53133337af97b1c77e505c234afcc5c35dd415a 100644
 --- a/src/Engine/Inc/Engine.h
 +++ b/src/Engine/Inc/Engine.h
-@@ -175,14 +175,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
+@@ -109,14 +109,6 @@ ENGINE_API extern class UGlobalTempObjects* GGlobalTempObjects;
  	const MeReal K_U2Rad = (MeReal)0.000095875262;
  #endif
  
@@ -17,7 +17,7 @@ index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..e3864d08e5024e7e1bb79bd1a196ae7d
  /*-----------------------------------------------------------------------------
  	Editor callback codes.
  -----------------------------------------------------------------------------*/
-@@ -222,9 +214,6 @@ enum EUnrealEdCallbacks
+@@ -156,9 +148,6 @@ enum EUnrealEdCallbacks
  	EDC_MaterialTreeClick			= 60,
  	EDC_RtClickMatAction			= 61,
  
@@ -27,7 +27,7 @@ index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..e3864d08e5024e7e1bb79bd1a196ae7d
  };
  
  // Used with the EDC_RefreshEditor callback to selectively refresh parts of the editor.
-@@ -243,22 +232,18 @@ enum ERefreshEditor
+@@ -177,25 +166,18 @@ enum ERefreshEditor
  	ERefreshEditor_Matinee				= 1024,
  	ERefreshEditor_Terrain				= 2048,
  
@@ -40,22 +40,25 @@ index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..e3864d08e5024e7e1bb79bd1a196ae7d
 -	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser | ERefreshEditor_LIPSincBrowser
 -#else
  	#define ERefreshEditor_AllBrowsers		ERefreshEditor_GroupBrowser | ERefreshEditor_MeshBrowser | ERefreshEditor_AnimationBrowser | ERefreshEditor_MusicBrowser | ERefreshEditor_PrefabBrowser | ERefreshEditor_SoundBrowser | ERefreshEditor_StaticMeshBrowser
+-#endif
  
  
 +#include "CinematicTypes.h"
  
--typedef class FDynamicActor* FActorRenderDataPtr;
--typedef class FDynamicLight* FLightRenderDataPtr;
+-// Ease In and Ease Out Interpolation is done by calculating the
+-// acceleration which will cover exactly half the distance in half
+-// the specified time. That acceleration is applied for the first
+-// half, then the inverse is applied for the second half to slow
+-// down so the data point stops as it reaches the target point.
 +typedef INT FActorRenderDataPtr;
 +typedef INT FLightRenderDataPtr;
  
--typedef struct FProjectorRenderInfo* FProjectorRenderInfoPtr;
 +struct FProjectorRenderInfo;
 +typedef TPointerHandle<FProjectorRenderInfo> FProjectorRenderInfoPtr;
  typedef struct FStaticProjectorInfo* FStaticMeshProjectorRenderInfoPtr;
  
  struct FParticleProjectorInfo
-@@ -290,13 +275,17 @@ struct ENGINE_API FPlayerNameInfo
+@@ -227,13 +209,17 @@ struct ENGINE_API FPlayerNameInfo
  /*-----------------------------------------------------------------------------
  	Engine public includes.
  -----------------------------------------------------------------------------*/
@@ -76,7 +79,7 @@ index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..e3864d08e5024e7e1bb79bd1a196ae7d
  #include "UnRenderResource.h"	// Render resource objects.
  #include "PushBuffer.h"//jg -- Include our generic pushbuffer definition
  #include "UnRenDev.h"			// Rendering interface definition.
-@@ -304,41 +293,46 @@ struct ENGINE_API FPlayerNameInfo
+@@ -241,41 +227,46 @@ struct ENGINE_API FPlayerNameInfo
  #include "UnMaterial.h"			// Materials
  #include "UnPixelShaderMaterial.h"	// Pixel Shader Materials
  #include "UnTex.h"				// Texture and palette.
@@ -116,10 +119,11 @@ index 25045a16602e6e50b97ab4b6cc5bcf43f2676bec..e3864d08e5024e7e1bb79bd1a196ae7d
  #include "UnLodMesh.h"			// LOD mesh base class.
  #include "UnSkeletalMesh.h"		// Skeletal animated mesh.
  #include "UnVertMesh.h"			// Vertex animated mesh.
- #include "UnActor.h"			// Actor inlines.
+-#include "UnActor.h"			// Actor inlines.
 -#include "UnAudio.h"			// Audio code.
 -#include "UnTerrain.h"			// Terrain objects.
 -#include "UnTerrainTools.h"		// Terrain tools.
++#include "ActorInlines.h"		// Actor inlines.
 +#include "SoundSystem.h"
 +#include "Terrain.h"			// Terrain objects.
 +#include "TerrainTools.h"		// Terrain tools.

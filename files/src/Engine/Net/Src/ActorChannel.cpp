@@ -102,11 +102,7 @@ void UActorChannel::SetChannelActor(AActor* InActor)
 
 	// Only who sends has to know what the other side has. An actor that is sent once needs nothing.
 	if (!Actor->bNetTemporary && Actor->Role == ROLE_Authority)
-	{
-		GUglyHackFlags |= 0x20000;		// Do not create objects inside of the actor.
 		Actor->CreateRecentMap(RecentMap);
-		GUglyHackFlags &= ~0x20000;
-	}
 }
 
 void UActorChannel::SetClosingFlag()
