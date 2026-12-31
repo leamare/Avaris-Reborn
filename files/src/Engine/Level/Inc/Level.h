@@ -95,78 +95,6 @@ struct ENGINE_API FZoneRenderInfo
 	TArray<AActor*>	AntiPortals;
 };
 
-// Static meshes with the same material, joined into one mesh.
-struct ENGINE_API FStaticMeshBatchVertex
-{
-	FVector	Position;
-	FColor	Lighting;
-	FLOAT	UVs[0];
-};
-
-struct ENGINE_API FStaticMeshBatchNormalVertex
-{
-	FVector	Position;
-	FVector	Normal;
-	FColor	Lighting;
-	FLOAT	UVs[0];
-};
-
-class ENGINE_API FStaticMeshBatchVertexStream : public FVertexStream
-{
-public:
-	class FStaticMeshBatch*	Batch;
-	INT						Size;
-	INT						NumUVs;
-	INT						Stride;
-	UBOOL					Normal;
-
-	FStaticMeshBatchVertexStream(UMaterial* Material);
-
-	INT GetRevision()												{ return 1; }
-	virtual INT GetSize()											{ return Size; }
-	virtual INT GetStride()											{ return Stride; }
-	virtual INT GetComponents(FVertexComponent* Components);
-	virtual void GetStreamData(void* Dest);
-	virtual void GetRawStreamData(void** Dest, INT FirstVertex)		{}
-};
-
-class ENGINE_API FStaticMeshBatchIndexBuffer : public FIndexBuffer
-{
-public:
-	class FStaticMeshBatch*	Batch;
-	INT						Size;
-
-	FStaticMeshBatchIndexBuffer();
-
-	INT GetRevision()					{ return 1; }
-	virtual INT GetSize()				{ return Size; }
-	virtual INT GetIndexSize()			{ return sizeof(_WORD); }
-	virtual void GetContents(void* Dest);
-};
-
-class ENGINE_API FStaticMeshBatch
-{
-public:
-	struct FBatchElement
-	{
-		AActor*	Actor;
-		INT		SectionIndex;
-		INT		FirstIndex;
-		INT		NumPrimitives;
-		_WORD	MinVertexIndex;
-		_WORD	MaxVertexIndex;
-	};
-
-	UMaterial*						Material;
-	UBOOL							Sorted;
-	TArray<FBatchElement>			Elements;
-	FStaticMeshBatchVertexStream	Vertices;
-	FStaticMeshBatchIndexBuffer		Indices;
-
-	FStaticMeshBatch(UMaterial* InMaterial, UBOOL DisableSorting);
-	INT AddElement(AActor* Actor, INT SectionIndex);
-};
-
 /*-----------------------------------------------------------------------------
 	Level.
 -----------------------------------------------------------------------------*/
@@ -227,7 +155,6 @@ class ENGINE_API ULevel : public ULevelBase
 
 	// For drawing. Most of it only in the game, not in the editor.
 	UBOOL							BuiltRenderData;
-	TArray<FStaticMeshBatch>		StaticMeshBatches;
 	TArray<FLeafRenderInfo>			LeafRenderInfo;
 	TArray<FZoneRenderInfo>			ZoneRenderInfo;
 	TArray<FProjectorRenderInfo*>	DynamicProjectors;
@@ -334,8 +261,6 @@ private:
 	void CollectNetActors(TArray<AActor*>& Shared, FLOAT DeltaSeconds);
 	void UpdateSoon(AActor* Actor);
 	INT ReplicateTo(UNetConnection* Connection, const TArray<AActor*>& Shared, FLOAT DeltaSeconds);
-	void BuildStaticMeshBatches();
-	void AddToBatches(AActor* Actor);
 	void SpawnServerActors(const TArray<FString>& Descriptions);
 	void RefuseClient(UNetConnection* Connection, const TCHAR* Reason);
 	void ReceivedFromServer(UNetConnection* Connection, const TCHAR* Text);

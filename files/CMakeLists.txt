@@ -407,6 +407,9 @@ add_library(Engine SHARED
   src/Engine/Render/Src/ActorLights.cpp
   src/Engine/Render/Src/Lights.cpp
   src/Engine/Bsp/Src/LightMapDrawing.cpp
+  src/Engine/Projectors/Src/ProjectorBatches.cpp
+  src/Engine/Bsp/Src/BspDrawing.cpp
+  src/Engine/Meshes/Src/StaticMeshDrawing.cpp
   src/Engine/Input/Src/InputSystem.cpp
   src/Engine/Input/Src/Interactions.cpp
   src/Engine/Input/Src/UnButtonGlyphs.cpp
@@ -414,10 +417,7 @@ add_library(Engine SHARED
   src/Engine/Render/Src/UnMovieScreen.cpp
   src/Engine/Render/Src/UnScreenEffect.cpp
   Original/Engine/Src/UnRender.cpp
-  Original/Engine/Src/UnRenderBatch.cpp
-  Original/Engine/Src/UnRenderBSP.cpp
   Original/Engine/Src/UnRenderEditorActor.cpp
-  Original/Engine/Src/UnRenderStaticMesh.cpp
   Original/Engine/Src/UnRenderVisibility.cpp
   src/Commons/Src/UnXboxData.cpp
   src/Engine/Net/Src/ActorChannel.cpp
@@ -834,6 +834,9 @@ if(BUILD_TESTING)
   add_executable(LightTests tests/LightTests.cpp)
   target_link_libraries(LightTests PRIVATE avaris_build_flags SDLDrv)
   add_test(NAME LightTests COMMAND LightTests)
+  add_executable(SurfaceDrawingTests tests/SurfaceDrawingTests.cpp)
+  target_link_libraries(SurfaceDrawingTests PRIVATE avaris_build_flags SDLDrv)
+  add_test(NAME SurfaceDrawingTests COMMAND SurfaceDrawingTests)
   add_executable(ViewTests tests/ViewTests.cpp)
   target_link_libraries(ViewTests PRIVATE avaris_build_flags SDLDrv)
   add_test(NAME ViewTests COMMAND ViewTests)

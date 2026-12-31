@@ -232,61 +232,9 @@ void ULevel::BuildRenderData()
 			for (INT Leaf = 0; Leaf < Actor->Leaves.Num(); ++Leaf)
 				LeafRenderInfo(Actor->Leaves(Leaf)).RenderActors.AddItem(Actor);
 		}
-		BuildStaticMeshBatches();
 	}
 	BuiltRenderData = 1;
 	unguard;
-}
-
-// Joins static meshes, all if the settings say so, else only those that the author of the map has chosen.
-void ULevel::BuildStaticMeshBatches()
-{
-	guard(ULevel::BuildStaticMeshBatches);
-	for (INT Index = 0; Index < Actors.Num(); ++Index)
-	{
-		AActor* const Actor = Actors(Index);
-		if (!Actor || !Actor->bStatic || Actor->bHidden || Actor->DrawType != DT_StaticMesh || !Actor->StaticMesh || Actor->Projectors.Num())
-			continue;
-		const AStaticMeshActor* const Mesh = Cast<AStaticMeshActor>(Actor);
-		if (Engine->UseStaticMeshBatching || (Mesh && Mesh->bManualBatching))
-			AddToBatches(Actor);
-	}
-
-	INT VertexBytes = 0;
-	INT IndexBytes = 0;
-	for (INT Index = 0; Index < StaticMeshBatches.Num(); ++Index)
-	{
-		// The list does not grow any more, so now the addresses are final.
-		FStaticMeshBatch& Batch = StaticMeshBatches(Index);
-		Batch.Vertices.Batch = Batch.Indices.Batch = &Batch;
-		VertexBytes += Batch.Vertices.Size;
-		IndexBytes += Batch.Indices.Size;
-	}
-	debugf(TEXT("Joined static meshes: %i bytes of vertices, %i bytes of indices"), VertexBytes, IndexBytes);
-	unguard;
-}
-
-void ULevel::AddToBatches(AActor* Actor)
-{
-	const INT MaxVertexBytes = 512 * 1024;
-	for (INT Section = 0; Section < Actor->StaticMesh->Sections.Num(); ++Section)
-	{
-		UMaterial* const Material = Actor->StaticMesh->GetSkin(Actor, Section);
-		INT Index = 0;
-		for (; Index < StaticMeshBatches.Num(); ++Index)
-		{
-			const FStaticMeshBatch& Batch = StaticMeshBatches(Index);
-			if (Batch.Material == Material && !(Actor->bDisableSorting && Batch.Sorted) && Batch.Vertices.Size < MaxVertexBytes)
-				break;
-		}
-		if (Index == StaticMeshBatches.Num())
-			new(StaticMeshBatches) FStaticMeshBatch(Material, Actor->bDisableSorting);
-
-		FBatchReference Reference;
-		Reference.BatchIndex = Index;
-		Reference.ElementIndex = StaticMeshBatches(Index).AddElement(Actor, Section);
-		Actor->StaticSectionBatches.AddItem(Reference);
-	}
 }
 
 // Tells each zone which terrains lie in it.

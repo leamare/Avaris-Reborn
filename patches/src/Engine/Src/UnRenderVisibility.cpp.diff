@@ -1,17 +1,20 @@
 diff --git a/src/Engine/Src/UnRenderVisibility.cpp b/src/Engine/Src/UnRenderVisibility.cpp
-index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3377457f4 100644
+index 9341af573f0c22c38780a4dee5af96ba830001ca..0848ed1d302db66ffc8575c0ac4365970002c2de 100644
 --- a/src/Engine/Src/UnRenderVisibility.cpp
 +++ b/src/Engine/Src/UnRenderVisibility.cpp
-@@ -6,7 +6,7 @@
+@@ -6,8 +6,10 @@
  		* Created by Andrew Scheidecker
  =============================================================================*/
  
 -#include "EnginePrivate.h"
 +#include "Engine.h"
  #include "UnRenderPrivate.h"
++#include "ProjectorBatches.h"
++#include "BspDrawing.h"
  
  //
-@@ -429,7 +429,9 @@ class FOcclusionQueryManager
+ //	Current global visibility tag.  Incremented for every scene node.
+@@ -429,7 +431,9 @@ class FOcclusionQueryManager
  	{
  		guard(FOcclusionQueryManager::RenderQuery);
  		// Get the bounding box information
@@ -22,7 +25,7 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  		const FVector& Origin = Query.GetDynamicActor()->BoundingBox.GetCenter();
  		// Don't do the rest if this fails
  		if (RI->BeginOcclusionQuery())
-@@ -446,9 +448,15 @@ class FOcclusionQueryManager
+@@ -446,9 +450,15 @@ class FOcclusionQueryManager
  			// Now render our static mesh
  			RI->RunPushBuffer(Section.pPushBuffer,1,bCommit);
  #else
@@ -40,7 +43,7 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  			// Now render it
  			RI->DrawPrimitive(Section.IsStrip ? PT_TriangleStrip : PT_TriangleList,
  				Section.FirstIndex,Section.NumPrimitives,Section.MinVertexIndex,
-@@ -656,7 +664,7 @@ public:
+@@ -656,7 +666,7 @@ public:
  		// Disable stencil
  		RI->SetStencilOp(CF_Always,1,0xFF,SO_Keep,SO_Keep,SO_Keep,0xFF);
  		// Disable all writes to the back buffer
@@ -49,7 +52,7 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  		// Build the wire frame material
  		DECLARE_STATIC_UOBJECT(UShader,OcclusionShader,
  		{
-@@ -784,23 +792,25 @@ public:
+@@ -784,23 +794,25 @@ public:
  		unguard;
  	}
  
@@ -85,7 +88,7 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  		unguard;
  	}
  
-@@ -864,7 +874,15 @@ public:
+@@ -864,7 +876,15 @@ public:
  			// Make the link between the viewport, dynamic actor, and query
  			pDynActor->SetQuery(pViewport,&PendingList[Index]->Element);
  			// End the query 
@@ -102,7 +105,7 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  		}
  		else
  		{
-@@ -878,7 +896,7 @@ public:
+@@ -878,7 +898,7 @@ public:
  // The global occlusion query manager
  FOcclusionQueryManager HWOcclusionManager;
  // The singleton pooled list manager
@@ -111,7 +114,29 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  
  // scion sz - needed for splitscreen and flushing queries in unloadmap
  // Simple function accessible everywhere
-@@ -1149,11 +1167,8 @@ static void RenderActor(FRenderState& RenderState,FDynamicActor* DynamicActor,UB
+@@ -937,20 +957,14 @@ struct FRenderState
+ 	// scion sz - so we can render all static projector geometry after the level is rendered
+ 	TList<FDynamicActor*>*			StaticProjectorBatches;	
+ 
+-// scion sz - 
+-#ifndef _XBOX
+-	FStaticMeshBatchList			StaticMeshBatchList;	// A list of visible static mesh batches.
+-#endif
+-
+ 	FBspDrawList**					BspDrawLists;			// An array of BSP draw list pointers.
+ 	TList<INT>*						SectionDrawList;		// A list of BSP sections to draw.
+ 
+-	TList<FBspStencilDrawList*>*	StencilDrawLists;		// A list of BSP stencil draw lists.
++	TList<FBspStencilList*>*	StencilDrawLists;		// A list of BSP stencil draw lists.
+ 
+ 	DWORD							SkyStencilMask;			// The stencil mask to initialize untouched pixels to before drawing the sky.	
+ };
+ 
+-TList<FProjectorRenderBatch*>*	GProjectorBatchList;
+ 
+ //
+ // CoronaRender - actually not global.
+@@ -1149,11 +1163,8 @@ static void RenderActor(FRenderState& RenderState,FDynamicActor* DynamicActor,UB
  							}
  
  							if( DynamicLight && 
@@ -124,7 +149,7 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  								//scion jg -- Skip this light if it is not set to apply to pawns or
  								// skip it if it only affects skeletal and this is not skeletal
  								if(bSkeletalMesh == 1 && LightActor->AffectType < AT_AffectSkeletal ||
-@@ -1174,7 +1189,7 @@ static void RenderActor(FRenderState& RenderState,FDynamicActor* DynamicActor,UB
+@@ -1174,7 +1185,7 @@ static void RenderActor(FRenderState& RenderState,FDynamicActor* DynamicActor,UB
  					}
  				}
  				// scion sz - clear used flags
@@ -133,16 +158,42 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  			}
  
  			if( NumConsider || 
-@@ -2053,7 +2068,7 @@ static void ProcessNode(FRenderState& RenderState,INT iNode,FDynamicLight** Dyna
+@@ -1991,9 +2002,9 @@ static void ProcessNode(FRenderState& RenderState,INT iNode,FDynamicLight** Dyna
+ 				{
+ 					// Add the node to a stencil draw list.
  
- 						RenderState.BspDrawLists[Node.iSection]->AddNode(iNode,DynamicLights,NumDynamicLights,DynamicProjectors,NumDynamicProjectors,RenderState.SceneNode);
+-					FBspStencilDrawList*	StencilDrawList = NULL;
++					FBspStencilList*	StencilDrawList = NULL;
+ 
+-					for(TList<FBspStencilDrawList*>* List = RenderState.StencilDrawLists;List;List = List->Next)
++					for(TList<FBspStencilList*>* List = RenderState.StencilDrawLists;List;List = List->Next)
+ 					{
+ 						if(List->Element->StencilMask == StencilMask && List->Element->SectionIndex == Node.iSection)
+ 						{
+@@ -2004,8 +2015,8 @@ static void ProcessNode(FRenderState& RenderState,INT iNode,FDynamicLight** Dyna
+ 
+ 					if(!StencilDrawList)
+ 					{
+-						StencilDrawList = new(GSceneMem) FBspStencilDrawList(RenderState.Model,Node.iSection,StencilMask);
+-						RenderState.StencilDrawLists = new(GSceneMem) TList<FBspStencilDrawList*>(StencilDrawList,RenderState.StencilDrawLists);
++						StencilDrawList = new(GSceneMem) FBspStencilList(RenderState.Model,Node.iSection,StencilMask);
++						RenderState.StencilDrawLists = new(GSceneMem) TList<FBspStencilList*>(StencilDrawList,RenderState.StencilDrawLists);
+ 					}
+ 
+ 					StencilDrawList->AddNode(iNode);
+@@ -2051,9 +2062,9 @@ static void ProcessNode(FRenderState& RenderState,INT iNode,FDynamicLight** Dyna
+ 							RenderState.SectionDrawList = new(GSceneMem) TList<INT>(Node.iSection,RenderState.SectionDrawList);
+ 						}
+ 
+-						RenderState.BspDrawLists[Node.iSection]->AddNode(iNode,DynamicLights,NumDynamicLights,DynamicProjectors,NumDynamicProjectors,RenderState.SceneNode);
++						RenderState.BspDrawLists[Node.iSection]->AddNode(iNode,DynamicLights,NumDynamicLights,DynamicProjectors,NumDynamicProjectors,RenderState.Level->TimeSeconds);
  
 -						if(Node.iLightMap != INDEX_NONE && (UPDATE_CHANGED_LIGHTMAPS || UPDATE_DYNAMIC_LIGHTMAPS))
 +						if(Node.iLightMap != INDEX_NONE && Node.iLightMap < RenderState.Model->LightMaps.Num() && (UPDATE_CHANGED_LIGHTMAPS || UPDATE_DYNAMIC_LIGHTMAPS))
  						{
  							FLightMap*	LightMap = &RenderState.Model->LightMaps(Node.iLightMap);
  
-@@ -2107,10 +2122,6 @@ static FProjectorRenderInfo**	RootDynamicProjectors = NULL;
+@@ -2107,10 +2118,6 @@ static FProjectorRenderInfo**	RootDynamicProjectors = NULL;
  static INT						RootNumDynamicLights,
  								RootNumDynamicProjectors;
  
@@ -153,7 +204,7 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  
  void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  {
-@@ -2150,7 +2161,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+@@ -2150,7 +2157,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
  			AActor*	Actor = Level->Actors(ActorIndex);
  
  			if(Actor && Actor->ActorRenderData)
@@ -162,15 +213,89 @@ index 7da16bdced66991dcd6b2f38eb776497af418ff9..a16aea51b3baf67d3bc82ad71d8f87a3
  		}
  	}
  
-@@ -2185,11 +2196,6 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
- 							NumDynamicProjectors = 0;
- 	GProjectorBatchList = NULL;
+@@ -2165,6 +2172,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 	// Initialize temporary memory stack.
  
+ 	FMemMark	MemMark(GSceneMem);
++	FProjectorBatches::FOwn	ProjectorBatches;
+ 
+ 	// Set the view and projection matrices.
+ 	if( SceneNode->Viewport->Actor->UseFixedVisibility )
+@@ -2183,14 +2191,6 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 	FProjectorRenderInfo*	DynamicProjectors[256];
+ 	INT						NumDynamicLights = 0,
+ 							NumDynamicProjectors = 0;
+-	GProjectorBatchList = NULL;
+-
 -#ifdef WITH_LIPSINC	
 -	// Force an update on all currently 'talking' skeletal mesh instances, even if they are not
 -	// currently visible.
 -	GLIPSincTalkerList.ForceUpdate();
 -#endif
- 
+-
  	if(!RootRenderState)
+ 	{
+ 		// Initialize lists.
+@@ -2683,7 +2683,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 
+ 	for(TList<INT>* SectionList = RenderState.SectionDrawList;SectionList;SectionList = SectionList->Next)
+ 	{
+-		RenderState.BspDrawLists[SectionList->Element]->Render(RenderState.SceneNode,RI,DynamicProjectors,NumDynamicProjectors);
++		RenderState.BspDrawLists[SectionList->Element]->Render(RenderState.SceneNode,RI);
+ 		STAT_INC(GStats.DWORDStats( GEngineStats.STATS_Visibility_VisibleObjects ));
+ 	}
+ 
+@@ -2749,6 +2749,7 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 		STAT_INC(GStats.DWORDStats( GEngineStats.STATS_Visibility_VisibleObjects ));
+ 	}
+ 
++	GProjectorBatches.Draw(RI,SceneNode->Viewport->HitTesting);
+ 	RI->PopState();
+ 
+ 	// scion sz -
+@@ -2764,11 +2765,12 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 		STAT_INC(GStats.DWORDStats( GEngineStats.STATS_Visibility_VisibleObjects ));
+ 	}
+ 
++	GProjectorBatches.Draw(RI,SceneNode->Viewport->HitTesting);
+ 
+ 	if( GIsEditor || SceneNode->Viewport->RenDev->UseStencil )
+ 	{
+ 		// Render stencil surfaces.
+-		for(TList<FBspStencilDrawList*>* StencilDrawList = RenderState.StencilDrawLists;StencilDrawList;StencilDrawList = StencilDrawList->Next)
++		for(TList<FBspStencilList*>* StencilDrawList = RenderState.StencilDrawLists;StencilDrawList;StencilDrawList = StencilDrawList->Next)
+ 			StencilDrawList->Element->Render(SceneNode,RI);
+ 
+ #ifndef _XBOX
+@@ -2915,15 +2917,10 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 		{
+ 			RI->PushState();
+ 
+-			FBspDrawList			ScratchList(Model);
+ 			FTranslucentDrawItem&	Item = TranslucentDrawList->Element;
+-			FBspNode&				Node = Model->Nodes(Item.iNode);
+-
+-			ScratchList.SectionIndex = Node.iSection;
+-			ScratchList.Nodes = &Item.iNode;
+-			ScratchList.AddNode(Item.iNode,Item.DynamicLights,Item.NumDynamicLights,Item.DynamicProjectors,Item.NumDynamicProjectors,SceneNode);
+-
+-			ScratchList.Render(SceneNode,RI,Item.DynamicProjectors,Item.NumDynamicProjectors);
++			FBspDrawList			ScratchList(Model,Model->Nodes(Item.iNode).iSection,1);
++			ScratchList.AddNode(Item.iNode,Item.DynamicLights,Item.NumDynamicLights,Item.DynamicProjectors,Item.NumDynamicProjectors,Level->TimeSeconds);
++			ScratchList.Render(SceneNode,RI);
+ 
+ 			RI->PopState();
+ 			STAT_INC(GStats.DWORDStats( GEngineStats.STATS_Visibility_VisibleObjects ));
+@@ -2938,11 +2935,9 @@ void RenderLevel(FLevelSceneNode* SceneNode,FRenderInterface* RI)
+ 			STAT_INC(GStats.DWORDStats( GEngineStats.STATS_Visibility_VisibleObjects ));
+ 		}
+ 
++		GProjectorBatches.Draw(RI,SceneNode->Viewport->HitTesting);
+ 	}
+ 
+-	// restore
+-	GProjectorBatchList = SavedGProjectorBatchList;
+-	
+ 	// Render coronas. 
+ 	if( !SceneNode->Parent && (SceneNode->Viewport->Actor->ShowFlags & SHOW_Coronas) )
  	{

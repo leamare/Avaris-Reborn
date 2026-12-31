@@ -41,7 +41,7 @@ class ENGINE_API UEngine : public USubsystem
 	INT						GameCycles, ClientCycles;
 	FLOAT					CacheSizeMegs;
 	BITFIELD				UseSound:1 GCC_PACK(4);
-	BITFIELD				UseStaticMeshBatching:1;
+	BITFIELD				UseStaticMeshBatching:1;	// Only the scripts know it, nothing is joined.
 	BITFIELD				bShowSlowCollisionMeshes:1;
 	BITFIELD				bServerRefChecking:1;		// Looks for references to destroyed actors on a server too.
 	FLOAT					CurrentTickRate GCC_PACK(4);

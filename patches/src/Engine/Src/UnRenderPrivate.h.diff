@@ -1,17 +1,21 @@
 diff --git a/src/Engine/Src/UnRenderPrivate.h b/src/Engine/Src/UnRenderPrivate.h
-index 1865117f6919bb56aacc1439168ebf81ee592e27..eb03a1e539843f66ef922f2ed363a7ef0b020b03 100644
+index 00eb5b4e7bdabbb24ff2ef20224f37b389cbd441..f7880efd83c18f4f32573f51a9120ecf14ac41eb 100644
 --- a/src/Engine/Src/UnRenderPrivate.h
 +++ b/src/Engine/Src/UnRenderPrivate.h
-@@ -662,12 +662,6 @@ public:
- 	void Render(FLevelSceneNode* SceneNode,FRenderInterface* RI);
- };
+@@ -1,11 +1,8 @@
+-/*=============================================================================
+-	UnRenderPrivate.h: Private rendering definitions.
+-	Copyright 2001 Epic Games, Inc. All Rights Reserved.
+-
+-	Revision history:
+-		* Created by Andrew Scheidecker
+-=============================================================================*/
+-
++// Declarations between the files that draw a level.
+ #define UPDATE_CHANGED_LIGHTMAPS	GIsEditor
+ #define UPDATE_DYNAMIC_LIGHTMAPS	0
  
--//
--//	GetRelevantLights
--//
--
--extern TList<FDynamicLight*>* GetRelevantLights(FSceneNode* SceneNode,FDynamicActor* DynamicActor,FSphere& RealBoundingSphere,FDynamicLight** Consider,INT NumConsider);
--
- //
- //	RenderLevel
- //
++void RenderLevel(FLevelSceneNode* SceneNode, FRenderInterface* RI);
++void RenderStaticMesh(FDynamicActor* Shown, FLevelSceneNode* SceneNode, TList<FDynamicLight*>* Lights, TList<FProjectorRenderInfo*>* Projectors,
++	FRenderInterface* RI);
++void CalculateStaticMeshLighting(UStaticMesh* Mesh, UStaticMeshInstance* Instance, FDynamicActor* Drawn);

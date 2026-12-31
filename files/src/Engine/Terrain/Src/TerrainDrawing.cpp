@@ -3,7 +3,7 @@
 // OpenUT2k4 by GloriousEggroll and contributors (https://github.com/GloriousEggroll/OpenUT2k4, MIT License)
 // was used as closest reference implementation.
 #include "Engine.h"
-#include "UnRenderPrivate.h"
+#include "ProjectorBatches.h"
 
 enum { MAX_TERRAIN_LIGHTS = 8 };
 enum { TERRAIN_EDIT_MODE = 28 };		// EM_TerrainEdit of the editor
@@ -142,22 +142,6 @@ void FindLights(const FTerrainView& View, const UTerrainSector* Sector, FDynamic
 	}
 	while (Num < MAX_TERRAIN_LIGHTS)
 		Lights[Num++] = NULL;
-}
-
-// Leaves the drawing to the batch for this material. All of them are drawn after the level.
-void AddToProjectorBatch(FStaticProjectorInfo* Surface)
-{
-	FProjectorRenderInfo* Projection = Surface->RenderInfo;
-	TList<FProjectorRenderBatch*>* Entry = GProjectorBatchList;
-	while (Entry && !Entry->Element->MatchProjectorInfo(Projection, Surface->BaseMaterial, Surface->TwoSided))
-		Entry = Entry->Next;
-	if (!Entry)
-	{
-		FProjectorRenderBatch* Batch = new(GSceneMem) FProjectorRenderBatchDef(Surface->BaseMaterial, Projection->Material,
-			(EProjectorBlending)Projection->MaterialBlendingOp, (EProjectorBlending)Projection->FrameBufferBlendingOp, Surface->TwoSided);
-		Entry = GProjectorBatchList = new(GSceneMem) TList<FProjectorRenderBatch*>(Batch, GProjectorBatchList);
-	}
-	Entry->Element->AddPrimitive(new(GSceneMem) FStaticProjectorPrimitive(Surface));
 }
 
 }
@@ -301,7 +285,7 @@ void ATerrainInfo::RenderProjectors(UTerrainSector* Sector, const FTerrainView& 
 	guard(ATerrainInfo::RenderProjectors);
 	RemoveExpiredProjections(Sector->Projectors, Level->TimeSeconds);
 	for (INT Index = 0; Index < Sector->Projectors.Num(); ++Index)
-		AddToProjectorBatch(Sector->Projectors(Index));
+		GProjectorBatches.Add(*Sector->Projectors(Index));
 
 	FRenderInterface* RI = View.RI;
 	UBOOL bStarted = 0;
