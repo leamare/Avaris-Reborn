@@ -63,7 +63,7 @@ static FString GetStartURL()
 {
 	const TCHAR* CmdLine = appCmdLine();
 	FString Word = ParseToken(CmdLine, 0);
-	if (Word == TEXT("SERVER"))
+	if (Word == TEXT("SERVER") || Word == TEXT("-SERVER"))
 		Word = ParseToken(CmdLine, 0);
 	if (Word.Len() && Word[0] != '-')
 		return Word;
