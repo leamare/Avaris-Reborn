@@ -28,6 +28,9 @@ static const float CapitalHeight = 21, TextLine = 33, BoldX = 0.045f, BoldY = 0.
 
 static const float Width = 960, Height = 540, RowHeight = 44, ListLeft = 90, ListWidth = 500, PanelRight = ListLeft + ListWidth + 20;
 static const SDL_FRect LogoPlace = { 628, 92, 315, 300 };
+// The language in the corner. The list opens below it.
+static const SDL_FRect LanguagePlace = { Width - 60 - 190, 36, 190, 34 };
+static const float LanguageHeight = 34;
 
 struct FRow
 {
@@ -82,6 +85,7 @@ public:
 	}
 
 	// Handles what has happened since the last frame. Rows can be chosen with everything a player may have.
+	// The language is changed in here, the caller does not notice.
 	EAction Update( const std::vector<FRow>& Rows )
 	{
 		EAction Action = ACTION_None;
@@ -93,34 +97,45 @@ public:
 			if( Event.type == SDL_EVENT_QUIT )
 				return ACTION_Close;
 			else if( Event.type == SDL_EVENT_KEY_DOWN )
-				Action = Press( Event.key.key );
+				Action = Press( Event.key.key, Rows.size() );
 			else if( Event.type == SDL_EVENT_GAMEPAD_ADDED )
 			{
 				if( SDL_Gamepad* Gamepad = SDL_OpenGamepad( Event.gdevice.which ) )
 					Gamepads.push_back( Gamepad );
 			}
 			else if( Event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN )
-				Action = Press( FromButton( Event.gbutton.button ) );
+				Action = Press( FromButton( Event.gbutton.button ), Rows.size() );
 			else if( Event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && Event.gaxis.axis <= SDL_GAMEPAD_AXIS_LEFTY )
 			{
 				// One step each time the stick leaves the middle.
 				const bool Vertical = Event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY;
 				const int Side = Event.gaxis.value > 20000 ? 1 : Event.gaxis.value < -20000 ? -1 : abs( Event.gaxis.value ) < 10000 ? 0 : Stick[Vertical];
 				if( Side && Side != Stick[Vertical] )
-					Action = Press( Vertical ? (Side > 0 ? SDLK_DOWN : SDLK_UP) : (Side > 0 ? SDLK_RIGHT : SDLK_LEFT) );
+					Action = Press( Vertical ? (Side > 0 ? SDLK_DOWN : SDLK_UP) : (Side > 0 ? SDLK_RIGHT : SDLK_LEFT), Rows.size() );
 				Stick[Vertical] = Side;
 			}
 			else if( Event.type == SDL_EVENT_MOUSE_MOTION )
 			{
-				const int Row = FindRow( Event.motion.x, Event.motion.y, Rows.size() );
+				const int Language = FindLanguage( Event.motion.x, Event.motion.y );
+				const int Row = ListOpen ? -1 : FindRow( Event.motion.x, Event.motion.y, Rows.size() );
+				if( Language >= 0 )
+					ListSelected = Language;
 				if( Row >= 0 )
 					Selected = Row;
+				if( !ListOpen && (Row >= 0 || IsInside( LanguagePlace, Event.motion.x, Event.motion.y )) )
+					InCorner = Row < 0 && HasLanguages;
 			}
 			else if( Event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && Event.button.button == SDL_BUTTON_LEFT )
 			{
 				const int Row = FindRow( Event.button.x, Event.button.y, Rows.size() );
-				if( Row >= 0 )
+				if( ListOpen || (HasLanguages && IsInside( LanguagePlace, Event.button.x, Event.button.y )) )
 				{
+					ListSelected = FindLanguage( Event.button.x, Event.button.y );
+					SwitchList();
+				}
+				else if( Row >= 0 )
+				{
+					InCorner = false;
 					Selected = Row;
 					Action = ACTION_Select;
 				}
@@ -154,7 +169,8 @@ public:
 
 		const SDL_FColor Panel = { 0.f, 0.03f, 0.03f, 0.86f }, White = { 0.86f, 0.9f, 0.89f, 1.f }, Gray = { 0.5f, 0.6f, 0.58f, 1.f }, Faint = { 0.24f, 0.32f, 0.31f, 1.f };
 		SDL_RenderTexture( Renderer, Logo, nullptr, &LogoPlace );
-		Print( Title, ListLeft - 30, 44, 0.9f, White );
+		const float TitleRoom = (HasLanguages ? LanguagePlace.x - 20 : Width - 60) - (ListLeft - 30);
+		Print( Title, ListLeft - 30, 44, 0.9f * (std::min)( 1.f, TitleRoom / GetTextWidth( Title, 0.9f ) ), White );
 
 		float Y = 104;
 		for( const std::string& Line : Text )
@@ -181,7 +197,7 @@ public:
 		for( size_t Index = 0; Index < Rows.size(); Index++ )
 		{
 			const float RowTop = GetTop( Rows.size() ) + Index * RowHeight;
-			const bool Active = (int)Index == Selected;
+			const bool Active = (int)Index == Selected && !(HasLanguages && InCorner);
 			if( Active )
 			{
 				const float Light = Rows[Index].Enabled ? 1.f : 0.4f;
@@ -198,8 +214,12 @@ public:
 			}
 		}
 		Quad( ListLeft - 30, Height - 48, Width - 60, Height - 48, Width - 60, Height - 18, ListLeft - 30, Height - 18, Panel, Panel, Panel, Panel );
-		if( Selected < (int)Rows.size() )
+		if( HasLanguages && InCorner )
+			Print( Tr( "LANGUAGE OF THIS WINDOW AND THE GAME" ), ListLeft - 16, Height - 44, 0.5f, White );
+		else if( Selected < (int)Rows.size() )
 			Print( Rows[Selected].Hint, ListLeft - 16, Height - 44, 0.5f, White );
+		if( HasLanguages )
+			DrawLanguages( White, Gray );
 		SDL_RenderPresent( Renderer );
 		// Not every system waits for the display.
 		SDL_Delay( 5 );
@@ -233,11 +253,36 @@ public:
 	}
 
 	int			Selected = 0;
+	bool		HasLanguages = false;		// Shows the language in the corner. It is above the first row for the keys.
 	std::string	Chosen, DialogError;
 
 private:
-	EAction Press( SDL_Keycode Key )
+	EAction Press( SDL_Keycode Key, size_t Rows )
 	{
+		const int Count = (int)GetLauncherLanguages().size();
+		if( HasLanguages && (InCorner || ListOpen) )
+		{
+			const int Step = Key == SDLK_UP ? -1 : Key == SDLK_DOWN ? 1 : 0;
+			if( ListOpen && Step )
+				ListSelected = ListSelected < 0 ? 0 : (ListSelected + Step + Count) % Count;
+			else if( Step )
+			{
+				InCorner = false;
+				Selected = Step > 0 ? 0 : (int)Rows - 1;
+			}
+			else if( Key == SDLK_RETURN || Key == SDLK_KP_ENTER || Key == SDLK_SPACE )
+				SwitchList();
+			else if( Key == SDLK_ESCAPE && ListOpen )
+				ListOpen = false;
+			else if( Key == SDLK_ESCAPE )
+				return ACTION_Back;
+			return ACTION_None;
+		}
+		if( HasLanguages && ((Key == SDLK_UP && Selected == 0) || (Key == SDLK_DOWN && Selected == (int)Rows - 1)) )
+		{
+			InCorner = true;
+			return ACTION_None;
+		}
 		switch( Key )
 		{
 			case SDLK_UP:		Selected--;	return ACTION_None;
@@ -276,6 +321,65 @@ private:
 	{
 		const float Row = (Y - GetTop( Rows )) / RowHeight;
 		return X >= ListLeft - 14 && X < ListLeft + ListWidth && Row >= 0 && Row < Rows ? (int)Row : -1;
+	}
+
+	static bool IsInside( const SDL_FRect& Place, float X, float Y )
+	{
+		return X >= Place.x && X < Place.x + Place.w && Y >= Place.y && Y < Place.y + Place.h;
+	}
+
+	// Of the open list, or -1.
+	int FindLanguage( float X, float Y ) const
+	{
+		const float Row = (Y - LanguagePlace.y - LanguagePlace.h) / LanguageHeight;
+		return ListOpen && X >= LanguagePlace.x && X < LanguagePlace.x + LanguagePlace.w && Row >= 0 && Row < GetLauncherLanguages().size() ? (int)Row : -1;
+	}
+
+	static int GetCurrentLanguage()
+	{
+		const std::vector<FLauncherLanguage>& Languages = GetLauncherLanguages();
+		int Index = 0;
+		while( SDL_strcmp( Languages[Index].Code, GetLauncherLanguage() ) )
+			Index++;
+		return Index;
+	}
+
+	// Opens the list, or closes it and takes what is chosen in it.
+	void SwitchList()
+	{
+		if( ListOpen && ListSelected >= 0 )
+			SetLauncherLanguage( GetLauncherLanguages()[ListSelected].Code );
+		ListOpen = !ListOpen;
+		InCorner = true;
+		ListSelected = GetCurrentLanguage();
+	}
+
+	void DrawLanguages( SDL_FColor White, SDL_FColor Gray )
+	{
+		const SDL_FColor Panel = { 0.f, 0.03f, 0.03f, 0.86f }, Solid = { 0.f, 0.05f, 0.045f, 1.f };
+		const SDL_FColor From = { 0.16f, 0.55f, 0.48f, 1.f }, To = { 0.07f, 0.34f, 0.3f, 1.f };
+		const std::vector<FLauncherLanguage>& Languages = GetLauncherLanguages();
+		const float Left = LanguagePlace.x, Right = Left + LanguagePlace.w, Top = LanguagePlace.y, Bottom = Top + LanguagePlace.h;
+		const SDL_FColor Start = InCorner ? From : Panel, End = InCorner ? To : Panel;
+		// The cut corner is that of the other panels.
+		Quad( Left, Top, Right - 14, Top, Right, Top + 14, Left, Top + 14, Start, End, End, Start );
+		Quad( Left, Top + 14, Right, Top + 14, Right, Bottom, Left, Bottom, Start, End, End, Start );
+		const SDL_FColor Color = InCorner ? White : Gray;
+		Print( Languages[GetCurrentLanguage()].Title, Left + 14, Top + 5, 0.55f, Color );
+		const float Middle = Right - 24, Tip = ListOpen ? Top + 13 : Top + 22, Base = ListOpen ? Top + 21 : Top + 14;
+		Quad( Middle - 7, Base, Middle + 7, Base, Middle, Tip, Middle, Tip, Color, Color, Color, Color );
+		if( !ListOpen )
+			return;
+		const float ListEnd = Bottom + Languages.size() * LanguageHeight;
+		Quad( Left, Bottom, Right, Bottom, Right, ListEnd, Left, ListEnd, Solid, Solid, Solid, Solid );
+		for( size_t Index = 0; Index < Languages.size(); Index++ )
+		{
+			const float RowTop = Bottom + Index * LanguageHeight;
+			const bool Active = (int)Index == ListSelected;
+			if( Active )
+				Quad( Left + 3, RowTop + 2, Right - 3, RowTop + 2, Right - 3, RowTop + LanguageHeight - 2, Left + 3, RowTop + LanguageHeight - 2, From, To, To, From );
+			Print( Languages[Index].Title, Left + 14, RowTop + 5, 0.55f, Active ? White : Gray );
+		}
 	}
 
 	void Quad( float X0, float Y0, float X1, float Y1, float X2, float Y2, float X3, float Y3, SDL_FColor A, SDL_FColor B, SDL_FColor C, SDL_FColor D )
@@ -442,6 +546,8 @@ private:
 	SDL_Texture*				Logo = nullptr;
 	std::vector<SDL_Gamepad*>	Gamepads;
 	int							Stick[2] = {};
+	bool						InCorner = false, ListOpen = false;		// At the language, with the keys or the mouse.
+	int							ListSelected = 0;						// -1 with the mouse next to the list.
 	bool						DialogOpen = false;
 	Uint32						ChosenEvent;
 };
@@ -509,26 +615,6 @@ static bool SetupInTerminal( const std::string& Root, const std::string& Source 
 	return Work.Good;
 }
 
-static FRow GetLanguageRow()
-{
-	FRow Row = { Tr( "LANGUAGE" ), "", Tr( "OF THIS WINDOW AND THE GAME" ) };
-	for( const FLauncherLanguage& Language : GetLauncherLanguages() )
-		if( !SDL_strcmp( Language.Code, GetLauncherLanguage() ) )
-			Row.Value = Language.Title;
-	return Row;
-}
-
-static void ChangeLanguage( EAction Action )
-{
-	const std::vector<FLauncherLanguage>& Languages = GetLauncherLanguages();
-	if( Action != ACTION_Select && Action != ACTION_Left && Action != ACTION_Right )
-		return;
-	size_t Current = 0;
-	while( Current < Languages.size() && SDL_strcmp( Languages[Current].Code, GetLauncherLanguage() ) )
-		Current++;
-	SetLauncherLanguage( Languages[(Current + (Action == ACTION_Left ? Languages.size() - 1 : 1)) % Languages.size()].Code );
-}
-
 bool SetupAssets( const std::string& Root, const std::string& InSource, bool Interactive )
 {
 	FSetupWindow Window;
@@ -543,21 +629,19 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 		const bool Interrupted = FAssetInstall( Root ).IsInterrupted();
 		while( Window.Chosen.empty() )
 		{
-			enum { ROW_File, ROW_Folder, ROW_Language, ROW_Editor, ROW_Quit };
+			enum { ROW_File, ROW_Folder, ROW_Editor, ROW_Quit };
 			const std::vector<FRow> Choices =
 			{
 				{ Tr( "CHOOSE FILE" ), "", Tr( "AN IMAGE OF THE XBOX DISC (.XISO, .ISO) OR A .ZIP WITH THE FILES OF THE GAME" ) },
 				{ Tr( "CHOOSE FOLDER" ), "", Tr( "A FOLDER WITH SYSTEM AND THE REST OF THE GAME" ) },
-				GetLanguageRow(),
 				{ Tr( "EDITOR" ), "", Tr( "NEEDS THE CONTENT OF THE GAME" ), false },
 				{ Tr( "QUIT" ), "", Tr( "THE GAME ASKS AGAIN AT THE NEXT START" ) },
 			};
+			Window.HasLanguages = true;
 			const EAction Action = Window.Update( Choices );
 			if( Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == ROW_Quit) )
 				return false;
-			if( Window.Selected == ROW_Language )
-				ChangeLanguage( Action );
-			else if( Action == ACTION_Select )
+			if( Action == ACTION_Select )
 				Window.Choose( Window.Selected == ROW_Folder );
 			if( !Window.DialogError.empty() )
 			{
@@ -578,6 +662,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 		if( !Thread )
 			Work.Run();
 		Window.Selected = 0;
+		Window.HasLanguages = false;
 		bool Closed = false;
 		const std::vector<FRow> Stop = { { Tr( "CANCEL" ), "", Tr( "WHAT IS COPIED SO FAR STAYS FOR THE NEXT TIME" ) } };
 		while( !Work.Finished )
@@ -678,12 +763,12 @@ ESetupChoice SetupStart( const std::vector<FSetupRenderer>& Renderers, std::stri
 		if( Renderers[Index].Class == Class )
 			Current = (int)Index;
 	const bool HasEditor = !FindEditor().empty();
+	Window.HasLanguages = true;
 	for( ;; )
 	{
 		std::vector<FRow> Rows = { { Tr( "PLAY" ), "", Tr( "START THE GAME" ) } };
 		if( Crashed )
 			Rows.push_back( { Tr( "RENDERER" ), Renderers[Current].Title, Tr( "ANOTHER ONE MAY WORK BETTER ON THIS SYSTEM" ) } );
-		Rows.push_back( GetLanguageRow() );
 		Rows.push_back( { Tr( "EDITOR" ), "", Tr( HasEditor ? "MAKE MAPS AND MODS" : "THIS VERSION OF THE GAME COMES WITHOUT THE EDITOR" ), HasEditor } );
 		Rows.push_back( { Tr( "QUIT" ), "", "" } );
 
@@ -701,8 +786,6 @@ ESetupChoice SetupStart( const std::vector<FSetupRenderer>& Renderers, std::stri
 		}
 		if( Row == Tr( "RENDERER" ) && Action != ACTION_None )
 			Current = (Current + (Action == ACTION_Left ? (int)Renderers.size() - 1 : 1)) % (int)Renderers.size();
-		if( Row == Tr( "LANGUAGE" ) )
-			ChangeLanguage( Action );
 		if( Crashed )
 			Window.Draw( Tr( "THE GAME DID NOT CLOSE PROPERLY" ), { Tr( "This happened more than once in a row. If it crashes at the start, try another renderer." ) }, Rows );
 		else
