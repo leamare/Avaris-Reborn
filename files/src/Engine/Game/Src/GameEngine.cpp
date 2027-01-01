@@ -33,7 +33,7 @@ template<class T> static T* Create(const TCHAR* ClassName)
 	return ConstructObject<T>(UObject::StaticLoadClass(T::StaticClass(), NULL, ClassName, NULL, LOAD_NoFail, NULL));
 }
 
-// The player's window with menus, console and keys. It opens when the first level is there.
+// The player's window with menus, console and keys.
 static UViewport* CreateViewport(UClient* Client)
 {
 	guard(CreateViewport);
@@ -89,6 +89,7 @@ void UGameEngine::Init()
 	DefaultURL.LoadURLConfig(TEXT("DefaultPlayer"), TEXT("User"));
 	FString Error;
 	UViewport* Viewport = NULL;
+	UBOOL bOpened = 0;
 	if (GIsClient)
 	{
 		Client = Create<UClient>(TEXT("ini:Engine.Engine.ViewportManager"));
@@ -103,6 +104,14 @@ void UGameEngine::Init()
 		Viewport = CreateViewport(Client);
 		if ((!Viewport->Actor || Viewport->Actor->bDeleteMe) && !GLevel->SpawnPlayActor(Viewport, ROLE_SimulatedProxy, DefaultURL, Error))
 			appErrorf(TEXT("%s"), *Error);
+		// Nobody should wait for the first level, or for a renderer that is still getting ready, without a window.
+		if (!Client->ShowsStartupScreens())
+		{
+			Viewport->OpenWindow(0, 0, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE);
+			if (!GIsBenchmarking)
+				FMovieScreen::BeginLoading(Viewport);
+			bOpened = 1;
+		}
 		InitAudio();
 	}
 	debugf(NAME_Init, TEXT("Game engine initialized"));
@@ -121,7 +130,7 @@ void UGameEngine::Init()
 	if (!bStarted)
 		appErrorf(LocalizeError(TEXT("FailedBrowse"), TEXT("Engine")), *Start, *Error);
 
-	if (Viewport)
+	if (Viewport && !bOpened)
 		Viewport->OpenWindow(0, 0, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE);
 	unguard;
 }

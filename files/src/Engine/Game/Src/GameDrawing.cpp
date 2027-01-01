@@ -78,8 +78,12 @@ void UGameEngine::Draw(UViewport* Viewport, FLOAT DeltaSeconds, UBOOL Blit, BYTE
 	}
 
 	// In split screen one window has the menus of all players, and the others have only the level.
-	if (Viewport->bShowMenu && Audio)
+	// The sound starts with the second picture: only then the first is on the screen, which takes long where the renderer has to
+	// prepare its shaders.
+	static UBOOL bHasPicture = 0;
+	if (Viewport->bShowMenu && Audio && bHasPicture)
 		Audio->Update();
+	bHasPicture = 1;
 	if (Viewport->bShowScene)
 	{
 		FPlayerSceneNode Scene(Viewport, &Viewport->RenderTarget, CameraActor, Location, Rotation, Player->FovAngle);

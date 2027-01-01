@@ -88,6 +88,7 @@ class ENGINE_API UClient : public UObject
 	INT GetTextureLODBias(ELODSet LODSet);					// How many sizes a texture may be larger, or smaller if negative.
 
 	// Gamepads.
+	virtual UBOOL ShowsStartupScreens()	{ return 0; }	// Pictures are on the screen while the game starts.
 	virtual UBOOL ReadGamepad(INT Index, FGamepadState& State) { return 0; }
 	virtual void RumbleGamepad(INT Index, _WORD LeftMotor, _WORD RightMotor) {}
 	UBOOL AllowControllerJoin() const;						// Whether the menu lets another player in.

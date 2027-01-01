@@ -488,7 +488,7 @@ ULevel* UGameEngine::LoadMap(const FURL& URL, UPendingLevel* Pending, const TMap
 	if (MovieViewport)
 	{
 		const UBOOL bHasIntro = !Pending && URL.GetOption(TEXT("StartCinematic"), NULL) != NULL;
-		FMovieScreen::EndLoading(MovieViewport, !bHasIntro);
+		FMovieScreen::EndLoading(MovieViewport, !bHasIntro && GIsRunning);
 		if (bHasIntro)
 			FMovieScreen::PlayCinematic(MovieViewport, Audio, URL, TEXT("StartCinematic"));
 		// They belong to this travel only, the next one starts from this URL.

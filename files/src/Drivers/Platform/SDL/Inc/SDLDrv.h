@@ -52,6 +52,7 @@ class SDLDRV_API USDLClient : public UClient
 	void MakeCurrent(UViewport* Viewport) override;
 	UViewport* GetLastCurrent() override { return LastCurrent; }
 	void GetInitScreenSize(INT& SizeX, INT& SizeY) override;
+	UBOOL ShowsStartupScreens() override { return StartupScreens != nullptr; }
 	UBOOL ReadGamepad(INT Index, FGamepadState& State) override;
 	void RumbleGamepad(INT Index, _WORD LeftMotor, _WORD RightMotor) override;
 
