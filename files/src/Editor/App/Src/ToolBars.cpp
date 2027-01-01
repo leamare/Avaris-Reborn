@@ -438,7 +438,7 @@ void FEditorWindow::ShowToolPanel()
 			ImGui::BeginDisabled(!NewButton[0] || !NewButtonCommand[0]);
 			if (ImGui::Button("Add"))
 			{
-				UserButtons.AddItem(FString(NewButton) + TEXT("=") + NewButtonCommand);
+				UserButtons.AddItem(FString(NewButton) + TEXT("=") + FString(NewButtonCommand));
 				SaveToolSettings();
 				ImGui::CloseCurrentPopup();
 			}

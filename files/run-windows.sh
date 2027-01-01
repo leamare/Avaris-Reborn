@@ -101,7 +101,7 @@ root = Path(sys.argv[1])
 runtime = Path(sys.argv[2])
 editor = sys.argv[3] == "1"
 sys.path.insert(0, str(root / "tests"))
-from windows_d3d_runtime import cmake_sources, AUDIO_SOURCES, FFMPEG_DLLS, MOVIE_SOURCES, SDL_MOVIE_SOURCES
+from windows_d3d_runtime import cmake_sources, editor_sources, launch_sources, AUDIO_SOURCES, FFMPEG_DLLS, MOVIE_SOURCES, SDL_MOVIE_SOURCES
 from compile_windows_core import SOURCES as CORE_SOURCES, core_source
 
 modules = [
@@ -123,7 +123,7 @@ modules = [
                   *(root / source for source in MOVIE_SOURCES)]),
     ("zlib", cmake_sources(root, "avaris_zlib", "STATIC")),
     ("Setup", cmake_sources(root, "avaris_setup", "STATIC")),
-    ("SDLLaunch", [root / "src/Launcher/Src/SDLLaunch.cpp"]),
+    ("SDLLaunch", launch_sources(root)),
     ("Starter", [root / "src/Launcher/Src/Starter.cpp"]),
 ]
 names = ["Avaris.exe", "Core.dll", "Engine.dll", "IpDrv.dll", "UnrealGame.dll",
@@ -132,7 +132,7 @@ if editor:
     modules += [(name, sorted((root / "Original" / name / "Src").glob("*.cpp"))) for name in ("Window", "WinDrv", "UnrealEd")]
     modules += [("UWeb", cmake_sources(root, "UWeb")), ("Editor", cmake_sources(root, "Editor")),
                 ("EditorTools", cmake_sources(root, "UnrealEd")), ("imgui", cmake_sources(root, "avaris_imgui", "STATIC")),
-                ("AvarisEditor", sorted((root / "src/Editor/App/Src").glob("*.cpp"))),
+                ("AvarisEditor", editor_sources(root)),
                 ("ScriptCompiler", cmake_sources(root, "ScriptCompiler", "STATIC")),
                 ("UCC", [root / "src/Editor/UCC/Src/UCC.cpp"])]
     names += ["Window.dll", "WinDrv.dll", "UWeb.dll", "Editor.dll", "UnrealEd.exe", "UnrealEd.dll", "AvarisEditor.exe", "UCC.exe"]

@@ -85,7 +85,7 @@ static FString DescribeVariable(const UProperty* Property)
 	{
 		{ CPF_Const, TEXT("const") }, { CPF_Input, TEXT("input") }, { CPF_Native, TEXT("native") }, { CPF_Transient, TEXT("transient") },
 		{ CPF_Config, TEXT("config") }, { CPF_GlobalConfig, TEXT("globalconfig") }, { CPF_Localized, TEXT("localized") }, { CPF_Travel, TEXT("travel") },
-		{ CPF_Deprecated, TEXT("deprecated") }, { CPF_Automated, TEXT("automated") }, { CPF_ExportObject, TEXT("export") }, { CPF_EditConst, TEXT("editconst") },
+		{ CPF_Deprecated, TEXT("deprecated") }, { (DWORD)CPF_Automated, TEXT("automated") }, { CPF_ExportObject, TEXT("export") }, { CPF_EditConst, TEXT("editconst") },
 		{ CPF_EditInline, TEXT("editinline") }, { CPF_EditInlineUse, TEXT("editinlineuse") }, { CPF_EditInlineNotify, TEXT("editinlinenotify") },
 	};
 	FString Result = TEXT("var");

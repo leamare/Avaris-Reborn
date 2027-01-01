@@ -23,6 +23,14 @@ def run_logged(command, log, cwd, environment=None):
     return result
 
 
+def launch_sources(root):
+    return [root / "src/Launcher/Src/SDLLaunch.cpp", *sorted((root / "src/Debugger/Src").glob("*.cpp"))]
+
+
+def editor_sources(root):
+    return [*sorted((root / "src/Editor/App/Src").glob("*.cpp")), root / "src/Debugger/Src/DebugLink.cpp", root / "src/Commons/Src/OutlineFont.cpp"]
+
+
 def cmake_sources(root, name, kind="SHARED"):
     text = (root / "CMakeLists.txt").read_text(encoding="utf-8")
     match = re.search(r"add_library\(" + re.escape(name) + r" " + kind + r"\s*(.*?)\)\s*target_include_directories", text, re.S)
@@ -544,12 +552,12 @@ def main():
         editor.append(compile_resources("UnrealEd", "UnrealEd/Src/res/UnrealEd.rc"))
         link_exe("UnrealEd", editor, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
         # The editor that replaces it. Linked later because both make an UnrealEd.lib.
-        tools_objects = compile_sources("EditorTools", cmake_sources(root, "UnrealEd"), includes + msvc_includes, package="UnrealEd")
+        tools_objects = compile_sources("EditorTools", cmake_sources(root, "UnrealEd"), includes + [root / "src/Debugger/Inc"] + msvc_includes, package="UnrealEd")
         link_dll("UnrealEd", tools_objects, [library("Editor"), *base], ["/nodefaultlib:libcpmt"])
         imgui = root / "src/ThirdParty/imgui"
         no_sse = ("/DIMGUI_DISABLE_SSE",)  # The headers of MSVC declare these functions, but clang does not have them built in there.
-        app = compile_sources("AvarisEditor", sorted((root / "src/Editor/App/Src").glob("*.cpp")),
-                              [pictures, *includes, imgui, sdl / "include"] + msvc_includes, extra_flags=no_sse)
+        app = compile_sources("AvarisEditor", editor_sources(root),
+                              [pictures, *includes, root / "src/Debugger/Inc", root / "src/Commons/Inc", imgui, sdl / "include"] + msvc_includes, extra_flags=no_sse)
         app += compile_sources("imgui", cmake_sources(root, "avaris_imgui", "STATIC"), [imgui, sdl / "include"] + msvc_includes, package="AvarisEditor", extra_flags=no_sse)
         app.append(launch[-1])
         link_exe("AvarisEditor", app, [library("UnrealEd"), library("Editor"), library("SDLDrv"), *base, str(sdl / "lib/x86/SDL3.lib"),
@@ -648,7 +656,7 @@ def main():
             subprocess.run(["xxd", "-i", "-n", array, str(root / "src/Assets" / name), str(pictures / f"{array[:-3]}.h")], check=True)
         setup = compile_sources("Setup", cmake_sources(root, "avaris_setup", "STATIC"),
                                 [pictures, root / "src/Commons/Inc", root / "src/ThirdParty/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)
-        launch = compile_sources("SDLLaunch", [root / "src/Launcher/Src/SDLLaunch.cpp"], includes + [sdl / "include"] + msvc_includes,
+        launch = compile_sources("SDLLaunch", launch_sources(root), includes + [root / "src/Debugger/Inc", sdl / "include"] + msvc_includes,
                                  extra_flags=cpp17)
         launch.append(output / "objects/SDLLaunch/Avaris.res")
         result = run_logged(["llvm-rc", "/nologo", f"/FO{launch[-1]}", "Avaris.rc"], launch[-1].with_suffix(".log"), root / "src/Assets")
