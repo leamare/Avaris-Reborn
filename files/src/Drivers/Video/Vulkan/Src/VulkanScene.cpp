@@ -5,12 +5,14 @@
 #include <cstring>
 
 #include "FXAAFrag.h"
+#include "MSAAFrag.h"
 #include "MotionCameraFrag.h"
 #include "OcclusionBlurFrag.h"
 #include "OcclusionFrag.h"
 #include "PostVert.h"
 #include "SSAAFrag.h"
 #include "UpscaleFrag.h"
+#include "UpscaleMSAAFrag.h"
 #include "VulkanContext.h"
 #include "VulkanFSR.h"
 #include "VulkanMotion.h"
@@ -35,7 +37,8 @@ bool FVulkanScene::Check(VkResult Result, const char* Stage)
 	return false;
 }
 
-bool FVulkanScene::CreateImage(FVulkanSceneImage& Image, VkFormat Format, VkExtent2D Size, VkImageUsageFlags Usage, VkFilter Filter)
+bool FVulkanScene::CreateImage(FVulkanSceneImage& Image, VkFormat Format, VkExtent2D Size, VkImageUsageFlags Usage, VkFilter Filter,
+	VkSampleCountFlagBits Samples)
 {
 	VkImageCreateInfo ImageInfo{};
 	ImageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -44,7 +47,7 @@ bool FVulkanScene::CreateImage(FVulkanSceneImage& Image, VkFormat Format, VkExte
 	ImageInfo.extent = {Size.width, Size.height, 1};
 	ImageInfo.mipLevels = 1;
 	ImageInfo.arrayLayers = 1;
-	ImageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
+	ImageInfo.samples = Samples;
 	ImageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
 	ImageInfo.usage = Usage;
 	ImageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -94,11 +97,12 @@ bool FVulkanScene::CreateImage(FVulkanSceneImage& Image, VkFormat Format, VkExte
 	return Check(vkCreateSampler(Device, &SamplerInfo, nullptr, &Image.Sampler), "vkCreateSampler scene");
 }
 
-static VkAttachmentDescription Attachment(VkFormat Format, VkAttachmentLoadOp Load, VkImageLayout Initial, VkImageLayout Final)
+static VkAttachmentDescription Attachment(VkFormat Format, VkAttachmentLoadOp Load, VkImageLayout Initial, VkImageLayout Final,
+	VkSampleCountFlagBits Samples = VK_SAMPLE_COUNT_1_BIT)
 {
 	VkAttachmentDescription Description{};
 	Description.format = Format;
-	Description.samples = VK_SAMPLE_COUNT_1_BIT;
+	Description.samples = Samples;
 	Description.loadOp = Load;
 	Description.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 	Description.stencilLoadOp = Load;
@@ -319,18 +323,21 @@ bool FVulkanScene::CreateScene()
 	const VkImageLayout ColorLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 	const VkImageLayout DepthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 	const VkImageLayout Window = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-	const VkAttachmentDescription ClearColor = Attachment(ColorFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, ColorLayout);
-	const VkAttachmentDescription LoadColor = Attachment(ColorFormat, VK_ATTACHMENT_LOAD_OP_LOAD, ColorLayout, ColorLayout);
+	const VkSampleCountFlagBits Samples = GetSceneSamples();
+	const VkAttachmentDescription ClearColor = Attachment(ColorFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, ColorLayout, Samples);
+	const VkAttachmentDescription LoadColor = Attachment(ColorFormat, VK_ATTACHMENT_LOAD_OP_LOAD, ColorLayout, ColorLayout, Samples);
+	const VkAttachmentDescription ClearSceneDepth = Attachment(DepthFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, DepthLayout, Samples);
+	const VkAttachmentDescription LoadSceneDepth = Attachment(DepthFormat, VK_ATTACHMENT_LOAD_OP_LOAD, DepthLayout, DepthLayout, Samples);
 	const VkAttachmentDescription LoadWindow = Attachment(ColorFormat, VK_ATTACHMENT_LOAD_OP_LOAD, Window, Window);
 	const VkAttachmentDescription ClearDepth = Attachment(DepthFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, DepthLayout);
 	const VkAttachmentDescription LoadDepth = Attachment(DepthFormat, VK_ATTACHMENT_LOAD_OP_LOAD, DepthLayout, DepthLayout);
 	const VkImageUsageFlags Target = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-	if (!CreateRenderPass(SceneRenderPass, &ClearColor, &ClearDepth) ||
-		!CreateRenderPass(ContinueSceneRenderPass, &LoadColor, &LoadDepth) ||
+	if (!CreateRenderPass(SceneRenderPass, &ClearColor, &ClearSceneDepth) ||
+		!CreateRenderPass(ContinueSceneRenderPass, &LoadColor, &LoadSceneDepth) ||
 		!CreateRenderPass(OverlayRenderPass, &LoadWindow, &ClearDepth, true) ||
 		!CreateRenderPass(ContinueOverlayRenderPass, &LoadWindow, &LoadDepth, true) ||
-		!CreateImage(SceneColor, ColorFormat, SceneExtent, Target | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_FILTER_LINEAR) ||
-		!CreateImage(SceneDepth, DepthFormat, SceneExtent, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_FILTER_NEAREST) ||
+		!CreateImage(SceneColor, ColorFormat, SceneExtent, Target | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_FILTER_LINEAR, Samples) ||
+		!CreateImage(SceneDepth, DepthFormat, SceneExtent, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_FILTER_NEAREST, Samples) ||
 		!CreateFramebuffer(SceneFramebuffer, SceneRenderPass, {SceneColor.View, SceneDepth.View}, SceneExtent))
 		return false;
 
@@ -344,12 +351,15 @@ bool FVulkanScene::CreateScene()
 		return AddPass(ResolvePasses, UpscaleFragSpv, UpscaleFragSpv_len, {{&Output, VK_IMAGE_LAYOUT_GENERAL}, Depths}, nullptr, ColorFormat, Extent, Extent, 16, 0);
 	}
 	const bool Scaled = RenderExtent.width != Extent.width || RenderExtent.height != Extent.height;
-	if (Settings.AntiAliasing != 0)
+	const unsigned char* Upscale = Samples > 1 ? UpscaleMSAAFragSpv : UpscaleFragSpv;
+	const unsigned UpscaleSize = Samples > 1 ? UpscaleMSAAFragSpv_len : UpscaleFragSpv_len;
+	if (Settings.AntiAliasing != AA_Off)
 	{
 		if (Scaled && !CreateImage(Resolved, ColorFormat, RenderExtent, Target, VK_FILTER_LINEAR))
 			return false;
-		if (!AddPass(ResolvePasses, Settings.AntiAliasing == 1 ? FXAAFragSpv : SSAAFragSpv, Settings.AntiAliasing == 1 ? FXAAFragSpv_len : SSAAFragSpv_len,
-			{Source, Depths}, Scaled ? &Resolved : nullptr, ColorFormat, RenderExtent, SceneExtent, 16))
+		const unsigned char* Shader = Samples > 1 ? MSAAFragSpv : Settings.AntiAliasing == AA_FXAA ? FXAAFragSpv : SSAAFragSpv;
+		const unsigned ShaderSize = Samples > 1 ? MSAAFragSpv_len : Settings.AntiAliasing == AA_FXAA ? FXAAFragSpv_len : SSAAFragSpv_len;
+		if (!AddPass(ResolvePasses, Shader, ShaderSize, {Source, Depths}, Scaled ? &Resolved : nullptr, ColorFormat, RenderExtent, SceneExtent, 16, int(Samples)))
 			return false;
 		if (!Scaled)
 			return true;
@@ -358,12 +368,12 @@ bool FVulkanScene::CreateScene()
 	if (Scaled && Settings.Upscaling == 1)
 	{
 		if (!CreateImage(Upscaled, ColorFormat, Extent, Target, VK_FILTER_LINEAR) ||
-			!AddPass(ResolvePasses, UpscaleFragSpv, UpscaleFragSpv_len, {Source, Depths}, &Upscaled, ColorFormat, Extent, RenderExtent, 16, 1))
+			!AddPass(ResolvePasses, Upscale, UpscaleSize, {Source, Depths}, &Upscaled, ColorFormat, Extent, RenderExtent, 16, 1))
 			return false;
 		Source.Image = &Upscaled;
-		return AddPass(ResolvePasses, UpscaleFragSpv, UpscaleFragSpv_len, {Source, Depths}, nullptr, ColorFormat, Extent, Extent, 16, 2);
+		return AddPass(ResolvePasses, Upscale, UpscaleSize, {Source, Depths}, nullptr, ColorFormat, Extent, Extent, 16, 2);
 	}
-	return AddPass(ResolvePasses, UpscaleFragSpv, UpscaleFragSpv_len, {Source, Depths}, nullptr, ColorFormat, Extent, RenderExtent, 16, 0);
+	return AddPass(ResolvePasses, Upscale, UpscaleSize, {Source, Depths}, nullptr, ColorFormat, Extent, RenderExtent, 16, 0);
 }
 
 bool FVulkanScene::CreateDepth()
@@ -432,7 +442,12 @@ bool FVulkanScene::Initialize(VkDevice InDevice, VkPhysicalDevice InPhysicalDevi
 	Framebuffers = InFramebuffers;
 	Settings = InSettings;
 	if (IsTemporal())
-		Settings.AntiAliasing = 0;
+		Settings.AntiAliasing = AA_Off;
+	VkPhysicalDeviceProperties Properties{};
+	vkGetPhysicalDeviceProperties(PhysicalDevice, &Properties);
+	const VkPhysicalDeviceLimits& Limits = Properties.limits;
+	Settings.AntiAliasing = SupportedAntiAliasing(Settings.AntiAliasing, Limits.framebufferColorSampleCounts & Limits.framebufferDepthSampleCounts &
+		Limits.framebufferStencilSampleCounts & Limits.sampledImageColorSampleCounts & Limits.sampledImageDepthSampleCounts);
 	if (!Extent.width || !Extent.height || Framebuffers.empty())
 	{
 		Error = "Invalid scene viewport resources";
@@ -441,7 +456,7 @@ bool FVulkanScene::Initialize(VkDevice InDevice, VkPhysicalDevice InPhysicalDevi
 	RenderExtent.width = std::max(1u, uint32_t(std::lround(Extent.width * Settings.Scale)));
 	RenderExtent.height = std::max(1u, uint32_t(std::lround(Extent.height * Settings.Scale)));
 	Offscreen = Settings.AntiAliasing != 0 || IsTemporal() || RenderExtent.width != Extent.width || RenderExtent.height != Extent.height;
-	const uint32_t Samples = Settings.AntiAliasing == 2 ? 2 : 1;
+	const uint32_t Samples = Settings.AntiAliasing == AA_SSAA ? 2 : 1;
 	SceneExtent = {RenderExtent.width * Samples, RenderExtent.height * Samples};
 	if (Create())
 		return true;

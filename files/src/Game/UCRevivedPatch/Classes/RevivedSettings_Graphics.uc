@@ -176,7 +176,10 @@ defaultproperties
 		Hint="SMOOTH EDGES. SSAA IS THE SHARPEST AND SLOWEST"
 		Items(0)=(Item="OFF",ExtraStrData="0")
 		Items(1)=(Item="FXAA",ExtraStrData="1")
-		Items(2)=(Item="SSAA",ExtraStrData="2")
+		Items(2)=(Item="MSAA 2X",ExtraStrData="3")
+		Items(3)=(Item="MSAA 4X",ExtraStrData="4")
+		Items(4)=(Item="MSAA 8X",ExtraStrData="5")
+		Items(5)=(Item="SSAA",ExtraStrData="2")
 		Index=1
 		OnChange=ValueChange
 		bPropagateState=false

@@ -8,6 +8,8 @@
 #include <vector>
 #include <vulkan/vulkan.h>
 
+#include "AntiAliasing.h"
+
 inline bool VulkanDepthHasStencil(VkFormat Format)
 {
 	return Format == VK_FORMAT_D24_UNORM_S8_UINT || Format == VK_FORMAT_D32_SFLOAT_S8_UINT;
@@ -15,7 +17,7 @@ inline bool VulkanDepthHasStencil(VkFormat Format)
 
 struct FVulkanSceneSettings
 {
-	int AntiAliasing = 1;		// 0 off, 1 FXAA, 2 SSAA 2x
+	int AntiAliasing = AA_FXAA;
 	float Scale = 1.f;			// Width and height of the scene in relation to the window.
 	int Upscaling = 0;			// 0 bilinear, 1 FSR 1, 2 FSR 3 instead of the anti-aliasing
 	bool Occlusion = false;
@@ -78,7 +80,9 @@ public:
 	void BeginReactive(VkCommandBuffer CommandBuffer);
 	VkImageView GetOcclusionView() const { return Occlusion.View; }
 	VkSampler GetOcclusionSampler() const { return Occlusion.Sampler; }
-	int GetOcclusionStep() const { return Offscreen && Settings.AntiAliasing == 2 ? 2 : 1; }
+	int GetOcclusionStep() const { return Offscreen && Settings.AntiAliasing == AA_SSAA ? 2 : 1; }
+	// More than one if the scene image has several for each pixel.
+	VkSampleCountFlagBits GetSceneSamples() const { return VkSampleCountFlagBits(MultisampleCount(Settings.AntiAliasing)); }
 	VkImage GetSceneImage() const { return SceneColor.Image; }
 	VkRenderPass GetSceneRenderPass() const { return SceneRenderPass; }
 	VkRenderPass GetOverlayRenderPass() const { return OverlayRenderPass; }
@@ -148,7 +152,8 @@ private:
 
 	bool Check(VkResult Result, const char* Stage);
 	bool Create();
-	bool CreateImage(FVulkanSceneImage& Image, VkFormat Format, VkExtent2D Size, VkImageUsageFlags Usage, VkFilter Filter);
+	bool CreateImage(FVulkanSceneImage& Image, VkFormat Format, VkExtent2D Size, VkImageUsageFlags Usage, VkFilter Filter,
+		VkSampleCountFlagBits Samples = VK_SAMPLE_COUNT_1_BIT);
 	bool CreateRenderPass(VkRenderPass& Pass, const VkAttachmentDescription* Color, const VkAttachmentDescription* Depth, bool IntoWindow = false);
 	bool CreateFramebuffer(VkFramebuffer& Framebuffer, VkRenderPass Pass, std::initializer_list<VkImageView> Views, VkExtent2D Size);
 	bool CreateScene();

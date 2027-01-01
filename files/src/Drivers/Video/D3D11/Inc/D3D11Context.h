@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 
 #include "D3D11Frame.h"
+#include "AntiAliasing.h"
 #include "ScreenEffect.h"
 
 // A color texture with depth and stencil.
@@ -29,7 +30,7 @@ struct FD3D11Framebuffer
 
 struct FD3D11SceneSettings
 {
-	int AntiAliasing = 1;		// 0 off, 1 FXAA, 2 SSAA 2x
+	int AntiAliasing = AA_FXAA;
 	float Scale = 1.f;			// Width and height of the scene in relation to the window.
 	int Upscaling = 0;			// 0 bilinear, 1 FSR 1, 2 FSR 3 instead of the anti-aliasing
 	bool Occlusion = false;
@@ -183,8 +184,9 @@ private:
 	ID3D11BlendState* GetBlendState(int Mode, int ColorWriteEnable);
 	ID3D11DepthStencilState* GetDepthState(const FDepthKey& Key);
 	bool CreateSampler(const FD3D11SamplerState& State, int MipCount, bool Cube, ComPtr<ID3D11SamplerState>& Sampler);
-	bool CreateTarget(FD3D11Framebuffer& Buffer, int Width, int Height, DXGI_FORMAT Format);
-	bool CreateDepth(FD3D11Framebuffer& Buffer, int Width, int Height);
+	unsigned GetSampleCounts();
+	bool CreateTarget(FD3D11Framebuffer& Buffer, int Width, int Height, DXGI_FORMAT Format, int Samples = 1);
+	bool CreateDepth(FD3D11Framebuffer& Buffer, int Width, int Height, int Samples = 1);
 	bool CreateFramebuffers(int Width, int Height);
 	bool CreateFramebufferSet(int Width, int Height);
 	bool CreateTemporal();
@@ -248,7 +250,9 @@ private:
 	ComPtr<ID3D11VertexShader> PostVertexShader;
 	ComPtr<ID3D11PixelShader> FXAA;
 	ComPtr<ID3D11PixelShader> SSAA;
+	ComPtr<ID3D11PixelShader> MSAA;
 	ComPtr<ID3D11PixelShader> UpscaleShader;
+	ComPtr<ID3D11PixelShader> UpscaleMSAA;		// For a scene whose depth has several samples.
 	ComPtr<ID3D11PixelShader> OcclusionShader;
 	ComPtr<ID3D11PixelShader> OcclusionBlur;
 	std::map<std::pair<int, int>, ComPtr<ID3D11BlendState>> BlendStates;

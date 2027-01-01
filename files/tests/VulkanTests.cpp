@@ -1882,7 +1882,7 @@ int main()
 	const FVulkanTexture* NegativeDistortion = Context.CreateTexture(1, 1, NegativeDistortionPixel, sizeof(NegativeDistortionPixel), 0);
 	const FVulkanTexture* RejectMask = Context.CreateTexture(1, 1, RejectMaskPixel, sizeof(RejectMaskPixel), 0);
 	bool DistortionPassed = true;
-	for (int Mode = 0; Mode < 3; ++Mode)
+	for (int Mode = 0; Mode < AA_Count; ++Mode)
 	{
 		if (!Context.Resize(Mode == 1 ? 960 : 1280, Mode == 1 ? 540 : 720) || !Context.SetAntiAliasingMode(Mode))
 		{
@@ -2048,7 +2048,7 @@ int main()
 		return 1;
 	}
 
-	for (int AAMode = 0; AAMode < 3; ++AAMode)
+	for (int AAMode = 0; AAMode < AA_Count; ++AAMode)
 	{
 		if (!Context.SetAntiAliasingMode(AAMode))
 		{

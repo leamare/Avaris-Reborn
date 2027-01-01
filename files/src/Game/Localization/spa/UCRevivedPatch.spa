@@ -214,7 +214,10 @@ AntiAliasingOption.Caption="ANTIALIASING"
 AntiAliasingOption.Hint="BORDES SUAVES. SSAA ES EL MÁS NÍTIDO Y EL MÁS LENTO"
 AntiAliasingOption.Items[0]=(Item="NO")
 AntiAliasingOption.Items[1]=(Item="FXAA")
-AntiAliasingOption.Items[2]=(Item="SSAA")
+AntiAliasingOption.Items[2]=(Item="MSAA 2X")
+AntiAliasingOption.Items[3]=(Item="MSAA 4X")
+AntiAliasingOption.Items[4]=(Item="MSAA 8X")
+AntiAliasingOption.Items[5]=(Item="SSAA")
 GlowCheckbox.Caption="RESPLANDOR"
 GlowCheckbox.Hint="LUZ ALREDEDOR DE ZONAS CLARAS"
 ContrastCheckbox.Caption="CONTRASTE AUTO"

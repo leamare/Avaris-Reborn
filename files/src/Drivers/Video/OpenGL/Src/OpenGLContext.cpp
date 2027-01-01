@@ -141,6 +141,7 @@ bool FOpenGLContext::InitContext()
 	BC7Textures = !ES || SDL_GL_ExtensionSupported("GL_EXT_texture_compression_bptc");
 	if (SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic"))
 		glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &MaxAnisotropy);
+	glGetIntegerv(GL_MAX_SAMPLES, &MaxSamples);
 	FloatTargets = !ES || SDL_GL_ExtensionSupported("GL_EXT_color_buffer_float") || SDL_GL_ExtensionSupported("GL_EXT_color_buffer_half_float");
 
 	glGenVertexArrays(1, &EmptyVertexArray);
@@ -294,9 +295,27 @@ bool FOpenGLContext::CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, in
 	return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
 }
 
+bool FOpenGLContext::CreateMultisampled(FOpenGLFramebuffer& Buffer, int Width, int Height, int Samples)
+{
+	DestroyFramebuffer(Buffer);
+	Buffer.Width = Width;
+	Buffer.Height = Height;
+	glGenRenderbuffers(2, Buffer.Samples);
+	glGenFramebuffers(1, &Buffer.Framebuffer);
+	glBindFramebuffer(GL_FRAMEBUFFER, Buffer.Framebuffer);
+	for (int Index = 0; Index < 2; ++Index)
+	{
+		glBindRenderbuffer(GL_RENDERBUFFER, Buffer.Samples[Index]);
+		glRenderbufferStorageMultisample(GL_RENDERBUFFER, Samples, Index ? GL_DEPTH24_STENCIL8 : GL_RGBA8, Width, Height);
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, Index ? GL_DEPTH_STENCIL_ATTACHMENT : GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, Buffer.Samples[Index]);
+	}
+	return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+}
+
 void FOpenGLContext::DestroyFramebuffer(FOpenGLFramebuffer& Buffer)
 {
 	glDeleteFramebuffers(1, &Buffer.Framebuffer);
+	glDeleteRenderbuffers(2, Buffer.Samples);
 	glDeleteTextures(1, &Buffer.Texture);
 	if (Buffer.OwnsDepth)
 		glDeleteTextures(1, &Buffer.DepthTexture);
@@ -307,17 +326,22 @@ bool FOpenGLContext::CreateFramebuffers(int Width, int Height)
 {
 	if (Width <= 0 || Height <= 0)
 		return Fail("Invalid framebuffer dimensions");
-	for (FOpenGLFramebuffer* Buffer : {&Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
+	for (FOpenGLFramebuffer* Buffer : {&Multisampled, &Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
 		DestroyFramebuffer(*Buffer);
 	bool Complete = CreateFramebuffer(Main, Width, Height, GL_RGBA8, true);
 	const int RenderWidth = std::max(1, int(std::lround(Width * SceneSettings.Scale)));
 	const int RenderHeight = std::max(1, int(std::lround(Height * SceneSettings.Scale)));
 	const bool Scaled = RenderWidth != Width || RenderHeight != Height;
-	const int Samples = SceneSettings.AntiAliasing == 2 ? 2 : 1;
+	// A driver takes more samples if it does not have the exact amount.
+	AntiAliasing = SupportedAntiAliasing(SceneSettings.AntiAliasing, unsigned(MaxSamples) * 2 - 1);
+	const int Samples = AntiAliasing == AA_SSAA ? 2 : 1;
+	const bool Filtered = AntiAliasing == AA_FXAA || AntiAliasing == AA_SSAA;
+	if (MultisampleCount(AntiAliasing) > 1)
+		Complete = CreateMultisampled(Multisampled, RenderWidth, RenderHeight, MultisampleCount(AntiAliasing)) && Complete;
 	// At the size of the window the HUD can go on with the scene's depth. Otherwise the last pass brings it along.
-	if (SceneSettings.AntiAliasing || Scaled)
+	if (Filtered || Scaled)
 		Complete = CreateFramebuffer(Scene, RenderWidth * Samples, RenderHeight * Samples, GL_RGBA8, true, Scaled || Samples > 1 ? 0 : Main.DepthTexture) && Complete;
-	if (SceneSettings.AntiAliasing && Scaled)
+	if (Filtered && Scaled)
 		Complete = CreateFramebuffer(Resolved, RenderWidth, RenderHeight, GL_RGBA8, false) && Complete;
 	if (SceneSettings.Upscaling == 1 && Scaled)
 		Complete = CreateFramebuffer(Upscaled, Width, Height, GL_RGBA8, false) && Complete;
@@ -339,7 +363,7 @@ bool FOpenGLContext::Resize(int Width, int Height)
 
 bool FOpenGLContext::SetAntiAliasingMode(int Mode)
 {
-	if (Mode < 0 || Mode > 2)
+	if (Mode < 0 || Mode >= AA_Count)
 		return Fail("Unsupported anti-aliasing mode");
 	FOpenGLSceneSettings Settings = SceneSettings;
 	Settings.AntiAliasing = Mode;
@@ -518,7 +542,7 @@ void FOpenGLContext::BeginPass(GLuint Framebuffer, const float* ClearColor)
 }
 
 // Distortion samples what is drawn so far.
-bool FOpenGLContext::CaptureScene(int ShaderType, int Width, int Height)
+bool FOpenGLContext::CaptureScene(int ShaderType, int Width, int Height, bool FromSamples)
 {
 	glActiveTexture(GL_TEXTURE1);
 	if (!Snapshot || SnapshotWidth != Width || SnapshotHeight != Height)
@@ -532,12 +556,28 @@ bool FOpenGLContext::CaptureScene(int ShaderType, int Width, int Height)
 	}
 	glBindTexture(GL_TEXTURE_2D, Snapshot);
 	State.Textures[1] = Snapshot;
-	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, Width, Height);
+	if (FromSamples)
+	{
+		BindSampleFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+		glBlitFramebuffer(0, 0, Width, Height, 0, 0, Width, Height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, Multisampled.Framebuffer);
+	}
+	else
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, Width, Height);
 	if (NeedsSceneMips(ShaderType))
 		glGenerateMipmap(GL_TEXTURE_2D);
 	if (ShaderType == FIRST_SCREEN_EFFECT + SE_Levels && !RecordedSamples)
 		RecordSceneSamples();
 	return true;
+}
+
+// To get at a level of the snapshot.
+void FOpenGLContext::BindSampleFramebuffer(GLenum Target, int Level)
+{
+	if (!SampleFramebuffer)
+		glGenFramebuffers(1, &SampleFramebuffer);
+	glBindFramebuffer(Target, SampleFramebuffer);
+	glFramebufferTexture2D(Target, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Snapshot, Level);
 }
 
 // Copies the smallest level of the snapshot to where a later frame can read it.
@@ -547,15 +587,13 @@ void FOpenGLContext::RecordSceneSamples()
 	const int Width = std::max(SnapshotWidth >> Level, 1), Height = std::max(SnapshotHeight >> Level, 1);
 	GLint Framebuffer = 0;
 	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &Framebuffer);
-	if (!SampleFramebuffer)
+	if (!SampleBuffer)
 	{
-		glGenFramebuffers(1, &SampleFramebuffer);
 		glGenBuffers(1, &SampleBuffer);
 		glBindBuffer(GL_PIXEL_PACK_BUFFER, SampleBuffer);
 		glBufferData(GL_PIXEL_PACK_BUFFER, SCENE_SAMPLES * SCENE_SAMPLES * 4, nullptr, GL_STREAM_READ);
 	}
-	glBindFramebuffer(GL_READ_FRAMEBUFFER, SampleFramebuffer);
-	glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Snapshot, Level);
+	BindSampleFramebuffer(GL_READ_FRAMEBUFFER, Level);
 	glBindBuffer(GL_PIXEL_PACK_BUFFER, SampleBuffer);
 	glReadPixels(0, 0, Width, Height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 	glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
@@ -743,7 +781,7 @@ void FOpenGLContext::SetMaterial(const FOpenGLDrawCall& Call, bool Lit, int Widt
 		std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Constants[16]);
 	glUniform4fv(MaterialConstants, 8, Constants);
 	glUniform1ui(FogColorBits, Call.FogColor);
-	const int OcclusionStep = Lit && OcclusionRendered && Call.Occluded ? (SceneSettings.AntiAliasing == 2 ? 2 : 1) : 0;
+	const int OcclusionStep = Lit && OcclusionRendered && Call.Occluded ? (AntiAliasing == AA_SSAA ? 2 : 1) : 0;
 	if (State.OcclusionStep != OcclusionStep)
 	{
 		State.OcclusionStep = OcclusionStep;
@@ -786,7 +824,7 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 			if (!Call.DepthWrite && !Marks)
 				continue;
 		}
-		else if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType, Width, Height))
+		else if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType, Width, Height, Pass == PASS_Scene && Multisampled.Framebuffer))
 			return false;
 		if (Pass != PASS_Depth && ActiveQuery < 0 && (Call.OcclusionQueryStart >= 0 || Call.OcclusionQuery >= 0))
 			StartQuery(Call.OcclusionQueryStart >= 0 ? Call.OcclusionQueryStart : Call.OcclusionQuery);
@@ -921,11 +959,23 @@ void FOpenGLContext::DrawPost(const FPost& Post, const FOpenGLFramebuffer& Targe
 // The scene to Main, on which the HUD follows.
 void FOpenGLContext::Resolve()
 {
-	const FOpenGLFramebuffer* Color = &Scene;
-	const bool Scaled = Resolved.Framebuffer || !SceneSettings.AntiAliasing;
-	if (SceneSettings.AntiAliasing)
+	if (Multisampled.Framebuffer)
 	{
-		DrawPost(SceneSettings.AntiAliasing == 2 ? SSAA : FXAA, Scaled ? Resolved : Main, *Color, Scene.DepthTexture);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, Scene.Framebuffer ? Scene.Framebuffer : Main.Framebuffer);
+		glBlitFramebuffer(0, 0, Multisampled.Width, Multisampled.Height, 0, 0, Multisampled.Width, Multisampled.Height,
+			GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
+		if (!Scene.Framebuffer)
+		{
+			glBindFramebuffer(GL_FRAMEBUFFER, Main.Framebuffer);
+			return;
+		}
+	}
+	const FOpenGLFramebuffer* Color = &Scene;
+	const bool Filtered = AntiAliasing == AA_FXAA || AntiAliasing == AA_SSAA;
+	const bool Scaled = Resolved.Framebuffer || !Filtered;
+	if (Filtered)
+	{
+		DrawPost(AntiAliasing == AA_SSAA ? SSAA : FXAA, Scaled ? Resolved : Main, *Color, Scene.DepthTexture);
 		Color = &Resolved;
 	}
 	if (Scaled && Upscaled.Framebuffer)
@@ -1010,10 +1060,11 @@ bool FOpenGLContext::Render(const FOpenGLFrame& Frame)
 	UploadGeometry(Frame);
 	RenderOcclusion(Frame);
 	bool Drawn;
-	if (Scene.Framebuffer)
+	const FOpenGLFramebuffer& Target = Multisampled.Framebuffer ? Multisampled : Scene;
+	if (Target.Framebuffer)
 	{
-		BeginPass(Scene.Framebuffer, Frame.ClearColor);
-		Drawn = DrawFrame(Frame, PASS_Scene, Scene.Width, Scene.Height, float(Scene.Width) / Main.Width, float(Scene.Height) / Main.Height);
+		BeginPass(Target.Framebuffer, Frame.ClearColor);
+		Drawn = DrawFrame(Frame, PASS_Scene, Target.Width, Target.Height, float(Target.Width) / Main.Width, float(Target.Height) / Main.Height);
 		Resolve();
 		Drawn = Drawn && DrawFrame(Frame, PASS_Overlay, Main.Width, Main.Height);
 	}
@@ -1117,7 +1168,7 @@ void FOpenGLContext::Shutdown()
 		for (auto* List : {&Textures, &Released[0], &Released[1]})
 			for (const auto& Texture : *List)
 				DestroyTexture(*Texture);
-		for (FOpenGLFramebuffer* Buffer : {&Main, &Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
+		for (FOpenGLFramebuffer* Buffer : {&Main, &Multisampled, &Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
 			DestroyFramebuffer(*Buffer);
 		glDeleteTextures(1, &Snapshot);
 		glDeleteTextures(1, &WhiteCube);
@@ -1159,7 +1210,7 @@ void FOpenGLContext::Shutdown()
 	SampleFramebuffer = SampleBuffer = 0;
 	RecordedSamples = 0;
 	SampleFence = nullptr;
-	Main = Scene = Resolved = Upscaled = SceneDepth = OcclusionDistance = Occluded = FOpenGLFramebuffer();
+	Main = Multisampled = Scene = Resolved = Upscaled = SceneDepth = OcclusionDistance = Occluded = FOpenGLFramebuffer();
 	OcclusionRendered = false;
 }
 

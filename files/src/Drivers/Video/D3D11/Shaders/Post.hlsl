@@ -7,6 +7,9 @@ cbuffer Parameters : register(b0)
 };
 Texture2D<float4> ColorTexture : register(t0);
 Texture2D<float> DepthTexture : register(t1);
+// The same two where a pixel of the scene has several samples.
+Texture2DMS<float4> ColorSamples : register(t2);
+Texture2DMS<float> DepthSamples : register(t3);
 SamplerState ColorSampler : register(s0);
 SamplerState DepthSampler : register(s1);
 struct FResult
@@ -78,6 +81,21 @@ FResult SSAAMain(float4 Position : SV_Position)
     return Result;
 }
 
+// Stage is the amount of samples.
+FResult MSAAMain(float4 Position : SV_Position)
+{
+    FResult Result;
+    float3 Color = (float3)(0.0);
+    Result.Depth = 1.0;
+    for (int Index = 0; Index < Stage; ++Index)
+    {
+        Color += ColorSamples.Load(int2(Position.xy), Index).rgb;
+        Result.Depth = min(Result.Depth, DepthSamples.Load(int2(Position.xy), Index));
+    }
+    Result.Color = float4(Color / float(Stage), 1.0);
+    return Result;
+}
+
 static const int TextureFilter = 0;
 #include "TextureFilter.hlsl"
 // The picture at the size of the window. Stage 0 bilinear, 1 the upscaling (EASU) and 2 the sharpening pass (RCAS) of
@@ -129,5 +147,15 @@ FResult UpscaleMain(float4 Position : SV_Position)
     FResult Result;
     Result.Color = float4(Upscale(UV), 1.0);
     Result.Depth = DepthTexture.SampleLevel(DepthSampler, UV, 0.0);
+    return Result;
+}
+FResult UpscaleMSAAMain(float4 Position : SV_Position)
+{
+    float2 UV = Position.xy * InvOutputResolution;
+    uint Width, Height, Count;
+    DepthSamples.GetDimensions(Width, Height, Count);
+    FResult Result;
+    Result.Color = float4(Upscale(UV), 1.0);
+    Result.Depth = DepthSamples.Load(int2(UV * float2(Width, Height)), 0);
     return Result;
 }

@@ -27,7 +27,7 @@ void UOpenGLRenderDevice::StaticConstructor()
 	new(GetClass(),TEXT("DefaultTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DefaultTexMipBias),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("DetailTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DetailTexMipBias),TEXT("Options"),CPF_Config);
 	HighDetailActors = SuperHighDetailActors = DetailTextures = 1;
-	AntiAliasing = 1;
+	AntiAliasing = AA_FXAA;
 	AmbientOcclusion = 1;
 	Glow = SceneContrast = 1;
 	RenderScale = 100;
@@ -48,7 +48,7 @@ void UOpenGLRenderDevice::PostEditChange()
 
 UBOOL UOpenGLRenderDevice::ApplySceneSettings()
 {
-	AntiAliasing = Clamp<INT>(AntiAliasing, 0, 2);
+	AntiAliasing = Clamp<INT>(AntiAliasing, AA_Off, AA_Count - 1);
 	RenderScale = Clamp<INT>(RenderScale, 50, 100);
 	Upscaling = Clamp<INT>(Upscaling, 0, 1);
 	FOpenGLSceneSettings Settings;

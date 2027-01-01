@@ -738,7 +738,7 @@ VkPipeline FVulkanContext::GetPipeline(int BlendMode, int Topology, int ColorWri
 	const VkPipelineRasterizationStateCreateInfo Raster = VulkanRasterState(CullMode, DepthBias);
 	VkPipelineMultisampleStateCreateInfo Multisample{};
 	Multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-	Multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+	Multisample.rasterizationSamples = Pass == PASS_Scene ? Scene.GetSceneSamples() : VK_SAMPLE_COUNT_1_BIT;
 	VkPipelineColorBlendAttachmentState Blend{};
 	Blend.colorWriteMask = ColorWriteEnable == 1 || ColorWriteEnable == 2
 		? VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT : 0;
@@ -1689,7 +1689,7 @@ bool FVulkanContext::Resize(int Width, int Height)
 
 bool FVulkanContext::SetAntiAliasingMode(int Mode)
 {
-	if (Mode < 0 || Mode > 2)
+	if (Mode < 0 || Mode >= AA_Count)
 	{
 		Error = "Unsupported anti-aliasing mode";
 		return false;
@@ -1886,8 +1886,15 @@ bool FVulkanContext::CaptureScene(int ShaderType)
 	Copy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 	Copy.dstSubresource.layerCount = 1;
 	Copy.extent = {ActiveExtent.width, ActiveExtent.height, 1};
-	vkCmdCopyImage(CommandBuffer, Source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-		SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Copy);
+	if (FromScene && Scene.GetSceneSamples() > VK_SAMPLE_COUNT_1_BIT)
+	{
+		const VkImageResolve Average{Copy.srcSubresource, {}, Copy.dstSubresource, {}, Copy.extent};
+		vkCmdResolveImage(CommandBuffer, Source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+			SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Average);
+	}
+	else
+		vkCmdCopyImage(CommandBuffer, Source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+			SceneSnapshot->Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Copy);
 	if (NeedsSceneMips(ShaderType))
 		ReduceSnapshot();
 	Barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;

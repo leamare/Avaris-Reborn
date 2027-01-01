@@ -198,6 +198,25 @@ int main()
 	const std::vector<uint8_t> Off = RenderMode(Context, 0, Edge, 1280, 720);
 	const std::vector<uint8_t> FXAA = RenderMode(Context, 1, Edge, 1280, 720);
 	const std::vector<uint8_t> SSAA = RenderMode(Context, 2, Edge, 1280, 720);
+	// Several samples smooth slanted edges, of the scene only.
+	FVulkanFrame Slanted;
+	Slanted.ClearColor[0] = Slanted.ClearColor[1] = Slanted.ClearColor[2] = 0.f;
+	AddQuad(Slanted, -0.5f, 0.5f, -0.5f, 0.5f, 0xffffffffU, 0);
+	Slanted.Vertices[0].Position[0] += 0.1f;
+	Slanted.Vertices[1].Position[0] += 0.1f;
+	AddQuad(Slanted, -0.95f, -0.85f, 0.85f, 0.95f, 0xffff00ffU, 1);
+	const std::vector<uint8_t> SlantedOff = RenderMode(Context, AA_Off, Slanted, 1280, 720);
+	for (int Mode = AA_MSAA2; Mode < AA_Count; ++Mode)
+	{
+		const std::vector<uint8_t> Smooth = RenderMode(Context, Mode, Slanted, 1280, 720);
+		Require(IsSize(Smooth, 1280, 720) && IsSize(SlantedOff, 1280, 720), "MSAA did not render");
+		if (!IsSize(Smooth, 1280, 720) || !IsSize(SlantedOff, 1280, 720))
+			continue;
+		const int Blended = CountBlended(Smooth);
+		Require(CountBlended(SlantedOff) == 0 && Blended > 300 && Blended < 5000, "MSAA did not smooth the slanted edges");
+		Require(IsBGR(Smooth, 1280, 640, 360, 255, 255, 255) && IsBGR(Smooth, 1280, 200, 360, 0, 0, 0), "MSAA changed surfaces");
+		Require(IsBGR(Smooth, 1280, 64, 36, 255, 0, 255), "MSAA filtered the UI");
+	}
 	const std::vector<uint8_t> Resized = RenderMode(Context, 2, Edge, 960, 540);
 	Require(IsSize(Off, 1280, 720), "Off did not render");
 	Require(IsSize(FXAA, 1280, 720) && IsSize(SSAA, 1280, 720), "AA modes did not render");
@@ -288,7 +307,7 @@ int main()
 	}
 
 	// A smaller scene under an interface of full resolution.
-	for (int Mode = 0; Mode <= 2; ++Mode)
+	for (int Mode = 0; Mode < AA_Count; ++Mode)
 		for (int Upscaling = 0; Upscaling <= 1; ++Upscaling)
 		{
 			FVulkanSceneSettings Settings;
@@ -306,7 +325,7 @@ int main()
 		}
 
 	// The scene keeps its depth in the window: a marker behind the wall stays hidden, one before it does not.
-	for (float Scale : {1.f, 0.59f})
+	for (int Setting = 0; Setting < 2 * AA_Count; ++Setting)
 		for (int Marker = 0; Marker <= 1; ++Marker)
 		{
 			FVulkanFrame Kept;
@@ -314,7 +333,8 @@ int main()
 			AddTriangle(Kept, Marker ? 0.75f : 0.25f, 0xffffffffU, 1);
 			Kept.DrawCalls.back().DepthTest = 1;
 			FVulkanSceneSettings Settings;
-			Settings.Scale = Scale;
+			Settings.AntiAliasing = Setting / 2;
+			Settings.Scale = Setting & 1 ? 0.59f : 1.f;
 			const std::vector<uint8_t> Pixels = RenderSettings(Context, Settings, Kept, 1280, 720);
 			Require(IsSize(Pixels, 1280, 720) && (Marker ? IsBGR(Pixels, 1280, 640, 360, 0, 255, 0) : IsBGR(Pixels, 1280, 640, 360, 255, 255, 255)), "depth of the scene got lost on the way to the window");
 		}
@@ -336,7 +356,7 @@ int main()
 	FVulkanFrame Glowing = Room;
 	for (FVulkanDrawCall& Call : Glowing.DrawCalls)
 		Call.Occluded = false;
-	for (int Mode = 0; Mode <= 2; ++Mode)
+	for (int Mode = 0; Mode < AA_Count; ++Mode)
 		for (float Scale : {1.f, 0.5f})
 		{
 			FVulkanSceneSettings Settings;
@@ -424,6 +444,6 @@ int main()
 	SDL_DestroyWindow(Window);
 	SDL_Quit();
 	if (Valid)
-		std::puts("AntiAliasingTests: Off, FXAA, SSAA 2x, native UI, depth, colors, and resize checks passed");
+		std::puts("AntiAliasingTests: Off, FXAA, SSAA 2x, MSAA, native UI, depth, colors, and resize checks passed");
 	return Valid ? 0 : 1;
 }

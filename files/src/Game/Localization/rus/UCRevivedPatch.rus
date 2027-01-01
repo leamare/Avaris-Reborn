@@ -214,7 +214,10 @@ AntiAliasingOption.Caption="Сглаживание"
 AntiAliasingOption.Hint="Ровные края. SSAA самое чёткое и самое медленное"
 AntiAliasingOption.Items[0]=(Item="Выкл")
 AntiAliasingOption.Items[1]=(Item="FXAA")
-AntiAliasingOption.Items[2]=(Item="SSAA")
+AntiAliasingOption.Items[2]=(Item="MSAA 2X")
+AntiAliasingOption.Items[3]=(Item="MSAA 4X")
+AntiAliasingOption.Items[4]=(Item="MSAA 8X")
+AntiAliasingOption.Items[5]=(Item="SSAA")
 GlowCheckbox.Caption="Свечение"
 GlowCheckbox.Hint="Свет вокруг ярких мест"
 ContrastCheckbox.Caption="Автоконтраст"

@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 
 #include "OpenGLFrame.h"
+#include "AntiAliasing.h"
 #include "ScreenEffect.h"
 
 // A color texture with depth and stencil.
@@ -22,13 +23,14 @@ struct FOpenGLFramebuffer
 	GLuint Texture = 0;
 	GLuint DepthTexture = 0;
 	bool OwnsDepth = true;
+	GLuint Samples[2] = {};		// Color and depth with several samples for each pixel, in place of the textures.
 	int Width = 0;
 	int Height = 0;
 };
 
 struct FOpenGLSceneSettings
 {
-	int AntiAliasing = 1;		// 0 off, 1 FXAA, 2 SSAA 2x
+	int AntiAliasing = AA_FXAA;
 	float Scale = 1.f;			// Width and height of the scene in relation to the window.
 	int Upscaling = 0;			// 0 bilinear, 1 FSR 1
 	bool Occlusion = false;
@@ -147,6 +149,7 @@ private:
 	bool CompilePost(FPost& Post, const std::string& FragmentSource);
 	// Format 0 is depth alone. Without a depth of its own or a shared one it has only color.
 	bool CreateFramebuffer(FOpenGLFramebuffer& Buffer, int Width, int Height, GLenum Format, bool Depth, GLuint SharedDepth = 0);
+	bool CreateMultisampled(FOpenGLFramebuffer& Buffer, int Width, int Height, int Samples);
 	void DestroyFramebuffer(FOpenGLFramebuffer& Buffer);
 	bool CreateFramebuffers(int Width, int Height);
 	void UploadTexture(FOpenGLTexture& Texture);
@@ -157,7 +160,8 @@ private:
 	void UploadGeometry(const FOpenGLFrame& Frame);
 	void SetAttributes(int BaseVertex);
 	void BeginPass(GLuint Framebuffer, const float* ClearColor);
-	bool CaptureScene(int ShaderType, int Width, int Height);
+	void BindSampleFramebuffer(GLenum Target, int Level);
+	bool CaptureScene(int ShaderType, int Width, int Height, bool FromSamples);
 	void RecordSceneSamples();
 	void ReadSceneSamples();
 	bool DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width, int Height, float ScaleX = 1.f, float ScaleY = 1.f);
@@ -186,6 +190,8 @@ private:
 	int OverlayFilter = 0;
 	int Anisotropy = 0;
 	float MaxAnisotropy = 1.f;
+	GLint MaxSamples = 0;
+	int AntiAliasing = AA_FXAA;		// What of the setting this device can do.
 	bool BC7Textures = false;
 	bool Software = false;
 	bool FloatTargets = false;
@@ -219,7 +225,9 @@ private:
 
 	// Main is what the window shows. With anti-aliasing or a resolution of its own the 3D scene goes to Scene first,
 	// then through Resolved (smaller than the window) and Upscaled (not sharpened yet) as far as they are needed.
+	// Multisampled is drawn to before the first of them that there is.
 	FOpenGLFramebuffer Main;
+	FOpenGLFramebuffer Multisampled;
 	FOpenGLFramebuffer Scene;
 	FOpenGLFramebuffer Resolved;
 	FOpenGLFramebuffer Upscaled;

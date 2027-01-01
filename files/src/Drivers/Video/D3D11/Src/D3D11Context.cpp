@@ -141,6 +141,8 @@ bool FD3D11Context::CreateShaders()
 		!GetPrimitiveShader(0) ||
 		!CreatePixelShader(HLSLPost, HLSLPost_len, "FXAAMain", FXAA) ||
 		!CreatePixelShader(HLSLPost, HLSLPost_len, "SSAAMain", SSAA) ||
+		!CreatePixelShader(HLSLPost, HLSLPost_len, "MSAAMain", MSAA) ||
+		!CreatePixelShader(HLSLPost, HLSLPost_len, "UpscaleMSAAMain", UpscaleMSAA) ||
 		!CreatePixelShader(HLSLPost, HLSLPost_len, "UpscaleMain", UpscaleShader) ||
 		!CreatePixelShader(HLSLOcclusion, HLSLOcclusion_len, "OcclusionMain", OcclusionShader) ||
 		!CreatePixelShader(HLSLOcclusion, HLSLOcclusion_len, "BlurMain", OcclusionBlur))
@@ -297,23 +299,39 @@ void FD3D11Context::SetDefaultTextureLodBias(float Bias)
 	LightmapLodBias = Bias;
 }
 
-bool FD3D11Context::CreateTarget(FD3D11Framebuffer& Buffer, int Width, int Height, DXGI_FORMAT Format)
+// The amounts of samples that color and depth of a scene can have, as bits.
+unsigned FD3D11Context::GetSampleCounts()
+{
+	unsigned Result = 0;
+	for (UINT Count = 2; Count <= 8; Count *= 2)
+	{
+		UINT Color = 0, Depth = 0;
+		if (SUCCEEDED(Device->CheckMultisampleQualityLevels(ColorFormat, Count, &Color)) && Color &&
+			SUCCEEDED(Device->CheckMultisampleQualityLevels(DXGI_FORMAT_D24_UNORM_S8_UINT, Count, &Depth)) && Depth)
+			Result |= Count;
+	}
+	return Result;
+}
+
+bool FD3D11Context::CreateTarget(FD3D11Framebuffer& Buffer, int Width, int Height, DXGI_FORMAT Format, int Samples)
 {
 	Buffer.Width = Width;
 	Buffer.Height = Height;
-	const CD3D11_TEXTURE2D_DESC Info(Format, Width, Height, 1, 1, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE);
+	const CD3D11_TEXTURE2D_DESC Info(Format, Width, Height, 1, 1, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE,
+		D3D11_USAGE_DEFAULT, 0, Samples);
 	return Check(Device->CreateTexture2D(&Info, nullptr, Buffer.Texture.Receive()), "CreateTexture2D target") &&
 		Check(Device->CreateRenderTargetView(Buffer.Texture.Get(), nullptr, Buffer.Target.Receive()), "CreateRenderTargetView") &&
 		Check(Device->CreateShaderResourceView(Buffer.Texture.Get(), nullptr, Buffer.View.Receive()), "CreateShaderResourceView target");
 }
 
-bool FD3D11Context::CreateDepth(FD3D11Framebuffer& Buffer, int Width, int Height)
+bool FD3D11Context::CreateDepth(FD3D11Framebuffer& Buffer, int Width, int Height, int Samples)
 {
 	Buffer.Width = Width;
 	Buffer.Height = Height;
-	const CD3D11_TEXTURE2D_DESC Info(DXGI_FORMAT_R24G8_TYPELESS, Width, Height, 1, 1, D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE);
-	const CD3D11_DEPTH_STENCIL_VIEW_DESC Target(D3D11_DSV_DIMENSION_TEXTURE2D, DXGI_FORMAT_D24_UNORM_S8_UINT);
-	const CD3D11_SHADER_RESOURCE_VIEW_DESC View(D3D11_SRV_DIMENSION_TEXTURE2D, DXGI_FORMAT_R24_UNORM_X8_TYPELESS, 0, 1);
+	const CD3D11_TEXTURE2D_DESC Info(DXGI_FORMAT_R24G8_TYPELESS, Width, Height, 1, 1, D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE,
+		D3D11_USAGE_DEFAULT, 0, Samples);
+	const CD3D11_DEPTH_STENCIL_VIEW_DESC Target(Samples > 1 ? D3D11_DSV_DIMENSION_TEXTURE2DMS : D3D11_DSV_DIMENSION_TEXTURE2D, DXGI_FORMAT_D24_UNORM_S8_UINT);
+	const CD3D11_SHADER_RESOURCE_VIEW_DESC View(Samples > 1 ? D3D11_SRV_DIMENSION_TEXTURE2DMS : D3D11_SRV_DIMENSION_TEXTURE2D, DXGI_FORMAT_R24_UNORM_X8_TYPELESS, 0, 1);
 	ComPtr<ID3D11Texture2D> Texture;
 	return Check(Device->CreateTexture2D(&Info, nullptr, Texture.Receive()), "CreateTexture2D depth") &&
 		Check(Device->CreateDepthStencilView(Texture.Get(), &Target, Buffer.DepthStencil.Receive()), "CreateDepthStencilView") &&
@@ -367,7 +385,7 @@ bool FD3D11Context::CreateFramebufferSet(int Width, int Height)
 	if (Active.Upscaling == 2)
 	{
 		if (TemporalUpscaling)
-			Active.AntiAliasing = 0;
+			Active.AntiAliasing = AA_Off;
 		else
 			Active.Upscaling = 1;
 	}
@@ -376,15 +394,17 @@ bool FD3D11Context::CreateFramebufferSet(int Width, int Height)
 	const int RenderWidth = std::max(1, int(std::lround(Width * Active.Scale)));
 	const int RenderHeight = std::max(1, int(std::lround(Height * Active.Scale)));
 	const bool Scaled = RenderWidth != Width || RenderHeight != Height;
-	const int Samples = Active.AntiAliasing == 2 ? 2 : 1;
+	if (Active.AntiAliasing >= AA_MSAA2)
+		Active.AntiAliasing = SupportedAntiAliasing(Active.AntiAliasing, GetSampleCounts());
+	const int Samples = Active.AntiAliasing == AA_SSAA ? 2 : 1, Multisamples = MultisampleCount(Active.AntiAliasing);
 	if (Active.AntiAliasing || Scaled || IsTemporal())
 	{
-		if (!CreateTarget(Scene, RenderWidth * Samples, RenderHeight * Samples, ColorFormat))
+		if (!CreateTarget(Scene, RenderWidth * Samples, RenderHeight * Samples, ColorFormat, Multisamples))
 			return false;
 		// At the size of the window the HUD can go on with the scene's depth. Otherwise the last pass brings it along.
-		if (Scaled || Samples > 1)
+		if (Scaled || Samples > 1 || Multisamples > 1)
 		{
-			if (!CreateDepth(Scene, RenderWidth * Samples, RenderHeight * Samples))
+			if (!CreateDepth(Scene, RenderWidth * Samples, RenderHeight * Samples, Multisamples))
 				return false;
 		}
 		else
@@ -691,7 +711,10 @@ bool FD3D11Context::CaptureScene(int ShaderType)
 		SnapshotHeight = Info.Height;
 		ResetStateCache();
 	}
-	Commands->CopySubresourceRegion(Snapshot.Get(), 0, 0, 0, 0, ActiveTexture, 0, nullptr);
+	if (Info.SampleDesc.Count > 1)
+		Commands->ResolveSubresource(Snapshot.Get(), 0, ActiveTexture, 0, ColorFormat);
+	else
+		Commands->CopySubresourceRegion(Snapshot.Get(), 0, 0, 0, 0, ActiveTexture, 0, nullptr);
 	if (NeedsSceneMips(ShaderType))
 		Commands->GenerateMips(SnapshotView.Get());
 	return ShaderType != FIRST_SCREEN_EFFECT + SE_Levels || SamplesRecorded || RecordSceneSamples();
@@ -821,7 +844,7 @@ void FD3D11Context::SetMaterial(const FD3D11DrawCall& Call, bool Lit, int Reacti
 		Fog ? Call.FogEnd : Call.DistortionAmount * Height / DISTORTION_HEIGHT, 1.f / Width, 1.f / Height, float(Call.TerrainLayerCount)}, Call.FogColor};
 	if (Call.MaterialFlags & DMF_Combiner)
 		std::copy(Call.CombinerSteps, Call.CombinerSteps + MAX_COMBINER_STEPS, &Material.Values[16]);
-	Material.OcclusionStep = Lit && OcclusionRendered && Call.Occluded ? (Active.AntiAliasing == 2 ? 2 : 1) : 0;
+	Material.OcclusionStep = Lit && OcclusionRendered && Call.Occluded ? (Active.AntiAliasing == AA_SSAA ? 2 : 1) : 0;
 	Material.Reactive = ReactiveMode;
 	static_assert(sizeof(Material) == sizeof(State.Constants), "The cache holds one material");
 	if (State.ConstantsValid && !memcmp(State.Constants, &Material, sizeof(Material)))
@@ -1098,8 +1121,8 @@ void FD3D11Context::BeginPost(ID3D11RenderTargetView* Target, ID3D11DepthStencil
 
 void FD3D11Context::EndPost()
 {
-	ID3D11ShaderResourceView* const Nothing[2] = {};
-	Commands->PSSetShaderResources(0, 2, Nothing);
+	ID3D11ShaderResourceView* const Nothing[4] = {};
+	Commands->PSSetShaderResources(0, 4, Nothing);
 	Commands->IASetInputLayout(InputLayout.Get());
 	Commands->VSSetShader(PrimitiveVertexShader.Get(), nullptr, 0);
 	ResetStateCache();
@@ -1113,8 +1136,11 @@ void FD3D11Context::DrawPost(ID3D11PixelShader* Shader, const FD3D11Framebuffer&
 	BeginPost(Target.Target.Get(), WriteDepth ? Main.DepthStencil.Get() : nullptr, Target.Width, Target.Height);
 	if (WriteDepth)
 		Commands->ClearDepthStencilView(Main.DepthStencil.Get(), D3D11_CLEAR_STENCIL, 1.f, 0);
-	ID3D11ShaderResourceView* const Sources[] = {Color, WriteDepth ? Depth : WhiteTexture->View.Get()};
-	Commands->PSSetShaderResources(0, 2, Sources);
+	if (!Depth)
+		Depth = WhiteTexture->View.Get();
+	// The shaders for several samples have them at places of their own.
+	ID3D11ShaderResourceView* const Sources[] = {Color, Depth, Color, Depth};
+	Commands->PSSetShaderResources(0, 4, Sources);
 	Commands->PSSetShader(Shader, nullptr, 0);
 	const FPostConstants Values = {{1.f / Target.Width, 1.f / Target.Height}, {1.f / ColorWidth, 1.f / ColorHeight}, Stage};
 	SetConstants(&Values, sizeof(Values));
@@ -1135,18 +1161,21 @@ bool FD3D11Context::Resolve()
 	}
 	const FD3D11Framebuffer* Color = &Scene;
 	const bool Scaled = Resolved.Target || !Active.AntiAliasing;
+	const int Multisamples = MultisampleCount(Active.AntiAliasing);
+	ID3D11PixelShader* const Upscale = Multisamples > 1 ? UpscaleMSAA.Get() : UpscaleShader.Get();
 	if (Active.AntiAliasing)
 	{
-		DrawPost(Active.AntiAliasing == 2 ? SSAA.Get() : FXAA.Get(), Scaled ? Resolved : Main, Color->View.Get(), Color->Width, Color->Height, Depth);
+		DrawPost(Multisamples > 1 ? MSAA.Get() : Active.AntiAliasing == AA_SSAA ? SSAA.Get() : FXAA.Get(), Scaled ? Resolved : Main,
+			Color->View.Get(), Color->Width, Color->Height, Depth, Multisamples);
 		Color = &Resolved;
 	}
 	if (Scaled && Upscaled.Target)
 	{
 		DrawPost(UpscaleShader.Get(), Upscaled, Color->View.Get(), Color->Width, Color->Height, nullptr, 1);
-		DrawPost(UpscaleShader.Get(), Main, Upscaled.View.Get(), Upscaled.Width, Upscaled.Height, Depth, 2);
+		DrawPost(Upscale, Main, Upscaled.View.Get(), Upscaled.Width, Upscaled.Height, Depth, 2);
 	}
 	else if (Scaled)
-		DrawPost(UpscaleShader.Get(), Main, Color->View.Get(), Color->Width, Color->Height, Depth, 0);
+		DrawPost(Upscale, Main, Color->View.Get(), Color->Width, Color->Height, Depth, 0);
 	EndPost();
 	return true;
 }
@@ -1427,7 +1456,7 @@ void FD3D11Context::Shutdown()
 	PrimitiveVertexShader.Reset();
 	PostVertexShader.Reset();
 	InputLayout.Reset();
-	for (ComPtr<ID3D11PixelShader>* Shader : {&PrimitiveShaders[0], &PrimitiveShaders[1], &PrimitiveShaders[2], &FXAA, &SSAA, &UpscaleShader, &OcclusionShader, &OcclusionBlur})
+	for (ComPtr<ID3D11PixelShader>* Shader : {&PrimitiveShaders[0], &PrimitiveShaders[1], &PrimitiveShaders[2], &FXAA, &SSAA, &MSAA, &UpscaleShader, &UpscaleMSAA, &OcclusionShader, &OcclusionBlur})
 		Shader->Reset();
 	BlendStates.clear();
 	DepthStates.clear();

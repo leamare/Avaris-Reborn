@@ -6,7 +6,7 @@ file(MAKE_DIRECTORY ${AVARIS_SHADER_DIR}/es)
 file(GLOB AVARIS_SHADER_PARTS CONFIGURE_DEPENDS ${AVARIS_ROOT}/src/Drivers/Video/Common/Shaders/*.glsl)
 list(APPEND AVARIS_SHADER_PARTS ${AVARIS_ROOT}/cmake/MergeShader.cmake)
 set(AVARIS_VULKAN_HEADERS)
-foreach(Shader Primitive.vert Primitive.frag Post.vert FXAA.frag SSAA.frag Upscale.frag Occlusion.frag OcclusionBlur.frag
+foreach(Shader Primitive.vert Primitive.frag Post.vert FXAA.frag SSAA.frag MSAA.frag Upscale.frag UpscaleMSAA.frag Occlusion.frag OcclusionBlur.frag
     MotionCamera.frag Motion.vert Motion.frag)
   string(REPLACE ".vert" "Vert" Symbol ${Shader})
   string(REPLACE ".frag" "Frag" Symbol ${Symbol})
