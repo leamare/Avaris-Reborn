@@ -55,6 +55,27 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 			Execute(Step);
 	else if (ParseCommand(&Command, TEXT("SHAPE")))
 		BuildShape(Command);
+	else if (ParseCommand(&Command, TEXT("PROPERTIES")))
+		ShowActorProperties();
+	else if (ParseCommand(&Command, TEXT("LEVELPROPERTIES")))
+	{
+		bShowLevelProperties = 1;
+		WantedFocus = TEXT("Level Properties");
+	}
+	else if (ParseCommand(&Command, TEXT("OPTIONS")))
+	{
+		bShowPreferences = 1;
+		WantedFocus = TEXT("Advanced Options");
+	}
+	else if (ParseCommand(&Command, TEXT("DEFAULTS")))
+	{
+		// Of a class with this name, or of the selected actor.
+		UClass* Class = NULL;
+		if (ParseObject<UClass>(Command, TEXT("CLASS="), Class, ANY_PACKAGE))
+			ShowClassDefaults(Class);
+		else if (const AActor* const Actor = GUnrealEd->GetFirstSelected())
+			ShowClassDefaults(Actor->GetClass());
+	}
 	else if (ParseCommand(&Command, TEXT("BRUSH")))
 	{
 		// Of the brushes in the map. The next build of the geometry sees it.
@@ -312,6 +333,9 @@ void FEditorWindow::ShowMenuBar()
 		if (ImGui::MenuItem("Log", NULL, bShowLog != 0))
 			bShowLog = !bShowLog;
 		ImGui::Separator();
+		if (const TCHAR* const Chosen = ShowMenu(GViewMenu))
+			Command = Chosen;
+		ImGui::Separator();
 		if (ImGui::MenuItem("Reset the Layout"))
 			bResetLayout = 1;
 		ImGui::EndMenu();
@@ -432,7 +456,9 @@ void FEditorWindow::ShowToolbar()
 // The keys come from the events themselves. ImGui can spread a short press over two frames and lose Ctrl in between.
 void FEditorWindow::HandleShortcut(ImGuiKeyChord Keys)
 {
-	if (ImGui::GetIO().WantTextInput || TypingFrames > 0 || Captured || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
+	const INT Key = Keys & ~ImGuiMod_Mask_;
+	const UBOOL bTyping = (ImGui::GetIO().WantTextInput || TypingFrames > 0) && !(Key >= ImGuiKey_F1 && Key <= ImGuiKey_F12);
+	if (bTyping || Captured || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
 		return;
 	if (const TCHAR* const Command = FindShortcut(Keys))
 		Run(Command);

@@ -29,6 +29,8 @@ void UUnrealEdEngine::Serialize(FArchive& Ar)
 {
 	guard(UUnrealEdEngine::Serialize);
 	Super::Serialize(Ar);
+	if (!Ar.IsPersistent())
+		Ar << GTools.Kept;
 	unguard;
 }
 
@@ -69,6 +71,26 @@ void UUnrealEdEngine::Tick(FLOAT DeltaSeconds)
 		Audio->SetViewport(Listener);
 	}
 	Super::Tick(DeltaSeconds);
+	unguard;
+}
+
+UObject* FEditorTools::FindCurrent(const UObjectProperty* Property) const
+{
+	guard(FEditorTools::FindCurrent);
+	const UEditorEngine& Editor = *GUnrealEd;
+	if (const UClassProperty* const ClassProperty = Cast<UClassProperty>((UObject*)Property))
+		return Editor.CurrentClass && (!ClassProperty->MetaClass || Editor.CurrentClass->IsChildOf(ClassProperty->MetaClass)) ? Editor.CurrentClass : NULL;
+	const UTexture* const Texture = Cast<UTexture>(Editor.CurrentMaterial);
+	UObject* const Chosen[] = { Editor.CurrentMaterial, Editor.CurrentStaticMesh, Editor.CurrentMesh, Editor.CurrentClass,
+		Texture ? Texture->Palette : NULL };
+	for (UObject* const Object : Chosen)
+		if (Object && Object->IsA(Property->PropertyClass))
+			return Object;
+	const TArray<AActor*>& Actors = GUnrealEd->Level->Actors;
+	for (INT Index = 0; Index < Actors.Num(); ++Index)
+		if (Actors(Index) && Actors(Index)->bSelected && Actors(Index)->IsA(Property->PropertyClass))
+			return Actors(Index);
+	return NULL;
 	unguard;
 }
 

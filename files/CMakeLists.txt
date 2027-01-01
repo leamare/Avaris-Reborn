@@ -646,6 +646,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/Tools/Src/ActorCommands.cpp
     src/Editor/Tools/Src/Clicks.cpp
     src/Editor/Tools/Src/Movement.cpp
+    src/Editor/Tools/Src/PropertyEdit.cpp
     src/Editor/Tools/Src/Selection.cpp
     src/Editor/Tools/Src/ToolsEngine.cpp
     src/Editor/Tools/Src/ViewCamera.cpp
@@ -675,6 +676,8 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/LogPanel.cpp
     src/Editor/App/Src/MainMenu.cpp
     src/Editor/App/Src/MapViews.cpp
+    src/Editor/App/Src/PropertyPanel.cpp
+    src/Editor/App/Src/PropertyWindows.cpp
     src/Editor/App/Src/Theme.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h)
   target_include_directories(AvarisEditor PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)

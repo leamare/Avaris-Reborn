@@ -142,10 +142,6 @@ void FEditorWindow::EditorEvent(DWORD Code, DWORD Number)
 	}
 }
 
-void FEditorWindow::ShowActorProperties()
-{
-}
-
 /*-----------------------------------------------------------------------------
 	Frames.
 -----------------------------------------------------------------------------*/
@@ -247,7 +243,10 @@ void FEditorWindow::ShowLayout()
 			ImGui::DockBuilderDockWindow(GViewNames[Index], Places[Index]);
 		ImGui::DockBuilderDockWindow("Log", Bottom);
 		ImGui::DockBuilderFinish(Root);
+		PropertiesPlace = 0;
 	}
+	if (HasProperties() && (!PropertiesPlace || !ImGui::DockBuilderGetNode(PropertiesPlace)))
+		PropertiesPlace = MakePropertiesPlace(Root);
 	ImGui::DockSpace(Root, ImVec2(0, 0), ImGuiDockNodeFlags_NoCloseButton | ImGuiDockNodeFlags_NoWindowMenuButton);
 	ImGui::End();
 	unguard;
@@ -363,6 +362,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	ShowLayout();
 	ShowViews();
 	ShowLog();
+	ShowProperties();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

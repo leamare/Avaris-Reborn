@@ -149,6 +149,12 @@ struct UNREALED_API FEditorTools
 	UBOOL					bSelectionLocked = 0;
 	// Keys that are held while a button goes up: A adds an actor of the current class there, L a light.
 	UBOOL					bAddActor = 0, bAddLight = 0;
+	// What the windows show, so that it stays loaded.
+	TArray<UObject*>		Kept;
+
+	// What a variable for an object can take with one click: the material, mesh or class that is chosen, or an actor
+	// that is selected. NULL if nothing fits.
+	UObject* FindCurrent(const UObjectProperty* Property) const;
 };
 
 UNREALED_API extern FEditorTools GTools;

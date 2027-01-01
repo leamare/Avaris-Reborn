@@ -89,6 +89,14 @@ static const FMenuEntry EditEntries[] =
 };
 MENU_TABLE(GEditMenu, EditEntries);
 
+static const FMenuEntry ViewEntries[] =
+{
+	MENU_ITEM("Actor Properties", "EDITOR PROPERTIES", ImGuiKey_F4),
+	MENU_ITEM("Level Properties", "EDITOR LEVELPROPERTIES", ImGuiKey_F6),
+	MENU_ITEM("Advanced Options", "EDITOR OPTIONS", ImGuiKey_F7),
+};
+MENU_TABLE(GViewMenu, ViewEntries);
+
 static const FMenuEntry BrushEntries[] =
 {
 	MENU_ITEM("Reset", "BRUSH RESET", 0),
@@ -115,6 +123,9 @@ MENU_TABLE(GBuildMenu, BuildEntries);
 
 static const FMenuEntry ActorEntries[] =
 {
+	MENU_ITEM("Properties", "EDITOR PROPERTIES", 0),
+	MENU_ITEM("Defaults of the Class", "EDITOR DEFAULTS", 0),
+	MENU_LINE,
 	MENU_BEGIN("Edit"),
 		MENU_ITEM("Cut", "EDIT CUT", 0),
 		MENU_ITEM("Copy", "EDIT COPY", 0),
@@ -224,6 +235,8 @@ static const FMenuEntry BackdropEntries[] =
 	PASTE_MENU,
 	GRID_MENU,
 	PIVOT_MENU,
+	MENU_LINE,
+	MENU_ITEM("Level Properties", "EDITOR LEVELPROPERTIES", 0),
 };
 MENU_TABLE(GBackdropMenu, BackdropEntries);
 
@@ -272,7 +285,7 @@ const TCHAR* FindShortcut(ImGuiKeyChord Keys)
 		MENU_ITEM("", "SELECT NONE", SHIFT | ImGuiKey_Z),
 	};
 	static const FMenuTable OtherKeys = { Others, ARRAY_COUNT(Others) };
-	for (const FMenuTable* const Menu : { &GFileMenu, &GEditMenu, &GBrushMenu, &GBuildMenu, &GActorMenu, &OtherKeys })
+	for (const FMenuTable* const Menu : { &GFileMenu, &GEditMenu, &GViewMenu, &GBrushMenu, &GBuildMenu, &GActorMenu, &OtherKeys })
 		for (INT Index = 0; Index < Menu->Count; ++Index)
 			if (Menu->Entries[Index].Keys && (ImGuiKeyChord)Menu->Entries[Index].Keys == Keys)
 				return Menu->Entries[Index].Command;

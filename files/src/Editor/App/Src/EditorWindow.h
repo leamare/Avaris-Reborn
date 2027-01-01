@@ -2,10 +2,12 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include "EditorTools.h"
 #include "FileDialog.h"
+#include "PropertyPanel.h"
 #include "SDLDrv.h"
 #include "imgui.h"
 
@@ -19,6 +21,14 @@ struct FMapView
 	DWORD			DoubleClick = 0;
 	FLOAT			WaitingX = 0.f, WaitingY = 0.f;	// Motion that is still too short to tell a drag from a click.
 	UBOOL			bDragging = 0;
+};
+
+// A window with the variables of something else than actors.
+struct FObjectWindow
+{
+	FString			Title;
+	FEditedObjects	Edited;
+	FPropertyPanel	Panel;
 };
 
 class FEditorWindow : public FEditorShell
@@ -65,6 +75,15 @@ private:
 	std::vector<std::function<void()>> Tasks;
 	DOUBLE			TaskStart = 0.0, LastProgress = 0.0;
 
+	// Windows with variables.
+	UBOOL			bShowActorProperties = 0, bShowLevelProperties = 0, bShowPreferences = 0;
+	FEditedObjects	SelectedActors, LevelObjects, Settings;
+	FPropertyPanel	ActorPanel, LevelPanel, SettingsPanel;
+	FPreferencesInfo	SettingsEntry;
+	std::vector<std::unique_ptr<FObjectWindow>>	ObjectWindows;
+	FString			WantedFocus;					// A part of the title of the window to put in front.
+	ImGuiID			PropertiesPlace = 0;
+
 	void ReadEvents();
 	void ShowLayout();
 	void Draw();
@@ -97,6 +116,15 @@ private:
 	void HandleViewKey(ImGuiKeyChord Keys);
 	void Capture(USDLViewport* View);
 	void ShowContextMenu();
+
+	// PropertyWindows.cpp.
+	UBOOL HasProperties() const		{ return bShowActorProperties || bShowLevelProperties || !ObjectWindows.empty(); }
+	ImGuiID MakePropertiesPlace(ImGuiID Root);
+	void ShowProperties();
+	void ShowPreferences();
+	void ShowSettingsTree(const TCHAR* Parent, INT Depth);
+	void ShowClassDefaults(UClass* Class);
+	UBOOL BeginProperties(const TCHAR* Title, UBOOL& bOpen);
 
 	// LogPanel.cpp.
 	void ShowLog();
