@@ -358,6 +358,9 @@ SpeedOption.Items[2]=(Item="DSL")
 SpeedOption.Items[3]=(Item="LAN")
 MastersButton.Caption="MASTERSERVER"
 MastersButton.Hint="WO IM INTERNET NACH SPIELEN GESUCHT WIRD"
+RendezvousButton.Caption="VERBINDUNGSSERVER"
+RendezvousButton.Hint="MITSPIELER KOMMEN OHNE OFFENE PORTS ZU IHNEN"
+RendezvousTitle="VERBINDUNGSSERVER"
 
 [RevivedSettings_Profile]
 SubTitle="PROFIL"

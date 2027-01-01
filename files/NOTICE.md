@@ -57,6 +57,14 @@ Builds contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib Lic
 
 Builds contain [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) (commit f20ff1b) and its model of English phonemes, which find the shapes of a mouth for a voice. Copyright (c) 1999-2016 Carnegie Mellon University, the model Copyright (c) 2015 Alpha Cephei Inc., BSD License; the texts are `LICENSE` and `README` in `System/Speech` of a build. `tools/fetch_pocketsphinx.py` fetches the unmodified source, it is not in this repository. The option `AVARIS_SPEECH=OFF` builds the Linux version without it. How it is set up follows [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) by Daniel S. Wolf.
 
+Builds contain the libraries for direct connections between players. `tools/fetch_webrtc.py` fetches their source, it is not in this repository. Packages have the texts of the licenses in `Help`.
+
+- [libdatachannel](https://github.com/paullouisageneau/libdatachannel) 0.25.1 by Paul-Louis Ageneau and contributors, Mozilla Public License 2.0, unmodified.
+- [libjuice](https://github.com/paullouisageneau/libjuice) (commit 637a613) by Paul-Louis Ageneau and contributors, Mozilla Public License 2.0, changed by `src/ThirdParty/libjuice/relay-peers.patch`.
+- [usrsctp](https://github.com/sctplab/usrsctp) (commit b80710d), Copyright (c) 2015 Randall Stewart and Michael Tuexen, BSD License, unmodified.
+- [plog](https://github.com/SergiusTheBest/plog) (commit 94899e0), Copyright (c) 2022 Sergey Podobry, MIT License, unmodified.
+- [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 3.6.8 by the Mbed TLS Contributors, Apache License 2.0, unmodified.
+
 `src/Assets/Michroma-Regular.ttf` is the font Michroma. The installation window uses it, and the game takes letters from it that its own fonts do not have. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/Michroma-OFL.txt`.
 
 `src/Assets/Tektur-SemiBold.ttf` is the font Tektur, for Russian. Copyright 2023 The Tektur Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/Tektur-OFL.txt`.

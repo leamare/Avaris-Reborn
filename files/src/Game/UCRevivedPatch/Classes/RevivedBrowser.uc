@@ -133,7 +133,7 @@ final function UpdateList()
 
 	switch ( CurrentList )
 	{
-		case LIST_INTERNET:		Finder.FindListed(GetConsole().MasterServers);	break;
+		case LIST_INTERNET:		Finder.FindListed(GetConsole().MasterServers, GetConsole().RendezvousServer);	break;
 		case LIST_LOCAL:		Finder.FindLocal();								break;
 		case LIST_FAVORITES:	Finder.FindFavorites(GetConsole().Favorites);	break;
 	}
@@ -204,6 +204,10 @@ final function bool IsBefore( int A, int B )
 				ValueA = 100000;
 			if ( ValueB == -1 )
 				ValueB = 100000;
+			if ( Finder.Servers[A].bPeer )
+				ValueA = 99999;
+			if ( Finder.Servers[B].bPeer )
+				ValueB = 99999;
 	}
 
 	TextA = Caps(TextA);
@@ -639,7 +643,8 @@ function DrawColumns( Canvas C, int Item, eMenuState ItemState, float X, float Y
 		Texts[COLUMN_GAME] = Finder.Servers[i].GameName;
 		Texts[COLUMN_MAP] = GetMapTitle(Finder.Servers[i].MapName);
 		Texts[COLUMN_PLAYERS] = Finder.Servers[i].NumPlayers $ "/" $ Finder.Servers[i].MaxPlayers;
-		Texts[COLUMN_PING] = string(Finder.Servers[i].Ping);
+		if ( !Finder.Servers[i].bPeer )
+			Texts[COLUMN_PING] = string(Finder.Servers[i].Ping);
 	}
 
 	C.Font = li_List.ItemStyle.Fonts[0].GetFont(Controller.ResX);
@@ -774,6 +779,9 @@ final function bool DrawPlayers( Canvas C )
 
 	if ( Finder.Players.Length == 0 )
 	{
+		// A rendezvous server only knows how many there are.
+		if ( Finder.Servers[GetSelected()].NumPlayers > 0 )
+			return true;
 		C.SetDrawColor(150, 150, 150, 255);
 		DrawDetail(C, X, Y, W, NobodyText);
 		return true;

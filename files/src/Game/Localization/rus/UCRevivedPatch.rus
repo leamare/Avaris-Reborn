@@ -358,6 +358,9 @@ SpeedOption.Items[2]=(Item="DSL")
 SpeedOption.Items[3]=(Item="LAN")
 MastersButton.Caption="Мастер-серверы"
 MastersButton.Hint="Где искать игры в интернете"
+RendezvousButton.Caption="Сервер соединений"
+RendezvousButton.Hint="С ним к тебе можно зайти без открытых портов"
+RendezvousTitle="Сервер соединений"
 
 [RevivedSettings_Profile]
 SubTitle="ПРОФИЛЬ"

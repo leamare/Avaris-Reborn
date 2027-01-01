@@ -358,6 +358,9 @@ SpeedOption.Items[2]=(Item="DSL")
 SpeedOption.Items[3]=(Item="LAN")
 MastersButton.Caption="SERVIDORES MAESTROS"
 MastersButton.Hint="DÓNDE BUSCAR PARTIDAS EN INTERNET"
+RendezvousButton.Caption="SERVIDOR DE CONEXIÓN"
+RendezvousButton.Hint="PERMITE UNIRSE A TI SIN ABRIR PUERTOS"
+RendezvousTitle="SERVIDOR DE CONEXIÓN"
 
 [RevivedSettings_Profile]
 SubTitle="PERFIL"

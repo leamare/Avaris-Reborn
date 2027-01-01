@@ -5,13 +5,16 @@ class RevivedSettings_Online extends RevivedSettings_PageBase;
 
 var() moCheckbox		chk_Advertise;
 var() moTextOption		txt_Speed;
-var() GUILabelButton	btn_Masters;
+var() GUILabelButton	btn_Masters, btn_Rendezvous;
+
+var localized string	RendezvousTitle;
 
 function InitOptions()
 {
 	pnl_Options.AddItem( chk_Advertise );
 	pnl_Options.AddItem( txt_Speed );
 	pnl_Options.AddItem( btn_Masters );
+	pnl_Options.AddItem( btn_Rendezvous );
 
 	Super.InitOptions();
 }
@@ -41,14 +44,32 @@ function SaveSettings( optional bool bNoWrite )
 
 function CloseComplete( GUIComponent Sender, EAnimationType Type )
 {
+	local RevivedAddressKeyboard Keyboard;
+
 	Super.CloseComplete(Sender, Type);
 
+	if ( Selected != btn_Masters && Selected != btn_Rendezvous )
+		return;
+	if ( bDirty )
+		SaveSettings();
 	if ( Selected == btn_Masters )
 	{
-		if ( bDirty )
-			SaveSettings();
 		OpenMenu("UCRevivedPatch.RevivedMasterList");
+		return;
 	}
+
+	Keyboard = RevivedAddressKeyboard(OpenMenu("UCRevivedPatch.RevivedAddressKeyboard", GetConsole().RendezvousServer, RendezvousTitle));
+	if ( Keyboard != None )
+	{
+		Keyboard.bCanBeEmpty = true;
+		Keyboard.OnClose = RendezvousClosed;
+	}
+}
+
+final function RendezvousClosed( GUIPage Page, bool bCancelled )
+{
+	if ( !bCancelled )
+		GetConsole().SetRendezvousServer(Page.GetDataString());
 }
 
 event Free()
@@ -56,6 +77,7 @@ event Free()
 	chk_Advertise = None;
 	txt_Speed = None;
 	btn_Masters = None;
+	btn_Rendezvous = None;
 
 	Super.Free();
 }
@@ -63,10 +85,11 @@ event Free()
 defaultproperties
 {
 	SubTitle="ONLINE"
+	RendezvousTitle="CONNECTION SERVER"
 
 	Begin Object Class=ItemSelectionPanel Name=MainOptionPanel
 		WinWidth=0.640625
-		WinHeight=0.25
+		WinHeight=0.32
 		WinLeft=0.071875
 		WinTop=0.257708
 		ItemSpacing=14
@@ -121,4 +144,16 @@ defaultproperties
 		OnClick=ButtonClick
 	End Object
 	btn_Masters=MastersButton
+
+	Begin Object Class=GUILabelButton Name=RendezvousButton
+		WinWidth=0.429688
+		WinHeight=0.034375
+		WinLeft=0.076563
+		WinTop=0.454167
+		Caption="CONNECTION SERVER"
+		Hint="LETS PLAYERS JOIN YOU WITHOUT OPEN PORTS"
+		TabOrder=3
+		OnClick=ButtonClick
+	End Object
+	btn_Rendezvous=RendezvousButton
 }

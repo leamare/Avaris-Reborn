@@ -1,0 +1,63 @@
+--- a/src/server.c
++++ b/src/server.c
+@@ -986,6 +986,38 @@
+ 	return -1;
+ }
+ 
++// Avaris: nobody gets into the network behind the relay through it.
++static bool is_private_ipv4(const uint8_t *b) {
++	return b[0] == 0 || b[0] == 10 || b[0] == 127 || b[0] >= 224 || (b[0] == 100 && (b[1] & 0xC0) == 64) ||
++	       (b[0] == 169 && b[1] == 254) || (b[0] == 172 && (b[1] & 0xF0) == 16) ||
++	       (b[0] == 192 && b[1] == 168);
++}
++
++static bool is_private_address(const struct sockaddr *sa) {
++	if (sa->sa_family == AF_INET)
++		return is_private_ipv4((const uint8_t *)&((const struct sockaddr_in *)sa)->sin_addr);
++	if (sa->sa_family == AF_INET6) {
++		const uint8_t *b = (const uint8_t *)&((const struct sockaddr_in6 *)sa)->sin6_addr;
++		static const uint8_t mapped[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF};
++		if (memcmp(b, mapped, 12) == 0)
++			return is_private_ipv4(b + 12);
++		// Only the addresses of the internet, without those that stand for IPv4 ones.
++		return (b[0] & 0xE0) != 0x20 || (b[0] == 0x20 && b[1] == 0x02) ||
++		       (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0 && b[3] == 0);
++	}
++	return true;
++}
++
++// A relay that is private itself is for the computers around it.
++static bool is_peer_allowed(const juice_server_t *server, const addr_record_t *peer) {
++	if (!is_private_address((const struct sockaddr *)&peer->addr))
++		return true;
++	addr_record_t own[1];
++	return server->config.external_address &&
++	       addr_resolve(server->config.external_address, "0", SOCK_DGRAM, own, 1) > 0 &&
++	       is_private_address((const struct sockaddr *)&own[0].addr);
++}
++
+ int server_process_turn_create_permission(juice_server_t *server, const stun_message_t *msg,
+                                           const addr_record_t *src,
+                                           const juice_server_credentials_t *credentials) {
+@@ -1019,6 +1051,10 @@
+ 
+ 	for (size_t i = 0; i < msg->peers_size; ++i) {
+ 		const addr_record_t *peer = msg->peers + i;
++		if (!is_peer_allowed(server, peer))
++			return server_answer_stun_error(server, msg->transaction_id, src, msg->msg_method,
++			                                403, // Forbidden
++			                                credentials);
+ 		if (!turn_set_permission(&alloc->map, msg->transaction_id, peer, PERMISSION_LIFETIME)) {
+ 			server_answer_stun_error(server, msg->transaction_id, src, msg->msg_method, 500,
+ 			                         credentials);
+@@ -1083,6 +1119,10 @@
+ 	// record that the channel binding is now active. It also updates its data structures to record
+ 	// that the corresponding permission has been installed or refreshed.
+ 	const addr_record_t *peer = msg->peers;
++	if (!is_peer_allowed(server, peer))
++		return server_answer_stun_error(server, msg->transaction_id, src, msg->msg_method,
++		                                403, // Forbidden
++		                                credentials);
+ 	if (!turn_bind_channel(&alloc->map, peer, msg->transaction_id, channel, BIND_LIFETIME)) {
+ 		server_answer_stun_error(server, msg->transaction_id, src, msg->msg_method, 500,
+ 		                         credentials);

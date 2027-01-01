@@ -12,6 +12,8 @@ var string				Master;		// For the log.
 var int					MasterPort;
 var string				Received;
 var bool				bAsked, bDone;
+var int					DefaultPort;
+var string				Kind;
 
 // Master is host[:port].
 final function Start( RevivedServerFinder NewFinder, string NewMaster )
@@ -29,7 +31,7 @@ final function Start( RevivedServerFinder NewFinder, string NewMaster )
 		bDone = true;
 		return;
 	}
-	MasterPort = 28900;
+	MasterPort = DefaultPort;
 	if ( Parts.Length > 1 && int(Parts[1]) > 0 )
 		MasterPort = int(Parts[1]);
 	SetTimer(TIMEOUT_SECONDS, false);
@@ -44,7 +46,7 @@ final function Finish( optional string Problem )
 	bDone = true;
 	SetTimer(0.0, false);
 	if ( Problem != "" )
-		Log("Master server" @ Master $ ":" @ Problem, 'Network');
+		Log(Kind @ Master $ ":" @ Problem, 'Network');
 	if ( IsConnected() )
 		Close();
 }
@@ -136,4 +138,6 @@ final function ReadList()
 defaultproperties
 {
 	RemoteRole=ROLE_None
+	DefaultPort=28900
+	Kind="Master server"
 }

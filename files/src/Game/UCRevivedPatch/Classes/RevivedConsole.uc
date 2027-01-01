@@ -41,6 +41,7 @@ var globalconfig array<string>	StartedTournaments;	// Without a win so far, but 
 // The list of servers. Matches started here are only told to the master servers if the player wants that.
 var globalconfig bool			bAdvertiseServers;
 var globalconfig array<string>	MasterServers;	// host[:port of the list[:port for servers]]
+var globalconfig string			RendezvousServer;	// host[:port]. Brings players together who cannot reach each other. Empty for none.
 var globalconfig array<FavoriteServer>	Favorites;
 var globalconfig bool			bHideFull, bHideEmpty, bOnlyPure;
 var globalconfig string			GameFilter;		// Such as CTF. Empty for all.
@@ -86,6 +87,13 @@ final function SetOnlineOptions( bool bAdvertise, array<string> Masters )
 	default.bAdvertiseServers = bAdvertise;
 	MasterServers = Masters;
 	default.MasterServers = Masters;
+	ConsoleCommand("savedisplay");
+}
+
+final function SetRendezvousServer( string Address )
+{
+	RendezvousServer = Address;
+	default.RendezvousServer = Address;
 	ConsoleCommand("savedisplay");
 }
 

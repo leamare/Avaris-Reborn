@@ -9,6 +9,7 @@
 #include "Engine.h"
 #include "AssetInstall.h"
 #include "LauncherTexts.h"
+#include "Rendezvous.h"
 #include "ScriptDebugger.h"
 #include "SetupWindow.h"
 
@@ -314,6 +315,11 @@ static ESetupChoice Run(const TCHAR* CommandLine, UBOOL DedicatedServer)
 
 int main(int argc, char** argv)
 {
+	// This server needs nothing of the game.
+	FRendezvousOptions Rendezvous;
+	if (const int Wanted = ParseRendezvousOptions(argc, argv, Rendezvous))
+		return Wanted > 0 ? RunRendezvous(Rendezvous) : 1;
+
 	// The setup allocates memory before the engine does.
 	UBOOL DedicatedServer = 0;
 	for (int Index = 1; Index < argc; ++Index)

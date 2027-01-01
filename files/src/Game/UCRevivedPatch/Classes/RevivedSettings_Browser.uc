@@ -138,7 +138,12 @@ final function AddClosed( GUIPage Page, bool bCancelled )
 		return;
 
 	if ( InStr(Address, ":") == -1 )
-		Address $= ":7777";
+	{
+		if ( class'RevivedPeerLink'.static.IsPeerAddress(Address) )
+			Address $= ":7790";
+		else
+			Address $= ":7777";
+	}
 	GetConsole().AddFavorite(Address, 0, "");
 	GetConsole().ServerList = class'RevivedBrowser'.const.LIST_FAVORITES;
 }

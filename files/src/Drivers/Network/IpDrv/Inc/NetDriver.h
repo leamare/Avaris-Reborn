@@ -1,4 +1,4 @@
-// The network driver of the game: one UDP socket for all connections.
+// The network driver of the game: one UDP socket for all connections, except for those to peers (see PeerDriver.h).
 #pragma once
 
 class DLL_EXPORT_CLASS UTcpipConnection : public UNetConnection
@@ -31,6 +31,8 @@ class DLL_EXPORT_CLASS UTcpNetDriver : public UNetDriver
 
 	FIpAddr			LocalAddr;
 	SOCKET			Socket;
+	class FPeerHost*	PeerHost;			// If players can come through a rendezvous server.
+	class FPeerGuest*	PeerGuest;			// While this computer joins through one.
 
 	UTcpNetDriver();
 	void StaticConstructor();
@@ -43,9 +45,14 @@ class DLL_EXPORT_CLASS UTcpNetDriver : public UNetDriver
 
 	FSocketData GetSocketData();
 
+	// RENDEZVOUS HOST address, RENDEZVOUS STATE key=value, tab, key=value..., RENDEZVOUS ADDRESS.
+	UBOOL Exec(const TCHAR* Cmd, FOutputDevice& Ar = *GLog);
+	void AcceptPeer(class FPeer* Peer, const FIpAddr& Address);		// Owns the peer from now on.
+
 private:
 	UBOOL Open(UBOOL Client, FURL& URL, FString& Error);
 	UTcpipConnection* FindConnection(const FIpAddr& Address);
-	UTcpipConnection* AcceptConnection(const FIpAddr& Address);
+	UTcpipConnection* AcceptConnection(const FIpAddr& Address, class FPeer* Peer = NULL);
+	void TickPeers();
 	void HandleUnreachable(const FIpAddr& Address);
 };

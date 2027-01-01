@@ -73,6 +73,11 @@ add_common() {
 	cp "$root/src/Help/Avaris.png" "$target/Help/"
 	cp "$root"/{LICENSE,NOTICE.md} "$target/"
 	cp "$root"/build/dependencies/ffmpeg-src/ffmpeg-*/COPYING.LGPLv2.1 "$root/src/Assets/"{Michroma,Tektur}-OFL.txt "$target/Help/"
+	local library webrtc
+	webrtc="$(python3 "$root/tools/fetch_webrtc.py" "$root/build/dependencies")"
+	for library in libdatachannel libjuice usrsctp plog mbedtls; do
+		cp "$webrtc/$library"/LICENSE* "$target/Help/$library-LICENSE.txt"
+	done
 }
 
 # Runs this script again in the container, with the same paths.

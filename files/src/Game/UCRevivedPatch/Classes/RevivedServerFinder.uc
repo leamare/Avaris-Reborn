@@ -8,6 +8,7 @@ class RevivedServerFinder extends UdpLink
 struct ServerEntry
 {
 	var string	Address;		// For joining it.
+	var string	PeerAddress;	// What it is called at a rendezvous server, if it is there as well.
 	var string	Favorite;		// How the favorites name it. Empty if it was found in another way.
 	var IpAddr	Query;			// Where it answers. Without a port if it does not.
 	var IpAddr	Beacon;			// Where it answers on the local network.
@@ -16,6 +17,7 @@ struct ServerEntry
 	var int		NumPlayers, MaxPlayers;
 	var int		Ping;			// -1 until it answers.
 	var bool	bPure, bHandicap, bPassword;
+	var bool	bPeer;			// Joined through a rendezvous server, so nobody can ask it how fast it is.
 	var float	AskedAt, SeenAt;
 	var int		Tries;
 };
@@ -48,6 +50,7 @@ var float						Clock;
 var array<RevivedMasterLink>	Masters;
 var array<string>				Unresolved;	// Favorites with a name instead of a number, the current one first.
 var bool						bLocal;		// Whether to look on the local network.
+var bool						bOnlyKnown;	// A list from elsewhere adds nothing.
 var float						BroadcastAt;
 var string						Nonce;
 
@@ -82,6 +85,7 @@ final function StopSearch()
 	Masters.Length = 0;
 	Unresolved.Length = 0;
 	bLocal = false;
+	bOnlyKnown = false;
 }
 
 final function Clear()
@@ -137,20 +141,31 @@ final function int FindAddress( string Address )
 //  The ways to find servers
 // =====================================================================================================================
 
-final function FindListed( array<string> Hosts )
+final function FindListed( array<string> Hosts, string Rendezvous )
 {
-	local RevivedMasterLink Link;
 	local int i;
 
 	Clear();
 	for ( i = 0; i < Hosts.Length; i++ )
+		AskMaster(class'RevivedMasterLink', Hosts[i]);
+	if ( Rendezvous != "" )
+		AskMaster(class'RevivedPeerLink', Rendezvous);
+}
+
+final function AskMaster( class<RevivedMasterLink> LinkClass, string Host )
+{
+	local RevivedMasterLink Link;
+	local int i;
+
+	for ( i = 0; i < Masters.Length; i++ )
+		if ( Masters[i] != None && Masters[i].Class == LinkClass && Masters[i].Master ~= Host )
+			return;
+
+	Link = Spawn(LinkClass);
+	if ( Link != None )
 	{
-		Link = Spawn(class'RevivedMasterLink');
-		if ( Link != None )
-		{
-			Masters[Masters.Length] = Link;
-			Link.Start(self, Hosts[i]);
-		}
+		Masters[Masters.Length] = Link;
+		Link.Start(self, Host);
 	}
 }
 
@@ -168,6 +183,7 @@ final function FindFavorites( array<RevivedConsole.FavoriteServer> Favorites )
 	local int i, Index, GamePort;
 
 	Clear();
+	bOnlyKnown = true;
 	for ( i = 0; i < Favorites.Length; i++ )
 	{
 		Index = Servers.Length;
@@ -178,6 +194,11 @@ final function FindFavorites( array<RevivedConsole.FavoriteServer> Favorites )
 		if ( Servers[Index].Title == "" )
 			Servers[Index].Title = Favorites[i].Address;
 		Servers[Index].Ping = -1;
+		if ( class'RevivedPeerLink'.static.IsPeerAddress(Favorites[i].Address) )
+		{
+			AskMaster(class'RevivedPeerLink', class'RevivedPeerLink'.static.GetServer(Favorites[i].Address));
+			continue;
+		}
 
 		SplitAddress(Favorites[i].Address, Host, GamePort);
 		Addr.Port = Favorites[i].QueryPort;
@@ -265,6 +286,71 @@ final function AddListed( string Address )
 	Servers.Length = i + 1;
 	Servers[i].Query = Addr;
 	Servers[i].Ping = -1;
+}
+
+// From a rendezvous server. The order is that of PeerProtocol.h.
+final function AddPeer( string Line, string Server )
+{
+	local array<string> Parts;
+	local string Address;
+	local int i, Flags;
+
+	Split(Line, Parts, Chr(9));
+	if ( Parts.Length < 8 || Parts[2] == "" )
+		return;
+
+	Address = Parts[0] $ "." $ Server;
+	for ( i = 0; i < Servers.Length; i++ )
+		if ( Servers[i].Address ~= Address )
+			break;
+	if ( i == Servers.Length )
+	{
+		if ( bOnlyKnown || i >= MAX_SERVERS || IsDirect(Address) )
+			return;
+		Servers.Length = i + 1;
+		Servers[i].Address = Address;
+	}
+
+	Flags = int(Parts[6]);
+	Servers[i].bPeer = true;
+	Servers[i].Ping = 0;
+	Servers[i].Title = Parts[1];
+	Servers[i].MapName = Parts[2];
+	Servers[i].GameName = Parts[3];
+	Servers[i].NumPlayers = int(Parts[4]);
+	Servers[i].MaxPlayers = int(Parts[5]);
+	Servers[i].bPassword = (Flags & 1) != 0;
+	Servers[i].bHandicap = (Flags & 2) != 0;
+	Servers[i].bPure = (Flags & 4) != 0;
+	Servers[i].Mutators = "";
+	if ( Parts.Length > 8 )		// Without any the line ends before.
+		Servers[i].Mutators = Parts[8];
+	Servers[i].SeenAt = Clock;
+	Changes++;
+}
+
+// Whether a server has answered itself, which is better than to meet it elsewhere.
+final function bool IsDirect( string Address )
+{
+	local int i;
+
+	for ( i = 0; i < Servers.Length; i++ )
+		if ( Servers[i].PeerAddress ~= Address )
+			return true;
+
+	return false;
+}
+
+final function SetPeerAddress( int i, string Address )
+{
+	local int j;
+
+	Servers[i].PeerAddress = Address;
+	if ( bOnlyKnown || Address == "" )
+		return;
+	for ( j = 0; j < Servers.Length; j++ )
+		if ( Servers[j].bPeer && Servers[j].Address ~= Address )
+			Servers[j].Address = "";	// Not shown any more.
 }
 
 // =====================================================================================================================
@@ -444,6 +530,7 @@ final function ReadAnswer( int i, string Text )
 			case "maxplayers":	Servers[i].MaxPlayers = int(Parts[j + 1]);		break;
 			case "purity":		Servers[i].bPure = int(Parts[j + 1]) == 0;		break;
 			case "handicap":	Servers[i].bHandicap = bool(int(Parts[j + 1]));	break;
+			case "peer":		SetPeerAddress(i, Parts[j + 1]);				break;
 			case "password":	Servers[i].bPassword = bool(int(Parts[j + 1]));	break;
 			case "hostport":
 				if ( Servers[i].Address == "" )
@@ -521,6 +608,7 @@ final function ReadDetail( string QueryId, string Key, string Value )
 		case "gamemode":
 		case "purity":
 		case "password":
+		case "peer":
 		case "handicap":
 		case "queryid":
 		case "final":

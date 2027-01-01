@@ -5,7 +5,7 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-	ca-certificates curl xz-utils bzip2 make ninja-build pkg-config python3 python3-pip \
+	ca-certificates curl xz-utils bzip2 patch make ninja-build pkg-config python3 python3-pip \
 	g++-12 \
 	libvulkan-dev libgles-dev libegl-dev libgl-dev libdrm-dev libgbm-dev \
 	libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \

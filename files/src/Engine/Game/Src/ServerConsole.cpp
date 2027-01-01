@@ -175,6 +175,11 @@ void FServerConsole::ReadOptions()
 		GConfig->SetString(Section, TEXT("Password"), *Value);
 	if (ParseParam(appCmdLine(), TEXT("ADVERTISE")))
 		GConfig->SetBool(TEXT("UCRevivedPatch.RevivedConsole"), TEXT("bAdvertiseServers"), 1);
+	if (Parse(appCmdLine(), TEXT("RENDEZVOUS="), Value))
+	{
+		GConfig->SetString(TEXT("UCRevivedPatch.RevivedConsole"), TEXT("RendezvousServer"), *Value);
+		GConfig->SetBool(TEXT("UCRevivedPatch.RevivedConsole"), TEXT("bAdvertiseServers"), 1);
+	}
 	GConfig->Flush(0);		// Else the first map takes it away again.
 	unguard;
 }

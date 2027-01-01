@@ -15,6 +15,7 @@ from compile_windows_core import SOURCES as CORE_SOURCES, core_includes, core_so
 sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
 from fetch_bullet import ensure_bullet
 from fetch_pocketsphinx import ensure_pocketsphinx, pocketsphinx_sources
+from fetch_webrtc import ensure_webrtc, webrtc_parts
 
 
 def run_logged(command, log, cwd, environment=None):
@@ -609,9 +610,27 @@ def main():
                    ("UCElements", [engine, core]),
                    ("GUI", [str(system / "UCGameplay.lib"), str(system / "UnrealGame.lib"), str(system / "IpDrv.lib"), engine, core]),
                    ("SDLDrv", [engine, core, str(sdl / "lib/x86/SDL3.lib")])]
+        webrtc = ensure_webrtc(root / "build/dependencies")
+        # clang does not know the instructions for AES that the headers of MSVC declare.
+        (output / "objects/mbedtls").mkdir(parents=True, exist_ok=True)
+        (output / "objects/mbedtls/without_aesni.h").write_text("#undef MBEDTLS_AESNI_C\n", encoding="utf-8")
+        peers = {}
+        for name, sources, part_includes, definitions in webrtc_parts(webrtc):
+            in_c = sources[0].suffix == ".c"
+            # The headers of Windows need what the original code must not have.
+            if name == "mbedtls":
+                part_includes = [output / "objects/mbedtls", *part_includes]
+                definitions = [*definitions, "MBEDTLS_USER_CONFIG_FILE=<without_aesni.h>"]
+            peers[name] = compile_sources(name, sources, part_includes + msvc_includes, core=True, package="IpDrv", c_sources=in_c,
+                                          extra_flags=("/U_WIN32_IE", "/w", *(() if in_c else ("/GR",)), *(f"/D{item}" for item in definitions)))
+        peer_libraries = ["ws2_32.lib", "iphlpapi.lib", "bcrypt.lib"]
         for module, dependencies in modules:
             sources = cmake_sources(root, module)
-            objects = compile_sources(module, sources, includes + [sdl / "include"] + msvc_includes)
+            objects = compile_sources(module, sources, includes + [sdl / "include"] + ([webrtc / "libdatachannel/include", webrtc / "mbedtls/include"] if module == "IpDrv" else []) + msvc_includes,
+                                      extra_flags=("/DRTC_STATIC", "/DMBEDTLS_SSL_DTLS_SRTP", "/DRTC_ENABLE_WEBSOCKET=0", "/DRTC_ENABLE_MEDIA=0") if module == "IpDrv" else ())
+            if module == "IpDrv":
+                objects += [item for part in peers.values() for item in part]
+                dependencies = [*dependencies, *peer_libraries]
             if module == "SDLDrv":
                 objects += compile_sources("SDLMovie", [root / source for source in SDL_MOVIE_SOURCES],
                                            includes + [ffmpeg / "include"] + msvc_includes, package="SDLDrv", extra_flags=("/std:c++17",))
@@ -658,13 +677,15 @@ def main():
                                 [pictures, root / "src/Commons/Inc", root / "src/ThirdParty/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)
         launch = compile_sources("SDLLaunch", launch_sources(root), includes + [root / "src/Debugger/Inc", sdl / "include"] + msvc_includes,
                                  extra_flags=cpp17)
+        launch += compile_sources("Rendezvous", [root / "src/Rendezvous/Src/Rendezvous.cpp"], [root / "src/Rendezvous/Inc", webrtc / "libjuice/include"] + msvc_includes,
+                                  core=True, package="Avaris", extra_flags=("/U_WIN32_IE", "/DNOMINMAX", "/DJUICE_STATIC"))
         launch.append(output / "objects/SDLLaunch/Avaris.res")
         result = run_logged(["llvm-rc", "/nologo", f"/FO{launch[-1]}", "Avaris.rc"], launch[-1].with_suffix(".log"), root / "src/Assets")
         if result.returncode:
             print(result.stdout[-20000:], end="")
             raise RuntimeError("SDLLaunch resources failed")
         command = ["lld-link", "/machine:x86", "/subsystem:console", "/safeseh:no", "/nodefaultlib:libcpmt",
-                   *libpaths, f"/out:{system / 'Avaris.exe'}", *(str(path) for path in launch + setup + zlib_objects),
+                   *libpaths, f"/out:{system / 'Avaris.exe'}", *(str(path) for path in launch + setup + zlib_objects + peers["juice"]), *peer_libraries,
                    str(sdl / "lib/x86/SDL3.lib"), engine, core, *runtime]
         result = run_logged(command, system / "Avaris-link.log", root)
         if result.returncode:

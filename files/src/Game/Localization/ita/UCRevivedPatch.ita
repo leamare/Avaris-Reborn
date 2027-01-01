@@ -358,6 +358,9 @@ SpeedOption.Items[2]=(Item="DSL")
 SpeedOption.Items[3]=(Item="LAN")
 MastersButton.Caption="SERVER PRINCIPALI"
 MastersButton.Hint="DOVE CERCARE PARTITE SU INTERNET"
+RendezvousButton.Caption="SERVER DI CONNESSIONE"
+RendezvousButton.Hint="GLI ALTRI ENTRANO SENZA PORTE APERTE"
+RendezvousTitle="SERVER DI CONNESSIONE"
 
 [RevivedSettings_Profile]
 SubTitle="PROFILO"

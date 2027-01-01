@@ -27,10 +27,11 @@ function Timer()
 	foreach AllActors(class'UdpBeacon', Beacon)
 		Beacon.UdpServerQueryPort = Port;
 
-	if ( Port == 0 || !class'RevivedConsole'.default.bAdvertiseServers )
+	if ( !class'RevivedConsole'.default.bAdvertiseServers )
 		return;
 
-	if ( bFindingMasters )
+	TellRendezvousServer();
+	if ( Port == 0 || bFindingMasters )
 		return;
 	SecondsToHeartbeat--;
 	if ( SecondsToHeartbeat <= 0 )
@@ -75,6 +76,38 @@ event ResolveFailed()
 {
 	Log("Cannot find the master server" @ class'RevivedConsole'.default.MasterServers[NextMaster], 'Network');
 	FindNextMaster();
+}
+
+// =====================================================================================================================
+//  The rendezvous server
+// =====================================================================================================================
+
+// The network driver keeps the connection and only sends what has changed.
+final function TellRendezvousServer()
+{
+	local array<string> Beacon;
+	local string Tab;
+	local int Flags;
+
+	if ( class'RevivedConsole'.default.RendezvousServer == "" )
+		return;
+
+	// The order is that of GameInfo.GetBeaconText.
+	Split(Level.Game.GetBeaconText(), Beacon, "|");
+	if ( Beacon.Length < 10 )
+		return;
+	if ( NeedsPassword() )
+		Flags = Flags | 1;
+	if ( bool(int(Beacon[Beacon.Length - 1])) )
+		Flags = Flags | 2;
+	if ( int(Beacon[6]) == 0 )
+		Flags = Flags | 4;
+
+	Tab = Chr(9);
+	ConsoleCommand("RENDEZVOUS HOST" @ class'RevivedConsole'.default.RendezvousServer);
+	ConsoleCommand("RENDEZVOUS STATE name=" $ Beacon[1] $ Tab $ "map=" $ Beacon[2] $ Tab $ "game=" $ Beacon[0]
+		$ Tab $ "players=" $ Beacon[4] $ Tab $ "max=" $ Beacon[5] $ Tab $ "flags=" $ Flags
+		$ Tab $ "version=" $ Level.EngineVersion $ Tab $ "mutators=" $ Beacon[7]);
 }
 
 // =====================================================================================================================
@@ -152,6 +185,7 @@ final function bool NeedsPassword()
 final function SendInfo( IpAddr Addr, out int PacketNum )
 {
 	local array<string> Beacon;
+	local string PeerAddress;
 
 	SendQueryPacket(Addr, GetInfo(), CurrentQueryNum, PacketNum, 0);
 
@@ -159,6 +193,9 @@ final function SendInfo( IpAddr Addr, out int PacketNum )
 	SendPair(Addr, "product", PRODUCT, PacketNum);
 	if ( NeedsPassword() )
 		SendPair(Addr, "password", 1, PacketNum);
+	PeerAddress = ConsoleCommand("RENDEZVOUS ADDRESS");
+	if ( PeerAddress != "" )
+		SendPair(Addr, "peer", PeerAddress, PacketNum);
 	Split(Level.Game.GetBeaconText(), Beacon, "|");
 	if ( Beacon.Length < 10 )
 		return;

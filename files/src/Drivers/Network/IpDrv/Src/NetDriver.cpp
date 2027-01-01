@@ -1,5 +1,6 @@
 #include "UnIpDrv.h"
 #include "NetDriver.h"
+#include "PeerDriver.h"
 
 // What the other side can receive, and what the protocols below add to it (IP, UDP and the line).
 static const INT MaxSentPacket = 512;
@@ -92,6 +93,8 @@ IMPLEMENT_CLASS(UTcpNetDriver);
 UTcpNetDriver::UTcpNetDriver()
 :	LocalAddr(0, 0)
 ,	Socket(INVALID_SOCKET)
+,	PeerHost(NULL)
+,	PeerGuest(NULL)
 {}
 
 void UTcpNetDriver::StaticConstructor()
@@ -148,7 +151,17 @@ UBOOL UTcpNetDriver::InitConnect(FNetworkNotify* InNotify, FURL& ConnectURL, FSt
 	{
 		// The address stays open until the name of the server is resolved, only the port is known.
 		const FIpAddr Server(INADDR_ANY, ConnectURL.Port);
-		UTcpipConnection* Connection = new UTcpipConnection(Socket, this, Server, USOCK_Pending, ConnectURL);
+		UTcpipConnection* Connection;
+		FString Id, Host;
+		INT Port;
+		if (ParsePeerAddress(ConnectURL, Id, Host, Port))
+		{
+			UPeerConnection* const Joining = new UPeerConnection(NULL, this, FIpAddr(INADDR_LOOPBACK, 0), USOCK_Pending, ConnectURL);
+			PeerGuest = new FPeerGuest(Joining, Id, Host, Port);
+			Connection = Joining;
+		}
+		else
+			Connection = new UTcpipConnection(Socket, this, Server, USOCK_Pending, ConnectURL);
 		ServerConnection = Connection;
 		Connection->CreateChannel(CHTYPE_Control, 1, 0);
 		debugf(NAME_DevNet, TEXT("Joining from UDP port %i with %i bytes per second"), LocalAddr.Port, Connection->CurrentNetSpeed);
@@ -188,7 +201,7 @@ UTcpipConnection* UTcpNetDriver::FindConnection(const FIpAddr& Address)
 	unguard;
 }
 
-UTcpipConnection* UTcpNetDriver::AcceptConnection(const FIpAddr& Address)
+UTcpipConnection* UTcpNetDriver::AcceptConnection(const FIpAddr& Address, FPeer* Peer)
 {
 	guard(UTcpNetDriver::AcceptConnection);
 	INT Recent = 0, NumStrangers = 0;
@@ -216,7 +229,7 @@ UTcpipConnection* UTcpNetDriver::AcceptConnection(const FIpAddr& Address)
 	if (NumStrangers >= MaxStrangers)
 		delete OldestStranger;
 
-	UTcpipConnection* Client = new UTcpipConnection(Socket, this, Address, USOCK_Open, FURL());
+	UTcpipConnection* Client = Peer ? new UPeerConnection(Peer, this, Address, USOCK_Open, FURL()) : new UTcpipConnection(Socket, this, Address, USOCK_Open, FURL());
 	Client->URL.Host = Address.GetString(0);
 	Notify->NotifyAcceptedConnection(Client);
 	ClientConnections.AddItem(Client);
@@ -276,6 +289,72 @@ void UTcpNetDriver::TickDispatch(FLOAT DeltaTime)
 			Connection->ReceivedRawPacket(Data, Size);
 		}
 	}
+	TickPeers();
+	unguard;
+}
+
+void UTcpNetDriver::AcceptPeer(FPeer* Peer, const FIpAddr& Address)
+{
+	if (!AcceptConnection(Address, Peer))
+		delete Peer;
+}
+
+void UTcpNetDriver::TickPeers()
+{
+	guard(UTcpNetDriver::TickPeers);
+	if (PeerHost)
+		PeerHost->Tick();
+	if (PeerGuest && ServerConnection)
+		PeerGuest->Tick();
+
+	std::vector<unsigned char> Packet;
+	const auto Receive = [&](UPeerConnection* Connection)
+	{
+		if (!Connection->Peer || !Connection->Peer->Receive(Packet))
+		{
+			if (Connection->Peer && Connection->Peer->GetState() == FPeer::Closed)
+				Connection->State = USOCK_Closed;
+			return 0;
+		}
+		UpdateLastReceiveTime();
+		Connection->ReceivedRawPacket(Packet.data(), (INT)Packet.size());
+		return 1;
+	};
+	if (UPeerConnection* const Server = Cast<UPeerConnection>(ServerConnection))
+		while (ServerConnection == Server && Receive(Server)) {}
+	// A packet can end its connection.
+	for (INT Index = ClientConnections.Num() - 1; Index >= 0; --Index)
+		if (Index < ClientConnections.Num())
+			if (UPeerConnection* const Client = Cast<UPeerConnection>(ClientConnections(Index)))
+				while (Index < ClientConnections.Num() && ClientConnections(Index) == Client && Receive(Client)) {}
+	unguard;
+}
+
+UBOOL UTcpNetDriver::Exec(const TCHAR* Cmd, FOutputDevice& Ar)
+{
+	guard(UTcpNetDriver::Exec);
+	if (!ParseCommand(&Cmd, TEXT("RENDEZVOUS")))
+		return Super::Exec(Cmd, Ar);
+	if (ParseCommand(&Cmd, TEXT("HOST")))
+	{
+		const FString Address = Cmd;
+		if (ServerConnection || (PeerHost && PeerHost->GetServer() == Address))
+			return 1;
+		delete PeerHost;
+		PeerHost = Address.Len() ? new FPeerHost(this, Address) : NULL;
+	}
+	else if (ParseCommand(&Cmd, TEXT("STATE")))
+	{
+		FString State = Cmd;
+		for (INT Index = 0; Index < State.Len(); ++Index)
+			if (State[Index] == '\t')
+				State[Index] = '\n';
+		if (PeerHost)
+			PeerHost->SetState(State);
+	}
+	else if (ParseCommand(&Cmd, TEXT("ADDRESS")))
+		Ar.Log(PeerHost ? *PeerHost->GetJoinAddress() : TEXT(""));
+	return 1;
 	unguard;
 }
 
@@ -286,6 +365,11 @@ FString UTcpNetDriver::LowLevelGetNetworkNumber()
 
 void UTcpNetDriver::LowLevelDestroy()
 {
+	delete PeerHost;
+	delete PeerGuest;
+	PeerHost = NULL;
+	PeerGuest = NULL;
+	ClosePeerLibrary();		// Its threads must not be there when the program ends.
 	CloseSocket(Socket);
 }
 

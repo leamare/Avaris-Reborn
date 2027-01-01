@@ -463,19 +463,63 @@ if(AVARIS_BULLET)
   target_link_libraries(Engine PRIVATE avaris_bullet)
 endif()
 
+# Direct connections between players.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_package(Threads REQUIRED)
+execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/fetch_webrtc.py ${CMAKE_CURRENT_SOURCE_DIR}/build/dependencies
+  OUTPUT_VARIABLE AVARIS_WEBRTC_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+file(GLOB AVARIS_JUICE_SOURCES ${AVARIS_WEBRTC_DIR}/libjuice/src/*.c)
+add_library(avaris_juice STATIC ${AVARIS_JUICE_SOURCES})
+target_include_directories(avaris_juice PUBLIC ${AVARIS_WEBRTC_DIR}/libjuice/include PRIVATE ${AVARIS_WEBRTC_DIR}/libjuice/include/juice ${AVARIS_WEBRTC_DIR}/libjuice/src)
+target_compile_definitions(avaris_juice PUBLIC JUICE_STATIC PRIVATE USE_NETTLE=0 JUICE_EXPORTS RELEASE=1)
+target_link_libraries(avaris_juice PUBLIC Threads::Threads)
+
+file(GLOB AVARIS_MBEDTLS_SOURCES ${AVARIS_WEBRTC_DIR}/mbedtls/library/*.c)
+add_library(avaris_mbedtls STATIC ${AVARIS_MBEDTLS_SOURCES})
+target_include_directories(avaris_mbedtls PUBLIC ${AVARIS_WEBRTC_DIR}/mbedtls/include PRIVATE ${AVARIS_WEBRTC_DIR}/mbedtls/library)
+target_compile_definitions(avaris_mbedtls PUBLIC MBEDTLS_SSL_DTLS_SRTP)
+
+file(GLOB AVARIS_SCTP_SOURCES ${AVARIS_WEBRTC_DIR}/usrsctp/usrsctplib/*.c ${AVARIS_WEBRTC_DIR}/usrsctp/usrsctplib/netinet/*.c ${AVARIS_WEBRTC_DIR}/usrsctp/usrsctplib/netinet6/*.c)
+add_library(avaris_sctp STATIC ${AVARIS_SCTP_SOURCES})
+target_include_directories(avaris_sctp PUBLIC ${AVARIS_WEBRTC_DIR}/usrsctp/usrsctplib)
+target_compile_definitions(avaris_sctp PRIVATE __Userspace__ SCTP_SIMPLE_ALLOCATOR SCTP_PROCESS_LEVEL_LOCKS _GNU_SOURCE)
+target_link_libraries(avaris_sctp PUBLIC Threads::Threads)
+
+file(GLOB AVARIS_DATACHANNEL_SOURCES ${AVARIS_WEBRTC_DIR}/libdatachannel/src/*.cpp ${AVARIS_WEBRTC_DIR}/libdatachannel/src/impl/*.cpp)
+add_library(avaris_datachannel STATIC ${AVARIS_DATACHANNEL_SOURCES})
+target_include_directories(avaris_datachannel PUBLIC ${AVARIS_WEBRTC_DIR}/libdatachannel/include
+  PRIVATE ${AVARIS_WEBRTC_DIR}/libdatachannel/include/rtc ${AVARIS_WEBRTC_DIR}/libdatachannel/src ${AVARIS_WEBRTC_DIR}/plog/include)
+target_compile_definitions(avaris_datachannel PUBLIC RTC_STATIC RTC_ENABLE_WEBSOCKET=0 RTC_ENABLE_MEDIA=0
+  PRIVATE RTC_EXPORTS USE_MBEDTLS=1 USE_GNUTLS=0 USE_NICE=0 RTC_SYSTEM_JUICE=0)
+target_link_libraries(avaris_datachannel PUBLIC avaris_mbedtls PRIVATE avaris_juice avaris_sctp)
+foreach(library avaris_juice avaris_mbedtls avaris_sctp avaris_datachannel)
+  target_compile_features(${library} PRIVATE cxx_std_17)
+  target_compile_options(${library} PRIVATE -w -fvisibility=hidden $<$<BOOL:${AVARIS_32BIT}>:-m32>)
+  set_target_properties(${library} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endforeach()
+
+# The server that brings them together, a mode of the program.
+add_library(avaris_rendezvous STATIC src/Rendezvous/Src/Rendezvous.cpp)
+target_include_directories(avaris_rendezvous PUBLIC src/Rendezvous/Inc)
+target_compile_features(avaris_rendezvous PRIVATE cxx_std_17)
+target_compile_options(avaris_rendezvous PRIVATE $<$<BOOL:${AVARIS_32BIT}>:-m32>)
+target_link_libraries(avaris_rendezvous PRIVATE avaris_juice)
+
 add_library(IpDrv SHARED
   src/Drivers/Network/IpDrv/Src/CompressFiles.cpp
   src/Drivers/Network/IpDrv/Src/GameSpy.cpp
   src/Drivers/Network/IpDrv/Src/HttpDownload.cpp
   src/Drivers/Network/IpDrv/Src/NetDriver.cpp
   src/Drivers/Network/IpDrv/Src/NetLinks.cpp
+  src/Drivers/Network/IpDrv/Src/PeerDriver.cpp
+  src/Drivers/Network/IpDrv/Src/PeerLink.cpp
   src/Drivers/Network/IpDrv/Src/ScriptLinks.cpp
   src/Drivers/Network/IpDrv/Src/ServerQuery.cpp
   src/Drivers/Network/IpDrv/Src/ServerUplink.cpp
   src/Drivers/Network/IpDrv/Src/Sockets.cpp)
-target_include_directories(IpDrv PUBLIC src/Drivers/Network/IpDrv/Inc PRIVATE src/Drivers/Network/IpDrv/Src)
+target_include_directories(IpDrv PUBLIC src/Drivers/Network/IpDrv/Inc PRIVATE src/Drivers/Network/IpDrv/Src src/Rendezvous/Inc)
 target_compile_definitions(IpDrv PRIVATE GPackage=GPackageIpDrv ThisPackage=IpDrv)
-target_link_libraries(IpDrv PRIVATE avaris_build_flags PUBLIC Engine)
+target_link_libraries(IpDrv PRIVATE avaris_build_flags avaris_datachannel PUBLIC Engine)
 set_target_properties(IpDrv PROPERTIES PREFIX "")
 
 add_library(UnrealGame SHARED src/Game/UnrealGame/Src/UnrealGame.cpp)
@@ -557,7 +601,7 @@ target_link_libraries(avaris_debuglink PRIVATE avaris_build_flags)
 
 add_executable(Avaris src/Launcher/Src/SDLLaunch.cpp src/Debugger/Src/ScriptDebugger.cpp)
 target_include_directories(Avaris PRIVATE src/Launcher/Src)
-target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_debuglink avaris_setup avaris_zlib Engine)
+target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_debuglink avaris_rendezvous avaris_setup avaris_zlib Engine)
 set_target_properties(Avaris PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 
 # For the root of an installed game.
@@ -855,6 +899,14 @@ if(BUILD_TESTING)
   add_executable(ConnectionTests tests/ConnectionTests.cpp)
   target_link_libraries(ConnectionTests PRIVATE avaris_build_flags Engine avaris_zlib)
   add_test(NAME ConnectionTests COMMAND ConnectionTests)
+
+  add_executable(PeerLinkTests tests/PeerLinkTests.cpp src/Drivers/Network/IpDrv/Src/PeerLink.cpp)
+  target_include_directories(PeerLinkTests PRIVATE src/Drivers/Network/IpDrv/Inc src/Rendezvous/Inc)
+  target_compile_features(PeerLinkTests PRIVATE cxx_std_17)
+  target_compile_options(PeerLinkTests PRIVATE $<$<BOOL:${AVARIS_32BIT}>:-m32>)
+  target_link_libraries(PeerLinkTests PRIVATE avaris_datachannel)
+  add_test(NAME PeerLinkTests COMMAND PeerLinkTests ${CMAKE_CURRENT_BINARY_DIR}/PeerLinkTests.pem)
+  add_test(NAME RendezvousTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/rendezvous.py $<TARGET_FILE:Avaris>)
 
   set(content ${CMAKE_CURRENT_SOURCE_DIR}/assets/content)
   if(NOT EXISTS ${content}/System/Engine.u)
