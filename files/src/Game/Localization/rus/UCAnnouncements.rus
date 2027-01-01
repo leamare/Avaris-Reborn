@@ -12,47 +12,47 @@ GlobalText="Шар уничтожен!"
 
 [Ann_BallDropped]
 GlobalText="%i теряет шар!"
-InstigatorText="Вы потеряли шар!"
+InstigatorText="Ты потерял шар!"
 
 [Ann_BallResetIn]
 GlobalText="Возврат шара через..."
 
 [Ann_BallScored]
 GlobalText="%i забивает шар, очков: %o!"
-InstigatorText="Вы забили шар, очков: %o!"
+InstigatorText="Ты забил шар, очков: %o!"
 
 [Ann_BallTaken_Gold]
 GlobalText="%i несёт золотой шар!"
-InstigatorText="Золотой шар у вас!"
+InstigatorText="Золотой шар у тебя!"
 
 [Ann_BallTaken_White]
 GlobalText="%i несёт белый шар!"
-InstigatorText="Белый шар у вас!"
+InstigatorText="Белый шар у тебя!"
 
 [Ann_Biohazard]
 InstigatorText="Биоугроза"
 
 [Ann_BlueFlagDropped]
 RedTeamText="%i теряет флаг врага"
-BlueTeamText="%i теряет ваш флаг"
-InstigatorText="Вы потеряли синий флаг"
+BlueTeamText="%i теряет твой флаг"
+InstigatorText="Ты потерял синий флаг"
 BystanderText="%i теряет синий флаг"
 
 [Ann_BlueFlagReturned]
 RedTeamText="%i возвращает флаг врага"
-BlueTeamText="%i возвращает ваш флаг"
-InstigatorText="Вы вернули флаг"
+BlueTeamText="%i возвращает твой флаг"
+InstigatorText="Ты вернул флаг"
 BystanderText="%i возвращает синий флаг"
 
 [Ann_BlueFlagReturnedTimeout]
 RedTeamText="Флаг врага вернулся на базу"
-BlueTeamText="Ваш флаг вернулся на базу"
+BlueTeamText="Твой флаг вернулся на базу"
 BystanderText="Синий флаг вернулся на базу"
 
 [Ann_BlueFlagTaken]
 RedTeamText="%i несёт флаг врага"
-BlueTeamText="%i несёт ваш флаг"
-InstigatorText="Синий флаг у вас"
+BlueTeamText="%i несёт твой флаг"
+InstigatorText="Синий флаг у тебя"
 BystanderText="%i несёт синий флаг"
 
 [Ann_BlueStreak]
@@ -60,7 +60,7 @@ InstigatorText="Синяя полоса"
 
 [Ann_BlueTeamScores]
 RedTeamText="Синие получают очко"
-BlueTeamText="Ваша команда получает очко"
+BlueTeamText="Твоя команда получает очко"
 BystanderText="Синие получают очко"
 
 [Ann_BlueTeamWins]
@@ -83,12 +83,12 @@ InstigatorText="Диск-жокей"
 InstigatorText="Восьмой шар"
 
 [Ann_EndOfMatch]
-GlobalText="Вы проиграли матч"
-InstigatorText="Вы выиграли матч"
+GlobalText="Ты проиграл матч"
+InstigatorText="Ты выиграл матч"
 
 [Ann_EndOfRound]
-GlobalText="Вы проиграли раунд"
-InstigatorText="Вы выиграли раунд"
+GlobalText="Ты проиграл раунд"
+InstigatorText="Ты выиграл раунд"
 
 [Ann_FirstBlood]
 GlobalText="%i проливает первую кровь!"
@@ -127,10 +127,10 @@ InstigatorText="Пять очков"
 InstigatorText="Три очка"
 
 [Ann_Killed]
-InstigatorText="Вы убили %v"
+InstigatorText="Ты убил %v"
 
 [Ann_KilledBy]
-VictimText="Вас убивает %i"
+VictimText="Тебя убил %i"
 
 [Ann_KillsRemaining_Five]
 GlobalText="Осталось пять убийств!"
@@ -163,30 +163,30 @@ InstigatorText="Передозировка"
 GlobalText="В бой"
 
 [Ann_RedFlagDropped]
-RedTeamText="%i теряет ваш флаг"
+RedTeamText="%i теряет твой флаг"
 BlueTeamText="%i теряет флаг врага"
-InstigatorText="Вы потеряли красный флаг"
+InstigatorText="Ты потерял красный флаг"
 BystanderText="%i теряет красный флаг"
 
 [Ann_RedFlagReturned]
-RedTeamText="%i возвращает ваш флаг"
+RedTeamText="%i возвращает твой флаг"
 BlueTeamText="%i возвращает флаг врага"
-InstigatorText="Вы вернули флаг"
+InstigatorText="Ты вернул флаг"
 BystanderText="%i возвращает красный флаг"
 
 [Ann_RedFlagReturnedTimeout]
-RedTeamText="Ваш флаг вернулся на базу"
+RedTeamText="Твой флаг вернулся на базу"
 BlueTeamText="Флаг врага вернулся на базу"
 BystanderText="Красный флаг вернулся на базу"
 
 [Ann_RedFlagTaken]
-RedTeamText="%i несёт ваш флаг"
+RedTeamText="%i несёт твой флаг"
 BlueTeamText="%i несёт флаг врага"
-InstigatorText="Красный флаг у вас"
+InstigatorText="Красный флаг у тебя"
 BystanderText="%i несёт красный флаг"
 
 [Ann_RedTeamScores]
-RedTeamText="Ваша команда получает очко"
+RedTeamText="Твоя команда получает очко"
 BlueTeamText="Красные получают очко"
 
 [Ann_RedTeamWins]
@@ -245,7 +245,7 @@ InstigatorText="Разгром"
 GlobalText="До первого очка"
 
 [Ann_Suicide]
-InstigatorText="Вы убили себя"
+InstigatorText="Ты убил себя"
 
 [Ann_TimeRemaining_FiveMinutes]
 GlobalText="Осталось 5 минут"

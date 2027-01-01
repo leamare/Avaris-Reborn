@@ -1,18 +1,18 @@
 ﻿[Ann_Retribution]
-InstigatorText="Вы поквитались с %v!"
-VictimText="%i мстит вам!"
+InstigatorText="Ты поквитался с %v!"
+VictimText="%i мстит тебе!"
 
 [Ann_WeaponMaster_Bonus]
 GlobalText="%i — мастер оружия: %o!"
-InstigatorText="Вы — мастер оружия: %o!"
+InstigatorText="Ты — мастер оружия: %o!"
 
 [Ann_WeaponMaster_Bonus_Blue]
 GlobalText="%i — мастер оружия: %o!"
-InstigatorText="Вы — мастер оружия: %o!"
+InstigatorText="Ты — мастер оружия: %o!"
 
 [Ann_WeaponMaster_Bonus_Red]
 GlobalText="%i — мастер оружия: %o!"
-InstigatorText="Вы — мастер оружия: %o!"
+InstigatorText="Ты — мастер оружия: %o!"
 
 [Ann_WeaponMaster_Near]
 GlobalText="Мастер оружия близко!"
@@ -37,7 +37,7 @@ Description="Игроки узнают, когда усилитель появл
 
 [MutCampFire]
 FriendlyName="Костёр"
-Description="Чтобы никто не сидел в засаде, у каждого тикает бомба. Убивайте врагов, чтобы выиграть время. Когда таймер дойдёт до нуля, бомба взорвётся и убьёт вас и всех рядом."
+Description="Чтобы никто не сидел в засаде, у каждого тикает бомба. Убивай врагов, чтобы выиграть время. Когда таймер дойдёт до нуля, бомба взорвётся и убьёт тебя и всех рядом."
 
 [MutCharacterWeaponsOnly]
 FriendlyName="Только своё оружие"
@@ -108,7 +108,7 @@ Description="Предметы и усилители появляются чер�
 
 [MutRetribution]
 FriendlyName="Возмездие"
-Description="Месть сладка! Отомстите убийце и получите больше очков."
+Description="Месть сладка! Отомсти убийце и получи больше очков."
 
 [MutRounds]
 FriendlyName="Раунды (из трёх)"
@@ -128,7 +128,7 @@ Description="Камера всегда от третьего лица."
 
 [MutVampire]
 FriendlyName="Вампир"
-Description="У всех игроков всегда включён Вампир.  Аптечек нет: добывайте здоровье, нападая на врагов."
+Description="У всех игроков всегда включён Вампир.  Аптечек нет: добывай здоровье, нападая на врагов."
 
 [MutVolatile]
 FriendlyName="Взрывоопасность"
