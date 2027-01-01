@@ -51,6 +51,14 @@ final function string GetTitle( string Code )
 	return Caps(Code);
 }
 
+// Who reads a language that is not spoken will need the subtitles.
+function TextsChanged( GUIComponent Sender )
+{
+	ValueChange(Sender);
+	if ( txt_Voices.FindIndex(txt_Texts.GetItem(true), true) < 0 )
+		chk_Subtitles.SetValue(true, true);
+}
+
 function ShowSettings()
 {
 	if ( bRestoreDefaults )
@@ -126,7 +134,7 @@ defaultproperties
 		Caption="TEXTS"
 		LabelStyleName="Sui24pt_C8C8C8FF"
 		Hint="LANGUAGE OF THE MENUS AND SUBTITLES"
-		OnChange=ValueChange
+		OnChange=TextsChanged
 		bPropagateState=false
 		CaptionWidth=0.45
 	End Object

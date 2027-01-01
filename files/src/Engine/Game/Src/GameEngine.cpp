@@ -72,6 +72,7 @@ void UGameEngine::Init()
 	guard(UGameEngine::Init);
 	check(sizeof(*this) == GetClass()->GetPropertiesSize());
 	AddFoundMaps();
+	FMovieScreen::ChooseSubtitles();
 	UEngine::Init();
 	GLevel = NULL;
 	GEntry = NULL;

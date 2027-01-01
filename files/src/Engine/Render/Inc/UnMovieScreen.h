@@ -11,6 +11,9 @@ public:
 	static void PlayCinematic( UViewport* Viewport, UAudioSubsystem* Audio, const FURL& URL, const TCHAR* Option );
 	static void ForgetCinematics( FURL& URL );
 
+	// Whether a new profile begins with subtitles.
+	static void ChooseSubtitles();
+
 	// For the menus: the movie plays before the next tick, when nothing is being drawn.
 	static void Request( const TCHAR* Filename );
 	static void PlayRequested( UViewport* Viewport, UAudioSubsystem* Audio );

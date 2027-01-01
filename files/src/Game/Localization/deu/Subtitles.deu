@@ -1,0 +1,309 @@
+﻿[01_AscPre1]
+1=3.33 5.90 [Erzähler] Aus den windgepeitschten Ödlanden ...
+2=8.23 11.27 Aus ihren atemberaubenden Städten am Meer ...
+3=12.60 14.70 ... kommen sie.
+4=16.10 19.43 Tapfere Krieger, vereint in edler Tradition ...
+5=20.63 22.97 ... im Kampf um den Thron.
+6=24.50 27.60 Der Größte unter ihnen wird zum Kaiser gekrönt.
+7=29.73 32.67 Heute, mit Unterstützung der Liandri Corporation,
+8=32.67 35.63 tritt dieses Turnier ins 24. Jahrhundert ein.
+9=36.73 40.17 Willkommen zur perfekten Verbindung aus alter Tradition ...
+10=40.17 42.13 ... und Hightech-Blutsport.
+11=44.43 46.53 Willkommen zu den Thronbesteigungsriten.
+12=53.17 56.47 *[TV, Kommentator] ... der Liandri Corporation, die dieses Turnier zur Wahl eures neuen Kaisers ausrichtet.
+13=56.47 63.83 *Danke für die Gelegenheit, eure edle Tradition zu fördern und zu verbessern.
+14=60.60 64.47 - Wieder so eine Scheißpatrouille für die Besten der Imperialen Legion.
+15=63.83 69.93 *[TV, Kommentator] - Die Thronbesteigungsriten gelten zugleich als Qualifikationsturnier.
+16=64.47 66.90 - Ich habe Freunde in hohen Positionen.
+17=66.90 69.93 - Ja, solche, die einem Skorpione in die Stiefel stecken.
+18=69.93 71.13 *- Die Finalisten werden zum großen Liandri-Turnier eingeladen.
+19=71.13 73.83 *Es findet genau hier im Raum der Nakhti statt.
+20=73.83 75.93 *[TV, Malcolm] Gewinn einen brutalen Kampf auf Leben und Tod ...
+21=78.97 80.90 *... und werde Kaiser des Nakhti-Planeten ...
+22=83.97 86.03 *Hören wir ein paar Worte von Selket.
+23=86.67 87.97 Selket?
+24=88.77 95.80 *[TV, Selket] Dies ist ein historischer Tag für mein Volk. Die Liandri lenken die Aufmerksamkeit der ganzen Galaxis auf unsere Welt.
+25=94.00 96.13 - Meine Aufmerksamkeit hat sie jedenfalls!
+26=96.57 97.90 [Im Hintergrund] - Kein Scherz, schau dir das an!
+27=96.57 101.90 *- Es ist eine Ehre und ein Privileg, um den Thron zu kämpfen. Ich hoffe nur, dem hohen Maßstab unserer Ahnen zu genügen.
+28=101.90 103.20 - Oh, Scheiße.
+29=104.53 107.10 - Was zu sagen, Soldat? Raus damit!|- Was zum Teufel!
+30=107.33 111.43 Ruhig, Anubis! Kommen Sie, lassen Sie ihn runter. Sie wussten es nicht.
+31=114.67 117.03 Ich lasse nicht zu, dass Selket das tut.
+32=117.03 121.17 Ihr zwei habt eine Vergangenheit, das weiß ich. Aber sie braucht deine Erlaubnis nicht.
+33=121.97 124.40 Morgen früh breche ich in die Hauptstadt auf.
+34=124.77 126.33 Halt die Männer aus Ärger raus.
+35=126.33 133.63 Vergiss es. Der ganze politische Scheiß, den du hinter dir gelassen hast? Mit den Liandri ist es hundertmal schlimmer.
+36=133.63 138.03 Nein. Sie wollte mich unbedingt im Turnier. Jetzt bekommt sie ihren Willen.
+37=138.03 141.77 Wenn du es ernst meinst, brauchst du Hilfe. Und ich war schon im Turnier.
+38=141.77 143.90 Bei den letzten Thronbesteigungsriten warst du nicht dabei.
+39=143.90 149.23 Nee, zum Kaiser tauge ich nicht. Aber ich war ein paar Jahre in der Liandri-Liga.
+40=149.23 151.47 Wann hörst du auf, mich zu überraschen?
+41=151.87 155.60 Wenn du anfängst aufzupassen. Ich kann dir wohl ein paar Tricks zeigen.
+42=155.60 158.23 So sei es. Wir fangen heute Nacht an.
+
+[03_AscPre3]
+1=1.83 3.67 Ich dachte, wir hätten eine Abmachung!
+2=3.83 6.20 Ah, was meinst du nur, liebe Selket?
+3=6.33 8.67 - Anubis! Er ist im Turnier.
+4=9.10 13.17 Nach alter Tradition stehen eure kleinen Thronbesteigungsriten jedem offen.
+5=13.50 17.50 Ich habe es schon gesagt: Ich will ihn draußen haben.
+6=18.13 21.57 - Hmmm ... Laut Akte stammt er aus einer langen Reihe von Champions.
+7=21.77 23.93 Aber viel Erfolg hatte er nicht.
+8=24.13 28.30 Er ist ein Feigling. Vor zehn Jahren stieg er aus dem Turnier aus und rannte davon wie ein Hund.
+9=28.50 30.43 Ging zur Legion, wie ich sehe.
+10=30.57 32.43 Seine junge Braut ließ er auch zurück.
+11=32.73 34.40 Aber das wusstest du ja, nicht wahr?
+12=34.67 36.27 Kümmert euch einfach darum!
+13=40.70 43.33 Oh, das werden wir, nur keine Sorge!
+
+[04a_AscPre5]
+1=11.37 13.27 Sobek, wir haben Gesellschaft!
+2=13.27 15.40 - Was zum ...?!
+3=15.40 16.50 [Schreie]
+
+[04_AscPre6]
+1=6.30 10.17 Hmmmmm ... Noch so ein kleiner Hitzkopf, genau wie Selket.
+2=12.17 15.53 ... Entscheidungen, Entscheidungen.
+3=18.90 22.80 Das hat Spaß gemacht. Bots sind prima Zielscheiben.
+4=22.80 25.60 - Ich freue mich darauf, den Liandri persönlich zu danken.
+5=25.60 27.63 - Deine Beerdigung.
+6=55.87 59.43 Bist du dir sicher ... was sie angeht?
+7=59.60 62.67 Ich kenne sie besser als jeder andere. Sie muss aufgehalten werden.
+8=63.03 64.53 Vielleicht hat sie sich geändert.
+9=64.80 69.43 Selket ist eine Viper. Ihre Familie will die Macht des Zepters, nicht die Pflichten des Throns.
+10=69.70 75.17 Dann muss dir jemand den Rücken freihalten, Kleiner. Und zwar auch im Turnier.
+11=75.53 77.17 Brauchst einen Partner.
+12=77.17 80.33 Ich habe schon einen Partner. Einen Legionär sogar.
+13=80.60 84.30 Echt? Na gut, du musst mir ja nicht alles erzählen.
+14=85.47 91.03 Du würdest ihn mögen. Ein mürrischer, abgehalfterter alter Sergeant. Zu dumm für den Ruhestand. Schießt aber großartig.
+15=91.03 94.60 Oh. Klar, ich mach mit. Aber du musst mithalten.
+
+[05_AscPre7]
+1=9.93 11.37 Wie fühlt es sich an?
+2=11.50 13.43 Es fühlt sich ... richtig an.
+3=14.43 15.17 Außer ...
+4=15.93 19.00 ... dem hier. Ich fühle mich wie ein Maskottchen, nicht wie ein Krieger.
+5=19.30 21.87 Deine Eltern haben dich nach dem Schakal benannt, nicht ich.
+6=22.07 25.93 Ein Schakal ist ein Hund! Ich bin nach dem Gott des Todes benannt!
+7=25.93 29.37 Hey, ganz ruhig. Spar dir das für die Kamera auf.
+8=29.77 35.17 Ich habe stundenlang Haftungsformulare ausgefüllt, und morgen früh ist Deathmatch. Und du willst schon wieder üben?
+9=35.63 40.07 In einer Turnierarena ist alles anders. Ich will nicht, dass du überrumpelt wirst.
+10=40.33 42.07 Nach dieser Woche kann mich nichts mehr überraschen.
+11=44.70 46.00 Überraschung, Kleiner.
+12=51.50 52.23 Was zum ...?
+13=54.00 55.30 ... Teufel machst du da?!
+14=56.70 58.57 Die Teleporter ändern einiges, was?
+15=61.40 63.50 Noch eine Stunde Training könnte nicht schaden.
+16=64.07 65.13 So gefällst du mir.
+
+[06_Asc01]
+1=3.67 7.97 Willkommen zur ersten Runde der fünfhundertdreiundzwanzigsten Thronbesteigungsriten der Nakhti.
+2=7.97 11.47 Bei mir ist Malcolm, dem Kampfturniere nicht fremd sind.
+3=11.47 12.77 Schön, hier zu sein.
+4=12.77 14.83 Es ist ein schöner Morgen hier in der Hauptstadt der Nakhti ...
+5=14.83 16.70 ... aber gleich wird es hässlich.
+6=16.97 19.87 Acht Jahre ist es her, dass Kaiser Hasan das Zepter errang.
+7=19.87 22.13 Nun ist er erkrankt und muss abtreten.
+8=22.33 26.47 Nun sind Hunderte Anwärter vom ganzen Planeten hier, um für den Thron zu kämpfen ...
+9=26.47 28.00 oder bei dem Versuch zu sterben.
+10=28.47 32.13 Wer dieses Jahr die Playoffs erreicht, qualifiziert sich auch für die große Liga —
+11=32.13 33.83 das große Liandri-Turnier.
+12=33.83 37.47 Dieser Wettkampf mag klein sein, aber er wird euch nicht enttäuschen.
+13=37.47 40.07 Uralte Traditionen, ein letzter Kampf auf Leben und Tod ...
+14=40.07 44.13 und all das Gemetzel, das man von einem offiziellen Liandri-Turnier erwartet.
+15=44.13 46.27 Ich kann's kaum erwarten.
+16=46.27 47.67 Kommen wir zur Action.
+
+[07_Asc02]
+1=25.13 27.57 Ich habe euch schon einmal enttäuscht, Ahnen ...
+2=28.03 28.70 vergebt mir.
+3=32.90 36.90 Doch vergebt ihnen nicht ihren Frevel.
+4=37.87 39.33 Ihr werdet stolz auf mich sein.
+
+[08_Asc03]
+1=10.57 13.43 Ich hab gehört, als Anubis Darius besiegte, da ...
+2=18.57 20.77 da riss er ihm die Arme ab und fraß sie!
+3=25.37 27.10 Dann gehen wir zusammen auf ihn los.
+4=27.10 30.33 Nein, nein ... die Liandri mögen keine Betrüger! [Lacht nervös]
+5=32.50 36.10 Nein, es sei denn, es war ihre Idee.
+6=36.10 38.37 - [Lacht nervös]
+
+[09_Asc04]
+1=1.03 4.47 Willkommen zurück zu unserer Live-Übertragung der Thronbesteigungsriten der Nakhti.
+2=4.47 7.07 Heute gibt es den ganzen Tag Team-Deathmatch.
+3=7.17 9.60 Malcolm, was hältst du von der nächsten Begegnung?
+4=9.83 14.97 - Anubis ist ein Neuling, der es gegen alle Erwartungen – und gegen einige harte Schützen – bis hierher geschafft hat.
+5=15.30 18.90 Sein Teamkollege soll Erfahrung in Liandri-Turnieren haben?
+6=19.10 23.40 Sobek hatte Potenzial, war aber nicht sehr beliebt und konnte keinen Sponsor halten.
+7=23.40 24.97 Schön, ihn wieder in der Arena zu sehen.
+8=25.37 30.97 Natürlich blicken alle auf die zentrale Arena, wo Selket und ihr Partner Apophis ihre Gegner bestrafen.
+9=30.97 32.77 Zurück zur Action.
+
+[10_Asc05]
+1=1.00 8.23 Die Skaarj. Ihre Brutalität ist in der ganzen Galaxis legendär. Zweifellos die bösartigsten Krieger überhaupt.
+2=8.33 11.77 Und das macht meinen Gast zu einem gefürchteten Turnierteilnehmer.
+3=11.77 14.23 Szalor, willkommen.
+4=14.63 16.33 Schön, hier zu sein.
+5=16.50 20.13 Kommen wir gleich zur Sache. Warum hassen die Skaarj die Menschen?
+6=20.37 22.60 Ihr habt unsere Königin getötet.
+7=22.90 27.20 Sicher, aber das war am Ende des Krieges. Warum habt ihr unsere Kolonien angegriffen?
+8=27.53 30.50 Wir hegen keinen Groll gegen Menschen ...
+9=30.50 33.20 Da bin ich aber erleichtert! Ihr habt es hier zuerst gehört.
+10=33.40 37.90 Wir unterwerfen alle minderwertigen Rassen, nicht nur Menschen.
+11=38.17 44.37 Ooo-kay, weiter im Text. Dein nächster Gegner ist irgendein Nakhti-Soldat ... Anubis.
+12=47.33 50.80 Es muss hart sein, einem „minderwertigen Menschen“ als Ebenbürtigem gegenüberzutreten.
+13=50.80 52.63 Nicht ebenbürtig.
+14=52.67 54.40 Dann eben als Gegner.
+15=55.20 62.17 Hmm ... Es ist ... unbefriedigend ... sie zu zerreißen, nur damit sie wieder auferstehen.
+16=63.13 69.17 Dein nächstes Match ist eine Nali-Jagd. Manche hielten es für unklug, einem Skaarj in einem Spiel zu begegnen, das die Skaarj erfunden haben.
+17=69.53 74.10 Es ist immer unklug, gegen einen Skaarj-Krieger zu kämpfen.
+18=74.17 76.53 Erzähl mir von den Nali. Wie sind sie so?
+19=76.53 81.90 Sie sind Schafe. Sie abzuschlachten nimmt einem fast die Freude am Töten.
+20=82.80 87.80 Fast ... [Lacht irre]
+
+[11_Asc06]
+1=2.70 4.03 [Verführerische Frauenstimme] Liandri ...
+2=6.10 8.57 [Sprecher] Wir waren die Pioniere der Haushaltsrobotik.
+3=11.20 12.13 [Verführerische Frauenstimme] Liandri ...
+4=13.93 17.73 [Sprecher] Und wir werden eure Welt verändern. Schon wieder.
+5=18.80 20.13 [Verführerische Frauenstimme] Bleibt dran ...
+
+[12_Asc07]
+1=1.03 6.03 Als Nächstes kommt unser erstes Überdosis-Match. Malcolm, erklärst du uns die Regeln?
+2=6.43 10.80 Überdosis ist schon in Ordnung. Aber die Fans wissen: Die wahre Geschichte ist Lauren.
+3=11.07 14.50 Wir freuen uns, sie wieder im Ring zu sehen. Sie sieht toll aus!
+4=14.60 18.77 Lauren war so zäh, wie es nur geht. Sie war jahrelang mit mir und Thunder Crash unterwegs.
+5=18.77 21.63 Aber als Brock starb, drehte sie durch und brachte sich um.
+6=22.17 27.10 Doch dank der Liandri Mining Corporation kämpft sie jetzt besser denn je.
+7=27.17 29.37 Dank der Phayder-Attentäter, meinst du.
+8=29.83 37.13 Der Necris-Prozess wurde von den Phayder erfunden. Ihr berühmtes Motto lautet: „Niemand tötet wie die Toten.“
+9=37.20 41.37 Aber die Liandri zahlten ihnen ein Vermögen, um Lauren zurück ins Turnier zu holen.
+10=41.57 45.90 Aus reiner Herzensgüte. Wie man hört, ist sie überglücklich, wieder da zu sein.
+11=46.30 47.40 Und ob!
+12=47.40 53.73 Natürlich können Außenweltler den Thron nicht gewinnen, aber für sie ist es eine tolle Chance, sich auf das große Turnier vorzubereiten.
+
+[13_Asc09]
+1=6.90 7.90 Selket!
+2=11.60 12.70 Netter Hund.
+3=12.70 14.33 Zurück, alter Mann!
+4=14.47 18.57 So. Anubis traut sich immer noch nicht, seine Kämpfe selbst auszutragen.
+5=18.57 19.80 Das überrascht mich nicht.
+6=20.07 23.73 Es hat dir gefallen, ihm das Herz herauszureißen, was? Und jetzt willst du es wirklich tun.
+7=23.93 25.93 Wozu? Es ist das Herz eines Feiglings.
+8=26.10 27.27 Er ist kein Feigling.
+9=27.50 29.23 Er ist aus dem Turnier ausgestiegen ...
+10=29.33 33.20 ... wegen der Politik! Und dann hast du ihn fallen lassen wie ein Stück heiße Scheiße.
+11=33.20 37.23 Er lief vor der Politik davon. Und den willst du als Kaiser?
+12=38.60 40.00 Besser als eine Hure der Liandri.
+13=41.97 42.87 Uh!
+14=46.93 51.07 Er hat unser Volk schon einmal im Stich gelassen. Eine zweite Chance gebe ich ihm nicht.
+15=52.53 56.43 Nein. Lass ihn leben. Er hält Anubis nur auf.
+
+[14_Asc10]
+1=0.40 4.50 [Rückblende, Selket] Die Krone ist nichts für Feiglinge, und ich auch nicht.
+2=7.60 8.93 Hey, Kleiner.
+3=10.40 11.33 Malcolm.
+4=11.60 16.63 Ja. Hör zu, ich will dich in meinem Team, im richtigen Turnier. Für Thunder Crash.
+5=17.33 23.47 Danke, aber das hier ist meine Heimat. Selbst wenn ich mich qualifiziere, endet es hier.
+6=24.17 25.93 Klug. Steig aus, solange du kannst.
+7=27.33 29.57 Aber du bist zu gut für dein eigenes Wohl.
+8=30.13 31.20 - Anubis!
+9=33.57 34.63 Stell dich mir!
+10=36.73 40.00 Du musst Apophis sein. Na toll.
+11=40.47 43.10 Selket bat mich, ein Geschenk zu überbringen.
+12=44.17 47.10 Ich wollte dich im Turnier schlagen, aber das hier tut es auch.
+13=47.87 51.27 Apropos zufriedengeben – wie geht's Selket?
+14=53.50 56.13 Schnapp ihn! Reiß ihn in Stücke!
+
+[15_Asc11]
+1=2.83 4.27 [Verführerische Frauenstimme] Liandri ...
+2=6.43 8.57 [Sprecher] Wir waren die Pioniere der Haushaltsrobotik.
+3=11.13 11.97 [Verführerische Frauenstimme] Liandri ...
+4=12.43 16.80 [Sprecher] Die Liandri-Forschung präsentiert voller Stolz das neueste Mitglied unserer Familie.
+5=17.70 21.10 Schlicht der fortschrittlichste Androide aller Zeiten.
+6=21.37 26.37 Sie ist so klug und so robust, dass wir sie sogar im großen Turnier angemeldet haben.
+7=27.07 30.03 Hausarbeit wird nie wieder dieselbe sein.
+
+[15_AscFin1]
+1=4.60 7.80 [Kommentator] Willkommen zu den Playoffs! Sieben Finalisten sind noch übrig.
+2=7.80 13.10 Sie haben sich alle für das große Liandri-Turnier qualifiziert, aber heute denken sie nur an den Kaiserthron.
+3=13.40 19.93 Zuerst ein kurzer Blick auf die Regeln. Das Viertelfinale ist ein Deathmatch zu sechst, das der Punktbeste überspringen darf ...
+4=20.07 23.53 ... und das ist Selket. Niemand kam auch nur in die Nähe ihrer Punkte.
+5=23.97 30.97 Selket und die drei Besten des Viertelfinales treffen in zwei Halbfinal-Deathmatches aufeinander, die Paarungen entscheidet das Los.
+6=31.17 37.90 Die Sieger kämpfen im Finale auf Leben und Tod. Der Gewinner wird Kaiser. Der Verlierer fährt im Sarg nach Hause.
+7=38.23 41.87 Unsere Teilnehmer sind bereit, also werfen wir einen letzten Blick auf sie.
+8=42.07 43.43 [Die Menge jubelt]
+9=45.13 49.30 [Ansager] Die Prinzessin der Schmerzen: Selket!
+10=71.40 74.77 [Ansager] ... und der Herausforderer aus dem Nördlichen Ödland ...
+11=74.77 76.87 ... Anubis!
+
+[16_AscFin2]
+1=1.90 7.57 Was für ein unglaubliches Match. Großartige Leistungen von allen, aber drei Teilnehmer gehen mit leeren Händen nach Hause.
+2=7.77 11.27 Malcolm, überrascht es dich, Anubis im Halbfinale zu sehen?
+3=11.50 16.33 Nein. Das Kämpfen liegt ihm im Blut – von seiner Großmutter, der verstorbenen Kaiserin Seshafi.
+4=16.60 22.83 Aber vor acht Jahren wandte er sich von der Kampftradition seiner Familie ab, ganz zu schweigen von seiner arrangierten Ehe mit Selket.
+5=23.10 30.33 Das Turnier auszulassen war eine Sache, aber eine Braut wie Selket zu verärgern war Selbstmord. Ich wette, sie brennt darauf, ihm in der Arena zu begegnen.
+6=30.90 35.67 Nun, das wäre spannend, aber die Halbfinal-Paarungen sind völlig zufällig.
+7=39.70 41.23 Ja. Zufällig.
+
+[18_AscFin4]
+1=25.20 26.07 Nervös?
+2=26.50 29.03 Wenn dir flau ist, solltest du dich setzen.
+3=29.43 30.40 Es geht schon.
+4=41.67 43.97 Letzte Chance wegzulaufen. Feigling.
+5=43.97 47.60 Das Einzige, was ich je fürchtete, war das, was ich in deinem Herzen sah.
+6=47.70 50.40 Ich habe dich geprüft. Und du hast versagt.
+7=50.43 54.30 Ich habe versagt? Du warst es doch, die den Schwanz einzog und floh.
+8=54.43 59.43 Deine machtgierige Familie hat unsere Ehe arrangiert. Aber das war mir egal.
+9=59.77 61.03 Ich habe dich geliebt.
+10=62.37 68.53 Ich verließ das Turnier, um zu sehen, was du mehr wolltest: einen Kaiser ... oder einen Ehemann.
+11=70.73 74.70 Ausreden. Du hattest Angst. Schwächling.
+12=74.77 76.23 - Glaub, was du willst.
+13=76.30 79.50 Ja, ich habe das Turnier verlassen – aber du hast mich verlassen.
+14=79.63 81.60 ... Und ohne dich wollte ich nicht herrschen.
+15=81.80 83.87 Ich war ein dummes, verknalltes Mädchen.
+16=84.00 88.40 Meine Familie hielt mich davon ab, dir nachzulaufen ... und ich danke ihr jeden Tag dafür.
+17=89.77 91.30 Deine Familie hielt dich ab?
+18=93.07 96.50 - Sie warten. Zeit zu gehen.
+19=96.67 97.50 - Lass sie warten.
+20=98.30 101.67 Ich habe jahrelang gewartet. Wir müssen nicht ...
+21=101.67 103.30 Keine ... Lügen ... mehr!
+22=106.57 109.50 *[Kommentator] ... die Prinzessin der Schmerzen: Selket!
+23=110.43 112.57 Ich wünschte, es gäbe einen anderen Weg.
+24=112.90 115.47 *[Menge] Selket! Selket! Selket!
+25=115.47 119.50 *[Kommentator] ... und der Herausforderer aus dem Nördlichen Ödland, Aaaaa-nubis!
+26=122.30 126.80 *[Ansager] Selket gegen Anubis!
+27=130.33 135.33 Die Liandri werden uns aus dem finsteren Mittelalter führen. Tradition bedeutet unserem Volk nichts.
+28=135.33 137.93 Jetzt bin ich seine Zukunft.
+29=137.93 139.83 - Da steht ihm eine Überraschung bevor.
+30=139.83 141.00 - Die alten Bräuche sind tot
+31=141.00 143.03 Dann musst du eben mit ihnen sterben.
+32=143.13 144.07 *[Ansager] Bereit ...
+33=144.07 145.07 *3 ...
+34=145.47 146.37 *2 ...
+35=148.13 149.20 *Kampf!
+
+[19_AscFin6]
+1=5.40 11.03 Du hast mich ... wirklich geliebt? ... Hätte ich nur ...
+2=11.03 12.37 [Ringt nach Luft]
+3=18.17 23.47 [Kommentator] ... unglaublichen Thronbesteigungsriten gehen zu Ende. Nochmals Glückwunsch an den neuen Kaiser.
+4=23.80 27.67 In ein paar Wochen berichten wir wieder täglich vom großen Liandri-Turnier.
+5=27.93 29.43 [Malcolm] Gute Nacht allerseits!
+6=31.87 37.53 Kaiser Anubis. Es gibt so viel zu tun! Die Krönung, die Interviewtermine ...
+7=38.03 41.10 Ich war hier, um sie aufzuhalten, nicht um zu siegen.
+8=42.10 43.83 Und jetzt habe ich alles verloren.
+9=44.80 46.67 Seien Sie nicht albern, Ihre Quoten sind fantastisch!
+10=49.73 52.70 Es wäre uns eine Ehre, Sie im großen Turnier zu sponsern.
+11=52.87 55.47 Scheiß auf euer Turnier. Ich bin fertig damit.
+12=56.00 57.57 Es muss nicht so enden.
+13=58.13 59.97 Sie muss nicht so enden.
+14=62.60 65.80 Nicht einmal der Kaiser der Nakhti kann sich den Necris-Prozess leisten ...
+15=66.03 69.00 Aber ihr könntet es. Wollt ihr das sagen?
+16=69.63 72.70 Genau. Sie siegen weiter, wir zahlen weiter.
+17=72.90 74.20 Ein Pakt mit dem Teufel.
+18=74.43 76.20 Alles eine Frage der Perspektive.
+19=78.83 79.40 Tut es.
+20=82.50 84.30 Ich verdiene es nicht, dieses Volk zu führen.
+21=84.53 88.00 Keine Sorge. Wir kümmern uns um alles, solange Sie weg sind.
+22=88.87 93.03 „Scheiß auf euer Turnier.“ Das ist perfekt! Das nehmen wir in die Pressemitteilung ...

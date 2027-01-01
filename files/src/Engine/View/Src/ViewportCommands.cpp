@@ -5,6 +5,7 @@
 
 #include "Engine.h"
 #include "UnNet.h"
+#include "UnMovieScreen.h"
 
 // Returns whether that was all. Some do nothing in a network game and leave it to others.
 struct FViewportCommand
@@ -96,6 +97,7 @@ static UBOOL UseLanguage(UViewport*, const TCHAR* Text, FOutputDevice& Ar)
 		UObject::SetLanguage(*Language);
 		GConfig->SetString(TEXT("Engine.Engine"), TEXT("Language"), *Language);
 		GConfig->Flush(0);
+		FMovieScreen::ChooseSubtitles();
 	}
 	Ar.Log(UObject::GetLanguage());
 	return 1;

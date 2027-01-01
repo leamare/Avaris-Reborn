@@ -6,9 +6,146 @@ static const FLOAT FrameWidth = 640.f, FrameHeight = 480.f;
 static const FLOAT PictureTop = 96.f, PictureBottom = 384.f, SubtitleBottom = 456.f;
 
 static UMovieMaterial* LoadingMovie = NULL;
-static UFont* LoadingFont = NULL;
 static DOUBLE LoadingSince = 0.;
 static FString RequestedMovie;
+
+static UFont* GetMovieFont()
+{
+	static UFont* Font = NULL;
+	if( !Font )
+	{
+		Font = LoadObject<UFont>( NULL, TEXT("T_Fonts2.SuiGeneris_20pt"), NULL, LOAD_NoWarn | LOAD_Quiet, NULL );
+		if( Font )
+			Font->AddToRoot();
+	}
+	return Font;
+}
+
+// The movies have English subtitles in their pictures. Those of other languages are in Subtitles.<language>, a section
+// for each movie: 1=3.67 7.97 Text. A star before the text is for voices of a screen in the background, | begins a new line.
+struct FSubtitle
+{
+	FLOAT Start, End;
+	UBOOL Background;
+	FString Text;
+};
+static TArray<FSubtitle> Subtitles;
+
+static void LoadSubtitles( const TCHAR* Filename )
+{
+	guard(LoadSubtitles);
+	Subtitles.Empty();
+	FString Name = Filename;
+	Name = Name.Mid( Max(Name.InStr(TEXT("/"),1),Name.InStr(TEXT("\\"),1)) + 1 );
+	if( Name.InStr(TEXT("."),1) != INDEX_NONE )
+		Name = Name.Left( Name.InStr(TEXT("."),1) );
+	for( INT i=1; ; i++ )
+	{
+		const FString Line = Localize( *Name, *FString::Printf(TEXT("%i"),i), TEXT("Subtitles"), UObject::GetLanguage(), 1 );
+		FString Start, Rest, End, Text;
+		if( !Line.Split(TEXT(" "),&Start,&Rest) || !Rest.Split(TEXT(" "),&End,&Text) )
+			break;
+		FSubtitle& Subtitle = Subtitles( Subtitles.AddZeroed() );
+		Subtitle.Start = appAtof( *Start );
+		Subtitle.End = appAtof( *End );
+		Subtitle.Background = Text.Left(1) == TEXT("*");
+		Subtitle.Text = Subtitle.Background ? Text.Mid(1) : Text;
+	}
+	unguard;
+}
+
+// New profiles have the subtitles off. A player whose language is not spoken needs them.
+void FMovieScreen::ChooseSubtitles()
+{
+	guard(FMovieScreen::ChooseSubtitles);
+	const TCHAR* const Language = UObject::GetLanguage();
+	UPlayerProfile::StaticClass()->GetDefaultObject<UPlayerProfile>()->bCinematicCaptions =
+		GFileManager->FileSize( *FString::Printf(TEXT("%sSubtitles.%s"),UObject::GetLocalizationFolder(),Language) ) > 0 &&
+		GFileManager->FileSize( *FString::Printf(TEXT("../Sounds/A_Announcer_%s.xwb"),Language) ) <= 0;
+	unguard;
+}
+
+// Breaks a text that is too long into lines of about the same length.
+static void BreakLines( UFont* Font, const FString& Text, FLOAT MaxWidth, TArray<FString>& Lines )
+{
+	guard(BreakLines);
+	FString Line, Rest = Text;
+	if( Text.Split(TEXT("|"),&Line,&Rest) )
+	{
+		BreakLines( Font, Line, MaxWidth, Lines );
+		BreakLines( Font, Rest, MaxWidth, Lines );
+		return;
+	}
+	TArray<FString> Words;
+	while( Rest.Split(TEXT(" "),&Line,&Rest) )
+		Words.AddItem( Line );
+	Words.AddItem( Rest );
+
+	FLOAT Width, Height;
+	Font->StrLen( *Text, Width, Height );
+	const INT Wanted = appCeil( Width / MaxWidth );
+	const INT First = Lines.Num();
+	for( FLOAT Limit = Width / Max(Wanted,1); ; Limit += MaxWidth * 0.02f )
+	{
+		const UBOOL Last = Limit >= MaxWidth;
+		Lines.Remove( First, Lines.Num() - First );
+		Line = Words(0);
+		for( INT i=1; i<Words.Num(); i++ )
+		{
+			const FString Longer = Line + TEXT(" ") + Words(i);
+			Font->StrLen( *Longer, Width, Height );
+			if( Width > Min(Limit,MaxWidth) )
+			{
+				Lines.AddItem( Line );
+				Line = Words(i);
+			}
+			else Line = Longer;
+		}
+		Lines.AddItem( Line );
+		if( Last || Lines.Num() - First <= Wanted )
+			return;
+	}
+	unguard;
+}
+
+static void Print( UCanvas* Canvas, UFont* Font, const TCHAR* Text, FLOAT X, FLOAT Y, FLOAT Scale, FColor Color )
+{
+	Canvas->Style = STY_Alpha;
+	Canvas->Color = Color;
+	Canvas->CurX = X;
+	Canvas->CurY = Y;
+	Canvas->ClippedPrint( Font, Scale, Scale, Text );
+	Canvas->Flush();
+}
+
+// X, Y and Scale are of the frame of 640x480.
+static void DrawSubtitles( UCanvas* Canvas, FLOAT Time, FLOAT X, FLOAT Y, FLOAT Scale )
+{
+	guard(DrawSubtitles);
+	UFont* const Font = GetMovieFont();
+	if( !Font )
+		return;
+	FLOAT Width, Height;
+	Font->StrLen( TEXT("A"), Width, Height );
+	for( INT Background=0; Background<2; Background++ )
+		for( INT i=0; i<Subtitles.Num(); i++ )
+		{
+			const FSubtitle& Subtitle = Subtitles(i);
+			if( Subtitle.Background != Background || Time < Subtitle.Start || Time >= Subtitle.End )
+				continue;
+			const FLOAT LineHeight = Background ? 14.f : 17.f, TextScale = LineHeight / Max( Height, 1.f );
+			TArray<FString> Lines;
+			BreakLines( Font, Subtitle.Text, 560.f / TextScale, Lines );
+			for( INT j=0; j<Lines.Num(); j++, Y += LineHeight * Scale )
+			{
+				FLOAT LineWidth, Unused;
+				Font->StrLen( *Lines(j), LineWidth, Unused );
+				Print( Canvas, Font, *Lines(j), X + (FrameWidth - LineWidth*TextScale) * 0.5f * Scale, Y, TextScale * Scale,
+					Background ? FColor(150,150,150) : FColor(235,235,235) );
+			}
+		}
+	unguard;
+}
 
 UMovieMaterial* FMovieScreen::CreateMovie( const TCHAR* Filename )
 {
@@ -61,25 +198,28 @@ UBOOL FMovieScreen::Draw( UViewport* Viewport, UMovieMaterial* Movie, FLOAT Time
 	const FLOAT Width = FrameWidth * Scale, Height = (Bottom - Top) * Scale;
 	const FLOAT X = appRound( (Viewport->SizeX - Width) * 0.5f ), Y = appRound( (Viewport->SizeY - Height) * 0.5f );
 	FCanvasUtil Tile( &Viewport->RenderTarget, Viewport->RI );
+	Viewport->Canvas->Update();
 	// The first look at the movie opens it, its size is only known after that.
 	Viewport->RI->SetMaterial( Movie );
 	const UBOOL Shown = Movie->LastD3DTexture != 0 && !Movie->bHasError;
 	if( Shown )
 	{
 		const FLOAT Lines = Movie->MaterialVSize() / FrameHeight;
-		Tile.DrawTile( X, Y, X + Width, Y + Height, 0.f, Top * Lines, Movie->MaterialUSize(), Bottom * Lines, 1.f / FAR_CLIPPING_PLANE, Movie, FColor(255,255,255) );
+		// Our own subtitles cover those in the picture.
+		const FLOAT End = Subtitles.Num() ? Min( Bottom, PictureBottom ) : Bottom;
+		Tile.DrawTile( X, Y, X + Width, Y + (End - Top) * Scale, 0.f, Top * Lines, Movie->MaterialUSize(), End * Lines, 1.f / FAR_CLIPPING_PLANE, Movie, FColor(255,255,255) );
 		Tile.Flush();
+		if( Bottom > End )
+			DrawSubtitles( Viewport->Canvas, Time, X, Y + (End + 4.f - Top) * Scale, Scale );
 	}
-	if( Text && LoadingFont )
+	UFont* const LoadingFont = Text ? GetMovieFont() : NULL;
+	if( LoadingFont )
 	{
 		// It ends where that of the original does.
 		FLOAT TextWidth = 0.f, TextHeight = 0.f;
 		LoadingFont->StrLen( Text, TextWidth, TextHeight );
 		const FLOAT TextScale = Scale * 20.f / Max( TextHeight, 1.f );
-		Tile.CanvasToScreen = FScaleMatrix( FVector(TextScale,TextScale,1.f) ) *
-			FTranslationMatrix( FVector(X + 598.f * Scale - TextWidth * TextScale, Y + 425.f * Scale, 0.f) ) * Tile.CanvasToScreen;
-		Tile.DrawString( 0, 0, Text, LoadingFont, FColor(150,150,150) );
-		Tile.Flush();
+		Print( Viewport->Canvas, LoadingFont, Text, X + 598.f * Scale - TextWidth * TextScale, Y + 425.f * Scale, TextScale, FColor(150,150,150) );
 	}
 	Viewport->MovieTime = -1.f;
 	Viewport->Unlock();
@@ -131,8 +271,10 @@ void FMovieScreen::Play( UViewport* Viewport, UAudioSubsystem* Audio, const TCHA
 
 	// Credits, trailers and logos fill their frame.
 	const UBOOL Cinematic = FString(Filename).Caps().InStr( TEXT("_ASC") ) != INDEX_NONE;
-	const UBOOL Subtitles = !Viewport->Profile || Viewport->Profile->bCinematicCaptions;
-	const FLOAT Top = Cinematic ? PictureTop : 0.f, Bottom = !Cinematic ? FrameHeight : Subtitles ? SubtitleBottom : PictureBottom;
+	const UBOOL Captions = !Viewport->Profile || Viewport->Profile->bCinematicCaptions;
+	const FLOAT Top = Cinematic ? PictureTop : 0.f, Bottom = !Cinematic ? FrameHeight : Captions ? SubtitleBottom : PictureBottom;
+	if( Cinematic && Captions )
+		LoadSubtitles( Filename );
 
 	if( Audio )
 		Audio->NotifyPauseChange( 1 );
@@ -146,6 +288,7 @@ void FMovieScreen::Play( UViewport* Viewport, UAudioSubsystem* Audio, const TCHA
 		appSleep( 0.004f );
 		Shown = Draw( Viewport, Movie, appSeconds() - Start, Top, Bottom, NULL );
 	}
+	Subtitles.Empty();
 	Movie->Dispose();
 	Movie->RemoveFromRoot();
 	if( Audio )
@@ -181,9 +324,6 @@ void FMovieScreen::BeginLoading( UViewport* Viewport )
 	{
 		LoadingMovie = CreateMovie( TEXT("../Textures/Movies/UI_LoadingMovie.xmv") );
 		LoadingMovie->bPlayLooping = 1;
-		LoadingFont = LoadObject<UFont>( NULL, TEXT("T_Fonts2.SuiGeneris_20pt"), NULL, LOAD_NoWarn | LOAD_Quiet, NULL );
-		if( LoadingFont )
-			LoadingFont->AddToRoot();
 	}
 	LoadingMovie->bReset = 1;
 	LoadingSince = appSeconds();

@@ -4,3 +4,8 @@ True="Да"
 False="Нет"
 Yes="Да"
 No="Нет"
+
+[Progress]
+Saving="Сохранение файла %s..."
+Loading="Загрузка %s"
+Closing="Завершение"
