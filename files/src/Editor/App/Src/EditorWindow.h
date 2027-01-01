@@ -9,6 +9,7 @@
 #include "FileDialog.h"
 #include "PropertyPanel.h"
 #include "SDLDrv.h"
+#include "ScriptWindow.h"
 #include "imgui.h"
 
 // A view of the map in a panel of its own.
@@ -138,6 +139,11 @@ private:
 	void ShowObject(UObject* Object, const TCHAR* Title);
 	UBOOL BeginProperties(const TCHAR* Title, UBOOL& bOpen);
 
+	// ScriptWindow.cpp.
+	FScriptWindow	Scripts;
+	UBOOL			bAskScripts = 0;				// Before the program ends.
+	UBOOL RunWithoutMap(const std::function<UBOOL()>& Task);
+
 	// LogPanel.cpp.
 	void ShowLog();
 	void ShowStatusBar();
@@ -145,6 +151,7 @@ private:
 
 // Theme.cpp.
 extern ImFont* GTitleFont;
+extern ImFont* GCodeFont;
 void SetupTheme(FLOAT Scale);
 
 // ToolBars.cpp.

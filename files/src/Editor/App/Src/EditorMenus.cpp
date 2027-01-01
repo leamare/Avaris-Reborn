@@ -129,6 +129,7 @@ static const FMenuEntry ActorEntries[] =
 {
 	MENU_ITEM("Properties", "EDITOR PROPERTIES", 0),
 	MENU_ITEM("Defaults of the Class", "EDITOR DEFAULTS", 0),
+	MENU_ITEM("Edit the Script", "EDITOR SCRIPT", 0),
 	MENU_LINE,
 	MENU_BEGIN("Edit"),
 		MENU_ITEM("Cut", "EDIT CUT", 0),

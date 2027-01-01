@@ -1,0 +1,23 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnEdTran.cpp b/src/Editor/Src/UnEdTran.cpp
+similarity index 95%
+rename from Avaris-UC2004/Editor/Src/UnEdTran.cpp
+rename to src/Editor/Src/UnEdTran.cpp
+index 09457c6ca49de024c4d5252c63a491686e6358ae..f8de8abb41e7a44325b2f9af4b0e7e0c599a3caa 100644
+--- a/Avaris-UC2004/Editor/Src/UnEdTran.cpp
++++ b/src/Editor/Src/UnEdTran.cpp
+@@ -188,6 +188,15 @@ private:
+ 			{
+ 				ArIsLoading = ArIsTrans = 1;
+ 			}
++			// Code of scripts is looked at one instruction ahead.
++			INT Tell()
++			{
++				return Offset;
++			}
++			void Seek( INT InPos )
++			{
++				Offset = InPos;
++			}
+ 		private:
+ 			void Serialize( void* Data, INT Num )
+ 			{

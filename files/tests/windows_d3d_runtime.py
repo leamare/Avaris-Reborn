@@ -644,7 +644,7 @@ def main():
             link_dll(module, objects, dependencies, ["/nodefaultlib:libcpmt"])
         pictures = output / "objects/Setup"
         pictures.mkdir(parents=True, exist_ok=True)
-        for array, name in (("MichromaTtf", "Michroma-Regular.ttf"), ("TekturTtf", "Tektur-SemiBold.ttf"), ("TablerIconsTtf", "TablerIcons.ttf"), ("LogoPng", "Logo.png")):
+        for array, name in (("MichromaTtf", "Michroma-Regular.ttf"), ("TekturTtf", "Tektur-SemiBold.ttf"), ("TablerIconsTtf", "TablerIcons.ttf"), ("JetBrainsMonoTtf", "JetBrainsMono.ttf"), ("LogoPng", "Logo.png")):
             subprocess.run(["xxd", "-i", "-n", array, str(root / "src/Assets" / name), str(pictures / f"{array[:-3]}.h")], check=True)
         setup = compile_sources("Setup", cmake_sources(root, "avaris_setup", "STATIC"),
                                 [pictures, root / "src/Commons/Inc", root / "src/ThirdParty/zlib", sdl / "include"] + msvc_includes, extra_flags=cpp17)

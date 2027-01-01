@@ -39,6 +39,12 @@ struct FCompileOptions
 // Makes a class of the text of a .uc file, or gives the class in C++ its text. NULL if that fails.
 UClass* ImportScriptClass(UPackage* Package, const TCHAR* Name, const FString& Text, DWORD Flags, FFeedbackContext* Warn);
 
+// More folders with packages in which included files are looked for.
+extern TArray<FString> GScriptFolders;
+
+// Gives a loaded class the text of a .uc file, for the next CompileScripts.
+UBOOL SetClassScript(UClass* Class, const FString& Text, FFeedbackContext* Warn);
+
 // Compiles the classes that need it. Returns whether there were no errors.
 UBOOL CompileScripts(const FCompileOptions& Options, FFeedbackContext* Warn);
 

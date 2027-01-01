@@ -138,6 +138,29 @@ UBOOL UEditorEngine::MakeScripts(UClass* BaseClass, FFeedbackContext* Warn, UBOO
 	unguard;
 }
 
+EDITOR_API void SetScriptFolders(const TArray<FString>& Folders)
+{
+	GScriptFolders = Folders;
+}
+
+EDITOR_API UBOOL SetScript(UClass* Class, const FString& Text, FFeedbackContext* Warn)
+{
+	return SetClassScript(Class, Text, Warn);
+}
+
+EDITOR_API UBOOL CompileScript(UClass* Class, FFeedbackContext* Warn, FTransactionBase* Transaction, UBOOL Subclasses)
+{
+	guard(CompileScript);
+	FEditorHost Host(Transaction);
+	FCompileOptions Options;
+	Options.Base = Class;
+	Options.Subclasses = Subclasses;
+	Options.Silent = 1;
+	Options.Host = &Host;
+	return CompileScripts(Options, Warn);
+	unguard;
+}
+
 UBOOL UEditorEngine::CheckScripts(FFeedbackContext* Warn, UClass* Class, FOutputDevice& Ar)
 {
 	return AreScriptsUpToDate(Class, Ar);

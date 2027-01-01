@@ -141,3 +141,37 @@ UClass* ImportScriptClass(UPackage* Package, const TCHAR* Name, const FString& F
 	return Class;
 	unguardf((TEXT("(%s)"), Name));
 }
+
+// For a class that is there already and has objects: only its texts change.
+UBOOL SetClassScript(UClass* Class, const FString& FileText, FFeedbackContext* Warn)
+{
+	guard(SetClassScript);
+	FClassText Parts;
+	FClassHeader Header;
+	INT Line = 0;
+	try
+	{
+		const FString Text = PreprocessScript(FileText, Class->GetOuter()->GetName(), FString(Class->GetName()) + TEXT(".uc"), Warn);
+		SplitClassText(*Text, Parts);
+		ReadClassHeader(Parts.Script.c_str(), Header, Line);
+		if (Header.Name != FString(Class->GetName()))
+			appThrowf(TEXT("The script has to start with 'class %s'"), Class->GetName());
+	}
+	catch (const TCHAR* Message)
+	{
+		Warn->Logf(NAME_Error, TEXT("%s(%i): %s"), Class->GetName(), Line, Message);
+		return 0;
+	}
+	if (!Class->ScriptText)
+		Class->ScriptText = new(Class, TEXT("ScriptText"), RF_NotForClient | RF_NotForServer) UTextBuffer;
+	Class->ScriptText->Text = Parts.Script.c_str();
+	if (!Parts.Cpp.empty())
+		Class->CppText = new(Class, TEXT("CppText"), RF_NotForClient | RF_NotForServer) UTextBuffer(Parts.Cpp.c_str());
+	// An empty one would stand for the values that the class has now.
+	Class->DefaultPropText = Parts.Defaults.empty() ? TEXT("\r\n") : Parts.Defaults.c_str();
+	Class->DependentOn = Header.DependentOn;
+	// What the compiler compares is only the code, and here the default properties may have changed.
+	Class->ClassFlags &= ~(CLASS_Parsed | CLASS_Compiled);
+	return 1;
+	unguardf((TEXT("(%s)"), Class->GetName()));
+}

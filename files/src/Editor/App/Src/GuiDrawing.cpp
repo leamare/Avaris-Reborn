@@ -1,5 +1,9 @@
 // Draws the interface of the editor with the renderer of the engine.
 #include "GuiDrawing.h"
+
+#include <string.h>
+
+#include "GuiText.h"
 #include "SharedObjects.h"
 
 // Materials are told from the pictures of ImGui by the lowest bit.
@@ -192,4 +196,44 @@ void DrawGui(UViewport* Window, ImDrawData* Data)
 	RI->PopState();
 	Window->Unlock();
 	unguard;
+}
+
+/*-----------------------------------------------------------------------------
+	Texts.
+-----------------------------------------------------------------------------*/
+
+std::string ToUtf8(const std::string& Text)
+{
+	std::string Result;
+	Result.reserve(Text.size());
+	for (const char Letter : Text)
+	{
+		const DWORD Code = (BYTE)Letter < 128 ? (BYTE)Letter : appLetterToUnicode(Letter);
+		if (Code < 0x80)
+			Result += (char)Code;
+		else if (Code < 0x800)
+		{
+			Result += (char)(0xc0 | Code >> 6);
+			Result += (char)(0x80 | (Code & 0x3f));
+		}
+		else
+		{
+			Result += (char)(0xe0 | Code >> 12);
+			Result += (char)(0x80 | ((Code >> 6) & 0x3f));
+			Result += (char)(0x80 | (Code & 0x3f));
+		}
+	}
+	return Result;
+}
+
+std::string FromUtf8(const char* Text)
+{
+	std::string Result;
+	for (const BYTE *Place = (const BYTE*)Text, *End = Place + strlen(Text); Place < End; )
+	{
+		const INT Code = appDecodeUtf8(Place, End);
+		const TCHAR Letter = Code < 128 ? (TCHAR)Code : appLetterFromUnicode(Code);
+		Result += Letter ? Letter : '?';
+	}
+	return Result;
 }

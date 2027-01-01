@@ -46,6 +46,25 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 		bShowLevelProperties = 1;
 		WantedFocus = TEXT("Level Properties");
 	}
+	else if (ParseCommand(&Command, TEXT("SCRIPTS")))
+	{
+		Scripts.bOpen = 1;
+		WantedFocus = TEXT("Scripts");
+	}
+	else if (ParseCommand(&Command, TEXT("SCRIPT")))
+	{
+		// Of a class with this name, or of the selected actor.
+		UClass* Class = NULL;
+		const AActor* const Actor = GUnrealEd->GetFirstSelected();
+		INT Line = 0;
+		Parse(Command, TEXT("LINE="), Line);
+		if (ParseObject<UClass>(Command, TEXT("CLASS="), Class, ANY_PACKAGE) || Actor)
+			Scripts.Open(Class ? Class : Actor->GetClass(), Line - 1);
+		else
+			debugf(NAME_Warning, TEXT("There is no such class, and no actor is selected"));
+	}
+	else if (ParseCommand(&Command, TEXT("COMPILE")))
+		Scripts.Compile(ParseCommand(&Command, TEXT("ALL")));
 	else if (ParseCommand(&Command, TEXT("OPTIONS")))
 	{
 		bShowPreferences = 1;
@@ -138,6 +157,12 @@ void FEditorWindow::Execute(const TCHAR* Command)
 		RunOwn(Rest);
 		return;
 	}
+	if (ParseCommand(&Rest, TEXT("SCRIPT")) && ParseCommand(&Rest, TEXT("MAKE")))
+	{
+		Scripts.Compile(ParseCommand(&Rest, TEXT("ALL")));
+		return;
+	}
+	Rest = Command;
 	// Much of what these do is not noted by the objects.
 	static const TCHAR* const Changing[] = { TEXT("BRUSH"), TEXT("BSP"), TEXT("LIGHT"), TEXT("PATHS"), TEXT("POLY"), TEXT("MAP REBUILD"), TEXT("MAP SENDTO"), TEXT("MAP SETBRUSH"), TEXT("MAP BRUSH") };
 	UBOOL bChanges = 0;
@@ -206,6 +231,40 @@ void FEditorWindow::SaveMapTo(const TCHAR* Path)
 	unguard;
 }
 
+// Variables of a class cannot change while there are objects of it, so the map goes into a file and comes back.
+UBOOL FEditorWindow::RunWithoutMap(const std::function<UBOOL()>& Task)
+{
+	guard(FEditorWindow::RunWithoutMap);
+	static const TCHAR* const Path = TEXT("../Maps/AutoScripts.unr");
+	const UBOOL bChanged = GUnrealEd->IsChanged();
+	GUnrealEd->Exec(*FString::Printf(TEXT("MAP SAVE FILE=\"%s\""), Path));
+	if (!GFileManager->Exists(Path))
+	{
+		debugf(NAME_Error, TEXT("The map cannot be put away for this, %s was not saved"), Path);
+		return 0;
+	}
+	TArray<FVector> Places;
+	TArray<FRotator> Directions;
+	for (const FMapView& MapView : Views)
+	{
+		Places.AddItem(MapView.View->Actor->Location);
+		Directions.AddItem(MapView.View->Actor->Rotation);
+	}
+	ObjectWindows.clear();
+	GUnrealEd->Exec(TEXT("MAP NEW"));
+	const UBOOL bDone = Task();
+	GUnrealEd->Exec(*FString::Printf(TEXT("MAP LOAD FILE=\"%s\""), Path));
+	for (INT Index = 0; Index < NUM_VIEWS; ++Index)
+	{
+		Views[Index].View->Actor->Location = Places(Index);
+		Views[Index].View->Actor->Rotation = Directions(Index);
+	}
+	GUnrealEd->SetChanged(bChanged);
+	GFileManager->Delete(Path);
+	return bDone;
+	unguard;
+}
+
 void FEditorWindow::SaveMap(UBOOL bAskName)
 {
 	if (MapPath.Len() && !bAskName)
@@ -252,7 +311,10 @@ void FEditorWindow::Continue()
 			LoadMap(*WaitingPath);
 			break;
 		case AFTER_Exit:
-			appRequestExit(0);
+			if (Scripts.HasUnsaved())
+				bAskScripts = 1;
+			else
+				appRequestExit(0);
 			break;
 		default:
 			break;
@@ -286,6 +348,29 @@ void FEditorWindow::ShowFileWindows()
 			Later([this] { Continue(); });
 		else if (bCancel)
 			AfterSaving = AFTER_Nothing;
+	}
+
+	static const TCHAR* const ScriptQuestion = TEXT("Save the scripts?");
+	if (bAskScripts)
+		ImGui::OpenPopup(ScriptQuestion);
+	bAskScripts = 0;
+	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (ImGui::BeginPopupModal(ScriptQuestion, NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+	{
+		ImGui::TextUnformatted("There are scripts with changes that are not saved.");
+		ImGui::Spacing();
+		const ImVec2 Button(ImGui::GetFontSize() * 7.f, 0);
+		const UBOOL bSave = ImGui::Button("Save All", Button);
+		ImGui::SameLine();
+		const UBOOL bDiscard = ImGui::Button("Discard", Button);
+		ImGui::SameLine();
+		if (ImGui::Button("Cancel", Button) || ImGui::IsKeyPressed(ImGuiKey_Escape, false) || bSave || bDiscard)
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+		if (bSave)
+			Later([this] { if (Scripts.SaveAll()) appRequestExit(0); });
+		else if (bDiscard)
+			appRequestExit(0);
 	}
 
 	if (FileTask == FILE_None)
@@ -361,6 +446,8 @@ void FEditorWindow::ShowMenuBar()
 			if (ImGui::MenuItem(GViewNames[Index], NULL, Views[Index].bOpen != 0))
 				Views[Index].bOpen = !Views[Index].bOpen;
 		ImGui::Separator();
+		if (ImGui::MenuItem("Scripts", NULL, Scripts.bOpen != 0))
+			Scripts.bOpen = !Scripts.bOpen;
 		if (ImGui::MenuItem("Log", NULL, bShowLog != 0))
 			bShowLog = !bShowLog;
 		ImGui::Separator();
@@ -394,6 +481,8 @@ void FEditorWindow::ShowMenuBar()
 // The keys come from the events themselves. ImGui can spread a short press over two frames and lose Ctrl in between.
 void FEditorWindow::HandleShortcut(ImGuiKeyChord Keys)
 {
+	if (!Captured && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && Scripts.Key(Keys))
+		return;
 	const INT Key = Keys & ~ImGuiMod_Mask_;
 	const UBOOL bTyping = (ImGui::GetIO().WantTextInput || TypingFrames > 0) && !(Key >= ImGuiKey_F1 && Key <= ImGuiKey_F12);
 	if (bTyping || Captured || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))

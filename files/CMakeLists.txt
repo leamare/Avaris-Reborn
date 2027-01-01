@@ -542,6 +542,9 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h
   COMMAND ${XXD} -i -n TablerIconsTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/TablerIcons.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h
   DEPENDS src/Assets/TablerIcons.ttf)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/JetBrainsMono.h
+  COMMAND ${XXD} -i -n JetBrainsMonoTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/JetBrainsMono.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/JetBrainsMono.h
+  DEPENDS src/Assets/JetBrainsMono.ttf)
 add_library(avaris_setup STATIC src/Launcher/Src/AssetInstall.cpp src/Launcher/Src/DiscSource.cpp src/Launcher/Src/LauncherTexts.cpp src/Launcher/Src/SetupWindow.cpp
   src/Commons/Src/OutlineFont.cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
 target_include_directories(avaris_setup PUBLIC src/Launcher/Src PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -651,6 +654,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/Tools/Src/EditModes.cpp
     src/Editor/Tools/Src/Movement.cpp
     src/Editor/Tools/Src/PropertyEdit.cpp
+    src/Editor/Tools/Src/ScriptTools.cpp
     src/Editor/Tools/Src/Selection.cpp
     src/Editor/Tools/Src/ToolsEngine.cpp
     src/Editor/Tools/Src/ViewCamera.cpp
@@ -682,12 +686,16 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/MapViews.cpp
     src/Editor/App/Src/PropertyPanel.cpp
     src/Editor/App/Src/PropertyWindows.cpp
+    src/Editor/App/Src/ScriptLanguage.cpp
+    src/Editor/App/Src/ScriptWindow.cpp
     src/Editor/App/Src/SplashWindow.cpp
+    src/Editor/App/Src/TextEditor.cpp
     src/Editor/App/Src/Theme.cpp
     src/Editor/App/Src/ToolBars.cpp
     src/Commons/Src/OutlineFont.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/JetBrainsMono.h)
   target_include_directories(AvarisEditor PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
   target_link_libraries(AvarisEditor PRIVATE avaris_build_flags avaris_imgui UnrealEd SDLDrv SDL3::SDL3)
   set_target_properties(AvarisEditor PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")

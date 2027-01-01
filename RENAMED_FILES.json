@@ -152,10 +152,6 @@
     "to": "src/Editor/Src/UnEdSrv.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UnEdTran.cpp",
-    "to": "src/Editor/Src/UnEdTran.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UnEdTran.h",
     "to": "src/Editor/Src/UnEdTran.h"
   },

@@ -1,10 +1,12 @@
 // The looks of the editor: the colours of the launcher, and its fonts.
 #include "EditorWindow.h"
+#include "JetBrainsMono.h"
 #include "Michroma.h"
 #include "TablerIcons.h"
 #include "Tektur.h"
 
 ImFont* GTitleFont = NULL;
+ImFont* GCodeFont = NULL;
 
 static ImVec4 Mix(const ImVec4& From, const ImVec4& To, FLOAT Amount)
 {
@@ -82,4 +84,5 @@ void SetupTheme(FLOAT Scale)
 	Config.MergeMode = false;
 	Config.GlyphOffset = ImVec2(0.f, 0.f);
 	GTitleFont = Fonts->AddFontFromMemoryTTF(MichromaTtf, MichromaTtf_len, 15.f, &Config);
+	GCodeFont = Fonts->AddFontFromMemoryTTF(JetBrainsMonoTtf, JetBrainsMonoTtf_len, 15.f, &Config);
 }

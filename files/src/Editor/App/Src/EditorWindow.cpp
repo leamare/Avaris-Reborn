@@ -44,6 +44,9 @@ void FEditorWindow::Open()
 	ImGui_ImplSDL3_InitForOther(Host->Window);
 	ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual);
 	SetupTheme(Max(SDL_GetWindowDisplayScale(Host->Window) / SDLPixelDensity(Host->Window), 1.f));
+	Scripts.Later = [this](std::function<void()> Task) { Later(Task); };
+	Scripts.ShowDefaults = [this](UClass* Class) { ShowClassDefaults(Class); };
+	Scripts.WithoutMap = [this](std::function<UBOOL()> Task) { return RunWithoutMap(Task); };
 	LoadSettings();
 	OpenViews();
 	UpdateTitle();
@@ -72,6 +75,7 @@ void FEditorWindow::LoadSettings()
 	GConfig->GetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->GetBool(Section, TEXT("ShowLog"), bShowLog);
 	LoadToolSettings();
+	Scripts.LoadSettings();
 	unguard;
 }
 
@@ -82,6 +86,7 @@ void FEditorWindow::SaveSettings()
 	GConfig->SetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->SetBool(Section, TEXT("ShowLog"), bShowLog);
 	SaveToolSettings();
+	Scripts.SaveSettings();
 	const UBOOL bMaximized = (SDL_GetWindowFlags(Host->Window) & SDL_WINDOW_MAXIMIZED) != 0;
 	GConfig->SetBool(Section, TEXT("Maximized"), bMaximized);
 	if (!bMaximized)
@@ -187,6 +192,10 @@ void FEditorWindow::ReadEvents()
 					HandleShortcut(Key | (Held & SDL_KMOD_CTRL ? ImGuiMod_Ctrl : 0) | (Held & SDL_KMOD_SHIFT ? ImGuiMod_Shift : 0) | (Held & SDL_KMOD_ALT ? ImGuiMod_Alt : 0));
 				break;
 			}
+			case SDL_EVENT_TEXT_INPUT:
+				if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && Scripts.Type(Event.text.text))
+					continue;
+				break;
 			case SDL_EVENT_DROP_FILE:
 				WaitingPath = appFromAnsi(Event.drop.data);
 				if (!appStricmp(*WaitingPath.Right(4), TEXT(".unr")))
@@ -367,6 +376,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	ShowViews();
 	ShowLog();
 	ShowProperties();
+	Scripts.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

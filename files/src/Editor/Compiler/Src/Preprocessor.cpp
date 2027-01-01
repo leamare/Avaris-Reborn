@@ -3,6 +3,8 @@
 
 #include <algorithm>
 
+TArray<FString> GScriptFolders;
+
 namespace
 {
 	typedef std::string FText;
@@ -375,12 +377,28 @@ namespace
 		}
 
 		// Files beside the scripts of the package, unless the name says where it is.
+		UBOOL Load(const FText& Name, FString& Text)
+		{
+			const UBOOL IsPath = !Name.empty() && (Name[0] == '.' || Name[0] == '\\' || Name[0] == '/');
+			if ((!IsPath && appLoadFileToString(Text, *(appPackageSource(Package.c_str()) * TEXT("Classes") * Name.c_str())))
+				|| appLoadFileToString(Text, Name.c_str()))
+				return 1;
+			// "../" is the folder with all the packages.
+			const UBOOL IsBeside = Name.size() > 3 && Name[0] == '.' && Name[1] == '.';
+			for (INT Index = 0; Index < GScriptFolders.Num(); ++Index)
+			{
+				const FString& Folder = GScriptFolders(Index);
+				if (IsBeside ? appLoadFileToString(Text, *(Folder * (Name.c_str() + 3)))
+					: !IsPath && appLoadFileToString(Text, *(Folder * Package.c_str() * TEXT("Classes") * Name.c_str())))
+					return 1;
+			}
+			return 0;
+		}
+
 		void Include(const FText& Name)
 		{
 			FString Text;
-			const UBOOL IsPath = !Name.empty() && (Name[0] == '.' || Name[0] == '\\' || Name[0] == '/');
-			if ((IsPath || !appLoadFileToString(Text, *(appPackageSource(Package.c_str()) * TEXT("Classes") * Name.c_str())))
-				&& !appLoadFileToString(Text, Name.c_str()))
+			if (!Load(Name, Text))
 				Complain(NAME_Error, "Can't read " + Name);
 			else if (Sources.size() >= 64)
 				appThrowf(TEXT("%s: %s includes itself"), Sources.front().Name.c_str(), Name.c_str());
