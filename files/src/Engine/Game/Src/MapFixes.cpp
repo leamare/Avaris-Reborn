@@ -85,6 +85,23 @@ static UBOOL HasPrefix(const FString& Map, const TCHAR* Prefix)
 	return appStrnicmp(*Map, Prefix, Length) == 0 && Map[Length] == '-';
 }
 
+const TCHAR* GetGameOfMap(const FString& Map)
+{
+	static const struct { const TCHAR *Prefix, *GameClass; } Games[] =
+	{
+		{ TEXT("DM"),	TEXT("UCGameplay.UCDeathMatch") },
+		{ TEXT("TDM"),	TEXT("UCGameplay.UCTeamGame") },
+		{ TEXT("NS"),	TEXT("UCGameplay.NaliSlaughterGame") },
+		{ TEXT("SV"),	TEXT("UCGameplay.UCSurvivalGame") },
+		{ TEXT("CTF"),	TEXT("UCGameplay.CTFGame") },
+		{ TEXT("OD"),	TEXT("UCGameplay.UCOverflowGame") },
+	};
+	for (const auto& Game : Games)
+		if (HasPrefix(Map, Game.Prefix))
+			return Game.GameClass;
+	return NULL;
+}
+
 // Every map in the directories of maps, also in those of a mod.
 static TArray<FFoundMap> FindMaps()
 {

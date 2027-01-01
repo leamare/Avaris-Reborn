@@ -12,6 +12,7 @@
 #include "SetupWindow.h"
 
 #include "FConfigCacheIni.h"
+#include "ServerConsole.h"
 #include "Messages.h"
 #include "SystemFiles.h"
 
@@ -90,7 +91,7 @@ static void WaitForTickRate(UEngine* Engine, DOUBLE FrameStart)
 	unguard;
 }
 
-static void RunFrames(UEngine* Engine)
+static void RunFrames(UEngine* Engine, FServerConsole* Console)
 {
 	guard(RunFrames);
 	const UBOOL Recording = ParseParam(appCmdLine(), TEXT("RECORDMOVIE"));
@@ -127,6 +128,9 @@ static void RunFrames(UEngine* Engine)
 			if (Recording)
 				Client->Viewports(0)->Exec(TEXT("shot"));
 		}
+
+		if (Console)
+			Console->Tick(Engine);
 
 		const DWORD Cycles = appCycles();
 		GStats.DWORDStats(GEngineStats.STATS_Frame_TotalCycles) = Cycles - LastCycles;
@@ -261,6 +265,7 @@ static ESetupChoice AskPlayer(FCrashCounter& Counter)
 
 static ESetupChoice Run(const TCHAR* CommandLine, UBOOL DedicatedServer)
 {
+	FServerConsole* const Console = DedicatedServer ? new FServerConsole : nullptr;
 	GIsServer = DedicatedServer;
 	GIsClient = !DedicatedServer;
 	appInit(GPackage, CommandLine, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1);
@@ -284,17 +289,20 @@ static ESetupChoice Run(const TCHAR* CommandLine, UBOOL DedicatedServer)
 	{
 		if (Counter)
 			Counter->Start();
+		if (DedicatedServer)
+			FServerConsole::ReadOptions();
 		UEngine* Engine = StartEngine();
 		FString Script;
 		if (Parse(appCmdLine(), TEXT("EXEC="), Script) && Engine->Client && Engine->Client->Viewports.Num())
 			Engine->Client->Viewports(0)->Exec(*(FString(TEXT("exec ")) + Script), *GLog);
 		if (!GIsRequestingExit)
-			RunFrames(Engine);
+			RunFrames(Engine, Console);
 	}
 	if (Counter)
 		Counter->Finish();
 	delete Counter;
 	appPreExit();
+	delete Console;
 	return Choice;
 }
 

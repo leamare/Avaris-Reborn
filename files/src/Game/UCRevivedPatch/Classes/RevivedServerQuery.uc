@@ -144,6 +144,11 @@ final function SendPair( IpAddr Addr, string Key, coerce string Value, out int P
 	SendQueryPacket(Addr, "\\" $ Key $ "\\" $ ReplaceSubstr(Value, "\\", ""), CurrentQueryNum, PacketNum, 0);
 }
 
+final function bool NeedsPassword()
+{
+	return bool(ConsoleCommand("NEEDSPASSWORD"));
+}
+
 final function SendInfo( IpAddr Addr, out int PacketNum )
 {
 	local array<string> Beacon;
@@ -152,6 +157,8 @@ final function SendInfo( IpAddr Addr, out int PacketNum )
 
 	// What the game tells on a local network. The order is that of GameInfo.GetBeaconText.
 	SendPair(Addr, "product", PRODUCT, PacketNum);
+	if ( NeedsPassword() )
+		SendPair(Addr, "password", 1, PacketNum);
 	Split(Level.Game.GetBeaconText(), Beacon, "|");
 	if ( Beacon.Length < 10 )
 		return;
@@ -165,9 +172,13 @@ final function SendInfo( IpAddr Addr, out int PacketNum )
 final function SendRules( IpAddr Addr, out int PacketNum )
 {
 	local ServerResponseLine Details;
+	local string Rules;
 	local int i;
 
-	SendQueryPacket(Addr, GetRules(), CurrentQueryNum, PacketNum, 0);
+	Rules = GetRules();
+	if ( NeedsPassword() )	// The original does not know about it.
+		Rules = ReplaceSubstr(Rules, "\\password\\0", "");
+	SendQueryPacket(Addr, Rules, CurrentQueryNum, PacketNum, 0);
 
 	Level.Game.GetServerDetails(Details);
 	for ( i = 0; i < Details.ServerInfo.Length; i++ )

@@ -24,6 +24,7 @@ MoreText="E ALTRI %n%"
 GameText="GIOCO"
 MutatorsText="MUTATORI"
 NoMutatorsText="NESSUNO"
+PasswordText="PASSWORD"
 PureText="ORIGINALE"
 NoAnswerText="IL SERVER NON RISPONDE"
 NoMapText="Questo server usa %map%, una mappa che non hai."
@@ -447,3 +448,6 @@ Bios[4]="Razza: Nakhti|Età: 27||Memphis e Nepthys hanno pagato il loro posto ne
 Bios[5]="Razza: Nakhti|Età: Sconosciuta||Mirage è arrivato una volta fino alla semifinale, e ancora si discute se quell'incontro sia stato perso o semplicemente abbandonato. Mirage parla poco, non concede interviste e compare dove nessuno guarda."
 Bios[6]="Razza: Nakhti|Età: 26||Nepthys combatte al fianco di Memphis. Chi le conosce dice che Memphis fa i piani e Nepthys il rumore. Non ha mai perso un duello che aveva iniziato lei."
 Bios[7]="Razza: Nakhti|Età: 38||Ra porta l'elmo di un dio del sole e pretende di essere trattato come tale. Ha servito nella stessa guardia di Apophis e non gli ha mai perdonato di essere stato promosso per primo. Nell'arena cerca il posto più luminoso e il pubblico più grande."
+
+[RevivedPasswordKeyboard]
+ExtendedHint="Questo server fa entrare solo chi conosce la password.||Dopo averla inserita, evidenzia FINE e premi A."

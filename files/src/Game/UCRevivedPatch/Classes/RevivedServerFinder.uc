@@ -15,7 +15,7 @@ struct ServerEntry
 	var string	GameName;		// Short, such as CTF.
 	var int		NumPlayers, MaxPlayers;
 	var int		Ping;			// -1 until it answers.
-	var bool	bPure, bHandicap;
+	var bool	bPure, bHandicap, bPassword;
 	var float	AskedAt, SeenAt;
 	var int		Tries;
 };
@@ -444,6 +444,7 @@ final function ReadAnswer( int i, string Text )
 			case "maxplayers":	Servers[i].MaxPlayers = int(Parts[j + 1]);		break;
 			case "purity":		Servers[i].bPure = int(Parts[j + 1]) == 0;		break;
 			case "handicap":	Servers[i].bHandicap = bool(int(Parts[j + 1]));	break;
+			case "password":	Servers[i].bPassword = bool(int(Parts[j + 1]));	break;
 			case "hostport":
 				if ( Servers[i].Address == "" )
 					Servers[i].Address = GetAddress(Servers[i].Query, int(Parts[j + 1]));
@@ -519,6 +520,7 @@ final function ReadDetail( string QueryId, string Key, string Value )
 		case "maxplayers":
 		case "gamemode":
 		case "purity":
+		case "password":
 		case "handicap":
 		case "queryid":
 		case "final":

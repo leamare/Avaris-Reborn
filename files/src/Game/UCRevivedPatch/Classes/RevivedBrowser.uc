@@ -37,6 +37,9 @@ var transient string		SelectedAddress;
 var transient string		ChosenAddress;	// The one the player has selected, to find it again in a new list.
 var transient float			DetailsAt;
 var transient bool			bToOptions;		// Where to go once the page is closed.
+var transient bool			bToPassword;	// The same, before anything else.
+var transient bool			bWatching;		// Joins to watch.
+var transient string		JoinAddress, JoinMutators, JoinOptions;
 
 var localized string		ListNames[NUM_LISTS], EmptyTexts[NUM_LISTS];
 var localized string		ColumnNames[NUM_COLUMNS];
@@ -45,6 +48,7 @@ var float					ListEnds[NUM_LISTS];		// Where the names of the lists end.
 
 var localized string		JoinText, RefreshText, SpectateText, OptionsText, HelpText;
 var localized string		SearchingText, ServersText, PlayersText, NobodyText, MoreText;
+var localized string		PasswordText;
 var localized string		GameText, MutatorsText, NoMutatorsText, PureText, NoAnswerText, NoMapText;
 var localized array<string>	RuleKeys, RuleNames;		// Those without a name are not shown.
 
@@ -103,7 +107,10 @@ function InternalOnOpen()
 function InternalOnReopened( GUIPage ClosingMenu, bool bCancelled )
 {
 	Super.InternalOnReopened(ClosingMenu, bCancelled);
-	StartList();
+	if ( JoinOptions != "" )
+		JoinWithPassword();
+	else
+		StartList();
 }
 
 final function StartList()
@@ -433,7 +440,10 @@ function bool AClicked()
 	if ( !CanUse(i) )
 		return true;
 
-	GameStart.IP = Finder.Servers[i].Address;
+	JoinAddress = Finder.Servers[i].Address;
+	JoinMutators = Finder.Servers[i].Mutators;
+	bWatching = false;
+	GameStart.IP = JoinAddress;
 	GameStart.Map = Finder.Servers[i].MapName;
 	for ( Game = 0; Game < ArrayCount(CharInfo.GameTypePrefix); Game++ )
 		if ( CharInfo.GameTypePrefix[Game] ~= Finder.Servers[i].GameName )
@@ -442,6 +452,7 @@ function bool AClicked()
 	GameStart.SetURLKeyValue(0, "AllowHandicap", int(Finder.Servers[i].bHandicap));
 
 	bToOptions = false;
+	bToPassword = Finder.Servers[i].bPassword;
 	BeginCloseAnimation();
 	return true;
 }
@@ -456,25 +467,63 @@ function bool XClicked()
 // Not among the player's options, which would make the next match one to watch as well.
 function bool YClicked()
 {
-	local PlayerController PC;
-	local string PlayerName;
 	local int i;
 
 	i = GetSelected();
 	if ( !CanUse(i) )
 		return true;
 
+	JoinAddress = Finder.Servers[i].Address;
+	if ( Finder.Servers[i].bPassword )
+	{
+		bWatching = true;
+		bToOptions = false;
+		bToPassword = true;
+		BeginCloseAnimation();
+	}
+	else
+		Watch("");
+	return true;
+}
+
+final function Watch( string Options )
+{
+	local PlayerController PC;
+	local string PlayerName;
+
 	PC = PlayerOwner();
 	if ( PC.GetURLOption("Name", PlayerName) && PlayerName != "" )
 		PlayerName = "?Name=" $ PlayerName;
-	PC.ClientTravel(Finder.Servers[i].Address $ PlayerName $ "?SpectatorOnly=true", TRAVEL_Absolute, false);
-	return true;
+	PC.ClientTravel(JoinAddress $ Options $ PlayerName $ "?SpectatorOnly=true", TRAVEL_Absolute, false);
+}
+
+final function PasswordClosed( GUIPage Page, bool bCancelled )
+{
+	if ( !bCancelled && Page.GetDataString() != "" )
+		JoinOptions = "?Password=" $ Page.GetDataString();
+}
+
+// The keyboard has to be gone before another page can open.
+final function JoinWithPassword()
+{
+	local string Options;
+
+	Options = JoinOptions;
+	JoinOptions = "";
+	if ( bWatching )
+		Watch(Options);
+	else
+	{
+		GameStart.IP = JoinAddress $ Options;
+		Controller.OpenMenu("UCMenu.UC2Arena_Character", JoinMutators);
+	}
 }
 
 function bool WhiteClicked()
 {
 	PlayAction(CS_Accept);
 	bToOptions = true;
+	bToPassword = false;
 	BeginCloseAnimation();
 	return true;
 }
@@ -482,7 +531,8 @@ function bool WhiteClicked()
 function CloseComplete( GUIComponent Sender, EAnimationType Type )
 {
 	local RevivedSettings_Browser Page;
-	local string Mutators, Title;
+	local GUIPage Keyboard;
+	local string Title;
 	local int i, QueryPort;
 
 	Super.CloseComplete(Sender, Type);
@@ -490,16 +540,23 @@ function CloseComplete( GUIComponent Sender, EAnimationType Type )
 	i = GetSelected();
 	if ( i != -1 )
 	{
-		Mutators = Finder.Servers[i].Mutators;
 		Title = Finder.Servers[i].Title;
 		QueryPort = Finder.Servers[i].Query.Port;
 	}
 	KillTimer();
 	Finder.StopSearch();
 
+	if ( bToPassword )
+	{
+		Keyboard = OpenMenu("UCRevivedPatch.RevivedPasswordKeyboard", "", PasswordText);
+		if ( Keyboard != None )
+			Keyboard.OnClose = PasswordClosed;
+		return;
+	}
+
 	if ( !bToOptions )
 	{
-		Controller.OpenMenu("UCMenu.UC2Arena_Character", Mutators);
+		Controller.OpenMenu("UCMenu.UC2Arena_Character", JoinMutators);
 		return;
 	}
 
@@ -685,6 +742,11 @@ final function bool DrawRules( Canvas C )
 	Rows = int(H / DETAIL_ROW) - 2;
 	DrawDetail(C, X, Y + DETAIL_ROW, W * 0.5 - 4, PureText $ ":" @ GetYesNo(Finder.Servers[Selected].bPure));
 	Count = 1;
+	if ( Finder.Servers[Selected].bPassword )
+	{
+		DrawDetail(C, X, Y + DETAIL_ROW * 2, W * 0.5 - 4, PasswordText $ ":" @ GetYesNo(true));
+		Count++;
+	}
 	for ( i = 0; i < RuleKeys.Length && Count < Rows * 2; i++ )
 	{
 		Text = GetRule(RuleKeys[i]);
@@ -771,6 +833,7 @@ defaultproperties
 	MutatorsText="MUTATORS"
 	NoMutatorsText="NONE"
 	PureText="PURE"
+	PasswordText="PASSWORD"
 	NoAnswerText="THE SERVER DOES NOT ANSWER"
 	NoMapText="This server plays %map%, a map you do not have."
 

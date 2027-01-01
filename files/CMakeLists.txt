@@ -368,6 +368,7 @@ add_library(Engine SHARED
   src/Engine/Game/Src/Player.cpp
   src/Engine/Game/Src/GameSaves.cpp
   src/Engine/Game/Src/ServerCommandlet.cpp
+  src/Engine/Game/Src/ServerConsole.cpp
   src/Engine/View/Src/CameraEffects.cpp
   src/Engine/View/Src/Client.cpp
   src/Engine/View/Src/ExtraViewports.cpp

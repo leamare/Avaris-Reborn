@@ -4,6 +4,7 @@
 // (https://github.com/dpjudas/SurrealEngine, zlib License) was used as closest reference implementation.
 
 #include "Engine.h"
+#include "ServerConsole.h"
 
 IMPLEMENT_CLASS(UServerCommandlet)
 
@@ -23,6 +24,9 @@ INT UServerCommandlet::Main(const TCHAR* Parms)
 	if (GConfig->GetString(TEXT("Engine.Engine"), TEXT("Language"), Language, ARRAY_COUNT(Language)))
 		UObject::SetLanguage(Language);
 
+	FServerConsole::ReadOptions();
+	FServerConsole Console;
+	GLogHook = NULL;		// UCC shows the log itself.
 	UEngine* const Engine = UEngine::GEngine = ConstructObject<UEngine>(
 		StaticLoadClass(UEngine::StaticClass(), NULL, TEXT("ini:Engine.Engine.GameEngine"), NULL, LOAD_NoFail, NULL));
 	Engine->Init();
@@ -36,6 +40,7 @@ INT UServerCommandlet::Main(const TCHAR* Parms)
 		const DOUBLE Time = appSeconds();
 		Engine->Tick(Max<FLOAT>(0.f, Time - LastTime));
 		LastTime = Time;
+		Console.Tick(Engine);
 
 		++Ticks;
 		if (Time > SecondStart + 1.0)

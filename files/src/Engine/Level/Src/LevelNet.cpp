@@ -5,6 +5,7 @@
 
 #include "Engine.h"
 #include "UnNet.h"
+#include "ServerConsole.h"
 
 UBOOL ULevel::IsServer()
 {
@@ -297,6 +298,8 @@ void ULevel::ReceivedLogin(UNetConnection* Connection, const TCHAR* Text)
 	const TCHAR* Options = appStrchr(Request, '?');
 	FString Error, FailCode;
 	GetLevelInfo()->Game->eventPreLogin(Options ? Options : TEXT(""), Connection->LowLevelGetRemoteAddress(), Error, FailCode);
+	if (Error == TEXT(""))
+		Error = FServerConsole::Refuse(Options ? Options : TEXT(""), Connection->LowLevelGetRemoteAddress());
 	if (Error != TEXT(""))
 	{
 		debugf(NAME_DevNet, TEXT("PreLogin failure: %s (%s)"), *Error, *FailCode);

@@ -7,6 +7,7 @@ void FixStartedMap(ULevel* Level, const TCHAR* GameClass);
 
 // Adds the maps that are in the directories to the lists of the games.
 void AddFoundMaps();
+const TCHAR* GetGameOfMap(const FString& Map);		// From the start of its name, NULL for an unknown one.
 
 // Actors come to life in the order that the scripts expect. Everything is sorted for the network and for ticking then.
 void BeginPlay(ULevel* Level, const FURL& URL, const FString& Options);

@@ -221,6 +221,8 @@ void UGameEngine::CreateGame(const FString& GameClass)
 	UClass* Class = NULL;
 	if (GameClass.Len())
 		Class = LoadGameClass(*GameClass);
+	else if (const TCHAR* const Usual = Client ? NULL : GetGameOfMap(GLevel->GetOuter()->GetName()))	// Menus choose it themselves.
+		Class = LoadGameClass(Usual);
 	if (!Class && Info->DefaultGameType.Len())
 		Class = LoadGameClass(*Info->DefaultGameType);
 	if (!Class)
@@ -429,7 +431,11 @@ ULevel* UGameEngine::LoadMap(const FURL& URL, UPendingLevel* Pending, const TMap
 		Parse(*URL.Op(Index), TEXT("GAME="), GameClass, ARRAY_COUNT(GameClass));
 	}
 	if (GLevel->IsServer() && !Info->Game)
+	{
 		CreateGame(GameClass);
+		if (!Client)											// The next map of the list is played in the same way.
+			GLevel->URL.AddOption(*FString::Printf(TEXT("Game=%s"), Info->Game->GetClass()->GetPathName()));
+	}
 
 	// Scripts load what the map needs before it starts. They do not run without this flag.
 	const UBOOL bBegunPlay = Info->bBegunPlay;

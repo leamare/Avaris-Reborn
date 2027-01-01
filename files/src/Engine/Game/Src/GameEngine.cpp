@@ -7,6 +7,7 @@
 #include "UnNet.h"
 #include "UnMovieScreen.h"
 #include "GameParts.h"
+#include "FConfigCacheIni.h"
 
 IMPLEMENT_CLASS(UGameEngine);
 
@@ -64,7 +65,13 @@ static FString GetStartURL()
 	FString Word = ParseToken(CmdLine, 0);
 	if (Word == TEXT("SERVER"))
 		Word = ParseToken(CmdLine, 0);
-	return Word.Len() && Word[0] != '-' ? Word : FURL::DefaultLocalMap;
+	if (Word.Len() && Word[0] != '-')
+		return Word;
+	// Nobody could leave the menu of a server.
+	FString ServerMap;
+	if (!GIsClient)
+		GConfig->GetString(TEXT("Engine.ServerConsole"), TEXT("Map"), ServerMap);
+	return ServerMap.Len() ? ServerMap : FURL::DefaultLocalMap;
 }
 
 void UGameEngine::Init()

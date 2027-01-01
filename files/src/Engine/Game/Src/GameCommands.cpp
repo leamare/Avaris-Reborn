@@ -7,6 +7,7 @@
 #include "UnNet.h"
 #include "UnMovieScreen.h"
 #include "GameParts.h"
+#include "ServerConsole.h"
 
 void UGameEngine::Disconnect(const TCHAR* Cmd, FOutputDevice& Ar)
 {
@@ -101,6 +102,8 @@ UBOOL UGameEngine::ExecGame(const TCHAR* Cmd, FOutputDevice& Ar)
 		GLevel->GetLevelInfo()->Game->eventBroadcast(NULL, Cmd, NAME_None);
 	else if (ParseCommand(&Cmd, TEXT("GETCURRENTTICKRATE")))
 		Ar.Logf(TEXT("%f"), CurrentTickRate);
+	else if (ParseCommand(&Cmd, TEXT("NEEDSPASSWORD")))
+		Ar.Log(FServerConsole::NeedsPassword() ? TEXT("True") : TEXT("False"));
 	else if (ParseCommand(&Cmd, TEXT("GETMAXTICKRATE")))
 		Ar.Logf(TEXT("%f"), GetMaxTickRate());
 	else if (ParseCommand(&Cmd, TEXT("SAVEGAME")))
