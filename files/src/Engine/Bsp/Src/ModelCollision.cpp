@@ -388,10 +388,18 @@ UBOOL UModel::LineCheck(FCheckResult& Hit, AActor* Owner, AActor* Source, const 
 {
 	guard(UModel::LineCheck);
 	FUNC_CLOCK(PC, GStats.DWORDStats(GEngineStats.STATS_BSP_CollisionCycles));
-	if (!Nodes.Num())
-		return RootOutside;
-
 	const FVector Way = End - Start;
+	if (!Nodes.Num())
+	{
+		// Without any room all is solid, and the line ends where it starts.
+		Hit.Time = 0.f;
+		Hit.Location = Start;
+		Hit.Normal = -Way.SafeNormal();
+		Hit.Actor = Owner;
+		Hit.Primitive = this;
+		Hit.Item = INDEX_NONE;
+		return RootOutside;
+	}
 	if (Extent != FVector(0, 0, 0))
 	{
 		FBoxThroughModel Box(*this, Owner, Start, End, Extent);

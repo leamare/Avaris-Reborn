@@ -230,8 +230,10 @@ static void TestTraces()
 		NumLevel += Hit->Actor == Info;
 	}
 	Expect(NumHits == 4 && NumLevel == 1, "a box finds actors and geometry");
-	Level->Model = Empty;
 	Hash.Hits.Empty();
+	Expect(!Level->SingleLineCheck(Single, NULL, FVector(100,0,0), FVector(0,0,0), TRACE_World | TRACE_ShadowCast) && Single.Actor == Info && !Single.Time,
+		"a level without rooms is solid for light");
+	Level->Model = Empty;
 	Expect(Level->SingleLineCheck(Single, NULL, FVector(100,0,0), FVector(0,0,0), TRACE_Actors) && !Single.Actor && Single.Time == 1.f, "a free line");
 	Mark.Pop();
 	Level->Hash = NULL;

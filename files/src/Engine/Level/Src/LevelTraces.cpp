@@ -109,7 +109,7 @@ UBOOL ULevel::SingleLineCheck(FCheckResult& Hit, AActor* SourceActor, const FVec
 
 	// The sky throws no shadow.
 	if (TraceFlags & TRACE_ShadowCast)
-		while (Found && Found->Actor == GetLevelInfo() && Model->Surfs(Model->Nodes(Found->Item).iSurf).PolyFlags & PF_FakeBackdrop)
+		while (Found && Found->Actor == GetLevelInfo() && Found->Item != INDEX_NONE && Model->Surfs(Model->Nodes(Found->Item).iSurf).PolyFlags & PF_FakeBackdrop)
 			Found = (const FCheckResult*)Found->Next;
 
 	if (Found)
