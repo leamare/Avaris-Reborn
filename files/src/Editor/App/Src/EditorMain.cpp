@@ -6,6 +6,7 @@
 #include "EditorLog.h"
 #include "EditorWindow.h"
 #include "FConfigCacheIni.h"
+#include "SplashWindow.h"
 #include "SystemFiles.h"
 
 extern "C" { TCHAR GPackage[64] = TEXT("AvarisEditor"); }
@@ -55,9 +56,13 @@ static void RunFrames(FEditorWindow& Window)
 static void Run(const TCHAR* CommandLine)
 {
 	appInit(GPackage, CommandLine, &GEditorLog, &Error, &GEditorMessages, &FileManager, FConfigCacheIni::Factory, 1);
+	FSplashWindow Splash;
+	if (!ParseParam(appCmdLine(), TEXT("nosplash")))
+		Splash.Open();
 	StartEngine();
 	FEditorWindow Window;
 	Window.Open();
+	Window.Later([&Splash] { Splash.Close(); });		// As soon as the window has a picture.
 	// A map may be named, as in "AvarisEditor ../Maps/Name.unr".
 	const TCHAR* Options = appCmdLine();
 	FString Map;

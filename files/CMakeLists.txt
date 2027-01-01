@@ -682,11 +682,13 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/MapViews.cpp
     src/Editor/App/Src/PropertyPanel.cpp
     src/Editor/App/Src/PropertyWindows.cpp
+    src/Editor/App/Src/SplashWindow.cpp
     src/Editor/App/Src/Theme.cpp
     src/Editor/App/Src/ToolBars.cpp
+    src/Commons/Src/OutlineFont.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
     ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
-  target_include_directories(AvarisEditor PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  target_include_directories(AvarisEditor PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
   target_link_libraries(AvarisEditor PRIVATE avaris_build_flags avaris_imgui UnrealEd SDLDrv SDL3::SDL3)
   set_target_properties(AvarisEditor PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 endif()
