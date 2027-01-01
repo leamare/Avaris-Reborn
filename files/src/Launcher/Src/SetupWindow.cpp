@@ -31,6 +31,8 @@ static const SDL_FRect LogoPlace = { 628, 92, 315, 300 };
 // The language in the corner. The list opens below it.
 static const SDL_FRect LanguagePlace = { Width - 60 - 190, 36, 190, 34 };
 static const float LanguageHeight = 34;
+static const int MaxRows = 6;		// Of a longer list the rest is scrolled.
+static const Uint64 RepeatAfter = 400, RepeatEvery = 90;		// Milliseconds, of a button or a stick that is held.
 
 struct FRow
 {
@@ -97,25 +99,43 @@ public:
 			if( Event.type == SDL_EVENT_QUIT )
 				return ACTION_Close;
 			else if( Event.type == SDL_EVENT_KEY_DOWN )
-				Action = Press( Event.key.key, Rows.size() );
+				UsedPad = nullptr, Action = Press( Event.key.key, Rows.size() );
 			else if( Event.type == SDL_EVENT_GAMEPAD_ADDED )
 			{
 				if( SDL_Gamepad* Gamepad = SDL_OpenGamepad( Event.gdevice.which ) )
 					Gamepads.push_back( Gamepad );
 			}
+			else if( Event.type == SDL_EVENT_GAMEPAD_REMOVED )
+			{
+				SDL_Gamepad* const Gamepad = SDL_GetGamepadFromID( Event.gdevice.which );
+				if( Gamepad == UsedPad )
+					UsedPad = nullptr, HeldKey = SDLK_UNKNOWN, Stick[0] = Stick[1] = 0;
+				Gamepads.erase( std::remove( Gamepads.begin(), Gamepads.end(), Gamepad ), Gamepads.end() );
+				SDL_CloseGamepad( Gamepad );
+			}
 			else if( Event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN )
-				Action = Press( FromButton( Event.gbutton.button ), Rows.size() );
+				Action = PressPad( Event.gbutton.which, FromButton( Event.gbutton.button ), Rows.size() );
+			else if( Event.type == SDL_EVENT_GAMEPAD_BUTTON_UP )
+			{
+				if( FromButton( Event.gbutton.button ) == HeldKey )
+					HeldKey = SDLK_UNKNOWN;
+			}
 			else if( Event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && Event.gaxis.axis <= SDL_GAMEPAD_AXIS_LEFTY )
 			{
 				// One step each time the stick leaves the middle.
 				const bool Vertical = Event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY;
 				const int Side = Event.gaxis.value > 20000 ? 1 : Event.gaxis.value < -20000 ? -1 : abs( Event.gaxis.value ) < 10000 ? 0 : Stick[Vertical];
+				if( !Side && Stick[Vertical] )
+					HeldKey = SDLK_UNKNOWN;
 				if( Side && Side != Stick[Vertical] )
-					Action = Press( Vertical ? (Side > 0 ? SDLK_DOWN : SDLK_UP) : (Side > 0 ? SDLK_RIGHT : SDLK_LEFT), Rows.size() );
+					Action = PressPad( Event.gaxis.which, Vertical ? (Side > 0 ? SDLK_DOWN : SDLK_UP) : (Side > 0 ? SDLK_RIGHT : SDLK_LEFT), Rows.size() );
 				Stick[Vertical] = Side;
 			}
+			else if( Event.type == SDL_EVENT_MOUSE_WHEEL && !ListOpen )
+				Selected = SDL_clamp( Selected - (int)Event.wheel.integer_y, 0, (std::max)( (int)Rows.size() - 1, 0 ) );
 			else if( Event.type == SDL_EVENT_MOUSE_MOTION )
 			{
+				UsedPad = nullptr;
 				const int Language = FindLanguage( Event.motion.x, Event.motion.y );
 				const int Row = ListOpen ? -1 : FindRow( Event.motion.x, Event.motion.y, Rows.size() );
 				if( Language >= 0 )
@@ -145,16 +165,19 @@ public:
 			else if( Event.type == ChosenEvent )
 			{
 				DialogOpen = false;
+				DialogFailed = !Event.user.code;
 				if( char* Path = (char*)Event.user.data1 )
 				{
-					(Event.user.code ? Chosen : DialogError) = Path;
+					Chosen = Path;
 					SDL_free( Path );
 				}
 			}
-			const int Count = (int)Rows.size();
-			Selected = Count ? (Selected + Count) % Count : 0;
-			if( Action == ACTION_Select && Count && !Rows[Selected].Enabled )
-				Action = ACTION_None;
+			Action = Settle( Action, Rows );
+		}
+		if( Action == ACTION_None && HeldKey != SDLK_UNKNOWN && SDL_GetTicks() >= NextRepeat )
+		{
+			NextRepeat = SDL_GetTicks() + RepeatEvery;
+			Action = Settle( Press( HeldKey, Rows.size() ), Rows );
 		}
 		return Action;
 	}
@@ -190,13 +213,14 @@ public:
 
 		if( !Rows.empty() )
 		{
-			const float Top = GetTop( Rows.size() ) - 14, Bottom = Top + 28 + Rows.size() * RowHeight, Left = ListLeft - 30, Right = PanelRight;
+			const float Top = GetTop( Rows.size() ) - 14, Bottom = Height - 62, Left = ListLeft - 30, Right = PanelRight;
 			Quad( Left, Top, Right - 24, Top, Right, Top + 24, Left, Top + 24, Panel, Panel, Panel, Panel );
 			Quad( Left, Top + 24, Right, Top + 24, Right, Bottom, Left, Bottom, Panel, Panel, Panel, Panel );
 		}
-		for( size_t Index = 0; Index < Rows.size(); Index++ )
+		First = GetFirst( Rows.size() );
+		for( size_t Index = First; Index < Rows.size() && Index < (size_t)First + MaxRows; Index++ )
 		{
-			const float RowTop = GetTop( Rows.size() ) + Index * RowHeight;
+			const float RowTop = GetTop( Rows.size() ) + (Index - First) * RowHeight;
 			const bool Active = (int)Index == Selected && !(HasLanguages && InCorner);
 			if( Active )
 			{
@@ -206,12 +230,23 @@ public:
 				Quad( ListLeft - 14, RowTop + 3, Right - 14, RowTop + 3, Right, RowTop + 17, ListLeft - 14, RowTop + 17, From, To, To, From );
 				Quad( ListLeft - 14, RowTop + 17, Right, RowTop + 17, Right, RowTop + RowHeight - 3, ListLeft - 14, RowTop + RowHeight - 3, From, To, To, From );
 			}
-			Print( Rows[Index].Label, ListLeft, RowTop + 7, 0.75f, !Rows[Index].Enabled ? (Active ? Gray : Faint) : Active ? White : Gray );
+			const float Room = ListWidth - 30 - (Rows[Index].Value.empty() ? 0 : GetTextWidth( Rows[Index].Value, 0.7f ) + 60);
+			Print( Shorten( Rows[Index].Label, 0.75f, Room ), ListLeft, RowTop + 7, 0.75f, !Rows[Index].Enabled ? (Active ? Gray : Faint) : Active ? White : Gray );
 			if( !Rows[Index].Value.empty() )
 			{
 				const std::string Value = Active ? "< " + Rows[Index].Value + " >" : Rows[Index].Value;
 				Print( Value, ListLeft + ListWidth - 20 - GetTextWidth( Value, 0.7f ), RowTop + 8, 0.7f, Active ? White : Gray );
 			}
+		}
+		if( (int)Rows.size() > MaxRows )
+		{
+			const float Top = GetTop( Rows.size() ), RowPart = MaxRows * RowHeight / Rows.size();
+			Quad( PanelRight - 12, Top + First * RowPart, PanelRight - 8, Top + First * RowPart, PanelRight - 8, Top + (First + MaxRows) * RowPart, PanelRight - 12, Top + (First + MaxRows) * RowPart, Gray, Gray, Gray, Gray );
+		}
+		if( UsedPad )
+		{
+			const float End = DrawButton( SDL_GAMEPAD_BUTTON_EAST, Tr( ListOpen ? "BACK" : BackText ), Width - 60, White );
+			DrawButton( SDL_GAMEPAD_BUTTON_SOUTH, Tr( "CHOOSE" ), End - 24, White );
 		}
 		Quad( ListLeft - 30, Height - 48, Width - 60, Height - 48, Width - 60, Height - 18, ListLeft - 30, Height - 18, Panel, Panel, Panel, Panel );
 		if( HasLanguages && InCorner )
@@ -225,6 +260,8 @@ public:
 		SDL_Delay( 5 );
 	}
 
+	bool UsesGamepad() const { return UsedPad != nullptr; }
+
 	void Choose( bool Folder )
 	{
 		if( DialogOpen )
@@ -236,9 +273,7 @@ public:
 			SDL_Event Event = {};
 			Event.type = static_cast<FSetupWindow*>( User )->ChosenEvent;
 			Event.user.code = Paths != nullptr;
-			if( !Paths )
-				Event.user.data1 = SDL_strdup( SDL_GetError() );
-			else if( Paths[0] )
+			if( Paths && Paths[0] )
 				Event.user.data1 = SDL_strdup( Paths[0] );
 			SDL_PushEvent( &Event );
 		};
@@ -254,9 +289,28 @@ public:
 
 	int			Selected = 0;
 	bool		HasLanguages = false;		// Shows the language in the corner. It is above the first row for the keys.
-	std::string	Chosen, DialogError;
+	const char*	BackText = "QUIT";			// What the button to go back does, for who has a gamepad.
+	std::string	Chosen;
+	bool		DialogFailed = false;		// That of the system could not be opened.
 
 private:
+	// Keeps the selection in the list, and what cannot be chosen from being it.
+	EAction Settle( EAction Action, const std::vector<FRow>& Rows )
+	{
+		const int Count = (int)Rows.size();
+		Selected = Count ? (Selected + Count) % Count : 0;
+		return Action == ACTION_Select && Count && !Rows[Selected].Enabled ? ACTION_None : Action;
+	}
+
+	EAction PressPad( SDL_JoystickID Pad, SDL_Keycode Key, size_t Rows )
+	{
+		UsedPad = SDL_GetGamepadFromID( Pad );
+		// To choose or to leave something twice is never meant.
+		HeldKey = Key == SDLK_RETURN || Key == SDLK_ESCAPE ? (SDL_Keycode)SDLK_UNKNOWN : Key;
+		NextRepeat = SDL_GetTicks() + RepeatAfter;
+		return Press( Key, Rows );
+	}
+
 	EAction Press( SDL_Keycode Key, size_t Rows )
 	{
 		const int Count = (int)GetLauncherLanguages().size();
@@ -287,6 +341,8 @@ private:
 		{
 			case SDLK_UP:		Selected--;	return ACTION_None;
 			case SDLK_DOWN:		Selected++;	return ACTION_None;
+			case SDLK_PAGEUP:	Selected = (std::max)( Selected - MaxRows, 0 );	return ACTION_None;
+			case SDLK_PAGEDOWN:	Selected = (std::min)( Selected + MaxRows, (int)Rows - 1 );	return ACTION_None;
 			case SDLK_LEFT:		return ACTION_Left;
 			case SDLK_RIGHT:	return ACTION_Right;
 			case SDLK_RETURN:
@@ -305,6 +361,8 @@ private:
 			case SDL_GAMEPAD_BUTTON_DPAD_DOWN:	return SDLK_DOWN;
 			case SDL_GAMEPAD_BUTTON_DPAD_LEFT:	return SDLK_LEFT;
 			case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:	return SDLK_RIGHT;
+			case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:	return SDLK_PAGEUP;
+			case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:	return SDLK_PAGEDOWN;
 			case SDL_GAMEPAD_BUTTON_SOUTH:
 			case SDL_GAMEPAD_BUTTON_START:		return SDLK_RETURN;
 			case SDL_GAMEPAD_BUTTON_EAST:		return SDLK_ESCAPE;
@@ -314,13 +372,56 @@ private:
 
 	static float GetTop( size_t Rows )
 	{
-		return Height - 76 - Rows * RowHeight;
+		return Height - 76 - (std::min)( (int)Rows, MaxRows ) * RowHeight;
 	}
 
-	static int FindRow( float X, float Y, size_t Rows )
+	// The first row that is shown, so that the selected one is.
+	int GetFirst( size_t Rows ) const
+	{
+		return (std::max)( (std::min)( SDL_clamp( First, Selected - MaxRows + 1, Selected ), (int)Rows - MaxRows ), 0 );
+	}
+
+	int FindRow( float X, float Y, size_t Rows ) const
 	{
 		const float Row = (Y - GetTop( Rows )) / RowHeight;
-		return X >= ListLeft - 14 && X < ListLeft + ListWidth && Row >= 0 && Row < Rows ? (int)Row : -1;
+		return X >= ListLeft - 14 && X < ListLeft + ListWidth && Row >= 0 && Row < (std::min)( (int)Rows, MaxRows ) ? (int)Row + GetFirst( Rows ) : -1;
+	}
+
+	std::string Shorten( const std::string& Text, float Scale, float Limit )
+	{
+		if( GetTextWidth( Text, Scale ) <= Limit )
+			return Text;
+		std::string Short;
+		for( int Code : GetLetters( Text ) )
+		{
+			char Bytes[5] = {};
+			SDL_UCS4ToUTF8( Code, Bytes );
+			if( GetTextWidth( Short + Bytes + "...", Scale ) > Limit )
+				break;
+			Short += Bytes;
+		}
+		return Short + "...";
+	}
+
+	// A button of the gamepad with what it does, in front of Right. Returns where it starts.
+	float DrawButton( SDL_GamepadButton Button, const std::string& Text, float Right, SDL_FColor Color )
+	{
+		const SDL_GamepadButtonLabel Label = SDL_GetGamepadButtonLabel( UsedPad, Button );
+		const bool South = Button == SDL_GAMEPAD_BUTTON_SOUTH;
+		const char* const Name = Label == SDL_GAMEPAD_BUTTON_LABEL_A ? "A" : Label == SDL_GAMEPAD_BUTTON_LABEL_B ? "B"
+			: Label == SDL_GAMEPAD_BUTTON_LABEL_CROSS ? "X" : Label == SDL_GAMEPAD_BUTTON_LABEL_CIRCLE ? "O" : South ? "A" : "B";
+		const float Y = Height - 80, Radius = 12, Left = Right - GetTextWidth( Text, 0.5f ) - Radius * 2 - 8;
+		SDL_Vertex Circle[3 * 24];
+		for( int Index = 0; Index < 24; Index++ )
+			for( int Corner = 0; Corner < 3; Corner++ )
+			{
+				const float Angle = (Index + (Corner == 2)) * SDL_PI_F / 12, Size = Corner ? Radius : 0;
+				Circle[Index * 3 + Corner] = { { Left + Radius + SDL_cosf( Angle ) * Size, Y + SDL_sinf( Angle ) * Size }, { 0.f, 0.03f, 0.03f, 1.f }, {} };
+			}
+		SDL_RenderGeometry( Renderer, nullptr, Circle, 3 * 24, nullptr, 0 );
+		Print( Name, Left + Radius - GetTextWidth( Name, 0.5f ) / 2, Y + CapitalHeight * 0.25f - TextLine * 0.5f, 0.5f, { 0.2f, 0.8f, 0.68f, 1.f } );
+		Print( Text, Right - GetTextWidth( Text, 0.5f ), Y + CapitalHeight * 0.25f - TextLine * 0.5f, 0.5f, Color );
+		return Left;
 	}
 
 	static bool IsInside( const SDL_FRect& Place, float X, float Y )
@@ -545,7 +646,11 @@ private:
 	float						LettersFor = 0;		// Pixels of the screen for one of the logical size.
 	SDL_Texture*				Logo = nullptr;
 	std::vector<SDL_Gamepad*>	Gamepads;
+	SDL_Gamepad*				UsedPad = nullptr;		// Unless the keys or the mouse were used after it.
 	int							Stick[2] = {};
+	SDL_Keycode					HeldKey = SDLK_UNKNOWN;	// What the button or the stick stands for that is held.
+	Uint64						NextRepeat = 0;
+	int							First = 0;
 	bool						InCorner = false, ListOpen = false;		// At the language, with the keys or the mouse.
 	int							ListSelected = 0;						// -1 with the mouse next to the list.
 	bool						DialogOpen = false;
@@ -615,6 +720,115 @@ static bool SetupInTerminal( const std::string& Root, const std::string& Source 
 	return Work.Good;
 }
 
+// Where a player may have the game: an empty path stands for the list of them.
+static std::vector<std::string> GetPlaces()
+{
+	std::vector<std::string> Places;
+	for( SDL_Folder Folder : { SDL_FOLDER_HOME, SDL_FOLDER_DOWNLOADS } )
+		if( const char* Path = SDL_GetUserFolder( Folder ) )
+			Places.push_back( Path );
+#ifdef _WIN32
+	for( int Drive = 0; Drive < 26; Drive++ )
+		if( GetLogicalDrives() & 1u << Drive )
+			Places.push_back( std::string( 1, (char)('A' + Drive) ) + ":\\" );
+#else
+	if( const char* User = SDL_getenv( "USER" ) )
+		for( const char* Path : { "/run/media/", "/media/" } )
+			if( SDL_GetPathInfo( (std::string( Path ) + User + "/").c_str(), nullptr ) )
+				Places.push_back( std::string( Path ) + User + "/" );
+	Places.push_back( "/" );
+#endif
+	return Places;
+}
+
+// The folder above one that ends with a slash, empty above the topmost.
+static std::string GetParent( const std::string& Path )
+{
+	const size_t Slash = Path.size() > 1 ? Path.find_last_of( "/\\", Path.size() - 2 ) : std::string::npos;
+	return Slash == std::string::npos ? "" : Path.substr( 0, Slash + 1 );
+}
+
+// Chooses the source inside of the window, as no gamepad works in the dialog of the system. False if the window was closed.
+static bool Browse( FSetupWindow& Window, bool WantsFolder )
+{
+	const int Before = Window.Selected;
+	static std::string Path = SDL_GetUserFolder( SDL_FOLDER_HOME ) ? SDL_GetUserFolder( SDL_FOLDER_HOME ) : "";
+	std::string From;		// The folder that was left upwards.
+	EAction Action = ACTION_None;
+	Window.HasLanguages = false;
+	Window.BackText = "BACK";
+	for( bool Done = false; !Done; )
+	{
+		struct FFound { std::vector<std::string> Folders, Files; } Found;
+		if( Path.empty() )
+			Found.Folders = GetPlaces();
+		else
+			SDL_EnumerateDirectory( Path.c_str(), []( void* User, const char* Folder, const char* Name )
+			{
+				SDL_PathInfo Info;
+				if( Name[0] == '.' || !SDL_GetPathInfo( (std::string( Folder ) + Name).c_str(), &Info ) )
+					return SDL_ENUM_CONTINUE;
+				const char* const Extension = SDL_strrchr( Name, '.' );
+				if( Info.type == SDL_PATHTYPE_DIRECTORY )
+					static_cast<FFound*>( User )->Folders.push_back( Name );
+				else if( Extension && (!SDL_strcasecmp( Extension, ".xiso" ) || !SDL_strcasecmp( Extension, ".iso" ) || !SDL_strcasecmp( Extension, ".zip" )) )
+					static_cast<FFound*>( User )->Files.push_back( Name );
+				return SDL_ENUM_CONTINUE;
+			}, &Found );
+		const auto Less = []( const std::string& A, const std::string& B ) { return SDL_strcasecmp( A.c_str(), B.c_str() ) < 0; };
+		if( !Path.empty() )
+			std::sort( Found.Folders.begin(), Found.Folders.end(), Less );
+		std::sort( Found.Files.begin(), Found.Files.end(), Less );
+
+		std::vector<FRow> Rows;
+		const bool CanTake = WantsFolder && !Path.empty();
+		if( CanTake )
+			Rows.push_back( { Tr( "THIS FOLDER" ), "", Tr( "A FOLDER WITH SYSTEM AND THE REST OF THE GAME" ) } );
+		Window.Selected = 0;
+		for( const std::string& Name : Found.Folders )
+		{
+			if( Name == From )
+				Window.Selected = (int)Rows.size();
+			Rows.push_back( { Name, "", Name } );
+		}
+		if( !WantsFolder )
+			for( const std::string& Name : Found.Files )
+				Rows.push_back( { Name, "", Tr( "AN IMAGE OF THE XBOX DISC (.XISO, .ISO) OR A .ZIP WITH THE FILES OF THE GAME" ) } );
+		if( Rows.empty() )
+			Rows.push_back( { Tr( "NOTHING IS HERE" ), "", "", false } );
+
+		do
+		{
+			Action = Window.Update( Rows );
+			Window.Draw( Tr( WantsFolder ? "CHOOSE FOLDER" : "CHOOSE FILE" ), { Path }, Rows );
+		}
+		while( Window.Chosen.empty() && Action != ACTION_Select && Action != ACTION_Back && Action != ACTION_Close );
+
+		const int Folder = Window.Selected - CanTake;
+		if( !Window.Chosen.empty() || Action == ACTION_Close || (Action == ACTION_Back && Path.empty()) )
+			Done = true;
+		else if( Action == ACTION_Back )
+		{
+			const std::string Parent = GetParent( Path );
+			From = Parent.empty() ? Path : Path.substr( Parent.size(), Path.size() - Parent.size() - 1 );
+			Path = Parent;
+		}
+		else if( Folder < 0 )
+			Window.Chosen = Path, Done = true;
+		else if( Folder < (int)Found.Folders.size() )
+		{
+			From.clear();
+			Path += Found.Folders[Folder];
+			if( Path.back() != '/' && Path.back() != '\\' )
+				Path += '/';
+		}
+		else
+			Window.Chosen = Path + Rows[Window.Selected].Label, Done = true;
+	}
+	Window.Selected = Before;
+	return Action != ACTION_Close;
+}
+
 bool SetupAssets( const std::string& Root, const std::string& InSource, bool Interactive )
 {
 	FSetupWindow Window;
@@ -638,15 +852,18 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 				{ Tr( "QUIT" ), "", Tr( "THE GAME ASKS AGAIN AT THE NEXT START" ) },
 			};
 			Window.HasLanguages = true;
+			Window.BackText = "QUIT";
 			const EAction Action = Window.Update( Choices );
 			if( Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == ROW_Quit) )
 				return false;
-			if( Action == ACTION_Select )
+			if( Action == ACTION_Select && !Window.UsesGamepad() )
 				Window.Choose( Window.Selected == ROW_Folder );
-			if( !Window.DialogError.empty() )
+			else if( Action == ACTION_Select || Window.DialogFailed )
 			{
-				Error = Tr( "Cannot open the system's file dialog (%s). Drop the file or the folder here instead.", { Window.DialogError } );
-				Window.DialogError.clear();
+				Window.DialogFailed = false;
+				if( !Browse( Window, Window.Selected == ROW_Folder ) )
+					return false;
+				continue;
 			}
 			std::vector<std::string> Text = { Interrupted ? Tr( "The installation of the game content was not finished. Choose the same place to go on." )
 				: Tr( "The content of the original game is not installed yet: maps, textures, sounds, movies." ),
@@ -663,6 +880,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 			Work.Run();
 		Window.Selected = 0;
 		Window.HasLanguages = false;
+		Window.BackText = "CANCEL";
 		bool Closed = false;
 		const std::vector<FRow> Stop = { { Tr( "CANCEL" ), "", Tr( "WHAT IS COPIED SO FAR STAYS FOR THE NEXT TIME" ) } };
 		while( !Work.Finished )
@@ -681,6 +899,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 		{
 			const std::vector<FRow> Go = { { Tr( "CONTINUE" ), "", Tr( "THE GAME WORKS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" ) }, { Tr( "QUIT" ), "", Tr( "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" ) } };
 			Window.Selected = 0;
+			Window.BackText = "QUIT";
 			for( ;; )
 			{
 				const EAction Action = Window.Update( Go );
