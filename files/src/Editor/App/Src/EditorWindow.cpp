@@ -47,6 +47,9 @@ void FEditorWindow::Open()
 	Scripts.Later = [this](std::function<void()> Task) { Later(Task); };
 	Scripts.ShowDefaults = [this](UClass* Class) { ShowClassDefaults(Class); };
 	Scripts.WithoutMap = [this](std::function<UBOOL()> Task) { return RunWithoutMap(Task); };
+	Debugger.Later = Scripts.Later;
+	Debugger.StartGame = [this](const TArray<FString>& Options) { return PlayMap(Options); };
+	Debugger.ComeForward = [this] { SDL_RaiseWindow(Host->Window); };
 	LoadSettings();
 	OpenViews();
 	UpdateTitle();
@@ -76,6 +79,7 @@ void FEditorWindow::LoadSettings()
 	GConfig->GetBool(Section, TEXT("ShowLog"), bShowLog);
 	LoadToolSettings();
 	Scripts.LoadSettings();
+	Debugger.LoadSettings();
 	unguard;
 }
 
@@ -87,6 +91,7 @@ void FEditorWindow::SaveSettings()
 	GConfig->SetBool(Section, TEXT("ShowLog"), bShowLog);
 	SaveToolSettings();
 	Scripts.SaveSettings();
+	Debugger.SaveSettings();
 	const UBOOL bMaximized = (SDL_GetWindowFlags(Host->Window) & SDL_WINDOW_MAXIMIZED) != 0;
 	GConfig->SetBool(Section, TEXT("Maximized"), bMaximized);
 	if (!bMaximized)
@@ -211,6 +216,8 @@ void FEditorWindow::ReadEvents()
 
 UBOOL FEditorWindow::IsIdle()
 {
+	if (Debugger.Update())
+		FramesToDraw = Max(FramesToDraw, 3);
 	// Hints appear a while after the pointer has stopped.
 	if (FramesToDraw > 0 || TypingFrames > 0 || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
 		return 0;
@@ -377,6 +384,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	ShowLog();
 	ShowProperties();
 	Scripts.Show();
+	Debugger.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

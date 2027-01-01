@@ -550,9 +550,14 @@ add_library(avaris_setup STATIC src/Launcher/Src/AssetInstall.cpp src/Launcher/S
 target_include_directories(avaris_setup PUBLIC src/Launcher/Src PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(avaris_setup PRIVATE avaris_build_flags PUBLIC avaris_zlib SDL3::SDL3)
 
-add_executable(Avaris src/Launcher/Src/SDLLaunch.cpp)
+# The connection between the editor and the game that it follows.
+add_library(avaris_debuglink STATIC src/Debugger/Src/DebugLink.cpp)
+target_include_directories(avaris_debuglink PUBLIC src/Debugger/Inc)
+target_link_libraries(avaris_debuglink PRIVATE avaris_build_flags)
+
+add_executable(Avaris src/Launcher/Src/SDLLaunch.cpp src/Debugger/Src/ScriptDebugger.cpp)
 target_include_directories(Avaris PRIVATE src/Launcher/Src)
-target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_setup avaris_zlib Engine)
+target_link_libraries(Avaris PRIVATE avaris_build_flags avaris_debuglink avaris_setup avaris_zlib Engine)
 set_target_properties(Avaris PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 
 # For the root of an installed game.
@@ -660,7 +665,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/Tools/Src/ViewCamera.cpp
     src/Editor/Tools/Src/ViewDrawing.cpp
     src/Editor/Tools/Src/ViewGrid.cpp)
-  target_include_directories(UnrealEd PUBLIC src/Editor/Tools/Inc Original/Editor/Src)
+  target_include_directories(UnrealEd PUBLIC src/Editor/Tools/Inc src/Debugger/Inc Original/Editor/Src)
   target_compile_definitions(UnrealEd PRIVATE GPackage=GPackageUnrealEd ThisPackage=UnrealEd)
   target_link_libraries(UnrealEd PRIVATE avaris_build_flags PUBLIC Editor Engine)
   set_target_properties(UnrealEd PROPERTIES PREFIX "")
@@ -675,6 +680,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
   target_link_libraries(avaris_imgui PUBLIC SDL3::SDL3)
 
   add_executable(AvarisEditor
+    src/Editor/App/Src/DebugPanel.cpp
     src/Editor/App/Src/EditorLog.cpp
     src/Editor/App/Src/EditorMain.cpp
     src/Editor/App/Src/EditorMenus.cpp
@@ -697,7 +703,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h
     ${CMAKE_CURRENT_BINARY_DIR}/generated/JetBrainsMono.h)
   target_include_directories(AvarisEditor PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
-  target_link_libraries(AvarisEditor PRIVATE avaris_build_flags avaris_imgui UnrealEd SDLDrv SDL3::SDL3)
+  target_link_libraries(AvarisEditor PRIVATE avaris_build_flags avaris_debuglink avaris_imgui UnrealEd SDLDrv SDL3::SDL3)
   set_target_properties(AvarisEditor PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 endif()
 

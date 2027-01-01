@@ -9,6 +9,7 @@
 #include "Engine.h"
 #include "AssetInstall.h"
 #include "LauncherTexts.h"
+#include "ScriptDebugger.h"
 #include "SetupWindow.h"
 
 #include "FConfigCacheIni.h"
@@ -101,17 +102,21 @@ static void RunFrames(UEngine* Engine, FServerConsole* Console)
 	UClient* Client = Engine->Client;
 
 	GIsRunning = 1;
+	TakeDebuggedTime();
 	DOUBLE LastTime = appSeconds(), SecondStart = LastTime;
 	DWORD LastCycles = appCycles();
 	INT Ticks = 0;
 	while (GIsRunning && !GIsRequestingExit)
 	{
 		GStats.Clear();
+		LastTime += TakeDebuggedTime();			// No time has passed for the game while it stood still.
 		DOUBLE Time = appSeconds();
 		Engine->Tick(Benchmark || Recording ? FBenchmark::Step : Time - LastTime);
 		if (appSeconds() < Time)
 			SecondStart = Time = appSeconds();	// Somebody has set the clock back.
 		LastTime = Time;
+		if (GDebugger)
+			GDebugger->Tick();
 
 		++Ticks;
 		if (Time > SecondStart + 1.0)
@@ -291,6 +296,7 @@ static ESetupChoice Run(const TCHAR* CommandLine, UBOOL DedicatedServer)
 			Counter->Start();
 		if (DedicatedServer)
 			FServerConsole::ReadOptions();
+		StartDebugger();
 		UEngine* Engine = StartEngine();
 		FString Script;
 		if (Parse(appCmdLine(), TEXT("EXEC="), Script) && Engine->Client && Engine->Client->Viewports.Num())

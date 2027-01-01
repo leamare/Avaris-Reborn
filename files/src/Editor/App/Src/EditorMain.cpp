@@ -40,7 +40,7 @@ static void RunFrames(FEditorWindow& Window)
 	DOUBLE Last = appSeconds();
 	while (!GIsRequestingExit)
 	{
-		if (Window.IsIdle() && !SDL_WaitEventTimeout(NULL, 250) && Window.IsIdle())
+		if (Window.IsIdle() && !SDL_WaitEventTimeout(NULL, Window.GetWaitTime()) && Window.IsIdle())
 			continue;
 		const DOUBLE Time = appSeconds();
 		Window.Frame(Clamp<FLOAT>(Time - Last, 0.0005f, 0.25f));

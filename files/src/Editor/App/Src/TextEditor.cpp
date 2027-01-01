@@ -1031,8 +1031,9 @@ void FTextEditor::Show(const char* Name, const ImVec2& Size, ImFont* Font, FLOAT
 		const auto Breakpoint = Breakpoints.find(Number);
 		if (Breakpoint != Breakpoints.end())
 		{
-			if (Breakpoint->second == 2)
-				List->AddCircle(Middle, Height * 0.28f, IM_COL32(225, 75, 75, 255), 0, 1.5f);
+			const INT Kind = Breakpoint->second & 3;
+			if (Kind != 1)
+				List->AddCircle(Middle, Height * 0.28f, Kind == 2 ? IM_COL32(225, 75, 75, 255) : IM_COL32(150, 150, 150, 255), 0, 1.5f);
 			else
 				List->AddCircleFilled(Middle, Height * 0.3f, IM_COL32(225, 75, 75, 255));
 		}

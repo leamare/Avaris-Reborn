@@ -81,6 +81,19 @@ FScriptDocument* FScriptWindow::FindDocument(const UClass* Class)
 	return NULL;
 }
 
+// Without spaces and default properties, which a package keeps in another way.
+static std::string WordsOfScript(const std::string& Text)
+{
+	std::string Result;
+	size_t End = 0;
+	for (size_t Next = 0; (Next = FTextEditor::FindIn(Text, "defaultproperties", Next, false, true)) != std::string::npos; ++Next)
+		End = Next;
+	for (const char Letter : End ? Text.substr(0, End) : Text)
+		if (Letter != ' ' && Letter != '\t' && Letter != '\r' && Letter != '\n')
+			Result += Letter;
+	return Result;
+}
+
 void FScriptWindow::Open(UClass* Class, INT Line)
 {
 	guard(FScriptWindow::Open);
@@ -102,6 +115,12 @@ void FScriptWindow::Open(UClass* Class, INT Line)
 		Document->Editor.SetText(Text);
 		Document->SavedRevision = Document->CompiledRevision = Document->Editor.GetRevision();
 		Document->CompiledText = Document->Editor.GetText("\n");
+		// Somebody has written it with another program, or not compiled it the last time.
+		if (Document->Path.Len() && Class->ScriptText && Class->ScriptText->Text.Len() > 1 && WordsOfScript(Text) != WordsOfScript(*Class->ScriptText->Text))
+		{
+			Document->CompiledRevision = -1;
+			Document->CompiledText = *Class->ScriptText->Text;
+		}
 		FTextEditor& Editor = Document->Editor;
 		Editor.FindCompletions = [this, Document](std::vector<FCompletion>& List) { FindCompletions(*Document, List); };
 		Editor.Describe = [this, Document](const FTextPlace& Place) { return Describe(*Document, Place); };
@@ -176,6 +195,32 @@ void FScriptWindow::SavePackages()
 		else
 			AskedPackage = Waiting(Index);
 	}
+	unguard;
+}
+
+std::string FScriptWindow::GetCompiledText(UClass* Class)
+{
+	if (const FScriptDocument* const Document = FindDocument(Class))
+		return Document->Editor.bReadOnly ? "" : Document->CompiledText;
+	FString Path;
+	return LoadText(Class, Path);
+}
+
+UBOOL FScriptWindow::PrepareToRun()
+{
+	guard(FScriptWindow::PrepareToRun);
+	for (const auto& Document : Documents)
+		if (Document->IsUncompiled())
+		{
+			if (!Compile(0))
+			{
+				bOpen = 1;
+				return 0;
+			}
+			break;
+		}
+	SavePackages();
+	return AskedPackage == NULL;		// That one has a question first.
 	unguard;
 }
 
@@ -1488,8 +1533,10 @@ void FScriptWindow::Show()
 		return;
 	ReadClasses();
 	const FLOAT Letter = ImGui::GetFontSize();
-	ImGui::SetNextWindowSize(ImVec2(Letter * 84.f, Letter * 50.f), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
+	// Above the debugger.
+	const ImGuiViewport* const Area = ImGui::GetMainViewport();
+	ImGui::SetNextWindowSize(ImVec2(Letter * 84.f, Min(Letter * 50.f, Area->WorkSize.y - Letter * 22.f)), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowPos(ImVec2(Area->WorkPos.x + Area->WorkSize.x * 0.5f, Area->WorkPos.y + Letter), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.f));
 	if (bWantsFocus && !(Current() && WantedDocument))
 		ImGui::SetNextWindowFocus();
 	bWantsFocus = 0;

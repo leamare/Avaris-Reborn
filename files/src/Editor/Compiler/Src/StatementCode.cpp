@@ -189,6 +189,7 @@ void FClassCompiler::GenerateBody(UStruct* Struct)
 		Pos = Start->second;
 		while (!Match(TEXT("}")))
 			GenerateStatement();
+		NoteStatement(Tokens[Pos - 1].Line);
 	}
 	if (Function)
 	{
@@ -293,6 +294,13 @@ void FClassCompiler::FinishLabels(FBlock& Body)
 	}
 }
 
+// Tells where a statement starts.
+void FClassCompiler::NoteStatement(INT Line)
+{
+	if (Build.Options.Host)
+		Build.Options.Host->Statement(Node, Code.Num(), Line);
+}
+
 // Numbers of lines for messages of the running script.
 void FClassCompiler::WriteLine(FScriptCode& Out)
 {
@@ -376,6 +384,8 @@ void FClassCompiler::GenerateStatement()
 		Next();
 		appThrowf(TEXT("'%s' is not allowed here: the code of a state starts with a label"), *First.Text);
 	}
+	if (!First.IsWord(TEXT("do")))
+		NoteStatement(First.Line);
 	for (INT i = 0; i < ARRAY_COUNT(Statements); ++i)
 		if (MatchWord(Statements[i].Word))
 		{
@@ -586,6 +596,7 @@ void FClassCompiler::GenerateDo()
 	}
 	const UBOOL HasUntil = MatchWord(TEXT("until"));
 	WriteLine(Code);
+	NoteStatement(ErrorLine);
 	WriteJump(HasUntil ? EX_JumpIfNot : EX_Jump, Start);
 	if (HasUntil)
 		GenerateCondition(TEXT("'until'"), USE_Read);
@@ -604,6 +615,7 @@ void FClassCompiler::GenerateFor()
 	Require(TEXT(";"), TEXT("'for'"));
 
 	const INT Start = Code.Num();
+	NoteStatement(ErrorLine);
 	WriteMark(DI_ForEval, Code);
 	const INT ToEnd = WriteJump(EX_JumpIfNot);
 	Generate(RequireExpression(TEXT("'for'")), FScriptType(TYPE_Bool, USE_Look), TEXT("'for'"), NULL, Code);
@@ -623,6 +635,7 @@ void FClassCompiler::GenerateFor()
 	SetJumps(Inner.Continues, Code.Num());
 	const INT EndLine = ErrorLine;
 	ErrorLine = StepLine;
+	NoteStatement(ErrorLine);
 	WriteMark(DI_ForInc, Code);
 	GenerateEffect(Left, Right, USE_Read, Code);
 	ErrorLine = EndLine;

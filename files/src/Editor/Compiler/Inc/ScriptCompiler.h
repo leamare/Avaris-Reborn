@@ -12,6 +12,9 @@ public:
 	// A class with its members is about to change.
 	virtual void BeforeChange(UClass* Class) {}
 
+	// A statement on this line starts at this place in the code of a function or state. For debuggers.
+	virtual void Statement(UStruct* Node, INT Place, INT Line) {}
+
 	// A line of #exec that the compiler does not know. Package is that of the class.
 	virtual UBOOL Exec(const TCHAR* Line, UPackage* Package, FOutputDevice& Out)		{ return 0; }
 
@@ -29,7 +32,7 @@ struct FCompileOptions
 	UBOOL			DebugInfo;		// Marks for a debugger.
 	UBOOL			LineNumbers;	// Numbers of lines in the code.
 	UBOOL			Strict;			// More warnings.
-	UBOOL			Silent;			// No line for each class.
+	UBOOL			Silent;			// No line for each class and at the end.
 	UTextBuffer*	Results;		// Errors, or that there were none. May be NULL.
 	FCompilerHost*	Host;			// May be NULL.
 

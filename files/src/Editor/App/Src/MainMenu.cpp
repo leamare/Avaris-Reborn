@@ -34,7 +34,7 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 		for (const TCHAR* const Step : { TEXT("MAP REBUILD"), TEXT("BSP REBUILD"), TEXT("LIGHT APPLY"), TEXT("PATHS DEFINE") })
 			Execute(Step);
 	else if (ParseCommand(&Command, TEXT("PLAY")))
-		PlayMap();
+		SDL_DestroyProcess(PlayMap());
 	else if (ParseCommand(&Command, TEXT("MAXIMIZE")))
 		bMaximizedView = !bMaximizedView;
 	else if (ParseCommand(&Command, TEXT("SHAPE")))
@@ -62,6 +62,15 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 			Scripts.Open(Class ? Class : Actor->GetClass(), Line - 1);
 		else
 			debugf(NAME_Warning, TEXT("There is no such class, and no actor is selected"));
+	}
+	else if (ParseCommand(&Command, TEXT("DEBUGGER")))
+	{
+		Debugger.bOpen = 1;
+		WantedFocus = TEXT("Debugger");
+		if (ParseCommand(&Command, TEXT("START")))
+			Debugger.Start();
+		else if (ParseCommand(&Command, TEXT("STOP")))
+			Debugger.Stop();
 	}
 	else if (ParseCommand(&Command, TEXT("COMPILE")))
 		Scripts.Compile(ParseCommand(&Command, TEXT("ALL")));
@@ -96,7 +105,7 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 }
 
 // The game runs beside the editor, with the map as it is now.
-void FEditorWindow::PlayMap()
+SDL_Process* FEditorWindow::PlayMap(const TArray<FString>& Options)
 {
 	guard(FEditorWindow::PlayMap);
 	static const TCHAR* const Path = TEXT("../Maps/Autoplay.unr");
@@ -107,7 +116,7 @@ void FEditorWindow::PlayMap()
 	if (!GFileManager->Exists(Path))
 	{
 		debugf(NAME_Error, TEXT("%s was not saved"), Path);
-		return;
+		return NULL;
 	}
 	for (const FMapView& MapView : Views)
 		if (MapView.View->IsRealtime())
@@ -122,11 +131,13 @@ void FEditorWindow::PlayMap()
 	Words.AddItem(TEXT("Autoplay.unr"));
 	Words.AddItem(TEXT("-windowed"));
 	// The same settings and folders.
-	const TCHAR* Options = appCmdLine();
-	for (FString Word; ParseToken(Options, Word, 0); )
+	const TCHAR* Own = appCmdLine();
+	for (FString Word; ParseToken(Own, Word, 0); )
 		for (const TCHAR* const Kept : { TEXT("-INI="), TEXT("-USERINI="), TEXT("-NOHOMEDIR") })
 			if (!appStrnicmp(*Word, Kept, appStrlen(Kept)))
 				Words.AddItem(Word);
+	for (INT Index = 0; Index < Options.Num(); ++Index)
+		Words.AddItem(Options(Index));
 	std::vector<const char*> Arguments;
 	for (INT Index = 0; Index < Words.Num(); ++Index)
 		Arguments.push_back(appToAnsi(*Words(Index)));
@@ -138,7 +149,7 @@ void FEditorWindow::PlayMap()
 	SDL_DestroyProperties(Settings);
 	if (!Process)
 		debugf(NAME_Error, TEXT("The game does not start: %s"), appFromAnsi(SDL_GetError()));
-	SDL_DestroyProcess(Process);
+	return Process;
 	unguard;
 }
 
@@ -448,6 +459,8 @@ void FEditorWindow::ShowMenuBar()
 		ImGui::Separator();
 		if (ImGui::MenuItem("Scripts", NULL, Scripts.bOpen != 0))
 			Scripts.bOpen = !Scripts.bOpen;
+		if (ImGui::MenuItem("Debugger", NULL, Debugger.bOpen != 0))
+			Debugger.bOpen = !Debugger.bOpen;
 		if (ImGui::MenuItem("Log", NULL, bShowLog != 0))
 			bShowLog = !bShowLog;
 		ImGui::Separator();
@@ -481,7 +494,7 @@ void FEditorWindow::ShowMenuBar()
 // The keys come from the events themselves. ImGui can spread a short press over two frames and lose Ctrl in between.
 void FEditorWindow::HandleShortcut(ImGuiKeyChord Keys)
 {
-	if (!Captured && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && Scripts.Key(Keys))
+	if (!Captured && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && (Debugger.Key(Keys) || Scripts.Key(Keys)))
 		return;
 	const INT Key = Keys & ~ImGuiMod_Mask_;
 	const UBOOL bTyping = (ImGui::GetIO().WantTextInput || TypingFrames > 0) && !(Key >= ImGuiKey_F1 && Key <= ImGuiKey_F12);

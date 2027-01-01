@@ -178,11 +178,21 @@ void UObject::ProcessInternal(FFrame& Stack, RESULT_DECL)
 
 	BYTE Unused[MAX_CONST_SIZE];
 	appMemzero(Unused, sizeof(FString));
+	if (GDebugger)
+		GDebugger->Enter(Stack);
 	while (*Stack.Code != EX_Return)
+	{
+		if (GDebugger)
+			GDebugger->Statement(Stack);
 		Stack.Step(Stack.Object, Unused);
+	}
+	if (GDebugger)
+		GDebugger->Statement(Stack);
 	++Stack.Code;
 	Stack.Step(Stack.Object, Result);
 	Stack.StepDebugInfo();
+	if (GDebugger)
+		GDebugger->Leave();
 
 	ObjectFlags &= ~Singular;
 	--CallDepth;

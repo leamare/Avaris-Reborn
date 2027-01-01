@@ -446,6 +446,7 @@ private:
 	void FinishLabels(FBlock& Body);
 	void WriteLine(FScriptCode& Out);
 	void WriteMark(BYTE Mark, FScriptCode& Out);
+	void NoteStatement(INT Line);
 	void WarnAboutLocals();
 	void WarnAt(INT Line, const TCHAR* Format, UProperty* Property);
 };

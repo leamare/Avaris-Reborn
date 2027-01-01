@@ -167,7 +167,11 @@ template <class T> FORCEINLINE T* NextReference(FFrame& Stack, T* Own)
 	do {
 #define POST_ITERATOR \
 		while ((B = *Stack.Code) != EX_IteratorPop && B != EX_IteratorNext) \
+		{ \
+			if (GDebugger) \
+				GDebugger->Statement(Stack); \
 			Stack.Step(Stack.Object, Buffer); \
+		} \
 		++Stack.Code; \
 		if (B == EX_IteratorNext) \
 			Stack.Code = StartCode; \

@@ -12,7 +12,6 @@ UNREALED_API UBOOL FindScriptFile(const TCHAR* Package, const TCHAR* Class, FStr
 // Where the editor writes it. That is always next to the game.
 UNREALED_API FString ScriptFileToWrite(const TCHAR* Package, const TCHAR* Class);
 
-UNREALED_API FString DescribeType(const UProperty* Property);
 UNREALED_API FString DescribeField(const UField* Field);		// Its declaration in one line.
 // What a package tells of a class without its text.
 UNREALED_API FString DescribeClass(UClass* Class);
@@ -44,6 +43,20 @@ struct FChangedScript
 // Compiles and, if that fails, leaves the classes as they were. Load and save the map around it if NeedsNewObjects says so.
 UNREALED_API UBOOL CompileChangedScripts(std::vector<FChangedScript>& Scripts, std::vector<FScriptProblem>& Problems);
 UNREALED_API UBOOL NeedsNewObjects(const std::vector<FChangedScript>& Scripts);
+
+// Where the statements of a function or of a state are in its code. Lines count from 0.
+struct FStatements
+{
+	struct FPlace
+	{
+		INT Offset, Line;
+	};
+	FString				Path;			// "Engine.Pawn.Jump".
+	INT					CodeSize;
+	std::vector<FPlace>	Places;			// By offset.
+};
+// For this text of a class that compiles. The class stays as it is.
+UNREALED_API UBOOL FindStatements(UClass* Class, const FString& Text, std::vector<FStatements>& Result);
 
 UNREALED_API UClass* NewScriptClass(const TCHAR* Package, const TCHAR* Name, UClass* Parent);
 // The package goes to the folder System, and into the list of those that the editor loads.

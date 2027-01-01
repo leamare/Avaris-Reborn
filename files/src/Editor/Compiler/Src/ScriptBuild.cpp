@@ -173,7 +173,8 @@ void FScriptBuild::ExportDefaults(UClass* Class)
 
 void FScriptBuild::AddResult(const FString& Text)
 {
-	debugf(TEXT("%s"), *Text);
+	if (!Options.Silent)
+		debugf(TEXT("%s"), *Text);
 	if (Options.Results)
 		Options.Results->Log(Text + TEXT("\r\n"));
 }

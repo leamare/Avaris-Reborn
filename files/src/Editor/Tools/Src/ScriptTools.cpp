@@ -1,7 +1,10 @@
 // The scripts of classes for the windows of the editor.
 #include "ScriptTools.h"
+#include "TypeNames.h"
 
 #include <algorithm>
+#include <functional>
+#include <map>
 #include <memory>
 #include <set>
 #include <stdlib.h>
@@ -9,7 +12,8 @@
 // OldEditor.cpp.
 EDITOR_API void SetScriptFolders(const TArray<FString>& Folders);
 EDITOR_API UBOOL SetScript(UClass* Class, const FString& Text, FFeedbackContext* Warn);
-EDITOR_API UBOOL CompileScript(UClass* Class, FFeedbackContext* Warn, FTransactionBase* Transaction, UBOOL Subclasses);
+EDITOR_API UBOOL CompileScript(UClass* Class, FFeedbackContext* Warn, FTransactionBase* Transaction, UBOOL Subclasses,
+	const std::function<void(UStruct*, INT, INT)>* Statement = NULL);
 
 /*-----------------------------------------------------------------------------
 	Files.
@@ -59,35 +63,6 @@ FString ScriptFileToWrite(const TCHAR* Package, const TCHAR* Class)
 /*-----------------------------------------------------------------------------
 	Declarations.
 -----------------------------------------------------------------------------*/
-
-template <class T> static const T* As(const UObject* Object)	{ return Cast<T>((UObject*)Object); }
-
-FString DescribeType(const UProperty* Property)
-{
-	if (const UByteProperty* const Byte = As<UByteProperty>(Property))
-		return Byte->Enum ? Byte->Enum->GetName() : TEXT("byte");
-	if (As<UIntProperty>(Property))
-		return TEXT("int");
-	if (As<UBoolProperty>(Property))
-		return TEXT("bool");
-	if (As<UFloatProperty>(Property))
-		return TEXT("float");
-	if (As<UStrProperty>(Property))
-		return TEXT("string");
-	if (As<UNameProperty>(Property))
-		return TEXT("name");
-	if (const UClassProperty* const Class = As<UClassProperty>(Property))
-		return Class->MetaClass && Class->MetaClass != UObject::StaticClass() ? FString::Printf(TEXT("class<%s>"), Class->MetaClass->GetName()) : FString(TEXT("class"));
-	if (const UObjectProperty* const Object = As<UObjectProperty>(Property))
-		return Object->PropertyClass ? Object->PropertyClass->GetName() : TEXT("Object");
-	if (const UStructProperty* const Struct = As<UStructProperty>(Property))
-		return Struct->Struct ? Struct->Struct->GetName() : TEXT("struct");
-	if (const UArrayProperty* const Array = As<UArrayProperty>(Property))
-		return Array->Inner ? FString(TEXT("array<")) + DescribeType(Array->Inner) + TEXT(">") : FString(TEXT("array"));
-	if (const UDelegateProperty* const Delegate = As<UDelegateProperty>(Property))
-		return Delegate->Function ? FString::Printf(TEXT("delegate<%s>"), Delegate->Function->GetName()) : FString(TEXT("delegate"));
-	return Property->GetClass()->GetName();
-}
 
 struct FFlagWord
 {
@@ -248,10 +223,12 @@ namespace
 	class FScriptMessages : public FFeedbackContext
 	{
 	public:
-		explicit FScriptMessages(std::vector<FScriptProblem>& InProblems) : Problems(InProblems) {}
+		explicit FScriptMessages(std::vector<FScriptProblem>& InProblems, UBOOL bInSilent = 0) : Problems(InProblems), bSilent(bInSilent) {}
 
 		void Serialize(const TCHAR* Text, EName Event)
 		{
+			if (bSilent)
+				return;
 			if (Event != NAME_Error && Event != NAME_Warning && Event != NAME_ExecWarning && Event != NAME_ScriptWarning)
 			{
 				if (Event != NAME_Log)			// "Parsing ..." for each class.
@@ -290,6 +267,7 @@ namespace
 
 	private:
 		std::vector<FScriptProblem>&	Problems;
+		const UBOOL						bSilent;
 		FContextSupplier*				Context = NULL;
 	};
 
@@ -299,6 +277,22 @@ namespace
 		FString			Script;
 		TArray<FName>	DependentOn;
 		DWORD			Flags;
+
+		explicit FOldTexts(UClass* InClass) : Class(InClass), DependentOn(InClass->DependentOn), Flags(InClass->ClassFlags)
+		{
+			if (Class->ScriptText)
+				Script = Class->ScriptText->Text;
+		}
+
+		void Restore() const
+		{
+			if (Class->ScriptText)
+				Class->ScriptText->Text = Script;
+			Class->DependentOn = DependentOn;
+			Class->ClassFlags |= Flags & (CLASS_Parsed | CLASS_Compiled);
+			Class->DefaultPropText = TEXT("");
+			Class->ScriptTextCRC = 0;
+		}
 	};
 
 	// Default values as they were, for the classes that extend this one and only have its values.
@@ -419,13 +413,7 @@ UBOOL CompileChangedScripts(std::vector<FChangedScript>& Scripts, std::vector<FS
 	{
 		if (!Given.insert(Class).second)
 			return true;
-		FOldTexts Kept;
-		Kept.Class = Class;
-		if (Class->ScriptText)
-			Kept.Script = Class->ScriptText->Text;
-		Kept.DependentOn = Class->DependentOn;
-		Kept.Flags = Class->ClassFlags;
-		Old.push_back(Kept);
+		Old.push_back(FOldTexts(Class));
 		return SetScript(Class, Text, &Messages) != 0;
 	};
 	for (const FChangedScript& Script : Scripts)
@@ -496,14 +484,7 @@ UBOOL CompileChangedScripts(std::vector<FChangedScript>& Scripts, std::vector<FS
 	if (Failed())
 	{
 		for (const FOldTexts& Kept : Old)
-		{
-			if (Kept.Class->ScriptText)
-				Kept.Class->ScriptText->Text = Kept.Script;
-			Kept.Class->DependentOn = Kept.DependentOn;
-			Kept.Class->ClassFlags |= Kept.Flags & (CLASS_Parsed | CLASS_Compiled);
-			Kept.Class->DefaultPropText = TEXT("");
-			Kept.Class->ScriptTextCRC = 0;
-		}
+			Kept.Restore();
 		return 0;
 	}
 	// Steps that can be undone know places in the classes as they were.
@@ -516,6 +497,32 @@ UBOOL CompileChangedScripts(std::vector<FChangedScript>& Scripts, std::vector<FS
 	}
 	GUnrealEd->RedrawLevel(GUnrealEd->Level);
 	return 1;
+	unguard;
+}
+
+UBOOL FindStatements(UClass* Class, const FString& Text, std::vector<FStatements>& Result)
+{
+	guard(FindStatements);
+	std::vector<FScriptProblem> Problems;
+	FScriptMessages Messages(Problems, 1);
+	TArray<FString> Folders;
+	FindScriptFolders(Folders);
+	SetScriptFolders(Folders);
+	const FOldTexts Old(Class);
+	std::map<UStruct*, std::vector<FStatements::FPlace>> Seen;
+	const std::function<void(UStruct*, INT, INT)> Note = [&Seen](UStruct* Node, INT Offset, INT Line) { Seen[Node].push_back({ Offset, Line - 1 }); };
+	FTransactionBase* const Transaction = GUnrealEd->Trans->CreateInternalTransaction();
+	const UBOOL bDone = SetScript(Class, Text, &Messages) && CompileScript(Class, &Messages, Transaction, 0, &Note);
+	if (bDone)
+		for (auto& Node : Seen)
+		{
+			std::stable_sort(Node.second.begin(), Node.second.end(), [](const FStatements::FPlace& A, const FStatements::FPlace& B) { return A.Offset < B.Offset; });
+			Result.push_back({ Node.first->GetPathName(), Node.first->Script.Num(), Node.second });
+		}
+	Transaction->Apply();
+	delete Transaction;
+	Old.Restore();
+	return bDone;
 	unguard;
 }
 

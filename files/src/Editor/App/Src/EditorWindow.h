@@ -5,6 +5,7 @@
 #include <memory>
 #include <vector>
 
+#include "DebugPanel.h"
 #include "EditorTools.h"
 #include "FileDialog.h"
 #include "PropertyPanel.h"
@@ -43,6 +44,7 @@ public:
 	UBOOL IsIdle();							// Nothing moves, and nobody did anything.
 	void LoadMap(const TCHAR* Path);
 	void Later(std::function<void()> Task)	{ Tasks.push_back(Task); }
+	INT GetWaitTime() const					{ return Debugger.IsRunning() ? 20 : 250; }	// Between two looks at what is new, in milliseconds.
 
 	// FEditorShell.
 	virtual void EditorEvent(DWORD Code, DWORD Number);
@@ -98,7 +100,7 @@ private:
 	void ShowMenuBar();
 	void ShowFileWindows();
 	void HandleShortcut(ImGuiKeyChord Keys);
-	void PlayMap();
+	SDL_Process* PlayMap(const TArray<FString>& Options = TArray<FString>());	// Gives the running game.
 	void Run(const TCHAR* Command)			{ Later([this, Text = FString(Command)] { Execute(*Text); }); }
 	void Execute(const TCHAR* Command);
 	void RunOwn(const TCHAR* Command);
@@ -142,6 +144,7 @@ private:
 	// ScriptWindow.cpp.
 	FScriptWindow	Scripts;
 	UBOOL			bAskScripts = 0;				// Before the program ends.
+	FDebugPanel		Debugger{ Scripts };
 	UBOOL RunWithoutMap(const std::function<UBOOL()>& Task);
 
 	// LogPanel.cpp.

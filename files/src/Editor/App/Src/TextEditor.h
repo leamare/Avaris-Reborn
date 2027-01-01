@@ -39,7 +39,7 @@ public:
 	UBOOL						bReadOnly = 0;
 	std::set<INT>				Bookmarks;
 	std::map<INT, std::string>	Problems;				// Lines with a message.
-	std::map<INT, INT>			Breakpoints;			// Lines with 1, or 2 for one that the code cannot stop at.
+	std::map<INT, INT>			Breakpoints;			// Lines with 1, 2 for one that the code cannot stop at, 3 for one that is off. More than two bits belong to the debugger.
 	INT							CurrentLine = -1;		// Where the debugger has stopped.
 
 	// What the program around it knows.

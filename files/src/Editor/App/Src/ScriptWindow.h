@@ -59,6 +59,9 @@ public:
 	// For the debugger.
 	FScriptDocument* FindDocument(const UClass* Class);
 	FScriptDocument* Current()					{ return Documents.empty() || CurrentDocument >= (INT)Documents.size() ? NULL : Documents[CurrentDocument].get(); }
+	void ForEachDocument(const std::function<void(FScriptDocument& Document)>& Task)	{ for (const auto& Document : Documents) Task(*Document); }
+	std::string GetCompiledText(UClass* Class);	// That its code is of. Empty if there is none.
+	UBOOL PrepareToRun();						// Compiles and saves what the game needs. Gives 0 if that fails.
 	std::function<void(FScriptDocument& Document, INT Line)>	ClickMargin;
 	std::function<void(FScriptDocument& Document)>				Opened;
 	std::function<std::string(FScriptDocument& Document, const FTextPlace& Place)>	DescribeValue;

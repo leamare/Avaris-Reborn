@@ -118,6 +118,7 @@ void FEditorWindow::ShowToolbar()
 		Show(ICON_Settings, "Advanced Options", TEXT("EDITOR OPTIONS"));
 		ShowGap();
 		Show(ICON_Code, "Scripts", TEXT("EDITOR SCRIPTS"));
+		Show(ICON_Debug, "Debugger", TEXT("EDITOR DEBUGGER"));
 		Show(ICON_Wall, "Build Geometry", TEXT("MAP REBUILD"));
 		Show(ICON_Bulb, "Build Lighting", TEXT("LIGHT APPLY"));
 		Show(ICON_Route, "Build Paths", TEXT("PATHS DEFINE"));

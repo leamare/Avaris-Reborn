@@ -36,8 +36,12 @@ void AActor::ProcessState(FLOAT DeltaSeconds)
 	INT Changes = 0;
 	BYTE Unused[MAX_CONST_SIZE];
 	appMemzero(Unused, sizeof(FString));
+	if (GDebugger)
+		GDebugger->Enter(*Frame);
 	while (!bDeleteMe && Frame->Code && !Frame->LatentAction)
 	{
+		if (GDebugger)
+			GDebugger->Statement(*Frame);
 		Frame->Step(this, Unused);
 		if (Frame->StateNode != State)
 		{
@@ -46,6 +50,8 @@ void AActor::ProcessState(FLOAT DeltaSeconds)
 				break;
 		}
 	}
+	if (GDebugger)
+		GDebugger->Leave();
 
 	if (--GScriptEntryTag == 0)
 		GScriptCycles += appCycles();

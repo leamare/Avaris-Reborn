@@ -120,6 +120,10 @@ public:
 class UDebugger
 {
 public:
+	virtual void Enter(FFrame& Stack) = 0;			// The code of a function or a state starts to run,
+	virtual void Statement(FFrame& Stack) = 0;		// one statement of it is next,
+	virtual void Leave() = 0;						// and it is over.
+	virtual void Tick() = 0;						// Between two frames of the game.
 	virtual void DebugInfo(const UObject* Object, const FFrame* Stack, BYTE Code, INT Line, INT Position) = 0;
 	virtual void NotifyGC() = 0;
 	virtual void NotifyAccessedNone() = 0;

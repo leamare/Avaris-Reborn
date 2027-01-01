@@ -144,6 +144,8 @@ void UObject::CollectGarbage(DWORD KeepFlags, UBOOL bOnlyUnreachables)
 	MarkAllUnused();
 	FUseMarker Marker(KeepFlags);
 	PurgeGarbage(bOnlyUnreachables ? RF_Unreachable : RF_ALL, KeepFlags);
+	if (GDebugger)
+		GDebugger->NotifyGC();
 	unguard;
 }
 

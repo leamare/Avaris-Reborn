@@ -2,6 +2,8 @@
 #include "EditorPrivate.h"
 #include "ScriptCompiler.h"
 
+#include <functional>
+
 /*-----------------------------------------------------------------------------
 	Files with classes.
 -----------------------------------------------------------------------------*/
@@ -42,12 +44,19 @@ namespace
 	class FEditorHost : public FCompilerHost
 	{
 	public:
-		explicit FEditorHost(FTransactionBase* InTransaction = NULL) : Transaction(InTransaction) {}
+		explicit FEditorHost(FTransactionBase* InTransaction = NULL, const std::function<void(UStruct*, INT, INT)>* InSeen = NULL)
+		:	Transaction(InTransaction), Seen(InSeen) {}
 
 		void BeforeChange(UClass* Class)
 		{
 			if (Transaction)
 				SaveFields(Class);
+		}
+
+		void Statement(UStruct* Node, INT Place, INT Line)
+		{
+			if (Seen)
+				(*Seen)(Node, Place, Line);
 		}
 
 		UBOOL Exec(const TCHAR* Line, UPackage* Package, FOutputDevice& Out)
@@ -82,6 +91,7 @@ namespace
 
 	private:
 		FTransactionBase* const Transaction;
+		const std::function<void(UStruct*, INT, INT)>* const Seen;
 
 		void SaveFields(UField* Field)
 		{
@@ -148,10 +158,11 @@ EDITOR_API UBOOL SetScript(UClass* Class, const FString& Text, FFeedbackContext*
 	return SetClassScript(Class, Text, Warn);
 }
 
-EDITOR_API UBOOL CompileScript(UClass* Class, FFeedbackContext* Warn, FTransactionBase* Transaction, UBOOL Subclasses)
+EDITOR_API UBOOL CompileScript(UClass* Class, FFeedbackContext* Warn, FTransactionBase* Transaction, UBOOL Subclasses,
+	const std::function<void(UStruct*, INT, INT)>* Statement)
 {
 	guard(CompileScript);
-	FEditorHost Host(Transaction);
+	FEditorHost Host(Transaction, Statement);
 	FCompileOptions Options;
 	Options.Base = Class;
 	Options.Subclasses = Subclasses;
