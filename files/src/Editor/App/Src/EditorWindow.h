@@ -95,9 +95,9 @@ private:
 
 	// MainMenu.cpp.
 	void ShowMenuBar();
-	void ShowToolbar();
 	void ShowFileWindows();
 	void HandleShortcut(ImGuiKeyChord Keys);
+	void PlayMap();
 	void Run(const TCHAR* Command)			{ Later([this, Text = FString(Command)] { Execute(*Text); }); }
 	void Execute(const TCHAR* Command);
 	void RunOwn(const TCHAR* Command);
@@ -107,7 +107,18 @@ private:
 	void SaveMapTo(const TCHAR* Path);
 	void SetMapPath(const TCHAR* Path);
 
+	// ToolBars.cpp.
+	DWORD			SpecialFlags = 0;				// For the next special brush.
+	INT				PolygonDepth = 256;
+	char			NewButton[32] = "", NewButtonCommand[256] = "";
+	void ShowToolbar();
+	void ShowToolPanel();
+	void ShowSpecialBrush();
+	void LoadToolSettings();
+	void SaveToolSettings();
+
 	// MapViews.cpp.
+	UBOOL			bMaximizedView = 0;				// Only the last one is there.
 	void OpenViews();
 	void ShowViews();
 	void ShowView(FMapView& MapView);
@@ -124,6 +135,7 @@ private:
 	void ShowPreferences();
 	void ShowSettingsTree(const TCHAR* Parent, INT Depth);
 	void ShowClassDefaults(UClass* Class);
+	void ShowObject(UObject* Object, const TCHAR* Title);
 	UBOOL BeginProperties(const TCHAR* Title, UBOOL& bOpen);
 
 	// LogPanel.cpp.
@@ -134,6 +146,9 @@ private:
 // Theme.cpp.
 extern ImFont* GTitleFont;
 void SetupTheme(FLOAT Scale);
+
+// ToolBars.cpp.
+TArray<UBrushBuilder*> GetShapes();
 
 // MapViews.cpp.
 extern const TCHAR* const GViewNames[FEditorWindow::NUM_VIEWS];

@@ -25,6 +25,21 @@ void FEditorWindow::ShowClassDefaults(UClass* Class)
 	unguard;
 }
 
+// The object has to stay loaded by itself.
+void FEditorWindow::ShowObject(UObject* Object, const TCHAR* Title)
+{
+	guard(FEditorWindow::ShowObject);
+	WantedFocus = Title;
+	for (const auto& Window : ObjectWindows)
+		if (Window->Title == Title)
+			return;
+	ObjectWindows.push_back(std::make_unique<FObjectWindow>());
+	ObjectWindows.back()->Title = Title;
+	ObjectWindows.back()->Edited.Add(Object);
+	ObjectWindows.back()->Panel.OnlyCategory = Object->GetClass()->GetFName();
+	unguard;
+}
+
 // Where new windows for variables go: to the others, or else to a place at the right side, above the log.
 ImGuiID FEditorWindow::MakePropertiesPlace(ImGuiID Root)
 {

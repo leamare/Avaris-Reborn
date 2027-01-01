@@ -1,5 +1,5 @@
 // What the mouse does in a view of the map: it moves the camera or the selected actors, zooms, and draws boxes.
-#include "EditorTools.h"
+#include "EditModes.h"
 
 // How far one pixel of the mouse goes. The setting for the speed is 1, 4 or 16.
 static const FLOAT CameraSpeed = 0.3f, ActorSpeed = 0.25f;
@@ -160,6 +160,8 @@ void UUnrealEdEngine::MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT
 		return;
 	}
 
+	if (DragInMode(this, View, Buttons, DX, DY))
+		return;
 	const UBOOL bActors = (Buttons & (MOUSE_Ctrl | MOUSE_Shift)) != 0;
 	APlayerController* const Camera = View->Actor;
 	const FLOAT Speed = (bActors ? ActorSpeed : CameraSpeed) * MovementSpeed;
@@ -224,6 +226,11 @@ static void SelectInBox(UUnrealEdEngine* Editor, UViewport* View, const FDrag& D
 	FBox Box(0);
 	Box += Drag.Start;
 	Box += Drag.End;
+	if (Editor->Mode == EM_VertexEdit)
+	{
+		SelectCornersInBox(Editor, View, Box, bAdd);
+		return;
+	}
 	ULevel* const Level = Editor->Level;
 	const FFlatAxes Axes(View);
 	const DWORD Shown = View->Actor->ShowFlags;
@@ -257,7 +264,9 @@ void UUnrealEdEngine::UnClick(UViewport* View, DWORD Buttons, INT X, INT Y)
 	View->DirtyViewport = 1;
 	if (Drag.Kind == DRAG_None || !View->Actor)
 		return;
-	if (GTools.bMoving)
+	if (EndModeDrag(this))
+		EdCallback(EDC_ActorPropertiesChange, 0, 0);
+	else if (GTools.bMoving)
 	{
 		FinishAllSnaps(Level);
 		Trans->End();

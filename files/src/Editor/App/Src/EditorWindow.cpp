@@ -71,6 +71,7 @@ void FEditorWindow::LoadSettings()
 		bResetLayout = 1;
 	GConfig->GetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->GetBool(Section, TEXT("ShowLog"), bShowLog);
+	LoadToolSettings();
 	unguard;
 }
 
@@ -80,6 +81,7 @@ void FEditorWindow::SaveSettings()
 	appSaveStringToFile(ImGui::SaveIniSettingsToMemory(), LayoutFile);
 	GConfig->SetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->SetBool(Section, TEXT("ShowLog"), bShowLog);
+	SaveToolSettings();
 	const UBOOL bMaximized = (SDL_GetWindowFlags(Host->Window) & SDL_WINDOW_MAXIMIZED) != 0;
 	GConfig->SetBool(Section, TEXT("Maximized"), bMaximized);
 	if (!bMaximized)
@@ -247,7 +249,8 @@ void FEditorWindow::ShowLayout()
 	}
 	if (HasProperties() && (!PropertiesPlace || !ImGui::DockBuilderGetNode(PropertiesPlace)))
 		PropertiesPlace = MakePropertiesPlace(Root);
-	ImGui::DockSpace(Root, ImVec2(0, 0), ImGuiDockNodeFlags_NoCloseButton | ImGuiDockNodeFlags_NoWindowMenuButton);
+	ImGui::DockSpace(Root, ImVec2(0, 0), ImGuiDockNodeFlags_NoCloseButton | ImGuiDockNodeFlags_NoWindowMenuButton
+		| (bMaximizedView ? ImGuiDockNodeFlags_KeepAliveOnly : 0));
 	ImGui::End();
 	unguard;
 }
@@ -359,6 +362,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	ShowMenuBar();
 	ShowToolbar();
 	ShowStatusBar();
+	ShowToolPanel();
 	ShowLayout();
 	ShowViews();
 	ShowLog();

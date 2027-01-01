@@ -61,6 +61,8 @@ Builds contain [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) (commit
 
 `src/Assets/Tektur-SemiBold.ttf` is the font Tektur, for Russian. Copyright 2023 The Tektur Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/Tektur-OFL.txt`.
 
+`src/Assets/TablerIcons.ttf` has the icons of the editor, a part of the font of [Tabler Icons](https://github.com/tabler/tabler-icons) 3.65.0. Copyright (c) 2020-2026 Paweł Kuna, MIT License, the text is in `src/Assets/Tabler-MIT.txt`.
+
 The logo of the game (`src/Assets/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/Assets/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
 
 Nothing in this notice grants rights to game assets or redistributed proprietary runtimes.

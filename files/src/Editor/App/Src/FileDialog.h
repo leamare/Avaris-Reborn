@@ -3,6 +3,8 @@
 
 #include "Engine.h"
 
+void SortNames(TArray<FString>& Names);
+
 class FFileDialog
 {
 public:

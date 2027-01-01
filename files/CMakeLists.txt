@@ -539,6 +539,9 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
   COMMAND ${XXD} -i -n TekturTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Tektur-SemiBold.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
   DEPENDS src/Assets/Tektur-SemiBold.ttf)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h
+  COMMAND ${XXD} -i -n TablerIconsTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/TablerIcons.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h
+  DEPENDS src/Assets/TablerIcons.ttf)
 add_library(avaris_setup STATIC src/Launcher/Src/AssetInstall.cpp src/Launcher/Src/DiscSource.cpp src/Launcher/Src/LauncherTexts.cpp src/Launcher/Src/SetupWindow.cpp
   src/Commons/Src/OutlineFont.cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
 target_include_directories(avaris_setup PUBLIC src/Launcher/Src PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -645,6 +648,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
   add_library(UnrealEd SHARED
     src/Editor/Tools/Src/ActorCommands.cpp
     src/Editor/Tools/Src/Clicks.cpp
+    src/Editor/Tools/Src/EditModes.cpp
     src/Editor/Tools/Src/Movement.cpp
     src/Editor/Tools/Src/PropertyEdit.cpp
     src/Editor/Tools/Src/Selection.cpp
@@ -679,7 +683,9 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/PropertyPanel.cpp
     src/Editor/App/Src/PropertyWindows.cpp
     src/Editor/App/Src/Theme.cpp
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h)
+    src/Editor/App/Src/ToolBars.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/TablerIcons.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
   target_include_directories(AvarisEditor PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
   target_link_libraries(AvarisEditor PRIVATE avaris_build_flags avaris_imgui UnrealEd SDLDrv SDL3::SDL3)
   set_target_properties(AvarisEditor PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")

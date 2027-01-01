@@ -32,3 +32,4 @@ const TCHAR* ShowMenu(const FMenuTable& Menu);
 
 // Returns the command whose keys went down, or NULL.
 const TCHAR* FindShortcut(ImGuiKeyChord Keys);
+ImGuiKeyChord FindKeys(const TCHAR* Command);		// 0 if it has none.

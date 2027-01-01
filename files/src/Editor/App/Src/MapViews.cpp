@@ -277,11 +277,22 @@ void FEditorWindow::ShowView(FMapView& MapView)
 	guard(FEditorWindow::ShowView);
 	const INT Index = &MapView - Views;
 	MapView.bVisible = 0;
-	if (!MapView.bOpen)
+	if (!MapView.bOpen || (bMaximizedView && Index != LastView))
 		return;
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 	bool bOpen = true;
-	const bool bShown = ImGui::Begin(GViewNames[Index], &bOpen, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
+	ImGuiWindowFlags Place = 0;
+	FString Title = GViewNames[Index];
+	if (bMaximizedView)
+	{
+		// Instead of all panels, which keep their places. So this is another window.
+		const ImGuiViewport* const Area = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(Area->WorkPos);
+		ImGui::SetNextWindowSize(Area->WorkSize);
+		Title += TEXT("##maximized");
+		Place = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
+	}
+	const bool bShown = ImGui::Begin(*Title, &bOpen, Place | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
 		| ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoCollapse);
 	ImGui::PopStyleVar();
 	MapView.bOpen = bOpen;

@@ -1,5 +1,5 @@
 // What is selected: actors, and surfaces of the level.
-#include "EditorTools.h"
+#include "EditModes.h"
 
 INT UUnrealEdEngine::CountSelected() const
 {
@@ -54,8 +54,11 @@ void UUnrealEdEngine::SelectNone(ULevel* InLevel, UBOOL bNotify, UBOOL bSurfaces
 	guard(UUnrealEdEngine::SelectNone);
 	if (GTools.bSelectionLocked)
 		return;
+	ForgetCorners();
+	// The brushes that these modes are for stay selected while markers and other things are clicked on.
+	const UBOOL bKeepBrushes = Mode == EM_BrushClip || Mode == EM_FaceDrag;
 	for (INT Index = 0; Index < InLevel->Actors.Num(); ++Index)
-		if (InLevel->Actors(Index) && InLevel->Actors(Index)->bSelected)
+		if (InLevel->Actors(Index) && InLevel->Actors(Index)->bSelected && !(bKeepBrushes && InLevel->Actors(Index)->IsBrush()))
 			SelectActor(InLevel, InLevel->Actors(Index), 0, 0);
 	for (INT Index = 0; bSurfaces && Index < InLevel->Model->Surfs.Num(); ++Index)
 		if (InLevel->Model->Surfs(Index).PolyFlags & PF_Selected)

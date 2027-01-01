@@ -1,5 +1,5 @@
 // The engine of the editor: its start, its commands and what it tells the program around it.
-#include "EditorTools.h"
+#include "EditModes.h"
 
 IMPLEMENT_PACKAGE(UnrealEd);
 IMPLEMENT_CLASS(UUnrealEdEngine);
@@ -49,6 +49,7 @@ void UUnrealEdEngine::EdCallback(DWORD Code, UBOOL Send, DWORD Number)
 		case EDC_MapChange:
 			GTools.Drag = FDrag();
 			GTools.Pivot = FPivot();
+			ForgetCorners();
 			if (Audio)
 				Audio->NotifyLevelChange();
 			RedrawLevel(Level);
@@ -112,6 +113,15 @@ FKeepChanged::~FKeepChanged()	{ GUnrealEd->SetChanged(bChanged); }
 void UUnrealEdEngine::SetMode(INT NewMode)
 {
 	guard(UUnrealEdEngine::SetMode);
+	if (NewMode != Mode)
+	{
+		EndModeDrag(this);
+		ForgetCorners();
+		if (Mode == EM_BrushClip)
+			brushclipDeleteMarkers();
+		else if (Mode == EM_Polygon)
+			polygonDeleteMarkers();
+	}
 	Mode = NewMode;
 	GTools.Drag = FDrag();
 	EdCallback(EDC_CamModeChange, 0, NewMode);
@@ -142,6 +152,14 @@ UBOOL UUnrealEdEngine::Exec(const TCHAR* Command, FOutputDevice& Ar)
 		const TCHAR* Rest = Command;
 		if (ParseCommand(&Rest, Group.Word) && (this->*Group.Run)(Rest, Ar))
 			return 1;
+	}
+	const TCHAR* Rest = Command;
+	if (ParseCommand(&Rest, TEXT("POLYGON")) && ParseCommand(&Rest, TEXT("CREATE")))
+	{
+		FLOAT Depth = 256.f;
+		Parse(Rest, TEXT("DEPTH="), Depth);
+		MakePolygonBrush(this, Max(Depth, 1.f));
+		return 1;
 	}
 	return Super::Exec(Command, Ar);
 	unguard;

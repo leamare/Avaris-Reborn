@@ -1,6 +1,7 @@
 // The looks of the editor: the colours of the launcher, and its fonts.
 #include "EditorWindow.h"
 #include "Michroma.h"
+#include "TablerIcons.h"
 #include "Tektur.h"
 
 ImFont* GTitleFont = NULL;
@@ -75,5 +76,10 @@ void SetupTheme(FLOAT Scale)
 	Config.FontDataOwnedByAtlas = false;
 	ImFontAtlas* const Fonts = ImGui::GetIO().Fonts;
 	ImGui::GetIO().FontDefault = Fonts->AddFontFromMemoryTTF(TekturTtf, TekturTtf_len, 15.f, &Config);
+	Config.MergeMode = true;
+	Config.GlyphOffset = ImVec2(0.f, 2.f);
+	Fonts->AddFontFromMemoryTTF(TablerIconsTtf, TablerIconsTtf_len, 15.f, &Config);
+	Config.MergeMode = false;
+	Config.GlyphOffset = ImVec2(0.f, 0.f);
 	GTitleFont = Fonts->AddFontFromMemoryTTF(MichromaTtf, MichromaTtf_len, 15.f, &Config);
 }

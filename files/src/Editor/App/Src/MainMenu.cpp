@@ -1,4 +1,4 @@
-// The bar with the menus, the toolbar, the keys, and what belongs to the file of the map.
+// The bar with the menus, the keys, and what belongs to the file of the map.
 #include "EditorLog.h"
 #include "EditorMenus.h"
 #include "EditorWindow.h"
@@ -7,26 +7,6 @@
 static const TCHAR* const Question = TEXT("Save the map?");
 
 // Commands that the menus have and the engine does not.
-// The scripts of these make the builder brush. They live as long as the editor and keep their sizes.
-static TArray<UBrushBuilder*> GetShapes()
-{
-	TArray<UBrushBuilder*> Result;
-	TArray<UObject*>& Tools = GUnrealEd->Tools;
-	for (TObjectIterator<UClass> It; It; ++It)
-	{
-		if (!It->IsChildOf(UBrushBuilder::StaticClass()) || (It->ClassFlags & CLASS_Abstract) || *It == UBrushBuilder::StaticClass())
-			continue;
-		UBrushBuilder* Shape = NULL;
-		for (INT Index = 0; Index < Tools.Num() && !Shape; ++Index)
-			if (Tools(Index)->GetClass() == *It)
-				Shape = (UBrushBuilder*)Tools(Index);
-		if (!Shape)
-			Tools.AddItem(Shape = ConstructObject<UBrushBuilder>(*It));
-		Result.AddItem(Shape);
-	}
-	return Result;
-}
-
 static void BuildShape(const TCHAR* Name)
 {
 	const TArray<UBrushBuilder*> Shapes = GetShapes();
@@ -53,6 +33,10 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 	else if (ParseCommand(&Command, TEXT("BUILDALL")))
 		for (const TCHAR* const Step : { TEXT("MAP REBUILD"), TEXT("BSP REBUILD"), TEXT("LIGHT APPLY"), TEXT("PATHS DEFINE") })
 			Execute(Step);
+	else if (ParseCommand(&Command, TEXT("PLAY")))
+		PlayMap();
+	else if (ParseCommand(&Command, TEXT("MAXIMIZE")))
+		bMaximizedView = !bMaximizedView;
 	else if (ParseCommand(&Command, TEXT("SHAPE")))
 		BuildShape(Command);
 	else if (ParseCommand(&Command, TEXT("PROPERTIES")))
@@ -89,6 +73,53 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 			Execute(*FString::Printf(TEXT("MAP SETBRUSH CLEARFLAGS=%i SETFLAGS=%i"), PF_Semisolid | PF_NotSolid, Flags));
 		}
 	}
+	unguard;
+}
+
+// The game runs beside the editor, with the map as it is now.
+void FEditorWindow::PlayMap()
+{
+	guard(FEditorWindow::PlayMap);
+	static const TCHAR* const Path = TEXT("../Maps/Autoplay.unr");
+	{
+		const FKeepChanged Keep;
+		GUnrealEd->Exec(*FString::Printf(TEXT("MAP SAVE FILE=\"%s\""), Path));
+	}
+	if (!GFileManager->Exists(Path))
+	{
+		debugf(NAME_Error, TEXT("%s was not saved"), Path);
+		return;
+	}
+	for (const FMapView& MapView : Views)
+		if (MapView.View->IsRealtime())
+			MapView.View->Actor->ShowFlags &= ~SHOW_RealTime;
+#ifdef _WIN32
+	TArray<FString> Words;
+	Words.AddItem(TEXT("Avaris.exe"));
+#else
+	TArray<FString> Words;
+	Words.AddItem(TEXT("./Avaris"));
+#endif
+	Words.AddItem(TEXT("Autoplay.unr"));
+	Words.AddItem(TEXT("-windowed"));
+	// The same settings and folders.
+	const TCHAR* Options = appCmdLine();
+	for (FString Word; ParseToken(Options, Word, 0); )
+		for (const TCHAR* const Kept : { TEXT("-INI="), TEXT("-USERINI="), TEXT("-NOHOMEDIR") })
+			if (!appStrnicmp(*Word, Kept, appStrlen(Kept)))
+				Words.AddItem(Word);
+	std::vector<const char*> Arguments;
+	for (INT Index = 0; Index < Words.Num(); ++Index)
+		Arguments.push_back(appToAnsi(*Words(Index)));
+	Arguments.push_back(NULL);
+	const SDL_PropertiesID Settings = SDL_CreateProperties();
+	SDL_SetPointerProperty(Settings, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void*)Arguments.data());
+	SDL_SetBooleanProperty(Settings, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
+	SDL_Process* const Process = SDL_CreateProcessWithProperties(Settings);
+	SDL_DestroyProperties(Settings);
+	if (!Process)
+		debugf(NAME_Error, TEXT("The game does not start: %s"), appFromAnsi(SDL_GetError()));
+	SDL_DestroyProcess(Process);
 	unguard;
 }
 
@@ -275,7 +306,7 @@ void FEditorWindow::ShowFileWindows()
 }
 
 /*-----------------------------------------------------------------------------
-	Menus and toolbar.
+	Menus.
 -----------------------------------------------------------------------------*/
 
 void FEditorWindow::ShowMenuBar()
@@ -357,99 +388,6 @@ void FEditorWindow::ShowMenuBar()
 	ImGui::EndMainMenuBar();
 	if (Command)
 		Run(Command);
-	unguard;
-}
-
-static UBOOL ShowToggle(const char* Label, UBOOL bOn, const char* Help)
-{
-	if (bOn)
-		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Header));
-	const UBOOL bPressed = ImGui::Button(Label);
-	if (bOn)
-		ImGui::PopStyleColor();
-	ImGui::SetItemTooltip("%s", Help);
-	return bPressed;
-}
-
-static void ShowGap()
-{
-	ImGui::SameLine(0.f, ImGui::GetFontSize() * 1.2f);
-}
-
-void FEditorWindow::ShowToolbar()
-{
-	guard(FEditorWindow::ShowToolbar);
-	const FLOAT Height = ImGui::GetFrameHeight() + ImGui::GetStyle().WindowPadding.y * 1.2f;
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ImGui::GetStyle().WindowPadding.x, ImGui::GetStyle().WindowPadding.y * 0.6f));
-	const bool bShown = ImGui::BeginViewportSideBar("##toolbar", ImGui::GetMainViewport(), ImGuiDir_Up, Height,
-		ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNavFocus);
-	ImGui::PopStyleVar();
-	if (bShown)
-	{
-		const TCHAR* Command = NULL;
-		const auto Show = [&](const char* Label, const TCHAR* Runs, bool bEnabled = true)
-		{
-			ImGui::BeginDisabled(!bEnabled);
-			if (ImGui::Button(Label))
-				Command = Runs;
-			ImGui::EndDisabled();
-		};
-		Show("New", TEXT("EDITOR NEW"));
-		ImGui::SameLine();
-		Show("Open", TEXT("EDITOR OPEN"));
-		ImGui::SameLine();
-		Show("Save", TEXT("EDITOR SAVE"));
-		ShowGap();
-		Show("Undo", TEXT("TRANSACTION UNDO"), GUnrealEd->Trans->CanUndo() != 0);
-		ImGui::SameLine();
-		Show("Redo", TEXT("TRANSACTION REDO"), GUnrealEd->Trans->CanRedo() != 0);
-		ShowGap();
-
-		FEditorConstraints& Grid = GUnrealEd->Constraints;
-		const FLOAT Width = ImGui::GetFontSize() * 5.5f;
-		if (ShowToggle("Grid", Grid.GridEnabled, "Actors move from point to point of the grid"))
-			Command = Grid.GridEnabled ? TEXT("MODE GRID=0") : TEXT("MODE GRID=1");
-		ImGui::SameLine();
-		ImGui::SetNextItemWidth(Width);
-		FString Choice;
-		if (ImGui::BeginCombo("##grid", *FString::Printf(TEXT("%g"), Grid.GridSize.X)))
-		{
-			for (INT Size = 1; Size <= 4096; Size *= 2)
-				if (ImGui::Selectable(*FString::Printf(TEXT("%i"), Size), Grid.GridSize.X == Size))
-					Choice = FString::Printf(TEXT("MAP GRID X=%i Y=%i Z=%i"), Size, Size, Size);
-			ImGui::EndCombo();
-		}
-		ImGui::SameLine();
-		if (ShowToggle("Angles", Grid.RotGridEnabled, "Actors turn in steps"))
-			Command = Grid.RotGridEnabled ? TEXT("MODE ROTGRID=0") : TEXT("MODE ROTGRID=1");
-		ImGui::SameLine();
-		ImGui::SetNextItemWidth(Width);
-		const auto GetDegrees = [](INT Angle) { return FString::Printf(TEXT("%.3g\xc2\xb0"), Angle * 360.f / 65536.f); };
-		if (ImGui::BeginCombo("##angles", *GetDegrees(Grid.RotGridSize.Yaw)))
-		{
-			for (INT Angle = 256; Angle <= 16384; Angle *= 2)
-				if (ImGui::Selectable(*GetDegrees(Angle), Grid.RotGridSize.Yaw == Angle))
-					Choice = FString::Printf(TEXT("MAP ROTGRID PITCH=%i YAW=%i ROLL=%i"), Angle / 256, Angle / 256, Angle / 256);
-			ImGui::EndCombo();
-		}
-		ShowGap();
-		ImGui::AlignTextToFramePadding();
-		ImGui::TextDisabled("Speed");
-		ImGui::SameLine();
-		ImGui::SetNextItemWidth(Width);
-		FLOAT& Speed = GUnrealEd->MovementSpeed;
-		if (ImGui::SliderFloat("##speed", &Speed, 1.f, 64.f, "%.0f", ImGuiSliderFlags_Logarithmic))
-			Speed = Clamp(Speed, 0.25f, 256.f);
-		ImGui::SetItemTooltip("How fast the mouse moves cameras and actors");
-		ShowGap();
-		if (ShowToggle("Lock Selection", GTools.bSelectionLocked, "Clicks do not change what is selected"))
-			Command = GTools.bSelectionLocked ? TEXT("MODE SELECTIONLOCK=0") : TEXT("MODE SELECTIONLOCK=1");
-		if (Command)
-			Run(Command);
-		else if (Choice.Len())
-			Run(*Choice);
-	}
-	ImGui::End();
 	unguard;
 }
 

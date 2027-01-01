@@ -1,7 +1,7 @@
 // A view of the map: the level as the engine draws it, with the grid, the pivot and the other marks of the editor.
-#include "EditorTools.h"
+#include "EditModes.h"
+#include "CanvasTiles.h"
 #include "LineDrawing.h"
-#include "SceneNodes.h"
 
 void DrawGrid(UViewport* View, FCameraSceneNode& Scene, FRenderInterface* RI, const FVector& Step);
 
@@ -63,29 +63,6 @@ static void DrawFrame(const UViewport* View, FRenderInterface* RI, const FVector
 	Lines.DrawLine(Below, From, Color);
 }
 
-// The plane along which brushes will be cut: the line between the markers, and an arrow to the side that stays.
-static void DrawClipMarkers(const UViewport* View, ULevel* Level, FRenderInterface* RI)
-{
-	TArray<FVector> Places;
-	for (INT Index = 0; Index < Level->Actors.Num(); ++Index)
-		if (Level->Actors(Index) && Level->Actors(Index)->IsA(AClipMarker::StaticClass()))
-			Places.AddItem(Level->Actors(Index)->Location);
-	FLineBatcher Lines(RI, 0);
-	const FColor Color(255, 0, 0);
-	for (INT Index = 1; Index < Places.Num(); ++Index)
-		Lines.DrawLine(Places(Index - 1), Places(Index), Color);
-	if (Places.Num() == 3)
-		Lines.DrawLine(Places(2), Places(0), Color);
-	if (Places.Num() < 2 || (Places.Num() == 2 && !View->IsOrtho()))
-		return;
-	FVector Third = Places.Num() == 3 ? Places(2) : Places(0);
-	if (Places.Num() == 2)
-		Third.Component(FFlatAxes(View).Depth) -= 64.f;
-	const FVector Normal = ((Places(1) - Places(0)) ^ (Third - Places(0))).SafeNormal();
-	const FVector Middle = (Places(0) + Places(1)) / 2.f;
-	Lines.DrawDirectionalArrow(Middle, Normal.Rotation(), Color);
-}
-
 void UUnrealEdEngine::Draw(UViewport* View, FLOAT DeltaSeconds, UBOOL Blit, BYTE* HitData, INT* HitSize)
 {
 	guard(UUnrealEdEngine::Draw);
@@ -110,6 +87,14 @@ void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
 	View->Canvas->Update();
 	const FColor Background = bFlat ? C_OrthoBackground : C_WireBackground;
 	RI->Clear(bPlain, Background, 1, 1.f, 1, ~DEPTH_COMPLEXITY_MASK(View));
+	if (!View->HitTesting)
+	{
+		// The views are parts of one window, and the renderers clear all of it with one color.
+		DECLARE_STATIC_UOBJECT(UConstantColor, Fill, {});
+		Fill->Color = bPlain ? Background : FColor(0, 0, 0);
+		FCanvasUtil(&View->RenderTarget, RI).DrawTile(0.f, 0.f, View->SizeX, View->SizeY, 0.f, 0.f, 1.f, 1.f, 1.f, Fill, FColor(255, 255, 255));
+		RI->Clear(0, Background, 1, 1.f, 0, 0);
+	}
 
 	const UBOOL bWasHidden = Camera->bHiddenEd;
 	if (bFlat)
@@ -131,8 +116,7 @@ void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
 			UseWorldSpace(Scene, RI);
 			if (Camera->ShowFlags & SHOW_Paths)
 				DrawPaths(Level, RI);
-			if (Mode == EM_BrushClip)
-				DrawClipMarkers(View, Level, RI);
+			DrawMode(this, View, Scene, RI);
 			if (GTools.Pivot.bShown && (bFlat || (Camera->ShowFlags & SHOW_SelectionHighlight)))
 				DrawPivot(View, Scene, RI, C_BrushWire);
 			const FDrag& Drag = GTools.Drag;

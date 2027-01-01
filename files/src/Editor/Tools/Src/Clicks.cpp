@@ -1,6 +1,5 @@
 // A click on something in a view of the map.
-#include "EditorTools.h"
-#include "SceneNodes.h"
+#include "EditModes.h"
 
 // Where a ray of a click meets the level, for what is to be put there.
 static void FindClickedPlace(UUnrealEdEngine* Editor, UViewport* View, INT X, INT Y)
@@ -54,6 +53,11 @@ public:
 
 	void Click(const FHitCause& Cause, const HHitProxy& Hit)
 	{
+		if (ClickInMode(Editor, Cause.Viewport, Cause.Buttons, &Hit))
+		{
+			bHandled = 1;
+			return;
+		}
 		if (Hit.IsA(TEXT("HBspSurf")))
 			ClickSurface(Cause, ((const HBspSurf&)Hit).iSurf);
 		else if (AActor* const Actor = Hit.IsA(TEXT("HBrushVertex")) ? ((const HBrushVertex&)Hit).Brush : const_cast<HHitProxy&>(Hit).GetActor())
@@ -142,6 +146,8 @@ public:
 
 	void ClickNothing(const FHitCause& Cause)
 	{
+		if (ClickInMode(Editor, Cause.Viewport, Cause.Buttons, NULL))
+			return;
 		if (Cause.Buttons & MOUSE_Right)
 			Editor->EdCallback(Editor->CurrentClass ? EDC_RtClickWindowCanAdd : EDC_RtClickWindow, 0, 0);
 		else if (!(Cause.Buttons & MOUSE_Ctrl))

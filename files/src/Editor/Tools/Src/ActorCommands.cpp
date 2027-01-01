@@ -524,8 +524,14 @@ UBOOL UUnrealEdEngine::ExecMode(const TCHAR* Command, FOutputDevice& Ar)
 		{ TEXT("CAMERAMOVE"),	EM_ViewportMove },
 		{ TEXT("CAMERAZOOM"),	EM_ViewportZoom },
 		{ TEXT("ACTORROTATE"),	EM_ActorRotate },
-		{ TEXT("ACTORSCALE"),	EM_ActorScale },
+		{ TEXT("ACTORSCALE"),	EM_ActorSnapScale },
+		{ TEXT("ACTORSNAP"),	EM_ActorSnapScale },
+		{ TEXT("TEXTUREPAN"),	EM_TexturePan },
+		{ TEXT("TEXTUREROTATE"),	EM_TextureRotate },
 		{ TEXT("BRUSHCLIP"),	EM_BrushClip },
+		{ TEXT("VERTEXEDIT"),	EM_VertexEdit },
+		{ TEXT("FACEDRAG"),		EM_FaceDrag },
+		{ TEXT("POLYGON"),		EM_Polygon },
 	};
 	for (const auto& Entry : Modes)
 		if (ParseCommand(&Command, Entry.Word))

@@ -37,10 +37,10 @@ static FString Shorten(FString Path)
 	}
 }
 
-static void Sort(TArray<FString>& Names)
+void SortNames(TArray<FString>& Names)
 {
 	if (Names.Num())
-		::Sort(&Names(0), Names.Num());
+		Sort(&Names(0), Names.Num());
 }
 
 void FFileDialog::Open(const TCHAR* InTitle, const TCHAR* Path, const TCHAR* InExtension, UBOOL bInSave)
@@ -66,8 +66,8 @@ void FFileDialog::Read()
 	for (INT Index = 0; Index < Found.Num(); ++Index)
 		if (Found(Index)[0] != '.')
 			Directories.AddItem(Found(Index));
-	Sort(Files);
-	Sort(Directories);
+	SortNames(Files);
+	SortNames(Directories);
 }
 
 UBOOL FFileDialog::Check()

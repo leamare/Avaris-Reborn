@@ -94,6 +94,8 @@ static const FMenuEntry ViewEntries[] =
 	MENU_ITEM("Actor Properties", "EDITOR PROPERTIES", ImGuiKey_F4),
 	MENU_ITEM("Level Properties", "EDITOR LEVELPROPERTIES", ImGuiKey_F6),
 	MENU_ITEM("Advanced Options", "EDITOR OPTIONS", ImGuiKey_F7),
+	MENU_LINE,
+	MENU_ITEM("Maximize the Last Used View", "EDITOR MAXIMIZE", ImGuiKey_F11),
 };
 MENU_TABLE(GViewMenu, ViewEntries);
 
@@ -118,6 +120,8 @@ static const FMenuEntry BuildEntries[] =
 	MENU_ITEM("Paths", "PATHS DEFINE", 0),
 	MENU_LINE,
 	MENU_ITEM("Build All", "EDITOR BUILDALL", ImGuiKey_F8),
+	MENU_LINE,
+	MENU_ITEM("Play the Map", "EDITOR PLAY", CTRL | ImGuiKey_P),
 };
 MENU_TABLE(GBuildMenu, BuildEntries);
 
@@ -272,22 +276,33 @@ const TCHAR* ShowMenu(const FMenuTable& Menu)
 	return Chosen;
 }
 
+// Those of the old editor that are not in a menu.
+static const FMenuEntry OtherEntries[] =
+{
+	MENU_ITEM("", "TRANSACTION UNDO", CTRL | ImGuiKey_Z),
+	MENU_ITEM("", "TRANSACTION REDO", CTRL | ImGuiKey_Y),
+	MENU_ITEM("", "TRANSACTION REDO", CTRL | SHIFT | ImGuiKey_Z),
+	MENU_ITEM("", "EDITOR SAVE", CTRL | ImGuiKey_L),
+	MENU_ITEM("", "EDITOR SAVEAS", CTRL | ImGuiKey_E),
+	MENU_ITEM("", "SELECT NONE", SHIFT | ImGuiKey_Z),
+};
+static MENU_TABLE(OtherKeys, OtherEntries);
+static const FMenuTable* const KeyTables[] = { &GFileMenu, &GEditMenu, &GViewMenu, &GBrushMenu, &GBuildMenu, &GActorMenu, &OtherKeys };
+
 const TCHAR* FindShortcut(ImGuiKeyChord Keys)
 {
-	// Those of the old editor that are not in a menu.
-	static const FMenuEntry Others[] =
-	{
-		MENU_ITEM("", "TRANSACTION UNDO", CTRL | ImGuiKey_Z),
-		MENU_ITEM("", "TRANSACTION REDO", CTRL | ImGuiKey_Y),
-		MENU_ITEM("", "TRANSACTION REDO", CTRL | SHIFT | ImGuiKey_Z),
-		MENU_ITEM("", "EDITOR SAVE", CTRL | ImGuiKey_L),
-		MENU_ITEM("", "EDITOR SAVEAS", CTRL | ImGuiKey_E),
-		MENU_ITEM("", "SELECT NONE", SHIFT | ImGuiKey_Z),
-	};
-	static const FMenuTable OtherKeys = { Others, ARRAY_COUNT(Others) };
-	for (const FMenuTable* const Menu : { &GFileMenu, &GEditMenu, &GViewMenu, &GBrushMenu, &GBuildMenu, &GActorMenu, &OtherKeys })
+	for (const FMenuTable* const Menu : KeyTables)
 		for (INT Index = 0; Index < Menu->Count; ++Index)
 			if (Menu->Entries[Index].Keys && (ImGuiKeyChord)Menu->Entries[Index].Keys == Keys)
 				return Menu->Entries[Index].Command;
 	return NULL;
+}
+
+ImGuiKeyChord FindKeys(const TCHAR* Command)
+{
+	for (const FMenuTable* const Menu : KeyTables)
+		for (INT Index = 0; Index < Menu->Count; ++Index)
+			if (Menu->Entries[Index].Keys && !appStrcmp(Menu->Entries[Index].Command, Command))
+				return Menu->Entries[Index].Keys;
+	return 0;
 }
