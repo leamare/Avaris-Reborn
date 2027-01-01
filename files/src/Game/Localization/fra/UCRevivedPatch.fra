@@ -416,9 +416,19 @@ OptionHints[0]="CRÉER UN PROFIL ET COMMENCER L'HISTOIRE"
 OptionHints[1]="GÉNÉRIQUE ET FILMS DÉBLOQUÉS"
 StoryProfileList.Hint="CONTINUER CETTE SAUVEGARDE"
 
+[RevivedArena_Armory]
+TitleText="ARMURERIE"
+ExtendedHint="Ce menu vous permet de choisir vos armes pour l'arène.||Avec le personnage, vous avez déjà choisi son arme de corps à corps préférée et ses pistolets.||Avant la partie, chaque joueur doit choisir deux armes : une à munitions explosives et une à munitions à énergie. Les deux types de munitions se trouvent dans l'arène.||Choisissez d'abord une arme explosive et appuyez sur A, puis faites de même avec une arme à énergie. Appuyez sur B pour changer d'avis.||La partie commence quand tous les joueurs ont choisi.||À tout moment, vous pouvez charger ou modifier un profil en appuyant sur Y."
+ListTitles[0]="EXPLOSIF"
+ListTitles[1]="ÉNERGIE"
+
 [RevivedArena_Character]
 TitleText="PERSONNAGE"
 ExtendedHint="Ce menu vous permet de choisir votre guerrier pour l'arène.||Avec un personnage, vous choisissez aussi toutes ses capacités d'adrénaline, ses armes de corps à corps et ses pistolets. Appuyez sur A pour le sélectionner et passer à l'armurerie.||Pour en savoir plus sur les capacités du personnage en surbrillance, appuyez sur c.||L'icône ? choisit un personnage au hasard.||Certains personnages se débloquent en relevant les défis du jeu. Mettez un personnage verrouillé en surbrillance pour savoir comment le débloquer.||Jusqu'à quatre joueurs peuvent jouer sur un écran : appuyez sur Start sur une autre manette pour les rejoindre.||À plusieurs, chacun peut aussi régler son handicap. Plus le nombre est grand, plus vous avez de vie et causez de dommages ; plus il est petit, moins vous en avez.||À tout moment, vous pouvez charger ou modifier un profil en appuyant sur Y."
+
+[RevivedGamepadRemoved]
+OneMessage="La manette est déconnectée.  Appuyez sur Start quand elle est de retour, ou continuez au clavier."
+SplitMessage="La manette du joueur %num% est déconnectée.  Appuyez sur Start quand elle est de retour.  Le joueur 1 peut continuer sans elle."
 
 [RevivedCharacters]
 Hints[0]="UNE VIEILLE MACHINE QUI REFUSE DE ROUILLER"

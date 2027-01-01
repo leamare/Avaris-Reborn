@@ -148,6 +148,7 @@ UBOOL USplitScreenMgr::RemoveSplitViewport(UViewport* Viewport)
 	if (!ActiveSplitViews.Num())
 		RemoveOverlay();
 	UpdateSplitViewports();
+	UpdateHuds();
 	return 1;
 	unguard;
 }
@@ -201,7 +202,7 @@ APlayerController* USplitScreenMgr::CreateSplitPlayer(UViewport* Viewport, INT G
 	{
 		UGameStartInfoBase* const Start = UGameStartInfoBase::GetGameStart();
 		check(Start);
-		URL = FURL(&Viewport->PlayerURL, *Start->eventGetSpawnURL(ActiveSplitViews.Num() ? 1 : 0, Viewport->Profile), TRAVEL_Partial);
+		URL = FURL(&Viewport->PlayerURL, *Start->eventGetSpawnURL(Max(ActiveSplitViews.FindItemIndex(Viewport), 0), Viewport->Profile), TRAVEL_Partial);
 	}
 	debugf(NAME_DevSplitScreen, TEXT("Another player: %s"), *URL.String());
 
@@ -263,6 +264,7 @@ void USplitScreenMgr::MatchSplitViewportsToActors()
 	for (INT Index = 0; Index < ActiveSplitViews.Num(); ++Index)
 		CreateSplitPlayer(ActiveSplitViews(Index), ActiveSplitViews(Index)->GamepadID);
 	UpdateSplitViewports();
+	UpdateHuds();
 	unguard;
 }
 
@@ -363,6 +365,31 @@ void USplitScreenMgr::UpdateSizes()
 	unguard;
 }
 
+// There is a HUD for half a window and one for everything else. Who gets the other shape needs the other one.
+void USplitScreenMgr::UpdateHuds()
+{
+	guard(USplitScreenMgr::UpdateHuds);
+	static const TCHAR Ending[] = TEXT("_Split");
+	if (IsMenuLevel())
+		return;
+	for (INT Index = 0; Index < Client->Viewports.Num(); ++Index)
+	{
+		UViewport* const Viewport = Client->Viewports(Index);
+		AHUD* const HUD = Viewport != OverlayView && Viewport->Actor ? Viewport->Actor->myHUD : NULL;
+		if (!HUD || HUD->bDeleteMe)
+			continue;
+		const UBOOL bForHalf = FString(HUD->GetClass()->GetName()).Right(ARRAY_COUNT(Ending) - 1) == Ending;
+		if (bForHalf == (ActiveSplitViews.Num() > 1 && !Viewport->IsSmallScreen()))
+			continue;
+		const UObject* const Board = (UObject*)HUD->Scoreboard;
+		struct { UClass *HUD, *Scoreboard; } Parms = { bForHalf ? HUD->GetClass()->GetSuperClass() : HUD->GetClass(), Board ? Board->GetClass() : NULL };
+		UFunction* const Function = Viewport->Actor->FindFunctionChecked(TEXT("ClientSetHUD"));
+		check(Function->ParmsSize == sizeof(Parms));
+		Viewport->Actor->ProcessEvent(Function, &Parms);
+	}
+	unguard;
+}
+
 // The more views, the less there is in each.
 void USplitScreenMgr::UpdateDetailLevels()
 {
@@ -381,7 +408,8 @@ void USplitScreenMgr::UpdateDetailLevels()
 		debugf(NAME_DevSplitScreen, TEXT("There are no levels of detail"));
 		return;
 	}
-	const FSplitScreenDetailLevel& Detail = SSDetailLevels(Clamp(Count - 1, 0, SSDetailLevels.Num() - 1));
+	// Those for three and four players were made for the Xbox, halve the angle of view and leave most of the scene out.
+	const FSplitScreenDetailLevel& Detail = SSDetailLevels(Clamp(Count - 1, 0, Min(SSDetailLevels.Num() - 1, 1)));
 	if (!Count)
 		SetDetail(Client->Viewports(0), Detail);
 	for (INT Index = 0; Index < Count; ++Index)

@@ -45,6 +45,11 @@ void UViewport::UpdateGamepad(FLOAT DeltaSeconds)
 	const UBOOL bConnected = GamepadID < FGamepadState::MAX_GAMEPADS && Client->ReadGamepad(GamepadID, State);
 	if (bConnected)
 		Engine->ActiveControllerId = GamepadID;
+	// The first player may go on with the keyboard, all others have nothing else.
+	USplitScreenMgr* const Split = Client->GetSplitScreenMgr();
+	if (HadGamepad && !bConnected && Actor && (UsingGamepad || (Split && Split->IsSplitScreenViewport(this) && Split->GetSplitView(0) != this)))
+		Actor->ScriptConsoleExec(TEXT("ControllerRemoved"), *GLog, Actor->Pawn);
+	HadGamepad = bConnected;
 
 	// The buttons of a gamepad that was unplugged are released too.
 	for (INT Index = 0; Index < FGamepadState::NUM_BUTTONS; ++Index)

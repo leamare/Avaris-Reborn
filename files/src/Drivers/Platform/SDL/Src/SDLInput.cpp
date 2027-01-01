@@ -196,6 +196,9 @@ void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 	if (PlainJoystick)
 		ReadJoystick(DeltaSeconds);
 
+	// The other views have read their gamepads since. Menus that belong to one player ask who it was.
+	if (GamepadID < FGamepadState::MAX_GAMEPADS)
+		GetOuterUSDLClient()->Engine->ActiveControllerId = GamepadID;
 	FMotion Motion;
 	for (SDL_Event Event; SDL_PollEvent(&Event); )
 		HandleEvent(Event, Motion);

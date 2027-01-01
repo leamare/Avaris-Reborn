@@ -416,9 +416,19 @@ OptionHints[0]="CREAR UN PERFIL Y EMPEZAR LA HISTORIA"
 OptionHints[1]="CRÉDITOS Y PELÍCULAS DESBLOQUEADAS"
 StoryProfileList.Hint="CONTINUAR ESTA PARTIDA"
 
+[RevivedArena_Armory]
+TitleText="ARSENAL"
+ExtendedHint="Este menú sirve para elegir tus armas para la arena.||Con el personaje ya has elegido su arma de refriega preferida y sus pistolas.||Antes del combate, cada jugador debe elegir dos armas: una de munición explosiva y otra de munición de energía. Los dos tipos de munición se encuentran en la arena.||Elige primero un arma explosiva y presiona A. Luego haz lo mismo con un arma de energía. Presiona B para cambiar de idea.||El combate empieza cuando todos los jugadores han elegido.||En cualquier momento puedes cargar o cambiar un perfil si presionas Y."
+ListTitles[0]="EXPLOSIVO"
+ListTitles[1]="ENERGÍA"
+
 [RevivedArena_Character]
 TitleText="PERSONAJE"
 ExtendedHint="Este menú sirve para elegir tu guerrero para la arena.||Con el personaje eliges también todas sus capacidades de adrenalina, sus armas de refriega y sus pistolas. Presiona A para seleccionarlo y pasar al arsenal.||Para saber más sobre las capacidades del personaje resaltado, presiona c.||El icono ? elige un personaje al azar.||Algunos personajes se desbloquean superando los desafíos del juego. Resalta un personaje bloqueado para saber cómo desbloquearlo.||Hasta cuatro jugadores pueden jugar en una pantalla: presiona Start en otro mando para unirte.||Si jugáis varios, cada uno puede ajustar también su impedimento. Un número alto significa más salud y más daño, un número bajo menos de ambos.||En cualquier momento puedes cargar o cambiar un perfil si presionas Y."
+
+[RevivedGamepadRemoved]
+OneMessage="El mando se ha desconectado.  Presiona Start cuando vuelva a estar conectado o sigue con el teclado."
+SplitMessage="El mando del jugador %num% se ha desconectado.  Presiona Start cuando vuelva a estar conectado.  El jugador 1 puede seguir sin él."
 
 [RevivedCharacters]
 Hints[0]="UNA VIEJA MÁQUINA QUE SE NIEGA A OXIDARSE"

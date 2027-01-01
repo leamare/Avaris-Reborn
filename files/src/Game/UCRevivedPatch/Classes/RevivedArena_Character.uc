@@ -458,11 +458,13 @@ final function DrawPlayer( Canvas C, int Player )
 
 	if ( bMany )
 	{
+		// The name beside the picture, the rest below it.
 		Align = Player % 2 == 1 ? TXTA_Right : TXTA_Left;
-		Y = Place.Y + 8;
 		if ( bPresent && Choices[Player].Cell >= 0 )
-			TextStyle.DrawText(C, MSAT_Focused, Place.TextX, Y, Place.TextWidth, 18, Align, GetFighterName(Choices[Player].Cell));
-		Y += 24;
+			TextStyle.DrawText(C, MSAT_Focused, Place.TextX, Place.Y + 8, Place.TextWidth, 18, Align, GetFighterName(Choices[Player].Cell));
+		Place.TextX = Player % 2 == 1 ? 416 : 40;
+		Place.TextWidth = 184;
+		Y = Place.Y + 129;
 	}
 	else
 	{
@@ -471,7 +473,7 @@ final function DrawPlayer( Canvas C, int Player )
 			NameStyle.DrawText(C, MSAT_Focused, Place.X + 6, 66, PICTURE_WIDTH, 26, TXTA_Left, GetFighterName(Choices[Player].Cell));
 		Y = Place.TextWidth > 190 ? 388 : 366;
 	}
-	if ( bPresent && Choices[Player].bHandicap && !Choices[Player].bReady && !bMany )
+	if ( bPresent && Choices[Player].bHandicap && !Choices[Player].bReady )
 		return;
 	TextStyle.DrawText(C, MSAT_Blurry, Place.TextX, Y, Place.TextWidth, 16, Align, GetPlayerText(Player));
 	TextStyle.DrawText(C, MSAT_Blurry, Place.TextX, Y + 15, Place.TextWidth, 16, Align, GetProfileText(Player));
@@ -1055,7 +1057,10 @@ function BeginTitleCancelFade()
 function CloseComplete( GUIComponent Sender, EAnimationType Type )
 {
 	Super.CloseComplete(Sender, Type);
-	Controller.OpenMenu(SecondPlayerActive() ? "UCMenu.UC2Arena_DualArmory" : "UCMenu.UC2Arena_Armory");
+	if ( PlayerCount() > 2 )
+		Controller.OpenMenu("UCRevivedPatch.RevivedArena_Armory");
+	else
+		Controller.OpenMenu(SecondPlayerActive() ? "UCMenu.UC2Arena_DualArmory" : "UCMenu.UC2Arena_Armory");
 }
 
 defaultproperties

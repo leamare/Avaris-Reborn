@@ -103,6 +103,16 @@ final function bool WantsStartPage( string MenuName )
 	return !bStartMenuShown && MenuName ~= "UCRevivedPatch.RevivedMainMenu" && RestoreMenus.Length == 0 && !bLostConnection;
 }
 
+// The original pages have room for two players, and the original function refuses a third one for them.
+event bool AllowControllerJoin()
+{
+	if ( ChildViewports.Length < MAX_VIEWPORTS )
+		return Super.AllowControllerJoin();
+
+	return bActive && !ShowingTeaser() && ChildViewports.Length < LAST_VIEWPORT && RevivedArena_Character(ActivePage) != None
+		&& ActivePage.AllowsControllerJoin();
+}
+
 event bool OpenMenu( string NewMenuName, optional string Param1, optional string Param2 )
 {
 	if ( WantsStartPage(NewMenuName) )
@@ -337,6 +347,7 @@ defaultproperties
 	Replacements(3)=(Original="UCMenu.UC2NetworkMain",Replacement="UCRevivedPatch.RevivedNetworkMain")
 	Replacements(4)=(Original="UCMenu.InGame_MainMenu",Replacement="UCRevivedPatch.RevivedPauseMenu")
 	Replacements(5)=(Original="UCMenu.UC2Arena_Character",Replacement="UCRevivedPatch.RevivedArena_Character")
+	Replacements(6)=(Original="UCMenu.ControllerRemovedMenu",Replacement="UCRevivedPatch.RevivedGamepadRemoved")
 
 	// The original one is always drawn opaque, so the selection of a text would hide it.
 	DefaultPens(0)=Texture'T_UI_2.UI_Main_WhiteBlock'

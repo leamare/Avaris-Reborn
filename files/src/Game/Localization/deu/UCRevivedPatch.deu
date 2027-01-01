@@ -416,9 +416,19 @@ OptionHints[0]="NEUES PROFIL ANLEGEN UND STORY BEGINNEN"
 OptionHints[1]="ABSPANN UND FREIGESCHALTETE FILME"
 StoryProfileList.Hint="DIESEN SPIELSTAND FORTSETZEN"
 
+[RevivedArena_Armory]
+TitleText="ARSENAL"
+ExtendedHint="Mit diesem Menü wählst du deine Waffen für die Arena.||Mit der Figur hast du bereits ihre bevorzugte Nahkampfwaffe und ihre Pistolen gewählt.||Vor dem Match muss jeder Spieler zwei Waffen wählen: eine mit Sprengstoffmunition und eine mit Energiemunition. Beide Munitionsarten sind in der Arena zu finden.||Wähle zuerst eine Sprengstoffwaffe und bestätige mit A. Dann wähle genauso eine Energiewaffe. Mit B kannst du es dir anders überlegen.||Das Match beginnt, wenn alle Spieler gewählt haben.||Ein Profil kannst du jederzeit mit Y laden oder ändern."
+ListTitles[0]="SPRENGSTOFF"
+ListTitles[1]="ENERGIE"
+
 [RevivedArena_Character]
 TitleText="FIGUR"
 ExtendedHint="Mit diesem Menü wählst du deinen Krieger für die Arena.||Mit der Figur wählst du auch ihre Adrenalinfähigkeiten, ihre Nahkampfwaffen und Pistolen.  Drücke A, um die Figur zu wählen und zur Waffenkammer zu gehen.||Mehr über die Fähigkeiten der markierten Figur erfährst du mit c.||Mit dem ?-Symbol wählt der Zufall deine Figur.||Einige Figuren musst du erst durch Herausforderungen im Spiel entsperren.  Wie das geht, erfährst du, wenn du eine gesperrte Figur markierst.||Bis zu vier Spieler können an einem Bildschirm spielen: Mit Start auf einem weiteren Controller kommt jemand dazu.||Spielen mehrere, kann jeder auch sein Handicap einstellen.  Höhere Zahlen bedeuten mehr Gesundheit und mehr Schaden, niedrigere weniger von beidem.||Ein Profil kannst du jederzeit mit Y laden oder ändern."
+
+[RevivedGamepadRemoved]
+OneMessage="Das Gamepad ist nicht mehr verbunden.  Drücke Start darauf, sobald es wieder da ist, oder spiele mit der Tastatur weiter."
+SplitMessage="Das Gamepad von Spieler %num% ist nicht mehr verbunden.  Sobald es wieder da ist, geht es mit Start weiter.  Spieler 1 kann auch ohne es fortfahren."
 
 [RevivedCharacters]
 Hints[0]="EINE ALTE MASCHINE, DIE NICHT ROSTEN WILL"

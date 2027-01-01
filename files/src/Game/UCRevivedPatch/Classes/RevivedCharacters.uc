@@ -162,6 +162,30 @@ static final function byte GetCharacterMeleeIndex( int CharacterIndex, optional 
 	return IsAdded(CharacterIndex) ? default.Characters[CharacterIndex - FIRST_CHARACTER].MeleeWeapon : byte(255);
 }
 
+// Who plays without a profile is called like the fighter. The game knows only its own ones and takes Anubis for the rest.
+static final function NamePlayer( GUIController Controller, PlayerController PC, PlayerProfile Profile )
+{
+	local int i;
+	local string PlayerName;
+
+	if ( PC == None || Profile == None || !Profile.IsTransient() || Controller.GetGameStart() == None )
+		return;
+
+	PlayerName = ReplaceSubstr(GetCharacterName(GetCharacterIndex(Profile.GetCharacterClass())), " ", "_");
+	if ( PlayerName == "" )
+		return;
+
+	for ( i = 0; i < Controller.GetViewportCount(true); i++ )
+		if ( Controller.GetPlayerController(i) == PC )
+			Controller.GetGameStart().SetURLKeyValue(i, "Name", PlayerName);
+
+	// In a match the name stays as it is until the next one.
+	if ( Controller.IsMenuLevel() )
+		PC.SetName(PlayerName);
+	else
+		PC.UpdateURL("Name", PlayerName);
+}
+
 // =====================================================================================================================
 //  The lists of others
 // =====================================================================================================================

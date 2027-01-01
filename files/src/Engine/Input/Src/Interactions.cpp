@@ -165,7 +165,10 @@ void UInteractionMaster::MasterProcessPreRender(UViewport* Viewport)
 	{
 		if (Util)
 		{
-			Util->BeginScaledCanvas(Canvas, appRound(640.f * Viewport->ScaleX), appRound(480.f * Viewport->ScaleY));
+			if (Viewport->IsSmallScreen())
+				Util->BeginScaledCanvas(Canvas, 640, 480);
+			else
+				Util->BeginScaledCanvas(Canvas, appRound(640.f * Viewport->ScaleX), appRound(480.f * Viewport->ScaleY));
 			Util->bHudCanvas = 1;
 		}
 		return;

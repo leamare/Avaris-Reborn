@@ -416,9 +416,19 @@ OptionHints[0]="CREA UN PROFILO E INIZIA LA STORIA"
 OptionHints[1]="TITOLI DI CODA E FILMATI SBLOCCATI"
 StoryProfileList.Hint="CONTINUA QUESTO SALVATAGGIO"
 
+[RevivedArena_Armory]
+TitleText="ARMERIA"
+ExtendedHint="Questo menu serve a scegliere le tue armi per l'arena.||Con il personaggio hai già scelto la sua arma da mischia preferita e le sue pistole.||Prima della partita ogni giocatore deve scegliere due armi: una a munizioni esplosive e una a munizioni a energia. Entrambi i tipi di munizioni si trovano nell'arena.||Scegli prima un'arma esplosiva e premi A, poi fai lo stesso con un'arma a energia. Premi B per cambiare idea.||La partita comincia quando tutti i giocatori hanno scelto.||In qualsiasi momento puoi caricare o cambiare un profilo premendo Y."
+ListTitles[0]="ESPLOSIVO"
+ListTitles[1]="ENERGIA"
+
 [RevivedArena_Character]
 TitleText="PERSONAGGIO"
 ExtendedHint="Questo menu serve a scegliere il tuo guerriero per l'arena.||Con il personaggio scegli anche tutte le sue abilità di adrenalina, le armi da mischia e le pistole. Premi A per selezionarlo e passare all'armeria.||Per saperne di più sulle abilità del personaggio evidenziato, premi c.||L'icona ? sceglie un personaggio a caso.||Alcuni personaggi si sbloccano superando le sfide del gioco. Evidenzia un personaggio bloccato per sapere come sbloccarlo.||Fino a quattro giocatori possono giocare su uno schermo: premi Start su un altro controller per unirti.||In più giocatori ognuno può anche impostare il proprio handicap. Numeri più alti significano più salute e più danni, numeri più bassi meno di entrambi.||In qualsiasi momento puoi caricare o cambiare un profilo premendo Y."
+
+[RevivedGamepadRemoved]
+OneMessage="Il controller è scollegato.  Premi Start quando è di nuovo collegato, oppure continua con la tastiera."
+SplitMessage="Il controller del giocatore %num% è scollegato.  Premi Start quando è di nuovo collegato.  Il giocatore 1 può continuare senza."
 
 [RevivedCharacters]
 Hints[0]="UNA VECCHIA MACCHINA CHE NON VUOLE ARRUGGINIRE"

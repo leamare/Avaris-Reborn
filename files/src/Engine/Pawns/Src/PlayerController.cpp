@@ -315,7 +315,7 @@ UBOOL APlayerController::GetSplitscreenLayout(INT& ViewportIndex, INT& TotalView
 	UClient* const Client = Viewport && GetLevel()->Engine ? GetLevel()->Engine->Client : NULL;
 	if (!Client || !Client->Viewports.Num())
 		return 0;
-	TotalViewports = Client->Viewports.Num();
+	TotalViewports = Viewport->IsSmallScreen() ? 1 : Client->Viewports.Num();		// It decides which HUD there is.
 	ViewportIndex = Client->Viewports.FindItemIndex(Viewport);
 	return 1;
 }

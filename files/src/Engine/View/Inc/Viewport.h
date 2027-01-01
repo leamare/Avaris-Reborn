@@ -167,6 +167,9 @@ class ENGINE_API UViewport : public UPlayer
 	INT							OffsetX, OffsetY;
 	INT							OffsetZ;					// Views with a smaller one lie over the others.
 	FLOAT						ScaleX, ScaleY;				// The part of the whole window.
+	// A view with the shape of the whole window, as three or four players have it. It shows the HUD of one player, only
+	// smaller. The HUD for half a window would be too wide.
+	UBOOL IsSmallScreen() const								{ return ScaleX < 0.75f && Abs(ScaleX - ScaleY) < 0.02f; }
 	FLOAT						ScaleFOVX, ScaleFOVY;
 	INT							ColorBytes;					// Always 4.
 	UBOOL						FullscreenOnly;
@@ -223,6 +226,7 @@ class ENGINE_API UViewport : public UPlayer
 	BYTE						GamepadRepeatKey;
 	DOUBLE						GamepadRepeatTime;
 	UBOOL						UsingGamepad;				// The last input came from one.
+	UBOOL						HadGamepad;					// At the last look.
 	UBOOL						TypingInMenu;				// The page of the menu wants text.
 
 	// Of the editor.

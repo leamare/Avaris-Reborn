@@ -24,6 +24,7 @@
 
 	void UpdateSplitViewports();
 	void UpdateSizes();
+	void UpdateHuds();
 	void UpdateDetailLevels();
 	void UpdateDisplayFlags();
 

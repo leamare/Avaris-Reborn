@@ -16,6 +16,15 @@ template <class T> static T& Variable(UStruct* Struct, void* Data, const TCHAR* 
 }
 template <class T> static T& Variable(UObject* Object, const TCHAR* Name)	{ return Variable<T>(Object->GetClass(), Object, Name); }
 template <class T> static T& Local(FFrame& Stack, const TCHAR* Name)		{ return Variable<T>(Stack.Node, Stack.Locals, Name); }
+// Parameters that come back are in the place of the caller.
+template <class T> static T& OutLocal(FFrame& Stack, const TCHAR* Name)
+{
+	FOutParmRec* Parm = Stack.OutParms;
+	while (Parm && appStricmp(Parm->Property->GetName(), Name))
+		Parm = Parm->NextOutParm;
+	check(Parm);
+	return *(T*)Parm->PropAddr;
+}
 
 static BITFIELD MaskOf(UStruct* Struct, const TCHAR* Name)
 {
@@ -379,6 +388,13 @@ struct FFixes : public UObject
 		RunOld(Stack, Result);
 	}
 
+	FIX(NamePlayer)
+	{
+		RunOld(Stack, Result);
+		if (UClass* const Class = GetAddedCharacters())
+			Call(Class->GetDefaultObject(), TEXT("NamePlayer"), (UObject*)this, Local<UObject*>(Stack, TEXT("PC")), Local<UObject*>(Stack, TEXT("Profile")));
+	}
+
 	// What the console had to download or what only bots could be does not have to be unlocked.
 	FIX(IsCharacterFree)
 	{
@@ -402,6 +418,66 @@ struct FFixes : public UObject
 					return;
 				}
 		RunOld(Stack, Result);
+	}
+
+	// What is known of a new game has room for the names of two players. Those of the others are kept with the options of
+	// their players, and the functions find them in the place of the second one.
+	enum { NamedPlayers = 2, MostPlayers = 4 };
+	FIX(VerifyPlayer)
+	{
+		const INT Player = OutLocal<INT>(Stack, TEXT("PlayerIndex"));
+		if (Player < NamedPlayers || Player >= MostPlayers)
+			RunOld(Stack, Result);
+	}
+	// Menus remember what two players have marked. On a page for more of them the third and the fourth share it with the
+	// second one. Pages where all choose at the same time keep it themselves.
+	FIX(FocusOfPlayer)
+	{
+		INT& Player = Local<INT>(Stack, TEXT("Index"));
+		Player = Min<INT>(Player, NamedPlayers - 1);
+		RunOld(Stack, Result);
+	}
+	FIX(SetFocusOfPlayer)
+	{
+		FString& Player = Local<FString>(Stack, TEXT("PlayerIndexString"));
+		if (!Player.Len() && Ask<INT>(this, TEXT("GetPlayerIndex")) >= NamedPlayers)
+			Player = FString::Printf(TEXT("%i"), NamedPlayers - 1);
+		RunOld(Stack, Result);
+	}
+	FIX(FurtherPlayerName)
+	{
+		INT& Player = Local<INT>(Stack, TEXT("PlayerIndex"));
+		const UBOOL bKeyed = FindField<UProperty>(Stack.Node, TEXT("k")) != NULL;
+		if (Player < NamedPlayers || Player >= MostPlayers || (bKeyed && appStricmp(*Local<FString>(Stack, TEXT("k")), TEXT("Name"))))
+		{
+			RunOld(Stack, Result);
+			return;
+		}
+		UGameStartInfoBase* const Start = (UGameStartInfoBase*)this;
+		auto FindName = [Start](INT Owner)
+		{
+			INT i = 0;
+			while (i < Start->URLInformation.Num() && (Start->URLInformation(i).PlayerIndex != Owner || Start->URLInformation(i).Key != TEXT("PlayerName")))
+				i++;
+			return i;
+		};
+		const INT Owner = Player;
+		FString& Place = Start->PlayerName[NamedPlayers - 1];
+		const FString Kept = Place;
+		INT Entry = FindName(Owner);
+		Place = Entry < Start->URLInformation.Num() ? *Start->URLInformation(Entry).Value : TEXT("");
+		Player = NamedPlayers - 1;
+		RunOld(Stack, Result);
+		Entry = FindName(Owner);
+		if (Entry == Start->URLInformation.Num() && Place.Len())
+		{
+			Start->URLInformation.AddZeroed();
+			Start->URLInformation(Entry).Key = TEXT("PlayerName");
+			Start->URLInformation(Entry).PlayerIndex = Owner;
+		}
+		if (Entry < Start->URLInformation.Num())
+			Start->URLInformation(Entry).Value = Place;
+		Place = Kept;
 	}
 
 	// Without a connection the way back to the menu may fail, and the message was hidden for good.
@@ -439,8 +515,11 @@ struct FFixes : public UObject
 		UObject* const Controller = Variable<UObject*>(this, TEXT("Controller"));
 		const BYTE Port = Variable<BYTE>(this, TEXT("ControllerPort"));
 		for (INT i = 0; i < Ask<INT>(Controller, TEXT("GetViewportCount"), (BITFIELD)1); i++)
-			if (Ask<BYTE>(Ask<UObject*>(Controller, TEXT("GetViewport"), i), TEXT("GetGamepadID")) == Port)
+		{
+			UPlayer* const Player = Cast<UPlayer>(Ask<UObject*>(Controller, TEXT("GetViewport"), i));
+			if (Player && Player->GetGamepadID() == Port)
 				return;
+		}
 
 		const BYTE Mask = Variable<BYTE>(this, TEXT("ControllerMask")) & ~(1 << Port);
 		Variable<BYTE>(Controller, TEXT("ControllerMask")) = Mask ? Mask : 255;
@@ -485,6 +564,15 @@ static const FScriptFix Fixes[] =
 	FIX("Engine.CharacterInformation.GetCharacterVitals", CharacterByNumber),
 	FIX("Engine.CharacterInformation.GetCharacterRaceIndex", CharacterByNumber),
 	FIX("Engine.CharacterInformation.GetCharacterMeleeIndex", CharacterByNumber),
+	FIX("GUI.GUIController.GetFocusedControlAt", FocusOfPlayer),
+	FIX("GUI.GUIController.SetFocusedControlAt", FocusOfPlayer),
+	FIX("GUI.GUIMultiComponent.SetFocusedControl", SetFocusOfPlayer),
+	FIX("GUI.GameStartInfo.VerifyPlayerIndex", VerifyPlayer),
+	FIX("Engine.GameStartInfoBase.GetName", FurtherPlayerName),
+	FIX("Engine.GameStartInfoBase.HasURLKeyValue", FurtherPlayerName),
+	FIX("Engine.GameStartInfoBase.GetURLKeyValue", FurtherPlayerName),
+	FIX("Engine.GameStartInfoBase.SetURLKeyValue", FurtherPlayerName),
+	FIX("Engine.GameStartInfoBase.RemoveURLKeyValue", FurtherPlayerName),
 	FIX("UnrealGame.DeathMatch.EndGame", EndGame),
 
 	FIX("UCGameplay.UCPawn.AnimateStanding", AnimateStanding),
@@ -500,6 +588,7 @@ static const FScriptFix Fixes[] =
 	FIX_NEW("UCMutators.WeaponMasterReplicationInfo.Reset", ResetWeaponMaster),
 
 	FIX("GUI.GUIController.InitializeController", InitializeController),
+	FIX("GUI.GUIController.SetProfilePlayerName", NamePlayer),
 	FIX("UCMenu.UC2Arena_Character.InternalOnReopened", CharacterReopened),
 	FIX("UCMenu.UC2Arena_PageBase.BClicked", ArenaBack),
 	FIX("UCMenu.UC2PageBase.ValidCharacterIndex", IsCharacterFree),
