@@ -72,6 +72,92 @@ INT FadeDecorations(FDecoSectorInfo& Decorations, const FDecorationLayer& Layer,
 	return NumVisible;
 }
 
+// Whether what is behind shows through a part of it.
+UBOOL IsBlended(UStaticMesh* Mesh)
+{
+	for (INT Section = 0; Section < Mesh->Sections.Num(); ++Section)
+		if (Mesh->Sections(Section).NumPrimitives && Mesh->Materials(Section).Material && Mesh->Materials(Section).Material->RequiresSorting())
+			return 1;
+	return 0;
+}
+
+struct FBlendedPlant
+{
+	const FDecoInfo*		Decoration;
+	INT						Layer;
+	const UTerrainSector*	Sector;
+};
+
+// Draws decorations one by one and only tells the renderer what is different from the one before.
+class FDecorationPainter
+{
+public:
+	FDecorationPainter(FLevelSceneNode* SceneNode, FRenderInterface* InRI)
+		: Viewport(SceneNode->Viewport), RI(InRI), Layer(NULL), Sector(NULL), SectionIndex(INDEX_NONE) {}
+
+	void SetLayer(const FDecorationLayer& NewLayer, const UTerrainSector* NewSector)
+	{
+		if (NewLayer.LitDirectional && (Layer != &NewLayer || Sector != NewSector))
+			SetSuns(RI, NewSector);
+		Sector = NewSector;
+		if (Layer == &NewLayer)
+			return;
+		Layer = &NewLayer;
+		SectionIndex = INDEX_NONE;
+		RI->EnableLighting(Layer->LitDirectional && !Viewport->IsWire(), 0, 1, NULL, Viewport->Actor->RendMap == REN_LightingOnly);
+
+		UStaticMesh* Mesh = Layer->StaticMesh;
+		enum { MAX_STREAMS = 9 };
+		FVertexStream* Streams[MAX_STREAMS] = {&Mesh->VertexStream};
+		INT NumStreams = 1;
+		for (INT Stream = 0; Stream < Mesh->UVStreams.Num() && NumStreams < MAX_STREAMS; ++Stream)
+			Streams[NumStreams++] = &Mesh->UVStreams(Stream);
+		RI->SetVertexStreams(VS_FixedFunction, Streams, NumStreams);
+		RI->SetIndexBuffer(&Mesh->IndexBuffer, 0);
+	}
+
+	// Returns whether there is something to draw in it.
+	UBOOL SetSection(INT NewSection)
+	{
+		UStaticMesh* Mesh = Layer->StaticMesh;
+		if (!Mesh->Sections(NewSection).NumPrimitives)
+			return 0;
+		if (SectionIndex == NewSection)
+			return 1;
+		SectionIndex = NewSection;
+		DECLARE_STATIC_UOBJECT(UColorModifier, Tinted, {});
+		DECLARE_STATIC_UOBJECT(UShader, WireShader, { WireShader->Wireframe = 1; });
+		UMaterial* Material = Mesh->Materials(SectionIndex).Material;
+		if (Viewport->IsWire())
+			Material = WireShader;
+		else if (!Material)
+			Material = Viewport->Actor->Level->DefaultTexture->Get(Viewport->CurrentTime, Viewport);
+		Tinted->Material = Material;
+		RI->SetMaterial(Tinted);
+		return 1;
+	}
+
+	void Draw(const FDecoInfo& Decoration)
+	{
+		const FStaticMeshSection& Section = Layer->StaticMesh->Sections(SectionIndex);
+		RI->SetTransform(TT_LocalToWorld,
+			FScaleMatrix(Decoration.Scale) * FRotationMatrix(Decoration.Rotation) * FTranslationMatrix(Decoration.Location));
+		FColor Color = Decoration.Color;
+		Color.A *= Decoration.TempScale.X;
+		RI->SetGlobalColor(Color);
+		STAT_INC_BY(GStats.DWORDStats(GEngineStats.STATS_DecoLayer_Triangles), Section.NumPrimitives);
+		RI->DrawPrimitive(Section.IsStrip ? PT_TriangleStrip : PT_TriangleList, Section.FirstIndex, Section.NumPrimitives,
+			Section.MinVertexIndex, Section.MaxVertexIndex);
+	}
+
+private:
+	UViewport*				Viewport;
+	FRenderInterface*		RI;
+	const FDecorationLayer*	Layer;
+	const UTerrainSector*	Sector;
+	INT						SectionIndex;
+};
+
 }
 
 // Strews the decorations of a sector. The seed makes them the same each time and on each computer,
@@ -159,11 +245,13 @@ void ATerrainInfo::RenderDecorations(FLevelSceneNode* SceneNode, FRenderInterfac
 	if (DecoLayerData.Num() < DecoLayers.Num() || !Sectors.Num())
 		return;
 
-	UViewport* Viewport = SceneNode->Viewport;
 	const FVector Eye = SceneNode->ViewOrigin;
 	FLOAT MaxExtent = 0;
 	for (INT Layer = 0; Layer < DecoLayers.Num(); ++Layer)
 		MaxExtent = Max(MaxExtent, GetMeshExtent(DecoLayers(Layer)));
+
+	FDecorationPainter Painter(SceneNode, RI);
+	TArray<FBlendedPlant> Blended;
 
 	// The first layer decides about the order of the sectors.
 	const BYTE SectorOrder = DecoLayers(0).DrawOrder;
@@ -197,6 +285,20 @@ void ATerrainInfo::RenderDecorations(FLevelSceneNode* SceneNode, FRenderInterfac
 			if (!NumVisible)
 				continue;
 			STAT_INC_BY(GStats.DWORDStats(GEngineStats.STATS_DecoLayer_Decorations), NumVisible);
+			if (IsBlended(Layer.StaticMesh))
+			{
+				for (INT Number = 0; Number < Decorations.DecoInfo.Num(); ++Number)
+				{
+					const FDecoInfo& Decoration = Decorations.DecoInfo(Number);
+					if (Decoration.TempScale.X < 0)
+						continue;
+					FBlendedPlant& Plant = Blended(Blended.Add());
+					Plant.Decoration = &Decoration;
+					Plant.Layer = LayerIndex;
+					Plant.Sector = Sector;
+				}
+				continue;
+			}
 			if (Layer.DrawOrder != SORT_NoSort)
 			{
 				const INT Sign = Layer.DrawOrder == SORT_FrontToBack ? 1 : -1;
@@ -207,50 +309,31 @@ void ATerrainInfo::RenderDecorations(FLevelSceneNode* SceneNode, FRenderInterfac
 				});
 			}
 
-			if (Layer.LitDirectional)
-				SetSuns(RI, Sector);
-			RI->EnableLighting(Layer.LitDirectional && !Viewport->IsWire(), 0, 1, NULL, Viewport->Actor->RendMap == REN_LightingOnly);
-
-			UStaticMesh* Mesh = Layer.StaticMesh;
-			enum { MAX_STREAMS = 9 };
-			FVertexStream* Streams[MAX_STREAMS] = {&Mesh->VertexStream};
-			INT NumStreams = 1;
-			for (INT Stream = 0; Stream < Mesh->UVStreams.Num() && NumStreams < MAX_STREAMS; ++Stream)
-				Streams[NumStreams++] = &Mesh->UVStreams(Stream);
-			RI->SetVertexStreams(VS_FixedFunction, Streams, NumStreams);
-			RI->SetIndexBuffer(&Mesh->IndexBuffer, 0);
-
-			for (INT SectionIndex = 0; SectionIndex < Mesh->Sections.Num(); ++SectionIndex)
-			{
-				const FStaticMeshSection& Section = Mesh->Sections(SectionIndex);
-				if (!Section.NumPrimitives)
-					continue;
-				DECLARE_STATIC_UOBJECT(UColorModifier, Tinted, {});
-				DECLARE_STATIC_UOBJECT(UShader, WireShader, { WireShader->Wireframe = 1; });
-				UMaterial* Material = Mesh->Materials(SectionIndex).Material;
-				if (Viewport->IsWire())
-					Material = WireShader;
-				else if (!Material)
-					Material = Viewport->Actor->Level->DefaultTexture->Get(Viewport->CurrentTime, Viewport);
-				Tinted->Material = Material;
-				RI->SetMaterial(Tinted);
-				STAT_INC_BY(GStats.DWORDStats(GEngineStats.STATS_DecoLayer_Triangles), NumVisible * Section.NumPrimitives);
-
-				for (INT Number = 0; Number < Decorations.DecoInfo.Num(); ++Number)
-				{
-					const FDecoInfo& Decoration = Decorations.DecoInfo(Number);
-					if (Decoration.TempScale.X < 0)
-						continue;
-					RI->SetTransform(TT_LocalToWorld,
-						FScaleMatrix(Decoration.Scale) * FRotationMatrix(Decoration.Rotation) * FTranslationMatrix(Decoration.Location));
-					FColor Color = Decoration.Color;
-					Color.A *= Decoration.TempScale.X;
-					RI->SetGlobalColor(Color);
-					RI->DrawPrimitive(Section.IsStrip ? PT_TriangleStrip : PT_TriangleList, Section.FirstIndex, Section.NumPrimitives,
-						Section.MinVertexIndex, Section.MaxVertexIndex);
-				}
-			}
+			Painter.SetLayer(Layer, Sector);
+			for (INT Section = 0; Section < Layer.StaticMesh->Sections.Num(); ++Section)
+				if (Painter.SetSection(Section))
+					for (INT Number = 0; Number < Decorations.DecoInfo.Num(); ++Number)
+						if (Decorations.DecoInfo(Number).TempScale.X >= 0)
+							Painter.Draw(Decorations.DecoInfo(Number));
 		}
+	}
+
+	// Grass with soft edges has to come from far to near, whatever its layer asks for and wherever its sector ends.
+	if (Blended.Num())
+		Sort(&Blended(0), Blended.Num(), [](const FBlendedPlant& A, const FBlendedPlant& B)
+		{
+			const FLOAT DistanceA = A.Decoration->TempScale.Y, DistanceB = B.Decoration->TempScale.Y;
+			return DistanceA < DistanceB ? 1 : DistanceA > DistanceB ? -1 : A.Decoration < B.Decoration ? -1 : A.Decoration > B.Decoration;
+		});
+	for (INT Number = 0; Number < Blended.Num(); ++Number)
+	{
+		const FBlendedPlant& Plant = Blended(Number);
+		const FDecorationLayer& Layer = DecoLayers(Plant.Layer);
+		const INT NumSections = Layer.StaticMesh->Sections.Num();
+		Painter.SetLayer(Layer, Plant.Sector);
+		for (INT Section = 0; Section < NumSections; ++Section)
+			if (Painter.SetSection(Section))
+				Painter.Draw(*Plant.Decoration);
 	}
 	unguard;
 }
