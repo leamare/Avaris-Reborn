@@ -18,6 +18,17 @@ UBOOL LocalizePropertyValue(const TCHAR* Section, const TCHAR* Key, const TCHAR*
 		GConfig->GetString(Section, Key, Result, Size, *FString::Printf(TEXT("%s%s.int"), UObject::GetDefaultLocalizationFolder(), Package)))
 		return 1;
 
+	// Maps of others often have no texts. DM-Deck is Deck then.
+	const TCHAR* const Dash = appStrchr(Package, '-');
+	if (Dash && Dash[1] && !appStricmp(Section, TEXT("LevelSummary")) && !appStricmp(Key, TEXT("Title")))
+	{
+		appStrncpy(Result, Dash + 1, Size);
+		for (TCHAR* Letter = Result; *Letter; ++Letter)
+			if (*Letter == '_')
+				*Letter = ' ';
+		return 1;
+	}
+
 	*Result = 0;
 	if (!Optional)
 	{

@@ -69,11 +69,138 @@ void FixStartedMap(ULevel* Level, const TCHAR* GameClass)
 	unguard;
 }
 
-// Seven Overdose maps are good Deathmatch maps too. Later lists of the game offer them, those on the disc do not.
-void AddDeathmatchMaps()
+// =====================================================================================================================
+//  Lists of maps
+// =====================================================================================================================
+
+struct FFoundMap
 {
-	guard(AddDeathmatchMaps);
-	static const struct { const TCHAR* Name; INT Players, MaxPlayers; } NewMaps[] =
+	FString	Name;
+	INT		Players, MaxPlayers;
+};
+
+static UBOOL HasPrefix(const FString& Map, const TCHAR* Prefix)
+{
+	const INT Length = appStrlen(Prefix);
+	return appStrnicmp(*Map, Prefix, Length) == 0 && Map[Length] == '-';
+}
+
+// Every map in the directories of maps, also in those of a mod.
+static TArray<FFoundMap> FindMaps()
+{
+	const FString AnyMap = TEXT("*.unr");
+	TArray<FFoundMap> Maps;
+	for (INT Index = 0; Index < GSys->Paths.Num(); ++Index)
+	{
+		const INT Folder = GSys->Paths(Index).InStr(*AnyMap);
+		if (Folder == INDEX_NONE)
+			continue;
+		const TArray<FString> Files = GFileManager->FindFiles(*(GSys->Paths(Index).Left(Folder) + AnyMap), 1, 0);
+		for (INT File = 0; File < Files.Num(); ++File)
+		{
+			FFoundMap& Map = Maps(Maps.AddZeroed());
+			Map.Name = Files(File).LeftChop(AnyMap.Len() - 1);
+			Map.Players = 4;
+			Map.MaxPlayers = 8;
+		}
+	}
+	return Maps;
+}
+
+static UBOOL IsListed(const TArray<FString>& Names, const FString& Name)
+{
+	for (INT Index = 0; Index < Names.Num(); ++Index)
+		if (appStricmp(*Names(Index), *Name) == 0)
+			return 1;
+	return 0;
+}
+
+static void AddToList(const TCHAR* Game, const TCHAR* Kind, const FString& Map)
+{
+	static const TCHAR* const MapFile = TEXT("Maplists.ini");
+	const FString List = FString(Game) + Kind;
+	TArray<FString> Names;
+	GConfig->GetArray(*List, TEXT("Maps"), Names, MapFile);
+	if (IsListed(Names, Map))
+		return;
+	new(Names) FString(Map);
+	GConfig->SetArray(*List, TEXT("Maps"), Names, MapFile);
+}
+
+// Adds to what the .ini files list, so that they only have to say what is not known from the name of a file. The menu shows
+// the lists by size, the full one is what the others are chosen from.
+static void AddToLists(const TArray<FFoundMap>& Maps, const TCHAR* Game, const TCHAR* Prefix)
+{
+	TArray<FString> Known;
+	GConfig->GetArray(*(FString(Game) + TEXT("_Full")), TEXT("Maps"), Known, TEXT("Maplists.ini"));
+	for (INT Index = 0; Index < Maps.Num(); ++Index)
+	{
+		const FFoundMap& Map = Maps(Index);
+		if (!HasPrefix(Map.Name, Prefix) || IsListed(Known, Map.Name))
+			continue;
+		AddToList(Game, TEXT("_Full"), Map.Name);
+		AddToList(Game, Map.Players < 4 ? TEXT("_Small") : Map.Players < 6 ? TEXT("_Medium") : TEXT("_Large"), Map.Name);
+	}
+}
+
+// How many players a map is made for. What the .ini files say about it comes first.
+static void SetPlayerCounts(TArray<FFoundMap>& Maps, const TCHAR* GameClass, const TCHAR* Prefix)
+{
+	static const TCHAR* const TypeFile = TEXT("Gametypes.ini");
+	TArray<FString> Lines;
+	GConfig->GetArray(GameClass, TEXT("LevelData"), Lines, TypeFile);
+	const INT Known = Lines.Num();
+	for (INT Index = 0; Index < Maps.Num(); ++Index)
+	{
+		FFoundMap& Map = Maps(Index);
+		if (!HasPrefix(Map.Name, Prefix))
+			continue;
+		const FString Quoted = FString::Printf(TEXT("\"%s\""), *Map.Name);
+		INT Line = 0;
+		while (Line < Known && !appStrfind(*Lines(Line), *Quoted))
+			++Line;
+		if (Line < Known)
+			Parse(*Lines(Line), TEXT("RecommendedPlayers="), Map.Players);
+		else
+			new(Lines) FString(FString::Printf(TEXT("(Name=%s,RecommendedPlayers=%i,MaxPlayers=%i)"), *Quoted, Map.Players, Map.MaxPlayers));
+	}
+	if (Lines.Num() > Known)
+		GConfig->SetArray(GameClass, TEXT("LevelData"), Lines, TypeFile);
+}
+
+void AddFoundMaps()
+{
+	guard(AddFoundMaps);
+	TArray<FFoundMap> Maps = FindMaps();
+
+	static const struct { const TCHAR *GameClass, *Prefix; } Games[] =
+	{
+		{ TEXT("UCGameplay.UCDeathMatch"),		TEXT("DM") },
+		{ TEXT("UCGameplay.UCDeathMatch"),		TEXT("TDM") },
+		{ TEXT("UCGameplay.UCDeathMatch"),		TEXT("NS") },
+		{ TEXT("UCGameplay.UCSurvivalGame"),	TEXT("DM") },
+		{ TEXT("UCGameplay.UCSurvivalGame"),	TEXT("SV") },
+		{ TEXT("UCGameplay.CTFGame"),			TEXT("CTF") },
+		{ TEXT("UCGameplay.UCOverflowGame"),	TEXT("OD") },
+	};
+	for (const auto& Entry : Games)
+		SetPlayerCounts(Maps, Entry.GameClass, Entry.Prefix);
+
+	// The maps for deathmatch are also those of the games that only change its rules.
+	static const struct { const TCHAR *Game, *Prefix; } Lists[] =
+	{
+		{ TEXT("DM"),	TEXT("DM") },
+		{ TEXT("TDM"),	TEXT("DM") },	{ TEXT("TDM"),	TEXT("TDM") },
+		{ TEXT("NS"),	TEXT("DM") },	{ TEXT("NS"),	TEXT("NS") },
+		{ TEXT("SV"),	TEXT("DM") },	{ TEXT("SV"),	TEXT("SV") },
+		{ TEXT("CTF"),	TEXT("CTF") },
+		{ TEXT("OD"),	TEXT("OD") },
+	};
+	for (const auto& Entry : Lists)
+		AddToLists(Maps, Entry.Game, Entry.Prefix);
+
+	// Maps of Overdose that are good for deathmatch too. A mod with lists of its own knows what it wants.
+	static const struct { const TCHAR* Name; INT Players, MaxPlayers; } Overdose[] =
 	{
 		{ TEXT("OD-Cancer"),	4, 8 },
 		{ TEXT("OD-Echo"),		4, 6 },
@@ -83,46 +210,20 @@ void AddDeathmatchMaps()
 		{ TEXT("OD-Prism"),		4, 8 },
 		{ TEXT("OD-Zenith"),	4, 8 },
 	};
-	static const TCHAR *const MapFile = TEXT("Maplists.ini"), *const TypeFile = TEXT("Gametypes.ini"), *const Type = TEXT("UCGameplay.UCDeathMatch");
-
-	// A mod with lists of its own knows what it wants.
-	if (GFileManager->FileSize(*appModFile(MapFile)) >= 0 || GFileManager->FileSize(*appModFile(TypeFile)) >= 0)
+	if (GFileManager->FileSize(*appModFile(TEXT("Maplists.ini"))) >= 0 || GFileManager->FileSize(*appModFile(TEXT("Gametypes.ini"))) >= 0)
 		return;
-	TArray<FString> Maps, Data;
-	if (!GConfig->GetArray(TEXT("DM_Full"), TEXT("Maps"), Maps, MapFile) || !GConfig->GetArray(Type, TEXT("LevelData"), Data, TypeFile))
-		return;
-
-	const INT OldMaps = Maps.Num(), OldData = Data.Num();
-	for (const auto& New : NewMaps)
-	{
-		if (GFileManager->FileSize(*FString::Printf(TEXT("..") PATH_SEPARATOR TEXT("Maps") PATH_SEPARATOR TEXT("%s.unr"), New.Name)) < 0)
-			continue;
-
-		// The list is sorted by what follows the prefix.
-		UBOOL bKnown = 0;
-		INT Place = Maps.Num();
-		for (INT Index = Maps.Num() - 1; Index >= 0; --Index)
-		{
-			bKnown |= Maps(Index) == New.Name;
-			if (appStricmp(*Maps(Index).Mid(3), New.Name + 3) > 0)
-				Place = Index;
-		}
-		if (!bKnown)
-		{
-			Maps.InsertZeroed(Place);
-			Maps(Place) = New.Name;
-		}
-
-		const FString Quoted = FString::Printf(TEXT("\"%s\""), New.Name);
-		UBOOL bHasData = 0;
-		for (INT Index = 0; Index < Data.Num(); ++Index)
-			bHasData |= appStrfind(*Data(Index), *Quoted) != NULL;
-		if (!bHasData)
-			new(Data) FString(FString::Printf(TEXT("(Name=%s,RecommendedPlayers=%i,MaxPlayers=%i)"), *Quoted, New.Players, New.MaxPlayers));
-	}
-	if (Maps.Num() > OldMaps)
-		GConfig->SetArray(TEXT("DM_Full"), TEXT("Maps"), Maps, MapFile);
-	if (Data.Num() > OldData)
-		GConfig->SetArray(Type, TEXT("LevelData"), Data, TypeFile);
+	TArray<FFoundMap> Shared;
+	for (const auto& Map : Overdose)
+		for (INT Index = 0; Index < Maps.Num(); ++Index)
+			if (appStricmp(*Maps(Index).Name, Map.Name) == 0)
+			{
+				FFoundMap& Entry = Shared(Shared.AddZeroed());
+				Entry.Name = Map.Name;
+				Entry.Players = Map.Players;
+				Entry.MaxPlayers = Map.MaxPlayers;
+				break;
+			}
+	SetPlayerCounts(Shared, TEXT("UCGameplay.UCDeathMatch"), TEXT("OD"));
+	AddToLists(Shared, TEXT("DM"), TEXT("OD"));
 	unguard;
 }

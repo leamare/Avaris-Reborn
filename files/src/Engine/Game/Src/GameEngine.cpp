@@ -71,7 +71,7 @@ void UGameEngine::Init()
 {
 	guard(UGameEngine::Init);
 	check(sizeof(*this) == GetClass()->GetPropertiesSize());
-	AddDeathmatchMaps();
+	AddFoundMaps();
 	UEngine::Init();
 	GLevel = NULL;
 	GEntry = NULL;

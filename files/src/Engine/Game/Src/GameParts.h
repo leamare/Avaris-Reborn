@@ -5,8 +5,8 @@
 void FixMap(ULevel* Level);
 void FixStartedMap(ULevel* Level, const TCHAR* GameClass);
 
-// Adds maps to the lists of the disc.
-void AddDeathmatchMaps();
+// Adds the maps that are in the directories to the lists of the games.
+void AddFoundMaps();
 
 // Actors come to life in the order that the scripts expect. Everything is sorted for the network and for ticking then.
 void BeginPlay(ULevel* Level, const FURL& URL, const FString& Options);
