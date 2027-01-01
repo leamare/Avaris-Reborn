@@ -9,6 +9,7 @@ static void WriteClipboard(const TCHAR* Text)
 	TArray<char> Encoded;
 	for (; *Text; ++Text)
 	{
+		const FLetterPage Page(Text);
 		char Bytes[4];
 		const char* const End = SDL_UCS4ToUTF8(appLetterToUnicode(*Text), Bytes);
 		for (const char* Byte = Bytes; Byte < End; ++Byte)

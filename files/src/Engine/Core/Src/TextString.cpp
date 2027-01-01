@@ -109,19 +109,27 @@ INT FString::ParseIntoArray(const TCHAR* Separator, TArray<FString>* Parts) cons
 	return Parts->Num();
 }
 
+static void ForEachLetter(const TCHAR* Text, TCHAR (*Change)(TCHAR))
+{
+	while (*Text)
+	{
+		const FLetterPage Page(Text);
+		TCHAR& Letter = const_cast<TCHAR&>(*Text++);
+		Letter = Change(Letter);
+	}
+}
+
 FString FString::Caps() const
 {
 	FString Result(*this);
-	for (TCHAR& Char : Result.Chars)
-		Char = appTextToUpper(Char);
+	ForEachLetter(*Result, appTextToUpper);
 	return Result;
 }
 
 FString FString::Locs() const
 {
 	FString Result(*this);
-	for (TCHAR& Char : Result.Chars)
-		Char = appTextToLower(Char);
+	ForEachLetter(*Result, appTextToLower);
 	return Result;
 }
 

@@ -241,6 +241,22 @@ namespace
                 if (const INT Code = appLetterToUnicode((TCHAR)Letter))
                     Expect(appLetterFromUnicode(Code) == (TCHAR)Letter, "a letter does not come back from Unicode");
         }
+        // A Russian writes to an English player, and the other way round.
+        UObject::SetLanguage(TEXT("rus"));
+        const FString Sent = appMarkLetters("\xcf\xf0\xe8\xe2\xe5\xf2, GG \xab");
+        Expect(appUnmarkLetters(*Sent) == "\xcf\xf0\xe8\xe2\xe5\xf2, GG \xab", "an own text did not come back");
+        UObject::SetLanguage(TEXT("int"));
+        const FString Read = appUnmarkLetters(*Sent);
+        Expect(Read == "\x0e\xcf\x0e\xf0\x0e\xe8\x0e\xe2\x0e\xe5\x0e\xf2, GG \xab", "a foreign text is wrong");
+        Expect(appMarkLetters(*Read) == "\x0e\xcf\x0e\xf0\x0e\xe8\x0e\xe2\x0e\xe5\x0e\xf2, GG \x0f\xab", "marks were not kept");
+        Expect(Read.Caps() == "\x0e\xcf\x0e\xd0\x0e\xc8\x0e\xc2\x0e\xc5\x0e\xd2, GG \xab", "foreign letters did not become large");
+        {
+            const TCHAR* Letter = *Read;
+            const FLetterPage Page(Letter);
+            Expect(appLetterToUnicode(*Letter) == 0x41f && appCodePage() == 1252 && appLetterPage() == 1251, "a marked letter is wrong");
+        }
+        Expect(appLetterPage() == 1252 && appMarkedLetter(0x436) == "\x0e\xe6" && appMarkedLetter(0xe9) == "\x0f\xe9" && appMarkedLetter(0x4e00) == "", "a mark is wrong");
+        Expect(appUnmarkLetters("\x0e") == "\x0e" && appMarkLetters("") == "" && appUnmarkLetters("a\x0e" "b") == "a\x0e" "b", "what is no mark was changed");
         const BYTE Text[] = {0xd0, 0x96, 'a', 0xe2, 0x82, 0xac, 0xc3}, *Position = Text, *End = Text + sizeof(Text);
         Expect(appDecodeUtf8(Position, End) == 0x416 && appDecodeUtf8(Position, End) == 'a' && appDecodeUtf8(Position, End) == 0x20ac, "UTF-8 was read wrongly");
         appDecodeUtf8(Position, End);

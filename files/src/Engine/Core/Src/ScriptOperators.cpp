@@ -166,6 +166,41 @@ static FString& Remove(FString& Text, const FString& Part)
 	return Text;
 }
 
+// For scripts a letter of another alphabet and the mark before it are one character, so that none of them cuts it in two.
+static UBOOL HasMarks(const FString& Text)
+{
+	for (const TCHAR* Char = *Text; *Char; ++Char)
+		if (appIsMarked(Char))
+			return 1;
+	return 0;
+}
+static INT CountLetters(const TCHAR* Text, INT Length)
+{
+	INT Count = 0;
+	for (INT i = 0; i < Length; i += 1 + appIsMarked(Text + i))
+		++Count;
+	return Count;
+}
+static INT LettersOf(const FString& Text)				{ return CountLetters(*Text, Text.Len()); }
+static FString Letters(const FString& Text, INT Start, INT Count)
+{
+	if (!HasMarks(Text))
+		return Text.Mid(Start, Count);
+	const TCHAR* First = *Text;
+	INT Left = Count;
+	for (INT Skipped = 0; Skipped < Start && *First; ++Skipped)
+		First += 1 + appIsMarked(First);
+	const TCHAR* End = First;
+	for (; Left > 0 && *End; --Left)
+		End += 1 + appIsMarked(End);
+	return Text.Mid((INT)(First - *Text), (INT)(End - First));
+}
+static INT PlaceOf(const FString& Text, const FString& Part)
+{
+	const INT Place = Text.InStr(Part);
+	return Place > 0 ? CountLetters(*Text, Place) : Place;
+}
+
 SCRIPT_FUNCTION(112, Concat_StringString, FString, (const FString& A, const FString& B), A + B)
 SCRIPT_FUNCTION(168, At_StringString, FString, (const FString& A, const FString& B), A + TEXT(" ") + B)
 SCRIPT_FUNCTION(322, ConcatEqual_StringString, FString, (FString& A, const FString& B), A += B)
@@ -178,14 +213,14 @@ SCRIPT_FUNCTION(121, GreaterEqual_StringString, UBOOL, (const FString& A, const 
 SCRIPT_FUNCTION(122, EqualEqual_StringString, UBOOL, (const FString& A, const FString& B), appStrcmp(*A, *B) == 0)
 SCRIPT_FUNCTION(123, NotEqual_StringString, UBOOL, (const FString& A, const FString& B), appStrcmp(*A, *B) != 0)
 SCRIPT_FUNCTION(124, ComplementEqual_StringString, UBOOL, (const FString& A, const FString& B), appStricmp(*A, *B) == 0)
-SCRIPT_FUNCTION(125, Len, INT, (const FString& Text), Text.Len())
-SCRIPT_FUNCTION(126, InStr, INT, (const FString& Text, const FString& Part), Text.InStr(Part))
-SCRIPT_FUNCTION(128, Left, FString, (const FString& Text, INT Count), Text.Left(Count))
-SCRIPT_FUNCTION(234, Right, FString, (const FString& Text, INT Count), Text.Right(Count))
+SCRIPT_FUNCTION(125, Len, INT, (const FString& Text), LettersOf(Text))
+SCRIPT_FUNCTION(126, InStr, INT, (const FString& Text, const FString& Part), PlaceOf(Text, Part))
+SCRIPT_FUNCTION(128, Left, FString, (const FString& Text, INT Count), HasMarks(Text) ? Letters(Text, 0, Count) : Text.Left(Count))
+SCRIPT_FUNCTION(234, Right, FString, (const FString& Text, INT Count), HasMarks(Text) ? Letters(Text, LettersOf(Text) - Count, Count) : Text.Right(Count))
 SCRIPT_FUNCTION(235, Caps, FString, (const FString& Text), Text.Caps())
 SCRIPT_FUNCTION(INDEX_NONE, Locs, FString, (const FString& Text), Text.Locs())
 SCRIPT_FUNCTION(236, Chr, FString, (INT Code), FString::Chr((TCHAR)Code))
-SCRIPT_FUNCTION(237, Asc, INT, (const FString& Text), **Text)
+SCRIPT_FUNCTION(237, Asc, INT, (const FString& Text), (*Text)[appIsMarked(*Text)])
 SCRIPT_FUNCTION(INDEX_NONE, ReplaceSubstr, FString, (const FString& Text, const FString& Old, const FString& New), Text.Replace(Old, New))
 SCRIPT_FUNCTION(INDEX_NONE, Localize, FString, (const FString& Section, const FString& Key, const FString& Package), Localize(*Section, *Key, *Package))
 
@@ -195,7 +230,7 @@ SCRIPT_CODE(127, Mid)
 	P_GET_INT(Start);
 	P_GET_INT_OPTX(Count, 65535);
 	P_FINISH;
-	*(FString*)Result = Text.Mid(Start, Count);
+	*(FString*)Result = Letters(Text, Start, Count);
 }
 
 /*-----------------------------------------------------------------------------

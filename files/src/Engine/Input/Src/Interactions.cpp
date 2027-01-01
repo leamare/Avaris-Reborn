@@ -102,6 +102,34 @@ INT UInteractionMaster::MasterProcessKeyType(EInputKey InKey, TCHAR Character)
 	unguard;
 }
 
+// Only the chat takes them. Names of players are also names of files, and there is nothing of the game to call that way.
+UBOOL UInteractionMaster::TypeForeignLetter(const FString& Letter)
+{
+	guard(UInteractionMaster::TypeForeignLetter);
+	const auto IsTakenBy = [&Letter](const TArray<UInteraction*>& Interactions)
+	{
+		for (INT i = 0; i < Interactions.Num(); ++i)
+		{
+			UInteraction* const One = Interactions(i);
+			UFunction* const Function = One ? One->FindFunction(FName(TEXT("TypeForeignLetter"))) : NULL;
+			if (!Function)
+				continue;
+			struct { FString Letter; BITFIELD bTaken; } Parms = { Letter, 0 };
+			One->ProcessEvent(Function, &Parms);
+			if (Parms.bTaken)
+				return true;
+		}
+		return false;
+	};
+	if (IsTakenBy(GlobalInteractions))
+		return 1;
+	for (INT i = 0; i < Client->Viewports.Num(); ++i)
+		if (IsTakenBy(Client->Viewports(i)->LocalInteractions))
+			return 1;
+	return 0;
+	unguard;
+}
+
 INT UInteractionMaster::MasterProcessKeyEvent(EInputKey InKey, EInputAction InState, FLOAT Delta)
 {
 	guard(UInteractionMaster::MasterProcessKeyEvent);

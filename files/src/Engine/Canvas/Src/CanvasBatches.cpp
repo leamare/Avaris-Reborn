@@ -172,8 +172,11 @@ INT FCanvasUtil::DrawString(INT StartX, INT StartY, const TCHAR* Text, UFont* Fo
 	INT X = StartX;
 	TCHAR Character;
 	UBOOL bUnderlined;
-	while (NextCharacter(Text, 1, Character, bUnderlined))
+	while (*Text)
 	{
+		const FLetterPage Page(Text);
+		if (!NextCharacter(Text, 1, Character, bUnderlined))
+			break;
 		FFontCharacter Cell, Line;
 		UTexture* const Picture = FindCell(Font, Character, Cell) ? PictureOf(Font, Cell) : NULL;
 		if (!Picture)

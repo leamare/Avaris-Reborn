@@ -265,6 +265,7 @@ class CORE_API UStrProperty : public UProperty
 	UBOOL Identical(const void* A, const void* B) const;
 	UBOOL HasValue(const BYTE* Data) const;
 	void SerializeItem(FArchive& Ar, void* Value, INT MaxReadBytes) const;
+	UBOOL NetSerializeItem(FArchive& Ar, UPackageMap* Map, void* Data) const;
 	void ExportCppItem(FOutputDevice& Out, UBOOL IsEvent = 0) const;
 	void ExportTextItem(TCHAR* ValueStr, BYTE* PropertyValue, BYTE* DefaultValue, INT PortFlags) const;
 	const TCHAR* ImportText(const TCHAR* Buffer, BYTE* Data, INT PortFlags) const;

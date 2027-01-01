@@ -142,6 +142,32 @@ CORE_API TCHAR appLetterFromUnicode(INT Code);				// 0 if the code page does not
 CORE_API TCHAR appTextToUpper(TCHAR Letter);
 CORE_API TCHAR appTextToLower(TCHAR Letter);
 CORE_API INT appCodePage();
+
+// A letter that the code page does not have, such as those of a player with another language, has a mark before it. These
+// two characters are one letter. In the network every letter above 127 is marked, whoever gets it takes off what it can.
+enum { LETTER_Cyrillic = 14, LETTER_Western = 15 };
+inline UBOOL appIsMarked(const TCHAR* Text)		{ return (*Text == LETTER_Cyrillic || *Text == LETTER_Western) && (BYTE)Text[1] >= 128; }
+CORE_API FString appMarkLetters(const TCHAR* Text);
+CORE_API FString appUnmarkLetters(const TCHAR* Text);
+CORE_API FString appMarkedLetter(INT Code);				// Empty if neither of the code pages has it.
+
+// The code page that the functions above use now: the one of a mark as long as there is a FLetterPage, else the own one.
+CORE_API INT appLetterPage();
+CORE_API INT appSetLetterPage(INT Page);				// 0 for the own one. Returns what was set.
+
+// For a loop over the letters of a text: steps over a mark and sets the code page for the letter after it.
+struct FLetterPage
+{
+	explicit FLetterPage(const TCHAR*& Text) : Before(appSetLetterPage(appIsMarked(Text) ? (*Text == LETTER_Cyrillic ? 1251 : 1252) : 0))
+	{
+		Text += appIsMarked(Text);
+	}
+	~FLetterPage()								{ appSetLetterPage(Before); }
+	FLetterPage(const FLetterPage&) = delete;
+	FLetterPage& operator=(const FLetterPage&) = delete;
+private:
+	const INT Before;
+};
 CORE_API INT appDecodeUtf8(const BYTE*& Text, const BYTE* End);
 
 inline UBOOL appIsUpper(TCHAR Letter)	{ return appToLower(Letter) != Letter; }

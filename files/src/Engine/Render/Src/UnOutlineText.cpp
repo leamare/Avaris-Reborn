@@ -66,7 +66,7 @@ struct FTextFont
 	const FFontFamily*					First = NULL;	// The one for the alphabet of the language, NULL until it is looked for.
 	std::map<INT,FOutline>				Outlines;		// In units of this font, on the line of the text.
 	FLOAT								Tracking = 0.f;	// What letters get in addition, for texts as long as with the pictures.
-	FLOAT								Widths[256];	// Below 0 if not known yet.
+	FLOAT								Widths[512];	// Below 0 if not known yet. See GetLetterNumber.
 };
 
 // A letter in the texture.
@@ -96,6 +96,12 @@ static INT GetPictureCode( TCHAR Character )
 	};
 	const INT Code = (TCHARU)Character;
 	return Code >= 128 && Code < 160 ? Codes[Code - 128] : Code;
+}
+
+// Those of another alphabet, which the chat may have, begin at 256.
+static INT GetLetterNumber( TCHAR Character )
+{
+	return (TCHARU)Character + (appLetterPage() == appCodePage() ? 0 : 256);
 }
 
 static const FFontCharacter* FindPicture( UFont* Font, INT Code )
@@ -505,6 +511,8 @@ static void SetWidths( FTextFont& Font )
 {
 	guard(SetWidths);
 
+	// Also when the first text has a letter of another alphabet.
+	const INT Page = appSetLetterPage( 0 );
 	// Other letters may be narrower than the pictures, they keep the space of the own ones.
 	Font.First = Font.Family.get();
 	FLOAT Cells = 0.f, Letters = 0.f;
@@ -526,8 +534,8 @@ static void SetWidths( FTextFont& Font )
 	if( Count )
 		Font.Tracking = (Cells - Letters) / Count;
 	SetFirst( Font );
-	for( FLOAT& Width : Font.Widths )
-		Width = -1.f;
+	appSetLetterPage( Page );
+	std::fill( std::begin( Font.Widths ), std::end( Font.Widths ), -1.f );
 
 	unguard;
 }
@@ -554,7 +562,7 @@ static FTextFont* FindFont( UFont* Font )
 			}
 	}
 	// The pictures only have western letters.
-	if( !Font || GIsEditor || (!Enabled && CodePage == 1252) || (Font == LastOther && LastTicks == GTicks) )
+	if( !Font || GIsEditor || (!Enabled && CodePage == 1252 && appLetterPage() == 1252) || (Font == LastOther && LastTicks == GTicks) )
 		return NULL;
 	auto Found = Fonts.find( Font );
 	if( Found == Fonts.end() )
@@ -587,10 +595,10 @@ static const FOutline& FindOutline( FTextFont& Font, TCHAR Character )
 {
 	guard(FindOutline);
 
-	const auto Known = Font.Outlines.find( (TCHARU)Character );
+	const auto Known = Font.Outlines.find( GetLetterNumber( Character ) );
 	if( Known != Font.Outlines.end() )
 		return Known->second;
-	FOutline& Outline = Font.Outlines[(TCHARU)Character];
+	FOutline& Outline = Font.Outlines[GetLetterNumber( Character )];
 	GetOutline( Font, Character, Outline );
 	Outline.Transform( 1.f, 1.f, Font.Tracking / 2.f, 0.f );
 	return Outline;
@@ -601,7 +609,7 @@ static const FOutline& FindOutline( FTextFont& Font, TCHAR Character )
 // In units of the font. The space keeps the width it has in the pictures.
 static FLOAT GetWidth( FTextFont& Font, TCHAR Character )
 {
-	FLOAT& Width = Font.Widths[(TCHARU)Character];
+	FLOAT& Width = Font.Widths[GetLetterNumber( Character )];
 	if( Width < 0.f )
 	{
 		FOutline Outline;
@@ -649,7 +657,7 @@ static const FDrawnLetter* FindLetter( FTextFont& Font, TCHAR Character, FLOAT S
 
 	static std::unordered_map<FTextFont*,INT> Numbers;
 	const INT Number = Numbers.emplace( &Font, (INT)Numbers.size() ).first->second;
-	const QWORD Key = (QWORD)Number << 44 | (QWORD)WidthKey << 24 | (QWORD)Capital << 12 | (QWORD)Phase << 8 | (TCHARU)Character;
+	const QWORD Key = (QWORD)Number << 44 | (QWORD)WidthKey << 24 | (QWORD)Capital << 12 | (QWORD)Phase << 9 | GetLetterNumber( Character );
 	std::unordered_map<QWORD,FDrawnLetter>& Letters = GetLetters();
 	auto Known = Letters.find( Key );
 	if( Known != Letters.end() )

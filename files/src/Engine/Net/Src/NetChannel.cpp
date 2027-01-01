@@ -324,7 +324,7 @@ void UControlChannel::ReceivedBunch(FInBunch& Bunch)
 		Text[Length] = 0;
 		if (Bunch.IsError())
 			return;
-		Connection->Driver->Notify->NotifyReceivedText(Connection, Text);
+		Connection->Driver->Notify->NotifyReceivedText(Connection, *appUnmarkLetters(Text));
 	}
 }
 
@@ -332,6 +332,9 @@ void UControlChannel::Serialize(const TCHAR* Data, EName Event)
 {
 	if (bClosing)
 		return;
+	const FString Marked = appMarkLetters(Data);
+	if (Marked.Len() < MAX_STRING_SERIALIZE_SIZE)
+		Data = *Marked;
 	FOutBunch Bunch(this, 0);
 	Bunch.bReliable = true;
 	INT Length = appStrlen(Data);

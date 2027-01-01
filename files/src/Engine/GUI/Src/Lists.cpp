@@ -629,8 +629,11 @@ FString UGUIScrollText::GetWordUnderCursor()
 			Index += 3;
 			continue;
 		}
+		const TCHAR* Letter = *Line + Index;
+		const FLetterPage Page(Letter);
+		Index = (INT)(Letter - *Line);
 		FLOAT Width, Height;
-		Font->GetCharSize(Line[Index], Width, Height);
+		Font->GetCharSize(*Letter, Width, Height);
 		X += Width + Font->Kerning;
 		if (X <= PointerX)
 			continue;

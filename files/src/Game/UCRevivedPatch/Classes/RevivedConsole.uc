@@ -417,6 +417,22 @@ final function DrawSample( Canvas C, int Size, int Count, array<string> Texts, f
 //  Typing
 // =====================================================================================================================
 
+// The engine asks this for a letter that the language of the game does not have. Len and the like count it as one.
+function bool TypeForeignLetter( string Letter )
+{
+	return false;
+}
+
+final function AddLetter( string Letter )
+{
+	if ( bIgnoreKeys || Letter == "" || Len(TypedStr) >= MAX_LENGTH )
+		return;
+
+	TypedStr = Left(TypedStr, TypedStrPos) $ Letter $ Mid(TypedStr, TypedStrPos);
+	TypedStrPos += Len(Letter);
+	CursorTime = 0;
+}
+
 state Typing
 {
 	function BeginState()
@@ -466,13 +482,15 @@ state Typing
 		if ( !bChat )
 			return Super.KeyType(Key, Unicode);
 
-		if ( !bIgnoreKeys && Unicode != "" && Len(TypedStr) < MAX_LENGTH )
-		{
-			TypedStr = Left(TypedStr, TypedStrPos) $ Unicode $ Mid(TypedStr, TypedStrPos);
-			TypedStrPos += Len(Unicode);
-			CursorTime = 0;
-		}
+		AddLetter(Unicode);
 		return true;
+	}
+
+	function bool TypeForeignLetter( string Letter )
+	{
+		if ( bChat )
+			AddLetter(Letter);
+		return bChat;
 	}
 
 	function bool KeyEvent( EInputKey Key, EInputAction Action, float Delta )

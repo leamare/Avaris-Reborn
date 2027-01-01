@@ -602,6 +602,25 @@ UBOOL UStrProperty::Identical(const void* A, const void* B) const
 
 UBOOL UStrProperty::HasValue(const BYTE* Data) const							{ return ((const FString*)Data)->Len() > 0; }
 void UStrProperty::SerializeItem(FArchive& Ar, void* Value, INT) const			{ Ar << *(FString*)Value; }
+
+UBOOL UStrProperty::NetSerializeItem(FArchive& Ar, UPackageMap* Map, void* Data) const
+{
+	// The other side may have another language.
+	FString& Text = *(FString*)Data;
+	if (Ar.IsLoading())
+	{
+		Ar << Text;
+		Text = appUnmarkLetters(*Text);
+	}
+	else
+	{
+		const INT Longest = 2048;		// That the other side accepts.
+		FString Marked = appMarkLetters(*Text);
+		Ar << (Marked.Len() < Longest ? Marked : Text);
+	}
+	return 1;
+}
+
 void UStrProperty::CopySingleValue(void* Dest, void* Src, UObject*) const		{ *(FString*)Dest = *(FString*)Src; }
 void UStrProperty::ClearValue(BYTE* Data) const									{ ((FString*)Data)->Empty(); }
 

@@ -370,10 +370,14 @@ void USDLViewport::TextWritten(const char* Text)
 {
 	while (Uint32 Character = SDL_StepUTF8(&Text, NULL))
 	{
-		// Texts only have the letters of the language. The Latin one on the same key shows at least
-		// that the layout is the wrong one.
+		// Texts only have the letters of the language, apart from the chat. The Latin one on the same key shows at
+		// least that the layout is the wrong one.
+		UInteractionMaster* const Master = GetOuterUSDLClient()->InteractionMaster;
+		const FString Foreign = appMarkedLetter(Character);
 		if (const TCHAR Letter = appLetterFromUnicode(Character))
 			Character = (BYTE)Letter;
+		else if (Foreign.Len() && Master && Master->TypeForeignLetter(Foreign))
+			continue;
 		else
 			Character = SDL_GetModState() & SDL_KMOD_SHIFT ? appToUpper(LatinCharacter) : LatinCharacter;
 		if (Character >= 32 && Character != 127)

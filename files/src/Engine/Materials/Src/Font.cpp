@@ -113,11 +113,12 @@ void UFont::GetCharSize(TCHAR Character, FLOAT& Width, FLOAT& Height)
 void UFont::StrLen(const TCHAR* Text, FLOAT& Width, FLOAT& Height, FLOAT ScaleX, FLOAT ScaleY, INT SpaceX)
 {
 	Width = Height = 0.f;
-	for (INT i = 0; Text[i]; ++i)
+	for (UBOOL bFirst = 1; *Text; ++Text, bFirst = 0)
 	{
+		const FLetterPage Page(Text);
 		FLOAT CharWidth, CharHeight;
-		GetCharSize(Text[i], CharWidth, CharHeight);
-		if (i > 0 && Text[i + 1])
+		GetCharSize(*Text, CharWidth, CharHeight);
+		if (!bFirst && Text[1])
 			CharWidth += SpaceX + Kerning;
 		Width += CharWidth * ScaleX;
 		Height = Max(Height, CharHeight * ScaleY);

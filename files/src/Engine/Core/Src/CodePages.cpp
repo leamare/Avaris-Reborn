@@ -26,28 +26,99 @@ INT appCodePage()
 	return 1252;
 }
 
-INT appLetterToUnicode(TCHAR Letter)
+static INT GLetterPage = 0;
+
+INT appLetterPage()
 {
-	const BYTE Code = Letter;
+	return GLetterPage ? GLetterPage : appCodePage();
+}
+
+INT appSetLetterPage(INT Page)
+{
+	const INT Before = GLetterPage;
+	GLetterPage = Page;
+	return Before;
+}
+
+static INT ToUnicode(BYTE Code, INT Page)
+{
 	if (Code < 128)
 		return Code;
-	if (appCodePage() == 1251)
+	if (Page == 1251)
 		return Code < 192 ? CyrillicCodes[Code - 128] : 0x0410 + Code - 192;
 	return Code < 160 ? WesternCodes[Code - 128] : Code;
 }
 
-TCHAR appLetterFromUnicode(INT Code)
+static TCHAR FromUnicode(INT Code, INT Page)
 {
-	if (Code >= 0 && Code < 128)
+	if (Code > 0 && Code < 128)
 		return Code;
 	for (INT Letter = 128; Letter < 256; ++Letter)
-		if (Code && appLetterToUnicode((TCHAR)Letter) == Code)
+		if (Code > 0 && ToUnicode(Letter, Page) == Code)
 			return (TCHAR)Letter;
 	return 0;
 }
 
+INT appLetterToUnicode(TCHAR Letter)
+{
+	return ToUnicode(Letter, appLetterPage());
+}
+
+TCHAR appLetterFromUnicode(INT Code)
+{
+	return FromUnicode(Code, appLetterPage());
+}
+
+FString appMarkLetters(const TCHAR* Text)
+{
+	const TCHAR Mark = appCodePage() == 1251 ? LETTER_Cyrillic : LETTER_Western;
+	TArray<TCHAR> Result;
+	for (; *Text; ++Text)
+	{
+		if (appIsMarked(Text))
+			Result.AddItem(*Text++);
+		else if ((BYTE)*Text >= 128)
+			Result.AddItem(Mark);
+		Result.AddItem(*Text);
+	}
+	Result.AddItem(0);
+	return &Result(0);
+}
+
+FString appUnmarkLetters(const TCHAR* Text)
+{
+	TArray<TCHAR> Result;
+	for (; *Text; ++Text)
+	{
+		if (appIsMarked(Text))
+		{
+			const TCHAR Mark = *Text++;
+			if (const TCHAR Own = FromUnicode(ToUnicode(*Text, Mark == LETTER_Cyrillic ? 1251 : 1252), appCodePage()))
+			{
+				Result.AddItem(Own);
+				continue;
+			}
+			Result.AddItem(Mark);
+		}
+		Result.AddItem(*Text);
+	}
+	Result.AddItem(0);
+	return &Result(0);
+}
+
+FString appMarkedLetter(INT Code)
+{
+	for (const INT Page : { 1251, 1252 })
+		if (const TCHAR Letter = Code >= 128 ? FromUnicode(Code, Page) : 0)
+		{
+			const TCHAR Marked[] = { (TCHAR)(Page == 1251 ? LETTER_Cyrillic : LETTER_Western), Letter, 0 };
+			return Marked;
+		}
+	return FString();
+}
+
 // In 1251 the pairs of the alphabet are 32 apart, and those of the other languages have no order.
-static TCHAR Exchange(TCHAR Letter, INT From, INT To)
+static TCHAR ChangeSize(TCHAR Letter, INT From, INT To)
 {
 	static const INT Capitals[] = { 0x0401, 0x0402, 0x0403, 0x0404, 0x0405, 0x0406, 0x0407, 0x0408, 0x0409, 0x040a, 0x040b, 0x040c, 0x040e, 0x040f };
 	const INT Code = appLetterToUnicode(Letter);
@@ -61,12 +132,12 @@ static TCHAR Exchange(TCHAR Letter, INT From, INT To)
 
 TCHAR appTextToUpper(TCHAR Letter)
 {
-	return (BYTE)Letter < 128 || appCodePage() != 1251 ? appToUpper(Letter) : Exchange(Letter, 1, 0);
+	return (BYTE)Letter < 128 || appLetterPage() != 1251 ? appToUpper(Letter) : ChangeSize(Letter, 1, 0);
 }
 
 TCHAR appTextToLower(TCHAR Letter)
 {
-	return (BYTE)Letter < 128 || appCodePage() != 1251 ? appToLower(Letter) : Exchange(Letter, 0, 1);
+	return (BYTE)Letter < 128 || appLetterPage() != 1251 ? appToLower(Letter) : ChangeSize(Letter, 0, 1);
 }
 
 // One letter of a text in UTF-8, and where the next one is. Wrong bytes give U+FFFD.

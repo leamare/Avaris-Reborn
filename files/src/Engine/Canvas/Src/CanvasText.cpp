@@ -68,8 +68,11 @@ void PaintLine(UCanvas* Canvas, const FTextLook& Look, FLOAT X, FLOAT Y, const T
 	const TCHAR* Rest = Text;
 	TCHAR Character;
 	UBOOL bUnderlined;
-	while (NextCharacter(Text, Look.bHotKeys, Character, bUnderlined))
+	while (*Text)
 	{
+		const FLetterPage Page(Text);
+		if (!NextCharacter(Text, Look.bHotKeys, Character, bUnderlined))
+			break;
 		const TCHAR* const Remaining = Rest;
 		Rest = Text;
 		const auto IsVisible = [&](FLOAT Width, FLOAT Height)
@@ -165,12 +168,19 @@ struct FLineFont
 	UFont*	ButtonFont;
 	FLOAT	Scale, ButtonScale;
 	UBOOL	bButtonFollows;
+	UBOOL	bMarked;			// There are letters of another alphabet.
+	INT		Page;				// Of the next letter, 0 for the own one.
 };
 FLineFont LineFont;
 
 FLOAT LineCharacterWidth(UNICHAR Character, UBOOL bFollowed)
 {
 	FLOAT Width, Height;
+	if (LineFont.bMarked && (Character == LETTER_Cyrillic || Character == LETTER_Western))
+	{
+		LineFont.Page = Character == LETTER_Cyrillic ? 1251 : 1252;
+		return 0.f;
+	}
 	if (LineFont.ButtonFont && Character == BUTTON_FOLLOWS)
 	{
 		LineFont.bButtonFollows = 1;
@@ -182,7 +192,10 @@ FLOAT LineCharacterWidth(UNICHAR Character, UBOOL bFollowed)
 		LineFont.ButtonFont->GetCharSize(Character, Width, Height);
 		return Width * LineFont.ButtonScale;
 	}
+	const INT Before = appSetLetterPage(LineFont.Page);
+	LineFont.Page = 0;
 	LineFont.Font->GetCharSize(Character, Width, Height);
+	appSetLetterPage(Before);
 	return (Width + (bFollowed ? LineFont.Font->Kerning : 0)) * LineFont.Scale;
 }
 
@@ -214,12 +227,14 @@ void UCanvas::WrappedPrint(ERenderStyle PrintStyle, FLOAT& XL, FLOAT& YL, UFont*
 		for (INT i = 0; Text[i] && Text[i] != '\n';)
 		{
 			FLOAT CharWidth, CharHeight;
-			PrintFont->GetCharSize(Text[i], CharWidth, CharHeight);
-			End += (CharWidth + (Text[i + 1] ? Gap : 0.f)) * ScaleX;
+			const TCHAR* Letter = Text + i;
+			const FLetterPage Page(Letter);
+			PrintFont->GetCharSize(*Letter, CharWidth, CharHeight);
+			End += (CharWidth + (Letter[1] ? Gap : 0.f)) * ScaleX;
 			Tallest = Max(Tallest, (CharHeight + SpaceY) * ScaleY);
 			if (End > ClipX)
 				break;
-			++i;
+			i = (INT)(Letter + 1 - Text);
 			const UBOOL bWordEnds = !Text[i] || Text[i] == ' ' || Text[i] == '\n';
 			if (bWordEnds || !bHasWord)
 			{
@@ -274,7 +289,9 @@ void UCanvas::WrapStringToArray(const TCHAR* Text, TArray<FString>* Lines, FLOAT
 		return;
 	LineFont.Scale = LineFont.ButtonScale = ScaleX;
 	LineFont.ButtonFont = appStrchr(Text, BUTTON_FOLLOWS) ? XBoxButtonFont : NULL;
-	LineFont.bButtonFollows = 0;
+	LineFont.bButtonFollows = LineFont.bMarked = LineFont.Page = 0;
+	for (const TCHAR* Letter = Text; *Letter; ++Letter)
+		LineFont.bMarked |= appIsMarked(Letter);
 	if (LineFont.ButtonFont)
 	{
 		// The pictures are as high as the text.
@@ -290,7 +307,15 @@ void UCanvas::WrapStringToArray(const TCHAR* Text, TArray<FString>* Lines, FLOAT
 	TArray<FTextLine> Found;
 	BreakIntoLines(&Unicode(0), Width, (BYTE)LineEnd, LineCharacterWidth, Found);
 	for (INT i = 0; i < Found.Num(); ++i)
-		new(*Lines) FString(FString(Text).Mid(Found(i).Start, Found(i).Length));
+	{
+		// A word that is longer than the line may have been cut behind a mark, which belongs to the letter after it.
+		INT Start = Found(i).Start, End = Start + Found(i).Length;
+		if (Start > 0 && appIsMarked(Text + Start - 1))
+			--Start;
+		if (End > Start && appIsMarked(Text + End - 1))
+			--End;
+		new(*Lines) FString(FString(Text).Mid(Start, End - Start));
+	}
 
 	unguard;
 }
@@ -316,6 +341,7 @@ void UCanvas::ClippedStrLen(UFont* PrintFont, FLOAT ScaleX, FLOAT ScaleY, FLOAT&
 	const FLOAT Gap = GapOf(this, PrintFont);
 	for (; *Text; ++Text)
 	{
+		const FLetterPage Page(Text);
 		FLOAT Width, Height;
 		PrintFont->GetCharSize(*Text, Width, Height);
 		XL += (Width + (Text[1] ? Gap : 0.f)) * ScaleX;
@@ -352,6 +378,7 @@ void UCanvas::XBoxClippedStrLen(UFont* PrintFont, FLOAT ScaleX, FLOAT ScaleY, FL
 	const FLOAT Gap = GapOf(this, PrintFont);
 	for (; *Text; ++Text)
 	{
+		const FLetterPage Page(Text);
 		if (*Text == BUTTON_FOLLOWS)
 		{
 			if (!*++Text)
@@ -545,6 +572,9 @@ static void DrawTextDualFont(UCanvas* Canvas, FString Text, UFont* ButtonFont, S
 		FLOAT WordWidth = 0.f, WordHeight = 0.f, CharWidth, CharHeight;
 		for (; *C && *C != ' ' && !EndsLine(*C); ++C)
 		{
+			if (appIsMarked(C))
+				Word += *C;
+			const FLetterPage Page(C);
 			Font->GetCharSize(*C, CharWidth, CharHeight);
 			WordWidth += (CharWidth + Gap) * ScaleX;
 			WordHeight = Max(WordHeight, CharHeight * ScaleY);
