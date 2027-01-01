@@ -8,6 +8,7 @@
 
 #include "Engine.h"
 #include "AssetInstall.h"
+#include "LauncherTexts.h"
 #include "SetupWindow.h"
 
 #include "FConfigCacheIni.h"
@@ -177,6 +178,8 @@ static UEngine* StartEngine()
 
 // Installs the content of the original game if it is missing, -install= says from where.
 // The game itself does not get to see that option.
+static UBOOL LanguageChosen = 0;		// In the window that installs the content, so the settings do not have it yet.
+
 static UBOOL PrepareAssets(int& argc, char** argv, UBOOL Interactive)
 {
 	std::string Source;
@@ -200,7 +203,11 @@ static UBOOL PrepareAssets(int& argc, char** argv, UBOOL Interactive)
 	Root = Root.find('/') != std::string::npos ? Root.substr(0, Root.rfind('/')) : "..";
 	const FAssetInstall Install(Root);
 	// Named again, a source can add what an earlier one did not have.
-	return (Source.empty() ? Install.IsInstalled() : Install.IsComplete()) || SetupAssets(Root, Source, Interactive);
+	if (Source.empty() ? Install.IsInstalled() : Install.IsComplete())
+		return 1;
+	SetLauncherLanguage(Interactive ? FindSystemLanguage() : "int");
+	LanguageChosen = Interactive;
+	return SetupAssets(Root, Source, Interactive);
 }
 
 // The settings of an older version can name a renderer that is gone.
@@ -218,6 +225,16 @@ static void ReplaceOldRenderer()
 }
 
 // Started without options, the player chooses what to start. After several crashes in a row also another renderer.
+static void SaveLanguage()
+{
+	const TCHAR* const Language = appFromAnsi(GetLauncherLanguage());
+	if (!appStricmp(UObject::GetLanguage(), Language))
+		return;
+	GConfig->SetString(TEXT("Engine.Engine"), TEXT("Language"), Language);
+	GConfig->Flush(0);
+	UObject::SetLanguage(Language);
+}
+
 static ESetupChoice AskPlayer(FCrashCounter& Counter)
 {
 	guard(AskPlayer);
@@ -228,7 +245,9 @@ static ESetupChoice AskPlayer(FCrashCounter& Counter)
 	if (!Crashed && *Options)
 		return SETUP_Play;
 	std::string Class = appToAnsi(GConfig->GetStr(TEXT("Engine.Engine"), TEXT("RenderDevice")));
+	SetLauncherLanguage(appToAnsi(UObject::GetLanguage()));
 	const ESetupChoice Choice = SetupStart(Crashed ? GetSetupRenderers() : std::vector<FSetupRenderer>(), Class, Crashed, GIsRequestingExit);
+	SaveLanguage();
 	if (Crashed && Choice == SETUP_Play)
 	{
 		GConfig->SetString(TEXT("Engine.Engine"), TEXT("RenderDevice"), appFromAnsi(Class.c_str()));
@@ -257,6 +276,8 @@ static ESetupChoice Run(const TCHAR* CommandLine, UBOOL DedicatedServer)
 
 	// Test runs and servers have nobody to ask.
 	const UBOOL Attended = !DedicatedServer && !GIsBenchmarking && !appStrfind(appCmdLine(), TEXT("EXITFRAMES="));
+	if (Attended && LanguageChosen)
+		SaveLanguage();
 	FCrashCounter* Counter = Attended ? new FCrashCounter : nullptr;
 	const ESetupChoice Choice = Counter ? AskPlayer(*Counter) : SETUP_Play;
 	if (Choice == SETUP_Play)

@@ -109,8 +109,34 @@ static bool CheckWaveTableFixture(const char* Filename)
 	return true;
 }
 
+// Two sound tracks, told apart by their rates. A movie without the wanted one gives the first.
+static int CheckSoundTracks(const char* Filename)
+{
+	std::vector<uint8_t> File;
+	if (FILE* Input = std::fopen(Filename, "rb"))
+	{
+		for (int Byte; (Byte = std::fgetc(Input)) != EOF;)
+			File.push_back(uint8_t(Byte));
+		std::fclose(Input);
+	}
+	const int Rates[] = {8000, 16000, 8000};
+	for (int Track = 0; Track < 3; ++Track)
+	{
+		FXactMusic Music;
+		std::string Error;
+		if (!DecodeFFmpegAudio(File.data(), File.size(), Music, Error, Track) || Music.SampleRate != Rates[Track] || Music.Samples.empty())
+		{
+			std::fprintf(stderr, "FAIL: sound track %d: %s, rate %d\n", Track, Error.c_str(), Music.SampleRate);
+			return 1;
+		}
+	}
+	return 0;
+}
+
 int main(int argc, char** argv)
 {
+	if (argc == 3 && !std::strcmp(argv[1], "--sound-tracks"))
+		return CheckSoundTracks(argv[2]);
 	if (argc == 3 && !std::strcmp(argv[1], "--cue-fixture") && !CheckWaveTableFixture(argv[2]))
 		return 1;
 	FXactMusic Music;

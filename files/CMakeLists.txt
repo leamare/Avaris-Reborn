@@ -197,6 +197,7 @@ add_library(Core SHARED
   src/Engine/Core/Src/SystemFiles.cpp
   src/Engine/Core/Src/LibraryFunctions.cpp
   src/Engine/Core/Src/TextParsing.cpp
+  src/Engine/Core/Src/CodePages.cpp
   src/Engine/Core/Src/Localization.cpp
   src/Engine/Core/Src/FileUtilities.cpp
   src/Engine/Core/Src/Startup.cpp
@@ -531,8 +532,11 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h
   COMMAND ${XXD} -i -n MichromaTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Michroma-Regular.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h
   DEPENDS src/Assets/Michroma-Regular.ttf)
-add_library(avaris_setup STATIC src/Launcher/Src/AssetInstall.cpp src/Launcher/Src/DiscSource.cpp src/Launcher/Src/SetupWindow.cpp
-  src/Commons/Src/OutlineFont.cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/ProstoOne.h
+  COMMAND ${XXD} -i -n ProstoOneTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/ProstoOne-Regular.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/ProstoOne.h
+  DEPENDS src/Assets/ProstoOne-Regular.ttf)
+add_library(avaris_setup STATIC src/Launcher/Src/AssetInstall.cpp src/Launcher/Src/DiscSource.cpp src/Launcher/Src/LauncherTexts.cpp src/Launcher/Src/SetupWindow.cpp
+  src/Commons/Src/OutlineFont.cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/ProstoOne.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
 target_include_directories(avaris_setup PUBLIC src/Launcher/Src PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(avaris_setup PRIVATE avaris_build_flags PUBLIC avaris_zlib SDL3::SDL3)
 
@@ -978,6 +982,12 @@ if(BUILD_TESTING)
     add_test(NAME MovieFixtureGenerate COMMAND ${FFMPEG_EXECUTABLE} -v error -y
       -f lavfi -i testsrc2=size=64x48:rate=5 -t 1 -c:v rawvideo -pix_fmt bgr24
       ${CMAKE_CURRENT_BINARY_DIR}/MovieTest.avi)
+    add_test(NAME SoundTracksGenerate COMMAND ${FFMPEG_EXECUTABLE} -v error -y
+      -f lavfi -i sine=440:r=8000:d=0.2 -f lavfi -i sine=880:r=16000:d=0.2 -map 0 -map 1 -c:a pcm_s16le
+      ${CMAKE_CURRENT_BINARY_DIR}/SoundTracks.avi)
+    add_test(NAME SoundTracksTests COMMAND XactAudioTests --sound-tracks ${CMAKE_CURRENT_BINARY_DIR}/SoundTracks.avi)
+    set_tests_properties(SoundTracksGenerate PROPERTIES FIXTURES_SETUP SoundTracksFixture)
+    set_tests_properties(SoundTracksTests PROPERTIES FIXTURES_REQUIRED SoundTracksFixture)
     add_test(NAME MovieTests COMMAND MovieTests ${CMAKE_CURRENT_BINARY_DIR}/MovieTest.avi)
     set_tests_properties(MovieFixtureGenerate PROPERTIES FIXTURES_SETUP MovieFixture)
     set_tests_properties(MovieTests PROPERTIES FIXTURES_REQUIRED MovieFixture)

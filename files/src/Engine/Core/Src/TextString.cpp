@@ -113,7 +113,7 @@ FString FString::Caps() const
 {
 	FString Result(*this);
 	for (TCHAR& Char : Result.Chars)
-		Char = appToUpper(Char);
+		Char = appTextToUpper(Char);
 	return Result;
 }
 
@@ -121,7 +121,7 @@ FString FString::Locs() const
 {
 	FString Result(*this);
 	for (TCHAR& Char : Result.Chars)
-		Char = appToLower(Char);
+		Char = appTextToLower(Char);
 	return Result;
 }
 

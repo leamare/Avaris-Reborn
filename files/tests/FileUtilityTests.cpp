@@ -50,6 +50,7 @@ namespace
         Expect(Load("one\r\ntwo") == "one\r\ntwo" && Load("") == "" && Load("x") == "x", "a text file is wrong");
         Expect(Load(std::string("\xff\xfe" "a\0b\0", 6)) == "ab" && Load(std::string("\xfe\xff" "\0a\0b", 6)) == "ab", "a file with wide letters is wrong");
         Expect(Load("\xff\xfe" "a") == "\xff\xfe" "a" && Load("\xff\xfe") == "", "a short file with a mark is wrong");
+        Expect(Load("\xef\xbb\xbf" "a\xc3\xbc\xe2\x80\x94") == "a\xfc\x97" && Load("\xef\xbb\xbf") == "", "a file in UTF-8 is wrong");
         FString Text = TEXT("before");
         Expect(!appLoadFileToString(Text, TEXT("None.txt")) && Text == TEXT("before"), "a missing text was read");
 

@@ -1,8 +1,10 @@
 #include "SetupWindow.h"
 #include "AssetInstall.h"
+#include "LauncherTexts.h"
 #include "../../Drivers/Platform/SDL/Inc/RendererList.h"
 #include "OutlineFont.h"
 #include "Michroma.h"
+#include "ProstoOne.h"
 #include "Logo.h"
 #include <algorithm>
 #include <cmath>
@@ -76,7 +78,7 @@ public:
 		Logo = Picture ? SDL_CreateTextureFromSurface( Renderer, Picture ) : nullptr;
 		SDL_DestroySurface( Picture );
 
-		return Font.Load( MichromaTtf, MichromaTtf_len );
+		return Font.Load( MichromaTtf, MichromaTtf_len ) && Cyrillic.Load( ProstoOneTtf, ProstoOneTtf_len );
 	}
 
 	// Handles what has happened since the last frame. Rows can be chosen with everything a player may have.
@@ -220,7 +222,10 @@ public:
 				Event.user.data1 = SDL_strdup( Paths[0] );
 			SDL_PushEvent( &Event );
 		};
-		static const SDL_DialogFileFilter Filters[] = { { "Disc images and zip archives", "xiso;iso;zip" }, { "All files", "*" } };
+		// They have to stay until the answer comes.
+		static SDL_DialogFileFilter Filters[] = { { "", "xiso;iso;zip" }, { "", "*" } };
+		Filters[0].name = Tr( "Disc images and zip archives" );
+		Filters[1].name = Tr( "All files" );
 		if( Folder )
 			SDL_ShowOpenFolderDialog( Callback, this, Window, nullptr, false );
 		else
@@ -293,17 +298,26 @@ private:
 		Letters.clear();
 	}
 
-	// What the font has for a character. Paths may have others.
-	const FOutline& GetOutline( char Character, float& Advance )
+	static std::vector<int> GetLetters( const std::string& Text )
 	{
-		const int Code = Character >= 32 && Character < 127 ? Character : '?';
+		std::vector<int> Codes;
+		for( const char* Position = Text.c_str(); const Uint32 Code = SDL_StepUTF8( &Position, nullptr ); )
+			Codes.push_back( (int)Code );
+		return Codes;
+	}
+
+	// What the fonts have for a character. Paths may have others.
+	const FOutline& GetOutline( int Code, float& Advance )
+	{
 		auto Known = Outlines.find( Code );
 		if( Known == Outlines.end() )
 		{
 			auto& New = Outlines[Code];
-			Font.GetOutline( Code, New.first, New.second );
-			if( !New.first.IsEmpty() )
-				New.first.Embolden( BoldX, BoldY );
+			if( Font.GetOutline( Code, New.first, New.second ) || (!Cyrillic.GetOutline( Code, New.first, New.second ) && Font.GetOutline( '?', New.first, New.second )) )
+			{
+				if( !New.first.IsEmpty() )
+					New.first.Embolden( BoldX, BoldY );
+			}
 			Known = Outlines.find( Code );
 		}
 		Advance = Known->second.second * CapitalHeight;
@@ -313,7 +327,7 @@ private:
 	float GetTextWidth( const std::string& Text, float Scale )
 	{
 		float Sum = 0, Advance;
-		for( char Letter : Text )
+		for( int Letter : GetLetters( Text ) )
 		{
 			GetOutline( Letter, Advance );
 			Sum += Advance * Scale;
@@ -322,9 +336,9 @@ private:
 	}
 
 	// Letters are drawn once in the size they have on the screen.
-	const FLetter& GetLetter( char Character, int Capital, int Quarter )
+	const FLetter& GetLetter( int Character, int Capital, int Quarter )
 	{
-		const int Key = Capital * 1024 + Quarter * 256 + (unsigned char)Character;
+		const Sint64 Key = ((Sint64)Capital * 4 + Quarter) << 24 | Character;
 		auto Known = Letters.find( Key );
 		if( Known != Letters.end() )
 			return Known->second;
@@ -371,7 +385,7 @@ private:
 		const int Capital = (std::max)( (int)std::lround( CapitalHeight * Scale * Pixels ), 1 );
 		// The window may stand on a part of a pixel in the logical size, the letters must not.
 		const float Row = std::round( Place.y + (Y + TextLine * Scale) * Pixels ) - Place.y;
-		for( char Character : Text )
+		for( int Character : GetLetters( Text ) )
 		{
 			const int Quarter = (int)std::floor( (Place.x + X * Pixels) * 4 + 0.5f );
 			const FLetter& Letter = GetLetter( Character, Capital, Quarter & 3 );
@@ -392,8 +406,11 @@ private:
 	{
 		std::vector<std::string> Lines( 1 );
 		size_t Space = std::string::npos;
-		for( char Letter : Text )
+		for( int Code : GetLetters( Text ) )
 		{
+			char Bytes[5] = {};
+			SDL_UCS4ToUTF8( Code, Bytes );
+			const std::string Letter = Bytes;
 			if( GetTextWidth( Lines.back() + Letter, Scale ) > Limit )
 			{
 				std::string Rest;
@@ -405,7 +422,7 @@ private:
 				Lines.push_back( Rest );
 				Space = std::string::npos;
 			}
-			if( Letter == ' ' )
+			if( Code == ' ' )
 				Space = Lines.back().size();
 			Lines.back() += Letter;
 		}
@@ -414,9 +431,9 @@ private:
 
 	SDL_Window*					Window = nullptr;
 	SDL_Renderer*				Renderer = nullptr;
-	FTrueTypeFont				Font;
+	FTrueTypeFont				Font, Cyrillic;
 	std::map<int,std::pair<FOutline,float>>	Outlines;		// By character, with the advance, for capitals of the height 1.
-	std::map<int,FLetter>		Letters;
+	std::map<Sint64,FLetter>	Letters;
 	float						LettersFor = 0;		// Pixels of the screen for one of the logical size.
 	SDL_Texture*				Logo = nullptr;
 	std::vector<SDL_Gamepad*>	Gamepads;
@@ -456,9 +473,7 @@ struct FInstallThread
 	{
 		if( !Ready || Progress.File < 0 )
 			return "";
-		char Text[64];
-		SDL_snprintf( Text, sizeof(Text), "%u of %u MB   ", (unsigned)(Progress.Done / 1000000), (unsigned)(Progress.Total / 1000000) );
-		return Text + Install.GetFiles()[Progress.File].Path;
+		return Tr( "%s of %s MB   %s", { std::to_string( Progress.Done / 1000000 ), std::to_string( Progress.Total / 1000000 ), Install.GetFiles()[Progress.File].Path } );
 	}
 
 	float GetPart() const
@@ -490,6 +505,26 @@ static bool SetupInTerminal( const std::string& Root, const std::string& Source 
 	return Work.Good;
 }
 
+static FRow GetLanguageRow()
+{
+	FRow Row = { Tr( "LANGUAGE" ), "", Tr( "OF THIS WINDOW AND THE GAME" ) };
+	for( const FLauncherLanguage& Language : GetLauncherLanguages() )
+		if( !SDL_strcmp( Language.Code, GetLauncherLanguage() ) )
+			Row.Value = Language.Title;
+	return Row;
+}
+
+static void ChangeLanguage( EAction Action )
+{
+	const std::vector<FLauncherLanguage>& Languages = GetLauncherLanguages();
+	if( Action != ACTION_Select && Action != ACTION_Left && Action != ACTION_Right )
+		return;
+	size_t Current = 0;
+	while( Current < Languages.size() && SDL_strcmp( Languages[Current].Code, GetLauncherLanguage() ) )
+		Current++;
+	SetLauncherLanguage( Languages[(Current + (Action == ACTION_Left ? Languages.size() - 1 : 1)) % Languages.size()].Code );
+}
+
 bool SetupAssets( const std::string& Root, const std::string& InSource, bool Interactive )
 {
 	FSetupWindow Window;
@@ -498,35 +533,39 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 
 	std::string Error;
 	Window.Chosen = InSource;
-	const std::vector<FRow> Choices =
-	{
-		{ "CHOOSE FILE",		"", "AN IMAGE OF THE XBOX DISC (.XISO, .ISO) OR A .ZIP WITH THE FILES OF THE GAME" },
-		{ "CHOOSE FOLDER",		"", "A FOLDER WITH SYSTEM AND THE REST OF THE GAME" },
-		{ "EDITOR",				"", "NEEDS THE CONTENT OF THE GAME", false },
-		{ "QUIT",				"", "THE GAME ASKS AGAIN AT THE NEXT START" },
-	};
 	for( ;; )
 	{
 		// Asks for a place.
 		const bool Interrupted = FAssetInstall( Root ).IsInterrupted();
 		while( Window.Chosen.empty() )
 		{
+			enum { ROW_File, ROW_Folder, ROW_Language, ROW_Editor, ROW_Quit };
+			const std::vector<FRow> Choices =
+			{
+				{ Tr( "CHOOSE FILE" ), "", Tr( "AN IMAGE OF THE XBOX DISC (.XISO, .ISO) OR A .ZIP WITH THE FILES OF THE GAME" ) },
+				{ Tr( "CHOOSE FOLDER" ), "", Tr( "A FOLDER WITH SYSTEM AND THE REST OF THE GAME" ) },
+				GetLanguageRow(),
+				{ Tr( "EDITOR" ), "", Tr( "NEEDS THE CONTENT OF THE GAME" ), false },
+				{ Tr( "QUIT" ), "", Tr( "THE GAME ASKS AGAIN AT THE NEXT START" ) },
+			};
 			const EAction Action = Window.Update( Choices );
-			if( Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == 3) )
+			if( Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Window.Selected == ROW_Quit) )
 				return false;
-			if( Action == ACTION_Select )
-				Window.Choose( Window.Selected == 1 );
+			if( Window.Selected == ROW_Language )
+				ChangeLanguage( Action );
+			else if( Action == ACTION_Select )
+				Window.Choose( Window.Selected == ROW_Folder );
 			if( !Window.DialogError.empty() )
 			{
-				Error = "Cannot open the system's file dialog (" + Window.DialogError + "). Drop the file or the folder here instead.";
+				Error = Tr( "Cannot open the system's file dialog (%s). Drop the file or the folder here instead.", { Window.DialogError } );
 				Window.DialogError.clear();
 			}
-			std::vector<std::string> Text = { Interrupted ? "The installation of the game content was not finished. Choose the same place to go on."
-				: "The content of the original game is not installed yet: maps, textures, sounds, movies.",
-				"Choose where it is, or drop it on this window. It will be copied into the folder of the game." };
+			std::vector<std::string> Text = { Interrupted ? Tr( "The installation of the game content was not finished. Choose the same place to go on." )
+				: Tr( "The content of the original game is not installed yet: maps, textures, sounds, movies." ),
+				Tr( "Choose where it is, or drop it on this window. It will be copied into the folder of the game." ) };
 			if( !Error.empty() )
 				Text = { Error };
-			Window.Draw( Error.empty() ? "GAME CONTENT" : "THIS DID NOT WORK", Text, Choices );
+			Window.Draw( Error.empty() ? Tr( "GAME CONTENT" ) : Tr( "THIS DID NOT WORK" ), Text, Choices );
 		}
 
 		// Copies.
@@ -536,7 +575,7 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 			Work.Run();
 		Window.Selected = 0;
 		bool Closed = false;
-		const std::vector<FRow> Stop = { { "CANCEL", "", "WHAT IS COPIED SO FAR STAYS FOR THE NEXT TIME" } };
+		const std::vector<FRow> Stop = { { Tr( "CANCEL" ), "", Tr( "WHAT IS COPIED SO FAR STAYS FOR THE NEXT TIME" ) } };
 		while( !Work.Finished )
 		{
 			const EAction Action = Window.Update( Stop );
@@ -544,21 +583,21 @@ bool SetupAssets( const std::string& Root, const std::string& InSource, bool Int
 				Closed = true;
 			if( Action == ACTION_Close || Action == ACTION_Back || Action == ACTION_Select )
 				Work.Progress.Cancel = true;
-			Window.Draw( "INSTALLING", { "From " + Work.Source, Work.Ready ? Work.Describe() : "Looking for the files" }, Stop, Work.GetPart() );
+			Window.Draw( Tr( "INSTALLING" ), { Tr( "From %s", { Work.Source } ), Work.Ready ? Work.Describe() : Tr( "Looking for the files" ) }, Stop, Work.GetPart() );
 		}
 		SDL_WaitThread( Thread, nullptr );
 		if( Work.Good && (Closed || Work.Install.GetSkipped().empty()) )
 			return !Closed;
 		if( Work.Good )
 		{
-			const std::vector<FRow> Go = { { "CONTINUE", "", "THE GAME WORKS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" }, { "QUIT", "", "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" } };
+			const std::vector<FRow> Go = { { Tr( "CONTINUE" ), "", Tr( "THE GAME WORKS WITHOUT THESE FILES, ONLY WHAT THEY ARE FOR IS MISSING" ) }, { Tr( "QUIT" ), "", Tr( "THE GAME IS INSTALLED, IT STARTS THE NEXT TIME" ) } };
 			Window.Selected = 0;
 			for( ;; )
 			{
 				const EAction Action = Window.Update( Go );
 				if( Action == ACTION_Select || Action == ACTION_Close || Action == ACTION_Back )
 					return Action == ACTION_Select && Window.Selected == 0;
-				Window.Draw( "INSTALLED, BUT NOT COMPLETE", { "This source has not all of the game, or has another edition of it.", Work.Install.DescribeSkipped() }, Go );
+				Window.Draw( Tr( "INSTALLED, BUT NOT COMPLETE" ), { Tr( "This source has not all of the game, or has another edition of it." ), Work.Install.DescribeSkipped() }, Go );
 			}
 		}
 		if( Closed )
@@ -619,7 +658,7 @@ bool StartEditor()
 	SDL_Process* Process = Program.empty() ? nullptr : SDL_CreateProcessWithProperties( Options );
 	SDL_DestroyProperties( Options );
 	if( !Process )
-		SDL_ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, "Unreal Championship 2", (std::string( "Cannot start the editor. " ) + SDL_GetError()).c_str(), nullptr );
+		SDL_ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, "Unreal Championship 2", Tr( "Cannot start the editor. %s", { SDL_GetError() } ).c_str(), nullptr );
 	SDL_DestroyProcess( Process );
 	return Process != nullptr;
 }
@@ -637,28 +676,31 @@ ESetupChoice SetupStart( const std::vector<FSetupRenderer>& Renderers, std::stri
 	const bool HasEditor = !FindEditor().empty();
 	for( ;; )
 	{
-		std::vector<FRow> Rows = { { "PLAY", "", "START THE GAME" } };
+		std::vector<FRow> Rows = { { Tr( "PLAY" ), "", Tr( "START THE GAME" ) } };
 		if( Crashed )
-			Rows.push_back( { "RENDERER", Renderers[Current].Title, "ANOTHER ONE MAY WORK BETTER ON THIS SYSTEM" } );
-		Rows.push_back( { "EDITOR", "", HasEditor ? "MAKE MAPS AND MODS" : "THIS VERSION OF THE GAME COMES WITHOUT THE EDITOR", HasEditor } );
-		Rows.push_back( { "QUIT", "", "" } );
+			Rows.push_back( { Tr( "RENDERER" ), Renderers[Current].Title, Tr( "ANOTHER ONE MAY WORK BETTER ON THIS SYSTEM" ) } );
+		Rows.push_back( GetLanguageRow() );
+		Rows.push_back( { Tr( "EDITOR" ), "", Tr( HasEditor ? "MAKE MAPS AND MODS" : "THIS VERSION OF THE GAME COMES WITHOUT THE EDITOR" ), HasEditor } );
+		Rows.push_back( { Tr( "QUIT" ), "", "" } );
 
 		const EAction Action = Window.Update( Rows );
-		const std::string& Row = Rows[Window.Selected].Label;
-		if( Stop || Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Row == "QUIT") )
+		const std::string Row = Rows[Window.Selected].Label;
+		if( Stop || Action == ACTION_Close || Action == ACTION_Back || (Action == ACTION_Select && Row == Tr( "QUIT" )) )
 			return SETUP_Quit;
-		if( Action == ACTION_Select && Row == "EDITOR" )
+		if( Action == ACTION_Select && Row == Tr( "EDITOR" ) )
 			return SETUP_Editor;
-		if( Action == ACTION_Select && Row == "PLAY" )
+		if( Action == ACTION_Select && Row == Tr( "PLAY" ) )
 		{
 			if( Crashed )
 				Class = Renderers[Current].Class;
 			return SETUP_Play;
 		}
-		if( Row == "RENDERER" && Action != ACTION_None )
+		if( Row == Tr( "RENDERER" ) && Action != ACTION_None )
 			Current = (Current + (Action == ACTION_Left ? (int)Renderers.size() - 1 : 1)) % (int)Renderers.size();
+		if( Row == Tr( "LANGUAGE" ) )
+			ChangeLanguage( Action );
 		if( Crashed )
-			Window.Draw( "THE GAME DID NOT CLOSE PROPERLY", { "This happened more than once in a row. If it crashes at the start, try another renderer." }, Rows );
+			Window.Draw( Tr( "THE GAME DID NOT CLOSE PROPERLY" ), { Tr( "This happened more than once in a row. If it crashes at the start, try another renderer." ) }, Rows );
 		else
 			Window.Draw( "UNREAL CHAMPIONSHIP 2", {}, Rows );
 	}

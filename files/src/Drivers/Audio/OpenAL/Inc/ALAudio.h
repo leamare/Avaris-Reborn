@@ -45,6 +45,7 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 		FXactWaveBank Waves;
 		std::map<int, ALuint> Buffers;
 		std::map<int, FVoiceShapes> Voices;	// Of the waves that a mouth has moved with.
+		bool Spoken = false;				// There are other languages of it.
 	};
 	struct FEffect
 	{
@@ -74,6 +75,11 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	UBOOL Reverb;
 	INT Hrtf;
 	INT UsedHrtf = 0;
+	// Of the voices and the movies, "int" for English. Empty: that of the texts.
+	FString VoiceLanguage;
+	FString UsedLanguage;
+	FString GetVoiceLanguage() const;
+	void ForgetVoices();
 	FRoomSound Room;
 	INT LastRoom = ROOM_NoReverb;
 	DOUBLE LastUpdate = 0.0;

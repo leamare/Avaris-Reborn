@@ -15,7 +15,7 @@ runtime_system="${2:+$(realpath -- "$2")}"
 package=UCRevivedPatch
 glyphs=UCRevivedGlyphs
 glyph_config="$root/src/Game/Config/ButtonGlyphs.ini"
-font_files=("$root/src/Game/Config/Fonts.ini" "$root/src/Game/Config/Shapes.ini" "$root/src/Assets/Michroma-Regular.ttf")
+font_files=("$root/src/Game/Config/Fonts.ini" "$root/src/Game/Config/Shapes.ini" "$root/src/Assets/"{Michroma,ProstoOne}-Regular.ttf)
 stage="$root/build/scripts"
 output="$stage/System/$package.u"
 glyph_output="$stage/System/$glyphs.u"
@@ -25,6 +25,14 @@ install_packages() {
 	cp -f -- "$output" "$glyph_output" "$runtime_system/"
 	# Changes in the runtime directory last until this one changes.
 	cp -u -- "$glyph_config" "${font_files[@]}" "$runtime_system/"
+	# The translations stand beside those of the original game, which are only read.
+	local texts="$runtime_system/Localization" original
+	if [[ -L "$texts" ]]; then
+		original="$(realpath -- "$texts")"
+		rm -- "$texts"
+		cp -rs -- "$original" "$texts"
+	fi
+	cp -r --remove-destination -- "$root/src/Game/Localization" "$runtime_system/"
 	# Runtime directories created before the package existed still open the original menus.
 	if ! grep -qi '^MainMenuClass=' "$runtime_system/Default.ini"; then
 		sed -i "s/^\[Engine\.GameEngine\]\r\?$/&\nMainMenuClass=$package.RevivedMainMenu/" "$runtime_system/Default.ini"

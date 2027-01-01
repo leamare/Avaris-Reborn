@@ -1,0 +1,401 @@
+﻿[RevivedBrowser]
+SubTitle="REJOINDRE"
+ListNames[0]="INTERNET"
+ListNames[1]="LOCAL"
+ListNames[2]="FAVORIS"
+EmptyTexts[0]="AUCUN SERVEUR TROUVÉ"
+EmptyTexts[1]="AUCUN SERVEUR SUR LE RÉSEAU LOCAL"
+EmptyTexts[2]="PAS ENCORE DE FAVORIS"
+ColumnNames[0]="SERVEUR"
+ColumnNames[1]="JEU"
+ColumnNames[2]="CARTE"
+ColumnNames[3]="JOUEURS"
+ColumnNames[4]="PING"
+JoinText="REJOINDRE"
+RefreshText="ACTUALISER"
+SpectateText="REGARDER"
+OptionsText="OPTIONS"
+HelpText="AIDE"
+SearchingText="... RECHERCHE ..."
+ServersText="SERVEURS"
+PlayersText="JOUEURS"
+NobodyText="AUCUN JOUEUR"
+MoreText="ET %n% DE PLUS"
+GameText="JEU"
+MutatorsText="MUTATEURS"
+NoMutatorsText="AUCUN"
+PureText="D'ORIGINE"
+NoAnswerText="LE SERVEUR NE RÉPOND PAS"
+NoMapText="Ce serveur joue sur %map%, une carte que vous n'avez pas."
+RuleNames[0]="LIMITE DE SCORE"
+RuleNames[1]="LIMITE DE TEMPS"
+RuleNames[2]="DÉDIÉ"
+RuleNames[3]="JOUEURS MIN."
+RuleNames[4]="ARMES FIXES"
+RuleNames[5]="ÉQUIPES ÉGALES"
+RuleNames[6]="VITESSE DU JEU"
+RuleNames[7]="ADMIN"
+
+[RevivedConsole]
+SayText="DIRE"
+TeamText="ÉQUIPE"
+SendText="ENTRÉE : ENVOYER"
+CancelText="ÉCHAP : ANNULER"
+SwitchToTeamText="TAB : ÉQUIPE"
+SwitchToAllText="TAB : TOUS"
+
+[RevivedMainMenu]
+QuitQuestion="Voulez-vous quitter le jeu ?"
+NetworkHint="JOUEZ SUR INTERNET OU SUR UN RÉSEAU LOCAL"
+ProfileQuestion="Il n'y a pas encore de profil. Un profil conserve vos réglages, votre personnage et votre progression.|Voulez-vous en créer un maintenant ?"
+ModsButton.Caption="MODS"
+ModsButton.Hint="JOUEZ AUX MODS DES AUTRES"
+QuitButton.Caption="QUITTER"
+QuitButton.Hint="RETOUR AU BUREAU"
+
+[RevivedMasterList]
+SubTitle="SERVEURS MAÎTRES"
+ServerText="ADRESSE"
+EditText="MODIFIER"
+AddText="AJOUTER"
+RemoveText="SUPPRIMER"
+KeyboardTitle="SERVEUR MAÎTRE"
+
+[RevivedMissingMap]
+MissingText="Cette carte n'est pas installée :"
+OkText="OK"
+
+[RevivedMods]
+SubTitle="MODS"
+ModText="MOD"
+LaunchText="LANCER"
+LinkText="PAGE WEB"
+GameTitle="Unreal Championship 2"
+GameDescription="Retour au jeu d'origine."
+ActiveText="(en cours)"
+NoModsText="Il n'y a pas de mods. Un mod est un dossier à côté du dossier System du jeu, avec un UC2Mod.ini qui le décrit."
+FailedText="Le mod n'a pas pu être lancé."
+
+[RevivedNetworkMain]
+JoinButton.Caption="REJOINDRE"
+JoinButton.Hint="TROUVEZ UN MATCH SUR INTERNET OU LE RÉSEAU LOCAL"
+HostButton.Caption="HÉBERGER"
+HostButton.Hint="LANCEZ UN MATCH QUE LES AUTRES PEUVENT REJOINDRE"
+OnlineButton.Caption="OPTIONS EN LIGNE"
+OnlineButton.Hint="SERVEURS MAÎTRES ET CONNEXION"
+
+[RevivedRungStats]
+DifficultyText="DIFFICULTÉ :"
+
+[RevivedSettings_Audio]
+MusicRowSlider.Caption="MUSIQUE"
+MusicRowSlider.Hint="VOLUME DE LA MUSIQUE"
+SoundRowSlider.Caption="SON"
+SoundRowSlider.Hint="VOLUME DES EFFETS SONORES"
+VoiceRowSlider.Caption="VOIX"
+VoiceRowSlider.Hint="VOLUME DES PROVOCATIONS ET ANNONCES"
+ReverbCheckbox.Caption="ÉCHO DES LIEUX"
+ReverbCheckbox.Hint="LES SALLES, TUNNELS ET GROTTES ONT UN ÉCHO"
+HeadphonesOption.Caption="CASQUE"
+HeadphonesOption.Hint="SON 3D POUR CASQUE (HRTF)"
+HeadphonesOption.Items[0]=(Item="AUTOMATIQUE")
+HeadphonesOption.Items[1]=(Item="OUI")
+HeadphonesOption.Items[2]=(Item="NON")
+
+[RevivedSettings_Browser]
+SubTitle="LISTE DES SERVEURS"
+AddCaption="AJOUTER AUX FAVORIS"
+RemoveCaption="RETIRER DES FAVORIS"
+AllGamesText="TOUT"
+AddTitle="NOUVEAU FAVORI"
+JoinTitle="REJOINDRE"
+FavoriteButton.Caption="AJOUTER AUX FAVORIS"
+FavoriteButton.Hint="LE SERVEUR CHOISI DANS LA LISTE"
+AddButton.Caption="FAVORI PAR ADRESSE"
+AddButton.Hint="ENTREZ L'ADRESSE D'UN SERVEUR"
+JoinButton.Caption="REJOINDRE PAR ADRESSE"
+JoinButton.Hint="ENTREZ L'ADRESSE D'UN SERVEUR"
+OrderOption.Caption="TRIER PAR"
+OrderOption.Hint="ORDRE DE LA LISTE"
+OrderOption.Items[0]=(Item="SERVEUR")
+OrderOption.Items[1]=(Item="JEU")
+OrderOption.Items[2]=(Item="CARTE")
+OrderOption.Items[3]=(Item="JOUEURS")
+OrderOption.Items[4]=(Item="PING")
+GameOption.Caption="JEU"
+GameOption.Hint="SEULEMENT LES SERVEURS AVEC CE JEU"
+HideFullCheckbox.Caption="MASQUER LES PLEINS"
+HideFullCheckbox.Hint="MASQUE LES SERVEURS SANS PLACE"
+HideEmptyCheckbox.Caption="MASQUER LES VIDES"
+HideEmptyCheckbox.Hint="MASQUE LES SERVEURS SANS JOUEUR"
+OnlyPureCheckbox.Caption="D'ORIGINE SEULEMENT"
+OnlyPureCheckbox.Hint="MASQUE LES SERVEURS QUI MODIFIENT LE JEU"
+
+[RevivedSettings_Controller]
+AutoText="AUTOMATIQUE"
+XboxText="XBOX"
+PlayStationText="PLAYSTATION"
+GlyphOptions.Caption="TOUCHES"
+GlyphOptions.Hint="TOUCHES AFFICHÉES AVEC UNE MANETTE"
+
+[RevivedSettings_Controls]
+SubTitle="COMMANDES"
+MouseButton.Caption="CLAVIER ET SOURIS"
+MouseButton.Hint="TOUCHES ET SENSIBILITÉ DE LA SOURIS"
+ControllerButton.Caption="MANETTE"
+ControllerButton.Hint="OPTIONS DE LA MANETTE"
+
+[RevivedSettings_Detail]
+SubTitle="DÉTAILS"
+TexturesOption.Caption="TEXTURES"
+TexturesOption.Hint="NETTETÉ DES TEXTURES"
+TexturesOption.Items[0]=(Item="BAS")
+TexturesOption.Items[1]=(Item="MOYEN")
+TexturesOption.Items[2]=(Item="ÉLEVÉ")
+WorldOption.Caption="MONDE"
+WorldOption.Hint="QUANTITÉ DE DÉCORS ET D'EFFETS, AU PROCHAIN MATCH"
+WorldOption.Items[0]=(Item="BAS")
+WorldOption.Items[1]=(Item="MOYEN")
+WorldOption.Items[2]=(Item="ÉLEVÉ")
+DetailTexturesCheckbox.Caption="TEXTURES FINES"
+DetailTexturesCheckbox.Hint="STRUCTURE FINE SUR LES SURFACES PROCHES"
+CoronasCheckbox.Caption="HALOS"
+CoronasCheckbox.Hint="LUEUR AUTOUR DES LUMIÈRES"
+DynamicLightsCheckbox.Caption="LUMIÈRES DYNAMIQUES"
+DynamicLightsCheckbox.Hint="LUMIÈRE DES TIRS ET EXPLOSIONS"
+DecalsCheckbox.Caption="IMPACTS"
+DecalsCheckbox.Hint="TRACES LAISSÉES PAR LES TIRS"
+ProjectorsCheckbox.Caption="PROJECTEURS"
+ProjectorsCheckbox.Hint="OMBRES ET AUTRES TEXTURES PROJETÉES"
+FoliageCheckbox.Caption="VÉGÉTATION"
+FoliageCheckbox.Hint="HERBE ET PETITS OBJETS AU SOL"
+
+[RevivedSettings_Display]
+SubTitle="AFFICHAGE"
+DisplayRateText="AFFICHAGE"
+RendererTitles[0]="DIRECT3D 11"
+RendererTitles[1]="OPENGL"
+RendererTitles[2]="VULKAN"
+ResolutionOption.Caption="RÉSOLUTION"
+ResolutionOption.Hint="CHANGE QUAND VOUS QUITTEZ CETTE PAGE"
+FullscreenCheckbox.Caption="PLEIN ÉCRAN"
+FullscreenCheckbox.Hint="CHANGE QUAND VOUS QUITTEZ CETTE PAGE"
+WideViewCheckbox.Caption="VUE LARGE"
+WideViewCheckbox.Hint="MONTRE PLUS SUR LES CÔTÉS D'UN ÉCRAN LARGE"
+FrameRateOption.Caption="LIMITE D'IMAGES"
+FrameRateOption.Hint="NOMBRE MAXIMAL D'IMAGES PAR SECONDE"
+RendererOption.Caption="MOTEUR"
+RendererOption.Hint="CHANGE AU PROCHAIN DÉMARRAGE DU JEU"
+StartupVideosCheckbox.Caption="VIDÉOS DE DÉPART"
+StartupVideosCheckbox.Hint="LOGOS ET MENTIONS AU DÉMARRAGE DU JEU"
+GraphicsButton.Caption="GRAPHISMES"
+GraphicsButton.Hint="NETTETÉ, TEXTURES ET DÉTAILS"
+
+[RevivedSettings_Game]
+SubTitle="JEU"
+GameplayButton.Caption="JOUABILITÉ"
+GameplayButton.Hint="OPTIONS DE JOUABILITÉ"
+HUDButton.Caption="HUD"
+HUDButton.Hint="CHAT ET AUTRES MESSAGES"
+AdvancedButton.Caption="AVANCÉ"
+AdvancedButton.Hint="OPTIONS AVANCÉES"
+
+[RevivedSettings_Graphics]
+SubTitle="GRAPHISMES"
+TemporalUpscalingText="FSR 3"
+TemporalUpscalingHint="FSR 3 REMPLACE AUSSI L'ANTICRÉNELAGE"
+RenderScaleOption.Caption="ÉCHELLE DE RENDU"
+RenderScaleOption.Hint="TAILLE DE L'IMAGE DU JEU, MENUS ET HUD RESTENT NETS"
+UpscalingOption.Caption="AGRANDISSEMENT"
+UpscalingOption.Hint="REMPLIT L'ÉCRAN SOUS 100%"
+UpscalingOption.Items[0]=(Item="BILINÉAIRE")
+UpscalingOption.Items[1]=(Item="FSR 1")
+AntiAliasingOption.Caption="ANTICRÉNELAGE"
+AntiAliasingOption.Hint="BORDS LISSES. SSAA EST LE PLUS NET ET LE PLUS LENT"
+AntiAliasingOption.Items[0]=(Item="NON")
+AntiAliasingOption.Items[1]=(Item="FXAA")
+AntiAliasingOption.Items[2]=(Item="SSAA")
+GlowCheckbox.Caption="LUEUR"
+GlowCheckbox.Hint="LUMIÈRE AUTOUR DES ZONES CLAIRES"
+ContrastCheckbox.Caption="CONTRASTE AUTO"
+ContrastCheckbox.Hint="ADAPTE LA LUMINOSITÉ DE LA SCÈNE À L'ÉCRAN"
+TexturesButton.Caption="TEXTURES"
+TexturesButton.Hint="NETTETÉ DES TEXTURES, MENUS ET HUD"
+DetailButton.Caption="DÉTAILS"
+DetailButton.Hint="MONDE, LUMIÈRES ET EFFETS"
+
+[RevivedSettings_HUD]
+SubTitle="HUD"
+SampleTexts[0]="Anubis : salut"
+SampleTexts[1]="Selket : bonne chance et amusez-vous bien"
+SampleTexts[2]="Raiden : voici à quoi ressemble un message plus long qui ne tient pas sur une seule ligne de l'écran"
+SampleTexts[3]="Szalor : bien joué"
+ChatSizeOption.Caption="TAILLE DU CHAT"
+ChatSizeOption.Hint="TAILLE DES MESSAGES PENDANT UN MATCH"
+ChatSizeOption.Items[0]=(Item="PETIT")
+ChatSizeOption.Items[1]=(Item="NORMAL")
+ChatSizeOption.Items[2]=(Item="GRAND")
+ChatSizeOption.Items[3]=(Item="ÉNORME")
+ChatMessagesOption.Caption="MESSAGES"
+ChatMessagesOption.Hint="COMBIEN DE MESSAGES RESTENT À L'ÉCRAN"
+WideHudCheckbox.Caption="HUD SUR LES CÔTÉS"
+WideHudCheckbox.Hint="UTILISE TOUTE LA LARGEUR DE L'ÉCRAN"
+
+[RevivedSettings_Keys]
+SubTitle="TOUCHES"
+ActionText="ACTION"
+KeysText="TOUCHES"
+PressKeyText="APPUYEZ"
+ChangeText="AJOUTER"
+ClearText="EFFACER"
+WaitHint="APPUYEZ SUR LA NOUVELLE TOUCHE, OU ÉCHAP POUR ANNULER"
+Actions[0]=(Caption="AVANCER")
+Actions[1]=(Caption="RECULER")
+Actions[2]=(Caption="À GAUCHE")
+Actions[3]=(Caption="À DROITE")
+Actions[4]=(Caption="SAUTER")
+Actions[5]=(Caption="ESQUIVER")
+Actions[6]=(Caption="TIRER")
+Actions[7]=(Caption="TIR SECONDAIRE, PARADE")
+Actions[8]=(Caption="MÊLÉE, ATTAQUE LOURDE")
+Actions[9]=(Caption="COMBOS D'ADRÉNALINE")
+Actions[10]=(Caption="CHANGER D'ARME, FINIR")
+Actions[11]=(Caption="ARME SUIVANTE")
+Actions[12]=(Caption="ARME PRÉCÉDENTE")
+Actions[13]=(Caption="PISTOLETS")
+Actions[14]=(Caption="ARME À ÉNERGIE")
+Actions[15]=(Caption="ARME EXPLOSIVE")
+Actions[16]=(Caption="VERROUILLER")
+Actions[17]=(Caption="CHANGER DE VUE")
+Actions[18]=(Caption="UTILISER")
+Actions[19]=(Caption="PROVOCATIONS")
+Actions[20]=(Caption="PROVOCATIONS HAUT")
+Actions[21]=(Caption="PROVOCATIONS BAS")
+Actions[22]=(Caption="SCORES")
+Actions[23]=(Caption="CHAT")
+Actions[24]=(Caption="CHAT D'ÉQUIPE")
+
+[RevivedSettings_Language]
+SubTitle="LANGUE"
+RussianName="RUSSE"
+TextsOption.Caption="TEXTES"
+TextsOption.Hint="LANGUE DES MENUS ET SOUS-TITRES"
+VoicesOption.Caption="VOIX"
+VoicesOption.Hint="LANGUE DU COMMENTATEUR, DES PERSONNAGES ET DES FILMS"
+VoicesOption.Items[0]=(Item="COMME LES TEXTES")
+SubtitlesCheckbox.Caption="SOUS-TITRES DES FILMS"
+SubtitlesCheckbox.Hint="MONTRE CE QUI EST DIT DANS LES FILMS DE L'HISTOIRE"
+
+[RevivedSettings_Main]
+ProfileButton.Caption="PROFIL"
+ProfileButton.Hint="NOM, PERSONNAGE ET ARMES"
+DisplayButton.Caption="AFFICHAGE"
+DisplayButton.Hint="RÉSOLUTION ET QUALITÉ D'IMAGE"
+ControlsButton.Caption="COMMANDES"
+ControlsButton.Hint="CLAVIER, SOURIS ET MANETTE"
+PlayButton.Caption="JEU"
+PlayButton.Hint="JOUABILITÉ, HUD ET OPTIONS AVANCÉES"
+OnlineButton.Caption="EN LIGNE"
+OnlineButton.Hint="CONNEXION ET SERVEURS MAÎTRES"
+LanguageButton.Caption="LANGUE"
+LanguageButton.Hint="TEXTES, VOIX ET SOUS-TITRES"
+
+[RevivedSettings_MidGame]
+DisplayButton.Caption="AFFICHAGE"
+DisplayButton.Hint="RÉSOLUTION ET QUALITÉ D'IMAGE"
+ControlsButton.Caption="COMMANDES"
+ControlsButton.Hint="CLAVIER, SOURIS ET MANETTE"
+PlayButton.Caption="JEU"
+PlayButton.Hint="JOUABILITÉ, HUD ET OPTIONS AVANCÉES"
+
+[RevivedSettings_Mouse]
+SubTitle="CLAVIER ET SOURIS"
+XSensText="SENSIBILITÉ X"
+YSensText="SENSIBILITÉ Y"
+XSensSlider.Caption="SENSIBILITÉ X"
+XSensSlider.Hint="ROTATION DE LA VUE AVEC LA SOURIS"
+YSensSlider.Caption="SENSIBILITÉ Y"
+YSensSlider.Hint="INCLINAISON DE LA VUE AVEC LA SOURIS"
+InvertCheckbox.Caption="INVERSER LA VUE"
+InvertCheckbox.Hint="SOURIS VERS LE HAUT POUR REGARDER EN BAS"
+DodgeCheckbox.Caption="DOUBLE APPUI"
+DodgeCheckbox.Hint="APPUYEZ DEUX FOIS SUR UNE DIRECTION POUR ESQUIVER"
+PicturesCheckbox.Caption="IMAGES DES TOUCHES"
+PicturesCheckbox.Hint="TOUCHES EN IMAGES DANS LES MENUS ET AIDES"
+KeysButton.Caption="TOUCHES"
+KeysButton.Hint="CHOISIR LES TOUCHES DE CHAQUE ACTION"
+
+[RevivedSettings_Online]
+SubTitle="EN LIGNE"
+AdvertiseCheckbox.Caption="MES PARTIES EN LIGNE"
+AdvertiseCheckbox.Hint="ANNONCE VOS MATCHS AUX SERVEURS MAÎTRES"
+SpeedOption.Caption="CONNEXION"
+SpeedOption.Hint="CE QU'UN SERVEUR ENVOIE PAR SECONDE"
+SpeedOption.Items[0]=(Item="MODEM")
+SpeedOption.Items[1]=(Item="RNIS")
+SpeedOption.Items[2]=(Item="DSL")
+SpeedOption.Items[3]=(Item="LAN")
+MastersButton.Caption="SERVEURS MAÎTRES"
+MastersButton.Hint="OÙ CHERCHER DES PARTIES SUR INTERNET"
+
+[RevivedSettings_Profile]
+SubTitle="PROFIL"
+NameCaption="NOM : "
+NoNameCaption="ENTREZ UN NOM"
+RenameHint="LE NOM QUE LES AUTRES VOIENT"
+NameButton.Hint="LES RÉGLAGES NE SONT GARDÉS QUE SOUS UN NOM"
+CharacterOption.Caption="PERSONNAGE"
+CharacterOption.Hint="VOTRE PERSONNAGE"
+ExplosiveOption.Caption="EXPLOSIF"
+ExplosiveOption.Hint="L'ARME EXPLOSIVE DE DÉPART"
+EnergyOption.Caption="ÉNERGIE"
+EnergyOption.Hint="L'ARME À ÉNERGIE DE DÉPART"
+HandicapOption.Caption="HANDICAP"
+HandicapOption.Hint="SEULEMENT DANS LES MATCHS QUI L'AUTORISENT"
+HandicapOption.Items[0]=(Item="NOVICE")
+HandicapOption.Items[1]=(Item="MOYEN")
+HandicapOption.Items[2]=(Item="EXPÉRIMENTÉ")
+HandicapOption.Items[3]=(Item="AUCUN")
+HandicapOption.Items[4]=(Item="ADEPTE")
+HandicapOption.Items[5]=(Item="MAÎTRE")
+HandicapOption.Items[6]=(Item="DIVIN")
+
+[RevivedSettings_Textures]
+SubTitle="TEXTURES"
+FilterOption.Caption="FILTRE"
+FilterOption.Hint="LISSAGE DES TEXTURES PROCHES, MENUS ET HUD"
+FilterOption.Items[0]=(Item="ORIGINAL")
+FilterOption.Items[1]=(Item="BICUBIQUE")
+FilterOption.Items[2]=(Item="FSR")
+UpscaleOption.Caption="AGRANDIR 2X"
+UpscaleOption.Hint="PLUS NET, MAIS UTILISE PLUS DE MÉMOIRE VIDÉO"
+UpscaleOption.Items[0]=(Item="NON")
+UpscaleOption.Items[1]=(Item="MENU ET HUD")
+UpscaleOption.Items[2]=(Item="TOUT")
+AnisotropyOption.Caption="ANISOTROPIE"
+AnisotropyOption.Hint="SOLS ET MURS VUS DE BIAIS PLUS NETS"
+AnisotropyOption.Items[0]=(Item="NON")
+SharpnessOption.Caption="DISTANCE"
+SharpnessOption.Hint="NETTETÉ AU LOIN. TROP PEUT SCINTILLER"
+SharpnessOption.Items[0]=(Item="DOUX")
+SharpnessOption.Items[1]=(Item="ORIGINAL")
+SharpnessOption.Items[2]=(Item="NET")
+SharpnessOption.Items[3]=(Item="TRÈS NET")
+SurfaceOption.Caption="SURFACES"
+SurfaceOption.Hint="GRAIN FIN SUR LES SURFACES SANS DÉTAIL"
+SurfaceOption.Items[0]=(Item="NON")
+SurfaceOption.Items[1]=(Item="LÉGER")
+SurfaceOption.Items[2]=(Item="FORT")
+OutlineTextCheckbox.Caption="INTERFACE VECTORIELLE"
+OutlineTextCheckbox.Hint="LETTRES ET FORMES DESSINÉES À LA TAILLE DE L'ÉCRAN"
+
+[RevivedStartMenu]
+PressKey="APPUYEZ"
+
+[RevivedStoryPanel]
+OptionNames[0]="NOUVEAU"
+OptionNames[1]="VOIR LES FILMS"
+NoSavesText="AUCUNE SAUVEGARDE"
+OptionHints[0]="CRÉER UN PROFIL ET COMMENCER L'HISTOIRE"
+OptionHints[1]="GÉNÉRIQUE ET FILMS DÉBLOQUÉS"
+StoryProfileList.Hint="CONTINUER CETTE SAUVEGARDE"

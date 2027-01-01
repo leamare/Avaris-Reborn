@@ -26,7 +26,7 @@ UBOOL appLoadFileToArray(TArray<BYTE>& Result, const TCHAR* Filename, FFileManag
 	unguard;
 }
 
-// The file may have letters of one byte or, with a mark at its start, of two bytes in either order.
+// The file may have letters of one byte or, with a mark at its start, UTF-8 or two bytes in either order.
 UBOOL appLoadFileToString(FString& Result, const TCHAR* Filename, FFileManager* FileManager)
 {
 	guard(appLoadFileToString);
@@ -36,6 +36,19 @@ UBOOL appLoadFileToString(FString& Result, const TCHAR* Filename, FFileManager* 
 	const INT Size = File.Num();
 	const UBOOL LowFirst = Size >= 2 && !(Size & 1) && File(0) == 0xff && File(1) == 0xfe;
 	const UBOOL HighFirst = Size >= 2 && !(Size & 1) && File(0) == 0xfe && File(1) == 0xff;
+	if (Size >= 3 && File(0) == 0xef && File(1) == 0xbb && File(2) == 0xbf)
+	{
+		TArray<TCHAR>& Letters = Result.GetCharArray();
+		Letters.Empty(Size);
+		for (const BYTE *Position = &File(0) + 3, *End = &File(0) + Size; Position < End; )
+		{
+			const TCHAR Letter = appLetterFromUnicode(appDecodeUtf8(Position, End));
+			Letters.AddItem(Letter ? Letter : TCHAR('?'));
+		}
+		if (Letters.Num())
+			Letters.AddItem(0);
+		return 1;
+	}
 	const INT Length = LowFirst || HighFirst ? Size / 2 - 1 : Size;
 
 	TArray<TCHAR>& Text = Result.GetCharArray();

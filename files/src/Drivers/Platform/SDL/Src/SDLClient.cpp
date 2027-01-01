@@ -3,16 +3,16 @@
 #include "SDLStartupScreens.h"
 #include "SDLVideoMode.h"
 
-// The engine keeps one byte for a character (Latin-1), the clipboard of the system holds UTF-8.
+// The engine keeps one byte for a character, the clipboard of the system holds UTF-8.
 static void WriteClipboard(const TCHAR* Text)
 {
 	TArray<char> Encoded;
 	for (; *Text; ++Text)
 	{
-		const BYTE Letter = static_cast<BYTE>(*Text);
-		if (Letter >= 0x80)
-			Encoded.AddItem(static_cast<char>(0xC0 | Letter >> 6));
-		Encoded.AddItem(static_cast<char>(Letter < 0x80 ? Letter : 0x80 | (Letter & 0x3F)));
+		char Bytes[4];
+		const char* const End = SDL_UCS4ToUTF8(appLetterToUnicode(*Text), Bytes);
+		for (const char* Byte = Bytes; Byte < End; ++Byte)
+			Encoded.AddItem(*Byte);
 	}
 	Encoded.AddItem(0);
 	if (!SDL_SetClipboardText(&Encoded(0)))
@@ -27,8 +27,8 @@ static FString ReadClipboard()
 		const char* Position = Encoded;
 		while (const Uint32 Letter = SDL_StepUTF8(&Position, nullptr))
 		{
-			const TCHAR Character[] = { static_cast<TCHAR>(Letter < 256 ? Letter : '?'), 0 };
-			Text += Character;
+			const TCHAR Character[] = { appLetterFromUnicode(Letter), 0 };
+			Text += *Character ? Character : TEXT("?");
 		}
 		SDL_free(Encoded);
 	}

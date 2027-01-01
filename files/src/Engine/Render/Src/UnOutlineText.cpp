@@ -56,6 +56,7 @@ struct FFontFamily
 	FTrueTypeFont						TrueType;		// For the letters the pictures do not have.
 	TArray<BYTE>						TrueTypeFile;
 	FLOAT								BoldX, BoldY, Width;
+	std::shared_ptr<FFontFamily>		Next;			// For what neither has.
 };
 
 struct FTextFont
@@ -84,8 +85,8 @@ static std::unordered_map<QWORD,FDrawnLetter>& GetLetters()
 	return Letters;
 }
 
-// The characters from 128 to 159 have other codes in Unicode.
-static INT GetUnicode( TCHAR Character )
+// What the pictures show for a character, whatever the language is. Those from 128 to 159 have other codes in Unicode.
+static INT GetPictureCode( TCHAR Character )
 {
 	static const _WORD Codes[32] =
 	{
@@ -96,13 +97,35 @@ static INT GetUnicode( TCHAR Character )
 	return Code >= 128 && Code < 160 ? Codes[Code - 128] : Code;
 }
 
-static const FFontCharacter* FindCell( UFont* Font, TCHAR Character )
+static const FFontCharacter* FindPicture( UFont* Font, INT Code )
 {
-	const INT Code = (TCHARU)Character;
 	if( Code >= Font->Characters.Num() )
 		return NULL;
 	const FFontCharacter& Cell = Font->Characters(Code);
 	return Cell.VSize > 0 && Font->Textures.IsValidIndex( Cell.TextureIndex ) && Font->Textures(Cell.TextureIndex) ? &Cell : NULL;
+}
+
+// The picture of a letter of a text, which has the letters of its language.
+static const FFontCharacter* FindCell( UFont* Font, TCHAR Character )
+{
+	const INT Code = (TCHARU)Character;
+	return Code < 128 || appLetterToUnicode( Character ) == GetPictureCode( Character ) ? FindPicture( Font, Code ) : NULL;
+}
+
+// Letters that look the same in both alphabets.
+static INT GetTwin( INT Code )
+{
+	static const _WORD Twins[][2] =
+	{
+		{ 0x0410, 'A' }, { 0x0412, 'B' }, { 0x0415, 'E' }, { 0x041a, 'K' }, { 0x041c, 'M' }, { 0x041d, 'H' }, { 0x041e, 'O' },
+		{ 0x0420, 'P' }, { 0x0421, 'C' }, { 0x0422, 'T' }, { 0x0425, 'X' }, { 0x0401, 0x00cb }, { 0x0405, 'S' }, { 0x0406, 'I' },
+		{ 0x0407, 0x00cf }, { 0x0408, 'J' }, { 0x0430, 'a' }, { 0x0435, 'e' }, { 0x043e, 'o' }, { 0x0440, 'p' }, { 0x0441, 'c' },
+		{ 0x0443, 'y' }, { 0x0445, 'x' }, { 0x0451, 0x00eb }, { 0x0455, 's' }, { 0x0456, 'i' }, { 0x0457, 0x00ef }, { 0x0458, 'j' }
+	};
+	for( const auto& Twin : Twins )
+		if( Twin[0] == Code )
+			return Twin[1];
+	return 0;
 }
 
 static std::shared_ptr<FPictureParts> FindParts( const std::vector<BYTE>& Alpha, FPictureSize Size )
@@ -328,11 +351,11 @@ static void MakeTrueType( const FString& Fonts, const TCHAR* Name, DWORD Revisio
 	for( INT Code=33; Code<256; Code++ )
 		for( const auto& Source : Sources )
 		{
-			const FFontCharacter* Cell = GetUnicode( Code ) ? FindCell( Source->Font, Code ) : NULL;
+			const FFontCharacter* Cell = GetPictureCode( Code ) ? FindPicture( Source->Font, Code ) : NULL;
 			if( !Cell || Cell->TextureIndex >= (INT)Source->Sizes.size() )
 				continue;
 			FOutlineLetter Letter;
-			Letter.Character = GetUnicode( Code );
+			Letter.Character = GetPictureCode( Code );
 			Letter.Outline = Trace( *Source, *Cell );
 			if( Letter.Outline.IsEmpty() )
 				continue;
@@ -396,6 +419,10 @@ static std::shared_ptr<FFontFamily> LoadFamily( const TCHAR* Name )
 	if( GConfig->GetString( Name, TEXT("TrueType"), Other, FontConfig ) && Other.Len() && !LoadTrueType( *Other, Result->TrueType, Result->TrueTypeFile ) )
 		debugf( NAME_Warning, TEXT("Fonts.ini: the font %s can not be read"), *Other );
 
+	FString Next;
+	if( GConfig->GetString( Name, TEXT("Next"), Next, FontConfig ) && Next.Len() )
+		Result->Next = LoadFamily( *Next );
+
 	// Made once and kept beside the other files, until the settings or the way to make it change.
 	if( GConfig->GetString( Name, TEXT("Traced"), Fonts, FontConfig ) && Fonts.Len() )
 	{
@@ -425,22 +452,27 @@ static FLOAT GetOutline( const FTextFont& Font, TCHAR Character, FOutline& Outli
 {
 	guard(GetOutline);
 
-	const FFontFamily& Family = *Font.Family;
 	const FLOAT Capital = Font.Pictures->Capital;
-	const INT Code = GetUnicode( Character );
-	FLOAT Advance = 0.f, Width = Capital;
+	const INT Code = appLetterToUnicode( Character ), Twin = GetTwin( Code );
+	FLOAT Advance = 0.f;
 	if( !Code )
 		return 0.f;
-	if( !Family.Traced.GetOutline( Code, Outline, Advance ) )
+	for( const FFontFamily* Family = Font.Family.get(); Family; Family = Family->Next.get() )
 	{
-		if( !Family.TrueType.GetOutline( Code, Outline, Advance ) )
-			return 0.f;
-		if( Family.BoldX != 0.f || Family.BoldY != 0.f )
-			Outline.Embolden( Family.BoldX, Family.BoldY );
-		Width *= Family.Width;
+		if( Family->Traced.GetOutline( Code, Outline, Advance ) || (Twin && Family->Traced.GetOutline( Twin, Outline, Advance )) )
+		{
+			Outline.Transform( Capital, Capital, 0.f, 0.f );
+			return Advance * Capital;
+		}
+		if( Family->TrueType.GetOutline( Code, Outline, Advance ) )
+		{
+			if( Family->BoldX != 0.f || Family->BoldY != 0.f )
+				Outline.Embolden( Family->BoldX, Family->BoldY );
+			Outline.Transform( Capital * Family->Width, Capital, 0.f, 0.f );
+			return Advance * Capital * Family->Width;
+		}
 	}
-	Outline.Transform( Width, Capital, 0.f, 0.f );
-	return Advance * Width;
+	return 0.f;
 
 	unguard;
 }
@@ -479,7 +511,21 @@ static FTextFont* FindFont( UFont* Font )
 	static std::unordered_map<UFont*,std::unique_ptr<FTextFont>> Fonts;
 	static UFont* LastOther = NULL;
 	static QWORD LastTicks = 0;
-	if( !Font || GIsEditor || !Enabled || (Font == LastOther && LastTicks == GTicks) )
+	static INT CodePage = 0;
+	if( CodePage != appCodePage() )
+	{
+		// The same characters are other letters now.
+		CodePage = appCodePage();
+		GetLetters().clear();
+		for( auto& Known : Fonts )
+			if( Known.second )
+			{
+				Known.second->Outlines.clear();
+				SetWidths( *Known.second );
+			}
+	}
+	// The pictures only have western letters.
+	if( !Font || GIsEditor || (!Enabled && CodePage == 1252) || (Font == LastOther && LastTicks == GTicks) )
 		return NULL;
 	auto Found = Fonts.find( Font );
 	if( Found == Fonts.end() )

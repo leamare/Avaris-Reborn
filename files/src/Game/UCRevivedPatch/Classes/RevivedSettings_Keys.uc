@@ -6,7 +6,7 @@ class RevivedSettings_Keys extends RevivedListPage;
 
 struct KeyAction
 {
-	var string	Caption;
+	var localized string	Caption;
 	var string	Command;		// What a key gets that is chosen here.
 	var string	Alternative;	// Another command that counts as this action.
 	var string	Defaults;		// Names of keys.
@@ -14,7 +14,7 @@ struct KeyAction
 
 const MAX_KEYS = 3;		// Of an action, as many as fit in the list.
 
-var array<KeyAction>	Actions;
+var localized array<KeyAction>	Actions;
 
 var transient array<string>	KeyNames;	// By key code. Empty if it cannot be chosen.
 var transient array<string>	KeyLabels;

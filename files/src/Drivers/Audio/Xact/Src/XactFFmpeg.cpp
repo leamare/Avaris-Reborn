@@ -78,7 +78,7 @@ namespace
 	}
 }
 
-bool DecodeFFmpegAudio(const void* Data, size_t Size, FXactMusic& Output, std::string& Error)
+bool DecodeFFmpegAudio(const void* Data, size_t Size, FXactMusic& Output, std::string& Error, int Track)
 {
 	Output = FXactMusic();
 	Error.clear();
@@ -125,11 +125,14 @@ bool DecodeFFmpegAudio(const void* Data, size_t Size, FXactMusic& Output, std::s
 	Result = avformat_find_stream_info(Format, nullptr);
 	if (Result < 0)
 		return Finish(false, "Unable to inspect audio: " + AudioError(Result));
-	// The first one: the other sound tracks of a movie are those of other languages.
 	int Stream = -1;
-	for (unsigned Index = 0; Index < Format->nb_streams && Stream < 0; ++Index)
+	for (unsigned Index = 0, Number = 0; Index < Format->nb_streams; ++Index)
 		if (Format->streams[Index]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO)
-			Stream = int(Index);
+		{
+			if (!Number || Number == unsigned(Track))
+				Stream = int(Index);
+			++Number;
+		}
 	if (Stream < 0)
 		return Finish(false, "Audio stream not found");
 	const AVCodec* Decoder = avcodec_find_decoder(Format->streams[Stream]->codecpar->codec_id);

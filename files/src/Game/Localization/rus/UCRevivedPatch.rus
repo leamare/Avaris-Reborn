@@ -1,0 +1,401 @@
+﻿[RevivedBrowser]
+SubTitle="ВОЙТИ В ИГРУ"
+ListNames[0]="ИНТЕРНЕТ"
+ListNames[1]="ЛОКАЛЬНО"
+ListNames[2]="ИЗБРАННОЕ"
+EmptyTexts[0]="СЕРВЕРЫ НЕ НАЙДЕНЫ"
+EmptyTexts[1]="В ЛОКАЛЬНОЙ СЕТИ СЕРВЕРОВ НЕТ"
+EmptyTexts[2]="В ИЗБРАННОМ ПОКА ПУСТО"
+ColumnNames[0]="СЕРВЕР"
+ColumnNames[1]="ИГРА"
+ColumnNames[2]="КАРТА"
+ColumnNames[3]="ИГРОКИ"
+ColumnNames[4]="ПИНГ"
+JoinText="ВОЙТИ"
+RefreshText="ОБНОВИТЬ"
+SpectateText="НАБЛЮДАТЬ"
+OptionsText="НАСТРОЙКИ"
+HelpText="СПРАВКА"
+SearchingText="... ПОИСК ..."
+ServersText="СЕРВЕРЫ"
+PlayersText="ИГРОКИ"
+NobodyText="НЕТ ИГРОКОВ"
+MoreText="И ЕЩЁ %n%"
+GameText="ИГРА"
+MutatorsText="МУТАТОРЫ"
+NoMutatorsText="НЕТ"
+PureText="ОРИГИНАЛ"
+NoAnswerText="СЕРВЕР НЕ ОТВЕЧАЕТ"
+NoMapText="На этом сервере идёт %map%, а этой карты у вас нет."
+RuleNames[0]="ЛИМИТ ОЧКОВ"
+RuleNames[1]="ЛИМИТ ВРЕМЕНИ"
+RuleNames[2]="ВЫДЕЛЕННЫЙ"
+RuleNames[3]="МИН. ИГРОКОВ"
+RuleNames[4]="ОРУЖИЕ ОСТАЁТСЯ"
+RuleNames[5]="РАВНЫЕ КОМАНДЫ"
+RuleNames[6]="СКОРОСТЬ ИГРЫ"
+RuleNames[7]="АДМИН"
+
+[RevivedConsole]
+SayText="ВСЕМ"
+TeamText="КОМАНДЕ"
+SendText="ENTER: ОТПРАВИТЬ"
+CancelText="ESC: ОТМЕНА"
+SwitchToTeamText="TAB: КОМАНДЕ"
+SwitchToAllText="TAB: ВСЕМ"
+
+[RevivedMainMenu]
+QuitQuestion="Выйти из игры?"
+NetworkHint="ИГРА ПО ИНТЕРНЕТУ ИЛИ ЛОКАЛЬНОЙ СЕТИ"
+ProfileQuestion="Профилей пока нет. В профиле хранятся настройки, персонаж и прохождение.|Создать профиль сейчас?"
+ModsButton.Caption="МОДЫ"
+ModsButton.Hint="ИГРАЙТЕ В МОДЫ ДРУГИХ АВТОРОВ"
+QuitButton.Caption="ВЫХОД"
+QuitButton.Hint="ВЕРНУТЬСЯ НА РАБОЧИЙ СТОЛ"
+
+[RevivedMasterList]
+SubTitle="МАСТЕР-СЕРВЕРЫ"
+ServerText="АДРЕС"
+EditText="ИЗМЕНИТЬ"
+AddText="ДОБАВИТЬ"
+RemoveText="УДАЛИТЬ"
+KeyboardTitle="МАСТЕР-СЕРВЕР"
+
+[RevivedMissingMap]
+MissingText="Эта карта не установлена:"
+OkText="OK"
+
+[RevivedMods]
+SubTitle="МОДЫ"
+ModText="МОД"
+LaunchText="ЗАПУСТИТЬ"
+LinkText="САЙТ"
+GameTitle="Unreal Championship 2"
+GameDescription="Вернуться к исходной игре."
+ActiveText="(запущен)"
+NoModsText="Модов нет. Мод - это папка рядом с папкой System игры, в которой лежит UC2Mod.ini с его описанием."
+FailedText="Мод не удалось запустить."
+
+[RevivedNetworkMain]
+JoinButton.Caption="ВОЙТИ В ИГРУ"
+JoinButton.Hint="НАЙТИ МАТЧ В ИНТЕРНЕТЕ ИЛИ ЛОКАЛЬНОЙ СЕТИ"
+HostButton.Caption="СОЗДАТЬ ИГРУ"
+HostButton.Hint="НАЧАТЬ МАТЧ, В КОТОРЫЙ МОГУТ ВОЙТИ ДРУГИЕ"
+OnlineButton.Caption="НАСТРОЙКИ СЕТИ"
+OnlineButton.Hint="МАСТЕР-СЕРВЕРЫ И СОЕДИНЕНИЕ"
+
+[RevivedRungStats]
+DifficultyText="СЛОЖНОСТЬ:"
+
+[RevivedSettings_Audio]
+MusicRowSlider.Caption="МУЗЫКА"
+MusicRowSlider.Hint="ГРОМКОСТЬ МУЗЫКИ"
+SoundRowSlider.Caption="ЗВУКИ"
+SoundRowSlider.Hint="ГРОМКОСТЬ ЗВУКОВЫХ ЭФФЕКТОВ"
+VoiceRowSlider.Caption="ГОЛОСА"
+VoiceRowSlider.Hint="ГРОМКОСТЬ НАСМЕШЕК И КОММЕНТАТОРА"
+ReverbCheckbox.Caption="ЭХО ПОМЕЩЕНИЙ"
+ReverbCheckbox.Hint="ЭХО В ЗАЛАХ, ТОННЕЛЯХ И ПЕЩЕРАХ"
+HeadphonesOption.Caption="НАУШНИКИ"
+HeadphonesOption.Hint="ОБЪЁМНЫЙ ЗВУК ДЛЯ НАУШНИКОВ (HRTF)"
+HeadphonesOption.Items[0]=(Item="АВТО")
+HeadphonesOption.Items[1]=(Item="ВКЛ")
+HeadphonesOption.Items[2]=(Item="ВЫКЛ")
+
+[RevivedSettings_Browser]
+SubTitle="СПИСОК СЕРВЕРОВ"
+AddCaption="ДОБАВИТЬ В ИЗБРАННОЕ"
+RemoveCaption="УБРАТЬ ИЗ ИЗБРАННОГО"
+AllGamesText="ВСЕ"
+AddTitle="НОВЫЙ СЕРВЕР"
+JoinTitle="ВОЙТИ В ИГРУ"
+FavoriteButton.Caption="ДОБАВИТЬ В ИЗБРАННОЕ"
+FavoriteButton.Hint="СЕРВЕР, ВЫБРАННЫЙ В СПИСКЕ"
+AddButton.Caption="ДОБАВИТЬ ПО АДРЕСУ"
+AddButton.Hint="ВВЕСТИ АДРЕС СЕРВЕРА"
+JoinButton.Caption="ВОЙТИ ПО АДРЕСУ"
+JoinButton.Hint="ВВЕСТИ АДРЕС СЕРВЕРА"
+OrderOption.Caption="ПОРЯДОК"
+OrderOption.Hint="ПОРЯДОК СПИСКА"
+OrderOption.Items[0]=(Item="СЕРВЕР")
+OrderOption.Items[1]=(Item="ИГРА")
+OrderOption.Items[2]=(Item="КАРТА")
+OrderOption.Items[3]=(Item="ИГРОКИ")
+OrderOption.Items[4]=(Item="ПИНГ")
+GameOption.Caption="ИГРА"
+GameOption.Hint="ТОЛЬКО СЕРВЕРЫ С ЭТИМ РЕЖИМОМ"
+HideFullCheckbox.Caption="СКРЫТЬ ПОЛНЫЕ"
+HideFullCheckbox.Hint="НЕ ПОКАЗЫВАТЬ СЕРВЕРЫ БЕЗ МЕСТ"
+HideEmptyCheckbox.Caption="СКРЫТЬ ПУСТЫЕ"
+HideEmptyCheckbox.Hint="НЕ ПОКАЗЫВАТЬ СЕРВЕРЫ БЕЗ ИГРОКОВ"
+OnlyPureCheckbox.Caption="ТОЛЬКО ОРИГИНАЛЬНЫЕ"
+OnlyPureCheckbox.Hint="НЕ ПОКАЗЫВАТЬ СЕРВЕРЫ С ИЗМЕНЕНИЯМИ В ИГРЕ"
+
+[RevivedSettings_Controller]
+AutoText="АВТО"
+XboxText="XBOX"
+PlayStationText="PLAYSTATION"
+GlyphOptions.Caption="КНОПКИ"
+GlyphOptions.Hint="КАКИЕ КНОПКИ ПОКАЗЫВАТЬ ПРИ ИГРЕ С ГЕЙМПАДА"
+
+[RevivedSettings_Controls]
+SubTitle="УПРАВЛЕНИЕ"
+MouseButton.Caption="КЛАВИАТУРА И МЫШЬ"
+MouseButton.Hint="КЛАВИШИ И ЧУВСТВИТЕЛЬНОСТЬ МЫШИ"
+ControllerButton.Caption="ГЕЙМПАД"
+ControllerButton.Hint="НАСТРОЙКИ ГЕЙМПАДА"
+
+[RevivedSettings_Detail]
+SubTitle="ДЕТАЛИЗАЦИЯ"
+TexturesOption.Caption="ТЕКСТУРЫ"
+TexturesOption.Hint="ЧЁТКОСТЬ ТЕКСТУР"
+TexturesOption.Items[0]=(Item="НИЗКО")
+TexturesOption.Items[1]=(Item="СРЕДНЕ")
+TexturesOption.Items[2]=(Item="ВЫСОКО")
+WorldOption.Caption="МИР"
+WorldOption.Hint="СКОЛЬКО УКРАШЕНИЙ И ЭФФЕКТОВ, СО СЛЕДУЮЩЕГО МАТЧА"
+WorldOption.Items[0]=(Item="НИЗКО")
+WorldOption.Items[1]=(Item="СРЕДНЕ")
+WorldOption.Items[2]=(Item="ВЫСОКО")
+DetailTexturesCheckbox.Caption="МЕЛКИЕ ТЕКСТУРЫ"
+DetailTexturesCheckbox.Hint="МЕЛКИЙ РИСУНОК НА БЛИЗКИХ ПОВЕРХНОСТЯХ"
+CoronasCheckbox.Caption="ОРЕОЛЫ"
+CoronasCheckbox.Hint="СВЕЧЕНИЕ ВОКРУГ ИСТОЧНИКОВ СВЕТА"
+DynamicLightsCheckbox.Caption="ДИНАМИЧЕСКИЙ СВЕТ"
+DynamicLightsCheckbox.Hint="СВЕТ ОТ ВЫСТРЕЛОВ И ВЗРЫВОВ"
+DecalsCheckbox.Caption="СЛЕДЫ"
+DecalsCheckbox.Hint="СЛЕДЫ ОТ ВЫСТРЕЛОВ"
+ProjectorsCheckbox.Caption="ПРОЕКТОРЫ"
+ProjectorsCheckbox.Hint="ТЕНИ И ДРУГИЕ ПРОЕЦИРУЕМЫЕ ТЕКСТУРЫ"
+FoliageCheckbox.Caption="РАСТИТЕЛЬНОСТЬ"
+FoliageCheckbox.Hint="ТРАВА И ДРУГИЕ МЕЛОЧИ НА ЗЕМЛЕ"
+
+[RevivedSettings_Display]
+SubTitle="ЭКРАН"
+DisplayRateText="ЭКРАН"
+RendererTitles[0]="DIRECT3D 11"
+RendererTitles[1]="OPENGL"
+RendererTitles[2]="VULKAN"
+ResolutionOption.Caption="РАЗРЕШЕНИЕ"
+ResolutionOption.Hint="ИЗМЕНИТСЯ, КОГДА ВЫ ЗАКРОЕТЕ СТРАНИЦУ"
+FullscreenCheckbox.Caption="ПОЛНЫЙ ЭКРАН"
+FullscreenCheckbox.Hint="ИЗМЕНИТСЯ, КОГДА ВЫ ЗАКРОЕТЕ СТРАНИЦУ"
+WideViewCheckbox.Caption="ШИРОКИЙ ОБЗОР"
+WideViewCheckbox.Hint="НА ШИРОКОМ ЭКРАНЕ ВИДНО БОЛЬШЕ ПО БОКАМ"
+FrameRateOption.Caption="ЛИМИТ КАДРОВ"
+FrameRateOption.Hint="НАИБОЛЬШЕЕ ЧИСЛО КАДРОВ В СЕКУНДУ"
+RendererOption.Caption="РЕНДЕРЕР"
+RendererOption.Hint="ИЗМЕНИТСЯ ПОСЛЕ ПЕРЕЗАПУСКА ИГРЫ"
+StartupVideosCheckbox.Caption="ЗАСТАВКИ"
+StartupVideosCheckbox.Hint="ЛОГОТИПЫ И УВЕДОМЛЕНИЯ ПРИ ЗАПУСКЕ ИГРЫ"
+GraphicsButton.Caption="ГРАФИКА"
+GraphicsButton.Hint="ЧЁТКОСТЬ, ТЕКСТУРЫ И ДЕТАЛИЗАЦИЯ"
+
+[RevivedSettings_Game]
+SubTitle="ИГРА"
+GameplayButton.Caption="ИГРОВОЙ ПРОЦЕСС"
+GameplayButton.Hint="НАСТРОЙКИ ИГРОВОГО ПРОЦЕССА"
+HUDButton.Caption="ИНТЕРФЕЙС"
+HUDButton.Hint="ЧАТ И ДРУГИЕ СООБЩЕНИЯ"
+AdvancedButton.Caption="ДОПОЛНИТЕЛЬНО"
+AdvancedButton.Hint="ДОПОЛНИТЕЛЬНЫЕ НАСТРОЙКИ"
+
+[RevivedSettings_Graphics]
+SubTitle="ГРАФИКА"
+TemporalUpscalingText="FSR 3"
+TemporalUpscalingHint="FSR 3 ЗАМЕНЯЕТ И СГЛАЖИВАНИЕ"
+RenderScaleOption.Caption="МАСШТАБ"
+RenderScaleOption.Hint="РАЗМЕР КАРТИНКИ ИГРЫ, МЕНЮ И ИНТЕРФЕЙС ОСТАЮТСЯ ЧЁТКИМИ"
+UpscalingOption.Caption="УВЕЛИЧЕНИЕ"
+UpscalingOption.Hint="КАК ЗАПОЛНИТЬ ЭКРАН ПРИ МАСШТАБЕ НИЖЕ 100%"
+UpscalingOption.Items[0]=(Item="БИЛИНЕЙНО")
+UpscalingOption.Items[1]=(Item="FSR 1")
+AntiAliasingOption.Caption="СГЛАЖИВАНИЕ"
+AntiAliasingOption.Hint="РОВНЫЕ КРАЯ. SSAA САМОЕ ЧЁТКОЕ И САМОЕ МЕДЛЕННОЕ"
+AntiAliasingOption.Items[0]=(Item="ВЫКЛ")
+AntiAliasingOption.Items[1]=(Item="FXAA")
+AntiAliasingOption.Items[2]=(Item="SSAA")
+GlowCheckbox.Caption="СВЕЧЕНИЕ"
+GlowCheckbox.Hint="СВЕТ ВОКРУГ ЯРКИХ МЕСТ"
+ContrastCheckbox.Caption="АВТОКОНТРАСТ"
+ContrastCheckbox.Hint="ПОДСТРАИВАЕТ ЯРКОСТЬ СЦЕНЫ ПОД ЭКРАН"
+TexturesButton.Caption="ТЕКСТУРЫ"
+TexturesButton.Hint="ЧЁТКОСТЬ ТЕКСТУР, МЕНЮ И ИНТЕРФЕЙСА"
+DetailButton.Caption="ДЕТАЛИЗАЦИЯ"
+DetailButton.Hint="МИР, СВЕТ И ЭФФЕКТЫ"
+
+[RevivedSettings_HUD]
+SubTitle="ИНТЕРФЕЙС"
+SampleTexts[0]="Анубис: привет"
+SampleTexts[1]="Селкет: удачи и приятной игры"
+SampleTexts[2]="Рейден: так выглядит длинное сообщение, которое не помещается в одну строку на экране"
+SampleTexts[3]="Салор: хорошая игра"
+ChatSizeOption.Caption="РАЗМЕР ЧАТА"
+ChatSizeOption.Hint="РАЗМЕР СООБЩЕНИЙ ВО ВРЕМЯ МАТЧА"
+ChatSizeOption.Items[0]=(Item="МЕЛКИЙ")
+ChatSizeOption.Items[1]=(Item="ОБЫЧНЫЙ")
+ChatSizeOption.Items[2]=(Item="КРУПНЫЙ")
+ChatSizeOption.Items[3]=(Item="ОГРОМНЫЙ")
+ChatMessagesOption.Caption="СООБЩЕНИЯ"
+ChatMessagesOption.Hint="СКОЛЬКО СООБЩЕНИЙ ОСТАЁТСЯ НА ЭКРАНЕ"
+WideHudCheckbox.Caption="ИНТЕРФЕЙС ПО КРАЯМ"
+WideHudCheckbox.Hint="ИСПОЛЬЗУЕТ ВСЮ ШИРИНУ ШИРОКОГО ЭКРАНА"
+
+[RevivedSettings_Keys]
+SubTitle="КЛАВИШИ"
+ActionText="ДЕЙСТВИЕ"
+KeysText="КЛАВИШИ"
+PressKeyText="НАЖМИТЕ"
+ChangeText="ДОБАВИТЬ"
+ClearText="ОЧИСТИТЬ"
+WaitHint="НАЖМИТЕ НОВУЮ КЛАВИШУ ИЛИ ESC, ЧТОБЫ ОСТАВИТЬ КАК ЕСТЬ"
+Actions[0]=(Caption="ВПЕРЁД")
+Actions[1]=(Caption="НАЗАД")
+Actions[2]=(Caption="ВЛЕВО")
+Actions[3]=(Caption="ВПРАВО")
+Actions[4]=(Caption="ПРЫЖОК")
+Actions[5]=(Caption="РЫВОК")
+Actions[6]=(Caption="ОГОНЬ")
+Actions[7]=(Caption="АЛЬТ. ОГОНЬ, ОТРАЖЕНИЕ")
+Actions[8]=(Caption="БЛИЖНИЙ БОЙ, СИЛЬНЫЙ УДАР")
+Actions[9]=(Caption="АДРЕНАЛИНОВЫЕ КОМБО")
+Actions[10]=(Caption="СМЕНА ОРУЖИЯ, ДОБИВАНИЕ")
+Actions[11]=(Caption="СЛЕДУЮЩЕЕ ОРУЖИЕ")
+Actions[12]=(Caption="ПРЕДЫДУЩЕЕ ОРУЖИЕ")
+Actions[13]=(Caption="ПИСТОЛЕТЫ")
+Actions[14]=(Caption="ЭНЕРГ. ОРУЖИЕ")
+Actions[15]=(Caption="ВЗРЫВНОЕ ОРУЖИЕ")
+Actions[16]=(Caption="ЗАХВАТ ЦЕЛИ")
+Actions[17]=(Caption="СМЕНА ВИДА")
+Actions[18]=(Caption="ИСПОЛЬЗОВАТЬ")
+Actions[19]=(Caption="НАСМЕШКИ")
+Actions[20]=(Caption="НАСМЕШКИ ВВЕРХ")
+Actions[21]=(Caption="НАСМЕШКИ ВНИЗ")
+Actions[22]=(Caption="ТАБЛИЦА ОЧКОВ")
+Actions[23]=(Caption="ЧАТ")
+Actions[24]=(Caption="ЧАТ КОМАНДЫ")
+
+[RevivedSettings_Language]
+SubTitle="ЯЗЫК"
+RussianName="РУССКИЙ"
+TextsOption.Caption="ТЕКСТ"
+TextsOption.Hint="ЯЗЫК МЕНЮ И СУБТИТРОВ"
+VoicesOption.Caption="ОЗВУЧКА"
+VoicesOption.Hint="ЯЗЫК КОММЕНТАТОРА, ПЕРСОНАЖЕЙ И РОЛИКОВ"
+VoicesOption.Items[0]=(Item="КАК У ТЕКСТА")
+SubtitlesCheckbox.Caption="СУБТИТРЫ В РОЛИКАХ"
+SubtitlesCheckbox.Hint="ПОКАЗЫВАТЬ РЕЧЬ В СЮЖЕТНЫХ РОЛИКАХ"
+
+[RevivedSettings_Main]
+ProfileButton.Caption="ПРОФИЛЬ"
+ProfileButton.Hint="ИМЯ, ПЕРСОНАЖ И ОРУЖИЕ"
+DisplayButton.Caption="ЭКРАН"
+DisplayButton.Hint="РАЗРЕШЕНИЕ И КАЧЕСТВО КАРТИНКИ"
+ControlsButton.Caption="УПРАВЛЕНИЕ"
+ControlsButton.Hint="КЛАВИАТУРА, МЫШЬ И ГЕЙМПАД"
+PlayButton.Caption="ИГРА"
+PlayButton.Hint="ИГРОВОЙ ПРОЦЕСС, ИНТЕРФЕЙС И ДРУГОЕ"
+OnlineButton.Caption="СЕТЬ"
+OnlineButton.Hint="СОЕДИНЕНИЕ И МАСТЕР-СЕРВЕРЫ"
+LanguageButton.Caption="ЯЗЫК"
+LanguageButton.Hint="ТЕКСТ, ОЗВУЧКА И СУБТИТРЫ"
+
+[RevivedSettings_MidGame]
+DisplayButton.Caption="ЭКРАН"
+DisplayButton.Hint="РАЗРЕШЕНИЕ И КАЧЕСТВО КАРТИНКИ"
+ControlsButton.Caption="УПРАВЛЕНИЕ"
+ControlsButton.Hint="КЛАВИАТУРА, МЫШЬ И ГЕЙМПАД"
+PlayButton.Caption="ИГРА"
+PlayButton.Hint="ИГРОВОЙ ПРОЦЕСС, ИНТЕРФЕЙС И ДРУГОЕ"
+
+[RevivedSettings_Mouse]
+SubTitle="КЛАВИАТУРА И МЫШЬ"
+XSensText="ЧУВСТВИТЕЛЬНОСТЬ X"
+YSensText="ЧУВСТВИТЕЛЬНОСТЬ Y"
+XSensSlider.Caption="ЧУВСТВИТЕЛЬНОСТЬ X"
+XSensSlider.Hint="НАСКОЛЬКО МЫШЬ ПОВОРАЧИВАЕТ ВЗГЛЯД"
+YSensSlider.Caption="ЧУВСТВИТЕЛЬНОСТЬ Y"
+YSensSlider.Hint="НАСКОЛЬКО МЫШЬ НАКЛОНЯЕТ ВЗГЛЯД"
+InvertCheckbox.Caption="ИНВЕРСИЯ"
+InvertCheckbox.Hint="МЫШЬ ВВЕРХ - ВЗГЛЯД ВНИЗ"
+DodgeCheckbox.Caption="РЫВОК ДВОЙНЫМ НАЖАТИЕМ"
+DodgeCheckbox.Hint="ДВАЖДЫ НАЖМИТЕ КЛАВИШУ ДВИЖЕНИЯ ДЛЯ РЫВКА"
+PicturesCheckbox.Caption="КАРТИНКИ КЛАВИШ"
+PicturesCheckbox.Hint="ПОКАЗЫВАТЬ КЛАВИШИ КАРТИНКАМИ В МЕНЮ И ПОДСКАЗКАХ"
+KeysButton.Caption="КЛАВИШИ"
+KeysButton.Hint="ВЫБРАТЬ КЛАВИШИ ДЛЯ ДЕЙСТВИЙ"
+
+[RevivedSettings_Online]
+SubTitle="СЕТЬ"
+AdvertiseCheckbox.Caption="МОИ ИГРЫ В ОБЩЕМ СПИСКЕ"
+AdvertiseCheckbox.Hint="ПОКАЗЫВАТЬ ВАШИ МАТЧИ НА МАСТЕР-СЕРВЕРАХ"
+SpeedOption.Caption="СОЕДИНЕНИЕ"
+SpeedOption.Hint="СКОЛЬКО СЕРВЕР ПРИСЫЛАЕТ В СЕКУНДУ"
+SpeedOption.Items[0]=(Item="МОДЕМ")
+SpeedOption.Items[1]=(Item="ISDN")
+SpeedOption.Items[2]=(Item="DSL")
+SpeedOption.Items[3]=(Item="LAN")
+MastersButton.Caption="МАСТЕР-СЕРВЕРЫ"
+MastersButton.Hint="ГДЕ ИСКАТЬ ИГРЫ В ИНТЕРНЕТЕ"
+
+[RevivedSettings_Profile]
+SubTitle="ПРОФИЛЬ"
+NameCaption="ИМЯ: "
+NoNameCaption="ВВЕДИТЕ ИМЯ"
+RenameHint="ИМЯ, КОТОРОЕ ВИДЯТ ДРУГИЕ"
+NameButton.Hint="НАСТРОЙКИ СОХРАНЯЮТСЯ ТОЛЬКО ПОД ИМЕНЕМ"
+CharacterOption.Caption="ПЕРСОНАЖ"
+CharacterOption.Hint="ЗА КОГО ВЫ ИГРАЕТЕ"
+ExplosiveOption.Caption="ВЗРЫВНОЕ"
+ExplosiveOption.Hint="ВЗРЫВНОЕ ОРУЖИЕ В НАЧАЛЕ МАТЧА"
+EnergyOption.Caption="ЭНЕРГЕТИЧЕСКОЕ"
+EnergyOption.Hint="ЭНЕРГЕТИЧЕСКОЕ ОРУЖИЕ В НАЧАЛЕ МАТЧА"
+HandicapOption.Caption="ФОРА"
+HandicapOption.Hint="ТОЛЬКО В МАТЧАХ, ГДЕ ОНА РАЗРЕШЕНА"
+HandicapOption.Items[0]=(Item="НОВИЧОК")
+HandicapOption.Items[1]=(Item="СРЕДНИЙ")
+HandicapOption.Items[2]=(Item="ОПЫТНЫЙ")
+HandicapOption.Items[3]=(Item="НЕТ")
+HandicapOption.Items[4]=(Item="ЗНАТОК")
+HandicapOption.Items[5]=(Item="МАСТЕР")
+HandicapOption.Items[6]=(Item="БОГ")
+
+[RevivedSettings_Textures]
+SubTitle="ТЕКСТУРЫ"
+FilterOption.Caption="ФИЛЬТР"
+FilterOption.Hint="СГЛАЖИВАНИЕ БЛИЗКИХ ТЕКСТУР, МЕНЮ И ИНТЕРФЕЙСА"
+FilterOption.Items[0]=(Item="КАК В ОРИГИНАЛЕ")
+FilterOption.Items[1]=(Item="БИКУБИЧЕСКИЙ")
+FilterOption.Items[2]=(Item="FSR")
+UpscaleOption.Caption="УВЕЛИЧИТЬ ВДВОЕ"
+UpscaleOption.Hint="ЧЁТЧЕ, НО НУЖНО БОЛЬШЕ ВИДЕОПАМЯТИ"
+UpscaleOption.Items[0]=(Item="ВЫКЛ")
+UpscaleOption.Items[1]=(Item="МЕНЮ И HUD")
+UpscaleOption.Items[2]=(Item="ВСЕ")
+AnisotropyOption.Caption="АНИЗОТРОПИЯ"
+AnisotropyOption.Hint="ЧЁТЧЕ ПОЛ И СТЕНЫ ПОД УГЛОМ"
+AnisotropyOption.Items[0]=(Item="ВЫКЛ")
+SharpnessOption.Caption="ДАЛЬНИЙ ПЛАН"
+SharpnessOption.Hint="ЧЁТКОСТЬ ВДАЛИ. СЛИШКОМ БОЛЬШАЯ МОЖЕТ МЕРЦАТЬ"
+SharpnessOption.Items[0]=(Item="МЯГКО")
+SharpnessOption.Items[1]=(Item="КАК В ОРИГИНАЛЕ")
+SharpnessOption.Items[2]=(Item="ЧЁТКО")
+SharpnessOption.Items[3]=(Item="ОЧЕНЬ ЧЁТКО")
+SurfaceOption.Caption="ПОВЕРХНОСТИ"
+SurfaceOption.Hint="МЕЛКОЕ ЗЕРНО НА ГЛАДКИХ ПОВЕРХНОСТЯХ"
+SurfaceOption.Items[0]=(Item="ВЫКЛ")
+SurfaceOption.Items[1]=(Item="СЛАБО")
+SurfaceOption.Items[2]=(Item="СИЛЬНО")
+OutlineTextCheckbox.Caption="ВЕКТОРНЫЙ ИНТЕРФЕЙС"
+OutlineTextCheckbox.Hint="БУКВЫ И ФИГУРЫ МЕНЮ РИСУЮТСЯ В РАЗРЕШЕНИИ ЭКРАНА"
+
+[RevivedStartMenu]
+PressKey="НАЖМИТЕ КЛАВИШУ"
+
+[RevivedStoryPanel]
+OptionNames[0]="СОЗДАТЬ"
+OptionNames[1]="СМОТРЕТЬ РОЛИКИ"
+NoSavesText="НЕТ СОХРАНЕНИЙ"
+OptionHints[0]="СОЗДАТЬ ПРОФИЛЬ И НАЧАТЬ СЮЖЕТ"
+OptionHints[1]="ТИТРЫ И ОТКРЫТЫЕ РОЛИКИ"
+StoryProfileList.Hint="ПРОДОЛЖИТЬ ЭТУ ИГРУ"

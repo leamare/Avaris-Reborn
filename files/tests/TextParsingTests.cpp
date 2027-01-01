@@ -225,6 +225,28 @@ namespace
         Expect(appStrihash(TEXT("Core")) == appStrihash(TEXT("CORE")) && appStrihash(TEXT("Core")) != appStrihash(TEXT("Bore")), "the place of a text in a table is wrong");
     }
 
+    void Alphabets()
+    {
+        UObject::SetLanguage(TEXT("rus"));
+        Expect(appLetterToUnicode('\xc0') == 0x410 && appLetterToUnicode('\xff') == 0x44f && appLetterToUnicode('\xa8') == 0x401, "a letter of 1251 is wrong");
+        Expect(FString("\xef\xf0\xe8\xb8").Caps() == "\xcf\xd0\xc8\xa8", "small Cyrillic letters did not become large");
+        Expect(FString("\xcf\xd0\xc8\xa8").Locs() == "\xef\xf0\xe8\xb8", "large Cyrillic letters did not become small");
+        UObject::SetLanguage(TEXT("deu"));
+        Expect(appLetterToUnicode('\xfc') == 0xfc && appLetterToUnicode('\x80') == 0x20ac && appLetterFromUnicode(0x410) == 0, "a letter of 1252 is wrong");
+        Expect(FString("\xfc\xdf").Caps() == "\xdc\xdf" && FString("\xdc").Locs() == "\xfc", "an umlaut did not change its size");
+        for (const TCHAR* Language : {TEXT("rus"), TEXT("int")})
+        {
+            UObject::SetLanguage(Language);
+            for (INT Letter = 1; Letter < 256; ++Letter)
+                if (const INT Code = appLetterToUnicode((TCHAR)Letter))
+                    Expect(appLetterFromUnicode(Code) == (TCHAR)Letter, "a letter does not come back from Unicode");
+        }
+        const BYTE Text[] = {0xd0, 0x96, 'a', 0xe2, 0x82, 0xac, 0xc3}, *Position = Text, *End = Text + sizeof(Text);
+        Expect(appDecodeUtf8(Position, End) == 0x416 && appDecodeUtf8(Position, End) == 'a' && appDecodeUtf8(Position, End) == 0x20ac, "UTF-8 was read wrongly");
+        appDecodeUtf8(Position, End);
+        Expect(Position == End, "a cut letter was read behind the end");
+    }
+
     void Mathematics()
     {
         Expect(appRound(2.5f) == 3 || appRound(2.5f) == 2, "a number was not rounded");
@@ -266,6 +288,7 @@ int main()
     Texts();
     Memory();
     Checksums();
+    Alphabets();
     Mathematics();
     if (!Failures)
         std::puts("TextParsingTests: passed");

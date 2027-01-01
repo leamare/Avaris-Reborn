@@ -19,6 +19,7 @@ void UALAudioSubsystem::StaticConstructor()
 	new(GetClass(), TEXT("Reverb"), RF_Public) UBoolProperty(CPP_PROPERTY(Reverb), TEXT("Audio"), CPF_Config);
 	Hrtf = 0;
 	new(GetClass(), TEXT("Hrtf"), RF_Public) UIntProperty(CPP_PROPERTY(Hrtf), TEXT("Audio"), CPF_Config);
+	new(GetClass(), TEXT("VoiceLanguage"), RF_Public) UStrProperty(CPP_PROPERTY(VoiceLanguage), TEXT("Audio"), CPF_Config);
 }
 
 std::vector<ALCint> UALAudioSubsystem::GetAttributes() const
@@ -167,6 +168,11 @@ void UALAudioSubsystem::UpdateRoom()
 void UALAudioSubsystem::Update()
 {
 	ResumeAfterStart();
+	if (UsedLanguage != GetVoiceLanguage())
+	{
+		ForgetVoices();
+		UsedLanguage = GetVoiceLanguage();
+	}
 	UpdateRoom();
 	for (size_t Index = 0; Index < Effects.size();)
 	{
@@ -352,11 +358,18 @@ void UALAudioSubsystem::PlayMovieSound(const TCHAR* Filename, UBOOL bLoop)
 	TArray<BYTE> File;
 	FXactMusic Sound;
 	std::string Error;
-	if (!appLoadFileToArray(File, Filename) || !DecodeFFmpegAudio(File.GetData(), File.Num(), Sound, Error))
+	// The order of the sound tracks in the movies of the game.
+	static const TCHAR* const Languages[] = { TEXT("int"), TEXT("deu"), TEXT("fra"), TEXT("ita"), TEXT("spa") };
+	INT Track = 0;
+	for (INT i = 0; i < ARRAY_COUNT(Languages); ++i)
+		if (!appStricmp(*GetVoiceLanguage(), Languages[i]))
+			Track = i;
+	if (!appLoadFileToArray(File, Filename) || !DecodeFFmpegAudio(File.GetData(), File.Num(), Sound, Error, Track))
 	{
 		GLog->Logf(TEXT("Movie %s has no sound: %s"), Filename, appFromAnsi(Error.c_str()));
 		return;
 	}
+	debugf(NAME_DevSound, TEXT("Sound track %i of %s"), Track, Filename);
 	if (Sound.Channels != 1 && Sound.Channels != 2)
 		return;
 	alGenSources(1, &MovieSource);
@@ -438,6 +451,38 @@ void UALAudioSubsystem::SetCategoryVolume(EVolumeCategory Category, FLOAT NewVol
 		}
 }
 
+FString UALAudioSubsystem::GetVoiceLanguage() const
+{
+	return VoiceLanguage.Len() ? VoiceLanguage : FString(UObject::GetLanguage());
+}
+
+// The next time they come from the banks of the new language.
+void UALAudioSubsystem::ForgetVoices()
+{
+	for (size_t Index = 0; Index < Effects.size();)
+	{
+		if (Effects[Index].Bank && Effects[Index].Bank->Spoken)
+		{
+			alSourceStop(Effects[Index].Source);
+			alDeleteSources(1, &Effects[Index].Source);
+			Effects.erase(Effects.begin() + Index);
+		}
+		else
+			++Index;
+	}
+	for (auto Bank = Banks.begin(); Bank != Banks.end();)
+	{
+		if (Bank->second.Spoken)
+		{
+			for (auto& Buffer : Bank->second.Buffers)
+				alDeleteBuffers(1, &Buffer.second);
+			Bank = Banks.erase(Bank);
+		}
+		else
+			++Bank;
+	}
+}
+
 UALAudioSubsystem::FCueBank* UALAudioSubsystem::GetBank(const std::string& Name)
 {
 	auto Existing = Banks.find(Name);
@@ -450,6 +495,14 @@ UALAudioSubsystem::FCueBank* UALAudioSubsystem::GetBank(const std::string& Name)
 	const FString BankName = appFromAnsi(Name.c_str());
 	FString SoundFilename = GFileManager->ResolvePath(*FString::Printf(TEXT("../Sounds/%s.xsb"), *BankName));
 	FString WaveFilename = GFileManager->ResolvePath(*FString::Printf(TEXT("../Sounds/%s.xwb"), *BankName));
+	// A_Announcer_deu.xwb has the same waves in German.
+	Bank.Spoken = GFileManager->FindFiles(*FString::Printf(TEXT("../Sounds/%s_???.xwb"), *BankName), 1, 0).Num() > 0;
+	const FString Spoken = FString::Printf(TEXT("../Sounds/%s_%s.xwb"), *BankName, *GetVoiceLanguage());
+	if (Bank.Spoken && GFileManager->FileSize(*Spoken) > 0)
+	{
+		WaveFilename = GFileManager->ResolvePath(*Spoken);
+		debugf(NAME_DevSound, TEXT("Voices of %s"), *Spoken);
+	}
 	if (!LoadXactSoundCues(TCHAR_TO_ANSI(*SoundFilename), Bank.Cues, Error) ||
 		!LoadXactWaveBank(TCHAR_TO_ANSI(*WaveFilename), Bank.Waves, Error))
 	{

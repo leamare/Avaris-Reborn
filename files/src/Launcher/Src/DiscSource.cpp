@@ -2,6 +2,7 @@
 // files: only the bytes the Xbox needs, in the order in which it reads them.
 // Everything in the directories of the content is taken, also what is another file than on the disc this was made
 // with. What cannot be converted keeps its form and name.
+#include "LauncherTexts.h"
 #include "AssetInstall.h"
 #include "zlib.h"
 #include <algorithm>
@@ -56,7 +57,7 @@ public:
 				std::set<Uint32> Seen;
 				if( AddDirectory( "", Get32( Volume + 20 ), Get32( Volume + 24 ), Seen ) )
 					return true;
-				Error = "The disc image is damaged";
+				Error = Tr( "The disc image is damaged" );
 				return false;
 			}
 		Error.clear();
@@ -78,7 +79,7 @@ public:
 				Left -= Count;
 			}
 		if( Left )
-			Error = "Cannot read " + File.Path + " from the disc image";
+			Error = Tr( "Cannot read %s from the disc image", { File.Path } );
 		return !Left;
 	}
 
@@ -202,7 +203,7 @@ public:
 			Game = Game || Path == "system/engine.u";
 		}
 		if( !Game )
-			Error = "There is no System/Engine.u on this disc";
+			Error = Tr( "There is no System/Engine.u on this disc" );
 		return Game;
 	}
 
@@ -223,7 +224,7 @@ public:
 			return false;
 		if( Item.Map ? !MakeMap( *Item.Map, In, Out ) : !MakePicture( Item.Picture, In, Out ) )
 		{
-			Error = "This is another edition of the disc, or it is damaged at " + Item.File->Path;
+			Error = Tr( "This is another edition of the disc, or it is damaged at %s", { Item.File->Path } );
 			Unfit = Item.File->Path;
 			return false;
 		}

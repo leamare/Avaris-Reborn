@@ -52,6 +52,55 @@ static UBOOL CopyText(UViewport*, const TCHAR* Text, FOutputDevice&)
 	return 1;
 }
 
+// ---- Languages ----
+
+static void ShowLanguages(const TArray<FString>& Found, FOutputDevice& Ar)
+{
+	FString List = TEXT("int");
+	for (INT i = 0; i < Found.Num(); ++i)
+		if (Found(i) != TEXT("int"))
+			List = List + TEXT(" ") + Found(i);
+	Ar.Log(*List);
+}
+
+// Those that the texts are there for.
+static UBOOL GetLanguages(UViewport*, const TCHAR*, FOutputDevice& Ar)
+{
+	TArray<FString> Found = GFileManager->FindFiles(TEXT("Localization/???"), 0, 1);
+	for (INT i = Found.Num() - 1; i >= 0; --i)
+	{
+		Found(i) = Found(i).Locs();
+		if (GFileManager->FileSize(*FString::Printf(TEXT("Localization/%s/Core.%s"), *Found(i), *Found(i))) <= 0)
+			Found.Remove(i);
+	}
+	ShowLanguages(Found, Ar);
+	return 1;
+}
+
+// Those that the announcer speaks.
+static UBOOL GetVoices(UViewport*, const TCHAR*, FOutputDevice& Ar)
+{
+	TArray<FString> Found = GFileManager->FindFiles(TEXT("../Sounds/A_Announcer_???.xwb"), 1, 0);
+	for (INT i = 0; i < Found.Num(); ++i)
+		Found(i) = Found(i).LeftChop(4).Right(3).Locs();
+	ShowLanguages(Found, Ar);
+	return 1;
+}
+
+// LANGUAGE tells the one of the texts, LANGUAGE deu changes it.
+static UBOOL UseLanguage(UViewport*, const TCHAR* Text, FOutputDevice& Ar)
+{
+	const FString Language = ParseToken(Text, 0);
+	if (Language.Len() == 3)
+	{
+		UObject::SetLanguage(*Language);
+		GConfig->SetString(TEXT("Engine.Engine"), TEXT("Language"), *Language);
+		GConfig->Flush(0);
+	}
+	Ar.Log(UObject::GetLanguage());
+	return 1;
+}
+
 static UBOOL GetPing(UViewport*, const TCHAR*, FOutputDevice& Ar)
 {
 	Ar.Log(TEXT("0"));
@@ -359,6 +408,9 @@ static const FViewportCommand Commands[] =
 	{ TEXT("ISFULLSCREEN"),		IsFullscreen },
 	{ TEXT("USINGGAMEPAD"),		IsUsingGamepad },
 	{ TEXT("COPYTEXT"),			CopyText },
+	{ TEXT("LANGUAGES"),		GetLanguages },
+	{ TEXT("VOICES"),			GetVoices },
+	{ TEXT("LANGUAGE"),			UseLanguage },
 	{ TEXT("GETPING"),			GetPing },
 	{ TEXT("INJECT"),			Inject },
 	{ TEXT("NETSPEED"),			NetSpeed },

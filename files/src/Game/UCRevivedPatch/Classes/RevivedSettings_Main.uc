@@ -4,7 +4,7 @@
 //==============================================================================
 class RevivedSettings_Main extends UC2Settings_Main;
 
-var() GUILabelButton btn_Profile, btn_Display, btn_Controls, btn_Play, btn_Online;
+var() GUILabelButton btn_Profile, btn_Display, btn_Controls, btn_Play, btn_Online, btn_Language;
 
 function InitOptions()
 {
@@ -15,6 +15,8 @@ function InitOptions()
 	pnl_Options.AddItem( btn_Controls );
 	pnl_Options.AddItem( btn_Play );
 	pnl_Options.AddItem( btn_Online );
+	pnl_Options.AddItem( btn_Language );
+	class'RevivedSettings_PageBase'.static.FitRows( pnl_Options );
 
 	Super(UC2Settings_PageBase).InitOptions();
 }
@@ -40,6 +42,8 @@ function CloseComplete( GUIComponent Sender, EAnimationType Type )
 		OpenMenu("UCRevivedPatch.RevivedSettings_Game");
 	else if ( Selected == btn_Online )
 		OpenMenu("UCRevivedPatch.RevivedSettings_Online");
+	else if ( Selected == btn_Language )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Language");
 }
 
 event Free()
@@ -49,6 +53,7 @@ event Free()
 	btn_Controls = None;
 	btn_Play = None;
 	btn_Online = None;
+	btn_Language = None;
 	Super.Free();
 }
 
@@ -113,4 +118,16 @@ defaultproperties
 		OnClick=ButtonClick
 	End Object
 	btn_Online=OnlineButton
+
+	Begin Object Class=GUILabelButton Name=LanguageButton
+		WinWidth=0.429688
+		WinHeight=0.034375
+		WinLeft=0.076563
+		WinTop=0.454167
+		Caption="LANGUAGE"
+		Hint="CONFIGURE TEXTS, VOICES AND SUBTITLES"
+		TabOrder=4
+		OnClick=ButtonClick
+	End Object
+	btn_Language=LanguageButton
 }

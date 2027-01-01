@@ -1,4 +1,5 @@
 #include "AssetInstall.h"
+#include "LauncherTexts.h"
 #include "zlib.h"
 #include <algorithm>
 #include <map>
@@ -117,7 +118,7 @@ public:
 		}
 		if( Stream && !Left )
 			return true;
-		Error = "Cannot read " + File.Path;
+		Error = Tr( "Cannot read %s", { File.Path } );
 		return false;
 	}
 
@@ -162,7 +163,7 @@ public:
 
 	bool Open( std::string& Error )
 	{
-		Error = "This is not a zip archive or an image of the Xbox disc, or it is damaged";
+		Error = Tr( "This is not a zip archive or an image of the Xbox disc, or it is damaged" );
 		const Sint64 Length = SDL_GetIOSize( Stream.get() );
 
 		// The end record is followed by a comment of any length up to 64 KB, which can look like a record too.
@@ -246,7 +247,7 @@ public:
 			}
 		if( !Found )
 		{
-			Error = "There is no System/Engine.u in this archive";
+			Error = Tr( "There is no System/Engine.u in this archive" );
 			return false;
 		}
 		std::vector<FFile> Content;
@@ -267,7 +268,7 @@ public:
 		Uint8 Header[30];
 		if( !ReadAt( Entry.Offset, Header, 30 ) || Get( Header, 4 ) != 0x04034b50
 			|| SDL_SeekIO( Stream.get(), Entry.Offset + 30 + Get( Header + 26, 2 ) + Get( Header + 28, 2 ), SDL_IO_SEEK_SET ) < 0 )
-			Error = "The archive is damaged at " + File.Path;
+			Error = Tr( "The archive is damaged at %s", { File.Path } );
 		if( !Error.empty() )
 			return false;
 
@@ -275,7 +276,7 @@ public:
 		z_stream Z = {};
 		if( Entry.Method == 8 && inflateInit2( &Z, -MAX_WBITS ) != Z_OK )
 		{
-			Error = "Out of memory";
+			Error = Tr( "Out of memory" );
 			return false;
 		}
 		Uint64 Packed = Entry.Packed, Left = File.Size;
@@ -334,7 +335,7 @@ public:
 			return false;
 		if( Good && (Uint32)CRC == Entry.CRC )
 			return true;
-		Error = "The archive is damaged at " + File.Path;
+		Error = Tr( "The archive is damaged at %s", { File.Path } );
 		return false;
 	}
 
@@ -349,9 +350,9 @@ private:
 	static bool CanRead( const FEntry& Entry, std::string& Error )
 	{
 		if( Entry.Flags & 1 )
-			Error = "The archive has a password";
+			Error = Tr( "The archive has a password" );
 		else if( Entry.Method != 0 && Entry.Method != 8 )
-			Error = "The archive uses a compression other than Deflate";
+			Error = Tr( "The archive uses a compression other than Deflate" );
 		else
 			return true;
 		return false;
@@ -405,13 +406,13 @@ std::unique_ptr<FAssetSource> OpenAssetSource( const std::string& InPath, std::s
 		for( const std::string& Candidate : Candidates )
 			if( FDirectorySource::HasContent( Candidate ) )
 				return ConvertDisc( std::unique_ptr<FAssetSource>( new FDirectorySource( Candidate ) ), Error );
-		Error = "There is no System/Engine.u in this folder";
+		Error = Tr( "There is no System/Engine.u in this folder" );
 		return nullptr;
 	}
 	FStream Stream = OpenStream( Path, "rb" );
 	if( !Stream )
 	{
-		Error = "Cannot open " + Path;
+		Error = Tr( "Cannot open %s", { Path } );
 		return nullptr;
 	}
 	std::unique_ptr<FAssetSource> Disc = OpenDiscImage( Stream.release(), Error );
@@ -474,10 +475,12 @@ static bool IsInside( const std::string& Path )
 
 static std::string Describe( const std::vector<std::string>& Files )
 {
-	std::string Text = std::to_string( Files.size() ) + (Files.size() == 1 ? " file is missing: " : " files are missing: ");
+	std::string Names;
 	for( size_t Index = 0; Index < Files.size() && Index < 5; Index++ )
-		Text += (Index ? ", " : "") + Files[Index];
-	return Files.size() > 5 ? Text + " ..." : Text;
+		Names += (Index ? ", " : "") + Files[Index];
+	if( Files.size() > 5 )
+		Names += " ...";
+	return Tr( Files.size() == 1 ? "%s file is missing: %s" : "%s files are missing: %s", { std::to_string( Files.size() ), Names } );
 }
 
 std::string FAssetInstall::DescribeSkipped() const
@@ -549,13 +552,13 @@ bool FAssetInstall::CopyOne( FAssetSource& Source, const FJob& Job, FInstallProg
 	FStream Stream = OpenStream( Part, "wb" );
 	bool Good = Stream != nullptr;
 	if( !Good )
-		Error = "Cannot write " + Target;
+		Error = Tr( "Cannot write %s", { Target } );
 	else
 	{
 		Good = Source.Read( *Job.File, [&]( const void* Data, size_t Size )
 		{
 			if( SDL_WriteIO( Stream.get(), Data, Size ) != Size )
-				Error = "Cannot write " + Target;
+				Error = Tr( "Cannot write %s", { Target } );
 			Progress.Done += Size;
 			return Error.empty() && !Progress.Cancel;
 		}, Error );
@@ -563,13 +566,13 @@ bool FAssetInstall::CopyOne( FAssetSource& Source, const FJob& Job, FInstallProg
 		if( !SDL_CloseIO( Stream.release() ) && Good )
 		{
 			Good = false;
-			Error = "Cannot write " + Target;
+			Error = Tr( "Cannot write %s", { Target } );
 		}
 	}
 	if( Good && !SDL_RenamePath( Part.c_str(), Target.c_str() ) )
 	{
 		Good = false;
-		Error = "Cannot write " + Target;
+		Error = Tr( "Cannot write %s", { Target } );
 	}
 	if( !Good )
 		SDL_RemovePath( Part.c_str() );
@@ -602,14 +605,14 @@ bool FAssetInstall::Run( FAssetSource& Source, FInstallProgress& Progress, std::
 	const Uint64 Free = GetFreeBytes( Root );
 	if( Free < Total + 16 * 1024 * 1024 )
 	{
-		Error = "Not enough space: " + std::to_string( Total / 1000000 + 17 ) + " MB are needed, " + std::to_string( Free / 1000000 ) + " MB are free";
+		Error = Tr( "Not enough space: %s MB are needed, %s MB are free", { std::to_string( Total / 1000000 + 17 ), std::to_string( Free / 1000000 ) } );
 		return false;
 	}
 	SDL_CreateDirectory( (Root + "/System").c_str() );
 	FStream Mark = OpenStream( Root + "/" + Marker, "wb" );
 	if( !Mark || SDL_WriteIO( Mark.get(), &Kind, 1 ) != 1 || !SDL_FlushIO( Mark.get() ) )
 	{
-		Error = "Cannot write to " + Root;
+		Error = Tr( "Cannot write to %s", { Root } );
 		return false;
 	}
 	Mark.reset();
@@ -637,7 +640,7 @@ bool FAssetInstall::Run( FAssetSource& Source, FInstallProgress& Progress, std::
 	}
 	if( !SDL_RemovePath( (Root + "/" + Marker).c_str() ) )
 	{
-		Error = "Cannot write to " + Root;
+		Error = Tr( "Cannot write to %s", { Root } );
 		return false;
 	}
 	return true;

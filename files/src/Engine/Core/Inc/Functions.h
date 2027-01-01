@@ -134,6 +134,16 @@ inline TCHAR appToLower(TCHAR Letter)
 		return Code + 32;
 	return Code == 0x9f ? 0xff : Code == 0x8c ? 0x9c : Letter;
 }
+
+// Texts are in the code page of the language: 1251 for Russian and its relatives, else 1252. These are for what is shown
+// or comes from outside. Names keep to the functions above, whatever the language is.
+CORE_API INT appLetterToUnicode(TCHAR Letter);				// 0 if there is no such letter.
+CORE_API TCHAR appLetterFromUnicode(INT Code);				// 0 if the code page does not have it.
+CORE_API TCHAR appTextToUpper(TCHAR Letter);
+CORE_API TCHAR appTextToLower(TCHAR Letter);
+CORE_API INT appCodePage();
+CORE_API INT appDecodeUtf8(const BYTE*& Text, const BYTE* End);
+
 inline UBOOL appIsUpper(TCHAR Letter)	{ return appToLower(Letter) != Letter; }
 inline UBOOL appIsDigit(TCHAR Letter)	{ return Letter >= '0' && Letter <= '9'; }
 inline UBOOL appIsAlpha(TCHAR Letter)

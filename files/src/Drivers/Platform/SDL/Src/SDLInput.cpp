@@ -364,9 +364,11 @@ void USDLViewport::TextWritten(const char* Text)
 {
 	while (Uint32 Character = SDL_StepUTF8(&Text, NULL))
 	{
-		// Neither the strings nor the fonts of the game have other letters. The Latin one on the
-		// same key shows at least that the layout is the wrong one.
-		if (Character >= 256)
+		// Texts only have the letters of the language. The Latin one on the same key shows at least
+		// that the layout is the wrong one.
+		if (const TCHAR Letter = appLetterFromUnicode(Character))
+			Character = (BYTE)Letter;
+		else
 			Character = SDL_GetModState() & SDL_KMOD_SHIFT ? appToUpper(LatinCharacter) : LatinCharacter;
 		if (Character >= 32 && Character != 127)
 			GetOuterUSDLClient()->Engine->Key(this, (EInputKey)Character, (TCHAR)Character);
