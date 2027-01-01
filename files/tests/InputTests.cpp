@@ -124,6 +124,9 @@ static SDL_Joystick* AttachController()
 	Description.naxes = 6;
 	Description.nbuttons = 11;
 	Description.nhats = 1;
+	static const SDL_VirtualJoystickSensorDesc Gyroscope = { SDL_SENSOR_GYRO, 100.f };
+	Description.nsensors = 1;
+	Description.sensors = &Gyroscope;
 	Description.name = "Test";
 	const SDL_JoystickID Id = SDL_AttachVirtualJoystick(&Description);
 	SDL_Joystick* Device = Id ? SDL_OpenJoystick(Id) : nullptr;
@@ -277,15 +280,16 @@ static void TestCommands()
 	Do(IK_H, IST_Release);
 
 	// The mouse does not go through the curve of the sticks.
-	FLOAT X, Y;
-	UInput::ConsumeMouseLook(View, X, Y);
+	UInput::ConsumeLook(View);
 	Input->Bindings[IK_MouseX] = TEXT("Count bSteps | Axis aMouseX Speed=6");
 	Player->bSteps = 0;
 	Do(IK_MouseX, IST_Axis, 10.f);
 	Do(IK_MouseX, IST_Axis, 5.f);
-	Check("looking around with the mouse", UInput::ConsumeMouseLook(View, X, Y) && Player->bSteps == 2 && !Player->aMouseX);
-	Near("by how much", X, 0.9f);
-	Check("it is given out once", !UInput::ConsumeMouseLook(View, X, Y) && !X && !Y);
+	Check("looking around with the mouse", Player->bSteps == 2 && !Player->aMouseX);
+	const FPlayerLook Look = UInput::ConsumeLook(View);
+	Near("by how much", Look.MouseX, 0.9f);
+	Check("and only that", !Look.MouseY && !Look.GamepadX && !Look.GamepadY);
+	Check("it is given out once", !UInput::ConsumeLook(View).MouseX);
 	Input->Bindings[IK_I] = TEXT("Axis aMouseX Speed=6");
 	Do(IK_I, IST_Hold, 0.5f);
 	Near("keys look around in the other way", Player->aMouseX, 3.f);
@@ -404,6 +408,60 @@ static void TestVibration()
 	Manager->ElapsedTime = 1.9f;
 	Expect("from the start again", 0.2f, 32750, 0);
 	Check("and again", Manager->FFWaveform == Wave && Manager->CurrentSample == 0);
+}
+
+// Turning the gamepad itself turns the view.
+static void TestGyroscope(USDLClient* Client, SDL_Joystick* Device)
+{
+	Uint64 Time = 1000000000;
+	const auto Turn = [&](FLOAT Up, FLOAT Left, INT Times, Uint64 Step = 10000000)
+	{
+		const float Speeds[3] = { Up, Left, 5.f };
+		for (INT i = 0; i < Times; ++i)
+			SDL_SendJoystickVirtualSensorData(Device, SDL_SENSOR_GYRO, Time += Step, Speeds, 3);
+		View->UpdateInput(0, 0.01f);
+		return UInput::ConsumeLook(View);
+	};
+	const auto IsOn = [&]() { return SDL_GamepadSensorEnabled(Client->Gamepads[0], SDL_SENSOR_GYRO); };
+
+	UInput::ConsumeLook(View);
+	View->UpdateInput(0, 0.01f);
+	Check("the gyroscope is off at first", !IsOn() && !Turn(1.f, 1.f, 5).GamepadX);
+	Client->GyroAim = GYROAIM_Always;
+	View->UpdateInput(0, 0.01f);
+	Check("the gyroscope is switched on", IsOn());
+	Turn(0.f, 0.f, 1);
+	FPlayerLook Look = Turn(0.5f, -2.f, 10);
+	Near("turned to the right", Look.GamepadX, 0.2f);
+	Near("turned up", Look.GamepadY, 0.05f);
+	Look = Turn(0.f, 0.f, 1);
+	Check("it is given out once", !Look.GamepadX && !Look.GamepadY && !Look.MouseX);
+	Look = Turn(0.f, 1.f, 3, 200000000);
+	Check("gaps do not count", !Look.GamepadX);
+	const FLOAT Slow = PI / 1800.f;
+	Look = Turn(0.f, -Slow, 100);
+	Near("trembling counts little", Look.GamepadX, Slow * 0.1f);
+
+	// What the player sees of it.
+	APlayerController* const Player = new(UObject::CreatePackage(NULL, TEXT("InputTests"))) ATestPlayer;
+	Player->DesiredFOV = Player->DefaultFOV = 90.f;
+	FPlayerLook Quarter = {};
+	Quarter.GamepadX = PI / 2;
+	Quarter.GamepadY = -PI / 4;
+	Client->GyroSensitivity = 1.f;
+	Client->InvertMouse = 1;
+	Player->ApplyLook(Client, Quarter);
+	Check("the view turns as far as the gamepad", Player->Rotation.Yaw == 16384 && Player->Rotation.Pitch == -8192 && Player->bKeyboardLook);
+	Client->GyroAim = GYROAIM_Zoomed;
+	Player->ApplyLook(Client, Quarter);
+	Check("not without a scope", Player->Rotation.Yaw == 16384);
+	Player->DesiredFOV = 45.f;
+	Player->ApplyLook(Client, Quarter);
+	Check("half as far with a scope that halves the view", Player->Rotation.Yaw == 16384 + 8192);
+	Client->InvertMouse = 0;
+	Client->GyroAim = GYROAIM_Off;
+	View->UpdateInput(0, 0.01f);
+	Check("the gyroscope is switched off", !IsOn());
 }
 
 int main()
@@ -564,6 +622,7 @@ int main()
 	SDL_SetJoystickVirtualAxis(Device, 5, SDL_JOYSTICK_AXIS_MAX);
 	SDL_UpdateJoysticks();
 	Expect("the right trigger", "press(207)");
+	TestGyroscope(Client, Device);
 
 	// The same device read as a plain joystick: numbered buttons, the hat after the twelfth.
 	SDL_SetJoystickVirtualAxis(Device, 5, SDL_JOYSTICK_AXIS_MIN);

@@ -73,6 +73,7 @@ void UClient::StaticConstructor()
 	PTextureDetail = MakeEnum(GetClass(), TEXT("ETextureDetail"), { TEXT("UltraHigh"), TEXT("VeryHigh"), TEXT("High"), TEXT("Higher"),
 		TEXT("Normal"), TEXT("Lower"), TEXT("Low"), TEXT("VeryLow"), TEXT("UltraLow") });
 	PGamepadGlyphs = MakeEnum(GetClass(), TEXT("EGamepadGlyphs"), { TEXT("Auto"), TEXT("Xbox"), TEXT("PlayStation") });
+	PGyroAim = MakeEnum(GetClass(), TEXT("EGyroAim"), { TEXT("Off"), TEXT("Always"), TEXT("Zoomed") });
 
 	const TCHAR* const Window = TEXT("Client");
 	Script::Setting<UIntProperty>(this, TEXT("WindowedViewportX"), WindowedViewportX, Window);
@@ -106,6 +107,8 @@ void UClient::StaticConstructor()
 	Script::Setting<UFloatProperty>(this, TEXT("MouseSensitivityY"), MouseSensitivityY, Display);
 	Script::Setting<UBoolProperty>(this, TEXT("InvertMouse"), InvertMouse, Display);
 	Script::Setting(this, TEXT("GamepadGlyphs"), GamepadGlyphs, Display, PGamepadGlyphs);
+	Script::Setting(this, TEXT("GyroAim"), GyroAim, Display, PGyroAim);
+	Script::Setting<UFloatProperty>(this, TEXT("GyroSensitivity"), GyroSensitivity, Display);
 	Script::Setting<UBoolProperty>(this, TEXT("WideView"), WideView, Display);
 	Script::Setting<UBoolProperty>(this, TEXT("WideHud"), WideHud, Display);
 	Script::Setting<UBoolProperty>(this, TEXT("KeyPictures"), KeyPictures, Display);
@@ -115,6 +118,7 @@ void UClient::StaticConstructor()
 	WideView = WideHud = KeyPictures = OutlineText = 1;
 	MouseSensitivityX = 1.f;
 	MouseSensitivityY = 0.9f;
+	GyroSensitivity = 3.f;
 	unguard;
 }
 

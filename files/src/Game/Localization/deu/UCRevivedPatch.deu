@@ -144,6 +144,8 @@ MouseButton.Caption="TASTATUR UND MAUS"
 MouseButton.Hint="TASTEN UND MAUSEMPFINDLICHKEIT"
 ControllerButton.Caption="CONTROLLER"
 ControllerButton.Hint="OPTIONEN DES CONTROLLERS"
+GyroButton.Caption="GYROSKOP"
+GyroButton.Hint="ZIELEN DURCH DREHEN DES CONTROLLERS"
 
 [RevivedSettings_Detail]
 SubTitle="DETAILS"
@@ -226,6 +228,17 @@ TexturesButton.Caption="TEXTUREN"
 TexturesButton.Hint="SCHÄRFE VON TEXTUREN, MENÜS UND HUD"
 DetailButton.Caption="DETAILS"
 DetailButton.Hint="WELT, LICHTER UND EFFEKTE"
+
+[RevivedSettings_Gyro]
+SubTitle="GYROSKOP"
+OffText="AUS"
+AlwaysText="IMMER"
+ZoomedText="MIT ZIELFERNROHR"
+SensitivityText="EMPFINDLICHKEIT"
+UseOption.Caption="GYRO-ZIELEN"
+UseOption.Hint="ZIELEN DURCH DREHEN DES CONTROLLERS"
+SensitivitySlider.Caption="EMPFINDLICHKEIT"
+SensitivitySlider.Hint="BEI 100% DREHT SICH DIE SICHT SO WEIT WIE DER CONTROLLER"
 
 [RevivedSettings_HUD]
 SubTitle="HUD"

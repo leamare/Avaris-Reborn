@@ -288,6 +288,9 @@ void USDLViewport::HandleEvent(const SDL_Event& Event, FMotion& Motion)
 				Client->PressedStart |= 1 << Pad;
 		}
 		break;
+	case SDL_EVENT_GAMEPAD_SENSOR_UPDATE:
+		Client->GamepadTurned(Event.gsensor);
+		break;
 	case SDL_EVENT_GAMEPAD_ADDED:
 		Client->AddGamepad(Event.gdevice.which);
 		break;

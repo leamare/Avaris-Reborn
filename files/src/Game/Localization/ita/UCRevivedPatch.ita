@@ -144,6 +144,8 @@ MouseButton.Caption="TASTIERA E MOUSE"
 MouseButton.Hint="TASTI E SENSIBILITÀ DEL MOUSE"
 ControllerButton.Caption="CONTROLLER"
 ControllerButton.Hint="OPZIONI DEL CONTROLLER"
+GyroButton.Caption="GIROSCOPIO"
+GyroButton.Hint="MIRA RUOTANDO IL CONTROLLER"
 
 [RevivedSettings_Detail]
 SubTitle="DETTAGLI"
@@ -226,6 +228,17 @@ TexturesButton.Caption="TEXTURE"
 TexturesButton.Hint="NITIDEZZA DI TEXTURE, MENU E HUD"
 DetailButton.Caption="DETTAGLI"
 DetailButton.Hint="MONDO, LUCI ED EFFETTI"
+
+[RevivedSettings_Gyro]
+SubTitle="GIROSCOPIO"
+OffText="NO"
+AlwaysText="SEMPRE"
+ZoomedText="CON MIRINO"
+SensitivityText="SENSIBILITÀ"
+UseOption.Caption="MIRA"
+UseOption.Hint="MIRA RUOTANDO IL CONTROLLER"
+SensitivitySlider.Caption="SENSIBILITÀ"
+SensitivitySlider.Hint="AL 100% LA VISUALE GIRA QUANTO IL CONTROLLER"
 
 [RevivedSettings_HUD]
 SubTitle="HUD"

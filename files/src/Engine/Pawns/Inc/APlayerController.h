@@ -13,6 +13,7 @@
 	// AController interface.
 	AActor* GetViewTarget();
 	virtual UBOOL LocalPlayerController();
+	void ApplyLook(class UClient* Client, const struct FPlayerLook& Look);
 	virtual UBOOL WantsLedgeCheck();
 	virtual UBOOL StopAtLedge();
 

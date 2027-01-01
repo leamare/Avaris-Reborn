@@ -144,6 +144,8 @@ MouseButton.Caption="CLAVIER ET SOURIS"
 MouseButton.Hint="TOUCHES ET SENSIBILITÉ DE LA SOURIS"
 ControllerButton.Caption="MANETTE"
 ControllerButton.Hint="OPTIONS DE LA MANETTE"
+GyroButton.Caption="GYROSCOPE"
+GyroButton.Hint="VISER EN TOURNANT LA MANETTE"
 
 [RevivedSettings_Detail]
 SubTitle="DÉTAILS"
@@ -226,6 +228,17 @@ TexturesButton.Caption="TEXTURES"
 TexturesButton.Hint="NETTETÉ DES TEXTURES, MENUS ET HUD"
 DetailButton.Caption="DÉTAILS"
 DetailButton.Hint="MONDE, LUMIÈRES ET EFFETS"
+
+[RevivedSettings_Gyro]
+SubTitle="GYROSCOPE"
+OffText="NON"
+AlwaysText="TOUJOURS"
+ZoomedText="AVEC LUNETTE"
+SensitivityText="SENSIBILITÉ"
+UseOption.Caption="VISÉE"
+UseOption.Hint="VISER EN TOURNANT LA MANETTE"
+SensitivitySlider.Caption="SENSIBILITÉ"
+SensitivitySlider.Hint="À 100%, LA VUE TOURNE AUTANT QUE LA MANETTE"
 
 [RevivedSettings_HUD]
 SubTitle="HUD"

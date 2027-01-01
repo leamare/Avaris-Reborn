@@ -3,12 +3,13 @@
 //==============================================================================
 class RevivedSettings_Controls extends RevivedSettings_Menu;
 
-var() GUILabelButton btn_Mouse, btn_Controller;
+var() GUILabelButton btn_Mouse, btn_Controller, btn_Gyro;
 
 function InitOptions()
 {
 	pnl_Options.AddItem( btn_Mouse );
 	pnl_Options.AddItem( btn_Controller );
+	pnl_Options.AddItem( btn_Gyro );
 
 	Super.InitOptions();
 }
@@ -21,12 +22,15 @@ function CloseComplete( GUIComponent Sender, EAnimationType Type )
 		OpenMenu("UCRevivedPatch.RevivedSettings_Mouse");
 	else if ( Selected == btn_Controller )
 		OpenMenu("UCMenu.UC2Settings_Controller");
+	else if ( Selected == btn_Gyro )
+		OpenMenu("UCRevivedPatch.RevivedSettings_Gyro");
 }
 
 event Free()
 {
 	btn_Mouse = None;
 	btn_Controller = None;
+	btn_Gyro = None;
 	Super.Free();
 }
 
@@ -57,4 +61,16 @@ defaultproperties
 		OnClick=ButtonClick
 	End Object
 	btn_Controller=ControllerButton
+
+	Begin Object Class=GUILabelButton Name=GyroButton
+		WinWidth=0.429688
+		WinHeight=0.034375
+		WinLeft=0.076563
+		WinTop=0.454167
+		Caption="GYROSCOPE"
+		Hint="AIM BY TURNING THE CONTROLLER"
+		TabOrder=4
+		OnClick=ButtonClick
+	End Object
+	btn_Gyro=GyroButton
 }

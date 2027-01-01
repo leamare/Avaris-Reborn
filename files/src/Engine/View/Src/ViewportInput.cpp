@@ -78,6 +78,8 @@ void UViewport::UpdateGamepad(FLOAT DeltaSeconds)
 			Input->DirectAxis(Axis.Key, Axis.New, DeltaSeconds);
 	if (!bConnected)
 		return;
+	if (Client->GyroAim != GYROAIM_Off && (!GUIController || !GUIController->bActive))
+		Input->TurnGamepad(State.TurnedX, State.TurnedY);
 
 	if (GamepadRepeatKey != IK_None && appSeconds() >= GamepadRepeatTime)
 	{

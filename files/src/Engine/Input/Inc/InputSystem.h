@@ -10,6 +10,13 @@ struct FAlias
 	FStringNoInit	Command;
 };
 
+// How far the mouse and the gamepad itself have moved.
+struct FPlayerLook
+{
+	FLOAT			MouseX, MouseY;
+	FLOAT			GamepadX, GamepadY;			// Radians.
+};
+
 // Each key is bound to a line of commands with | between them. Button, Pulse, Toggle, Count and Axis change variables of
 // the player that scripts have marked with "input". All others go to the viewport, when the key is pressed, or when it is
 // let go if they begin with OnRelease.
@@ -36,8 +43,10 @@ class ENGINE_API UInput : public USubsystem
 	void ReadInput(FLOAT DeltaSeconds, FOutputDevice& Ar);			// At the end of each frame. -1: nothing moves.
 	void ResetInput();												// Lets go of all keys.
 
-	// How far the mouse has moved since the last call. It has a way of its own, past the curve for sticks in the scripts.
-	static UBOOL ConsumeMouseLook(UViewport* Viewport, FLOAT& OutX, FLOAT& OutY);
+	// How far the mouse and the gamepad itself have moved since the last call. They have a way of their own, past the
+	// curve for sticks in the scripts.
+	static FPlayerLook ConsumeLook(UViewport* Viewport);
+	void TurnGamepad(FLOAT X, FLOAT Y)				{ Look.GamepadX += X; Look.GamepadY += Y; }
 
 	const TCHAR* GetKeyName(EInputKey Key) const;					// As in the settings.
 	const TCHAR* GetLocalizedKeyName(EInputKey Key) const;			// As the system calls it.
@@ -57,7 +66,7 @@ class ENGINE_API UInput : public USubsystem
 private:
 	UEnum*			KeyNames;
 	BYTE			IsDown[IK_MAX];
-	FLOAT			MouseLookX, MouseLookY;
+	FPlayerLook		Look;
 
 	// What is being processed.
 	EInputKey		Key;

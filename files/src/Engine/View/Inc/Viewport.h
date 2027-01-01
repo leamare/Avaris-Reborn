@@ -146,6 +146,7 @@ struct FGamepadState
 	enum { MAX_GAMEPADS = 4, NUM_BUTTONS = 16, NUM_ANALOG_BUTTONS = 8, PRESSED_AMOUNT = 30 };
 	FLOAT LeftX, LeftY, RightX, RightY;						// -1..1, right and up are positive.
 	BYTE Buttons[NUM_BUTTONS];								// How far each button is pressed.
+	FLOAT TurnedX, TurnedY;									// How far it was turned since the last time, in radians to the right and up.
 	UBOOL IsPlayStation;
 };
 

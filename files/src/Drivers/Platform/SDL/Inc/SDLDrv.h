@@ -24,6 +24,11 @@ class USDLClient : public UClient
 	SDL_Joystick*		Joystick = nullptr;	// Only with UseJoystick.
 	SDL_Gamepad*		Gamepads[FGamepadState::MAX_GAMEPADS] = {};
 	DWORD				PressedStart = 0;	// One bit for each gamepad.
+	struct
+	{
+		FLOAT			X, Y;
+		Uint64			Time;			// Of the last value, in nanoseconds.
+	}					Gyros[FGamepadState::MAX_GAMEPADS] = {};	// How far each gamepad was turned since ReadGamepad.
 	FSDLStartupScreens*	StartupScreens = nullptr;
 
 	USDLClient() {}
@@ -50,6 +55,7 @@ class USDLClient : public UClient
 	void AddGamepad(SDL_JoystickID Id);
 	void RemoveGamepad(SDL_JoystickID Id);
 	INT FindGamepad(SDL_JoystickID Id) const;
+	void GamepadTurned(const SDL_GamepadSensorEvent& Event);
 	void LetPlayersJoin();
 	void DrawSharedWindow();
 };

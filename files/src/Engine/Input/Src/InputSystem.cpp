@@ -151,13 +151,11 @@ void UInput::ReadInput(FLOAT DeltaSeconds, FOutputDevice& Ar)
 	unguard;
 }
 
-UBOOL UInput::ConsumeMouseLook(UViewport* Viewport, FLOAT& OutX, FLOAT& OutY)
+FPlayerLook UInput::ConsumeLook(UViewport* Viewport)
 {
-	UInput* const Input = Viewport->Input;
-	OutX = Input->MouseLookX;
-	OutY = Input->MouseLookY;
-	Input->MouseLookX = Input->MouseLookY = 0.f;
-	return OutX != 0.f || OutY != 0.f;
+	const FPlayerLook Result = Viewport->Input->Look;
+	Viewport->Input->Look = FPlayerLook();
+	return Result;
 }
 
 /*-----------------------------------------------------------------------------
@@ -241,7 +239,7 @@ void UInput::MoveAxis(const TCHAR* Text, FOutputDevice& Ar)
 	else if (Action == IST_Axis)
 	{
 		const UBOOL IsMouse = Key == IK_MouseX || Key == IK_MouseY;
-		FLOAT& Target = IsMouse && Name == TEXT("aMouseX") ? MouseLookX : IsMouse && Name == TEXT("aMouseY") ? MouseLookY : *Axis;
+		FLOAT& Target = IsMouse && Name == TEXT("aMouseX") ? Look.MouseX : IsMouse && Name == TEXT("aMouseY") ? Look.MouseY : *Axis;
 		Target += 0.01f * Delta * Speed * Invert;
 	}
 	unguard;

@@ -439,20 +439,28 @@ UBOOL AController::Tick(FLOAT DeltaSeconds, ELevelTick TickType)
 	Players.
 -----------------------------------------------------------------------------*/
 
-// The mouse turns the view directly, without the axes of the input system.
-static void ApplyMouseLook(APlayerController* Player, UClient* Client, FLOAT LookX, FLOAT LookY)
+// The mouse and the gyroscope of a gamepad turn the view directly, without the axes of the input system.
+void APlayerController::ApplyLook(UClient* Client, const FPlayerLook& Look)
 {
-	if (Player->bInterpolating || (Player->Pawn && Player->Pawn->bInterpolating))
+	if (bInterpolating || (Pawn && Pawn->bInterpolating))
 		return;
-	// 20 (scale of the axes of a PC) * 32 (UpdateRotation of the scripts).
-	const FLOAT Scale = 640.f * Player->DesiredFOV / 90.f;
-	Player->Rotation.Yaw += appRound(LookX * Client->MouseSensitivityX * Scale);
-	Player->Rotation.Pitch += appRound(LookY * Client->MouseSensitivityY * (Client->InvertMouse ? -Scale : Scale));
-	if (LookY != 0.f)
+	const FLOAT Zoom = DesiredFOV / 90.f;
+	const FLOAT MouseScale = 640.f * Zoom;					// 20 (scale of the axes of a PC) * 32 (UpdateRotation of the scripts).
+	FLOAT Yaw = Look.MouseX * Client->MouseSensitivityX * MouseScale;
+	FLOAT Pitch = Look.MouseY * Client->MouseSensitivityY * (Client->InvertMouse ? -MouseScale : MouseScale);
+	if (Client->GyroAim == GYROAIM_Always || (Client->GyroAim == GYROAIM_Zoomed && DesiredFOV < DefaultFOV))
+	{
+		const FLOAT GyroScale = 32768.f / PI * Client->GyroSensitivity * Zoom;
+		Yaw += Look.GamepadX * GyroScale;
+		Pitch += Look.GamepadY * GyroScale;
+	}
+	Rotation.Yaw += appRound(Yaw);
+	Rotation.Pitch += appRound(Pitch);
+	if (Pitch != 0.f)
 	{
 		// As the scripts do for the axis, so that the view does not go back to the middle.
-		Player->bCenterView = 0;
-		Player->bKeyboardLook = 1;
+		bCenterView = 0;
+		bKeyboardLook = 1;
 	}
 }
 
@@ -463,9 +471,8 @@ static void ReadPlayerInput(APlayerController* Player, FLOAT DeltaSeconds)
 	if (!Player->PlayerInput)
 		return;
 	UViewport* const Viewport = Cast<UViewport>(Player->Player);
-	FLOAT LookX = 0.f, LookY = 0.f;
-	if (Viewport && UInput::ConsumeMouseLook(Viewport, LookX, LookY))
-		ApplyMouseLook(Player, Viewport->GetOuterUClient(), LookX, LookY);
+	if (Viewport)
+		Player->ApplyLook(Viewport->GetOuterUClient(), UInput::ConsumeLook(Viewport));
 	Player->Player->ReadInput(DeltaSeconds);
 	Player->eventPlayerTick(DeltaSeconds);
 	Player->Player->ReadInput(-1.f);

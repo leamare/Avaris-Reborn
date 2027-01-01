@@ -144,6 +144,8 @@ MouseButton.Caption="Клавиатура и мышь"
 MouseButton.Hint="Клавиши и чувствительность мыши"
 ControllerButton.Caption="Геймпад"
 ControllerButton.Hint="Настройки геймпада"
+GyroButton.Caption="Гироскоп"
+GyroButton.Hint="Прицеливание поворотом геймпада"
 
 [RevivedSettings_Detail]
 SubTitle="ДЕТАЛИЗАЦИЯ"
@@ -226,6 +228,17 @@ TexturesButton.Caption="Текстуры"
 TexturesButton.Hint="Чёткость текстур, меню и интерфейса"
 DetailButton.Caption="Детализация"
 DetailButton.Hint="Мир, свет и эффекты"
+
+[RevivedSettings_Gyro]
+SubTitle="ГИРОСКОП"
+OffText="Выкл."
+AlwaysText="Всегда"
+ZoomedText="С прицелом"
+SensitivityText="Чувствительность"
+UseOption.Caption="Прицеливание"
+UseOption.Hint="Прицеливание поворотом геймпада"
+SensitivitySlider.Caption="Чувствительность"
+SensitivitySlider.Hint="При 100% взгляд поворачивается так же, как геймпад"
 
 [RevivedSettings_HUD]
 SubTitle="ИНТЕРФЕЙС"

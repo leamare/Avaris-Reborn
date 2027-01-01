@@ -55,8 +55,7 @@ void ULevel::TickActors(ELevelTick TickType, FLOAT DeltaSeconds)
 // Takes the input away, so that it does not act later. Only the scripts for the pause see it.
 static void TickPausedPlayer(APlayerController* Player, FLOAT DeltaSeconds)
 {
-	FLOAT LookX, LookY;
-	UInput::ConsumeMouseLook((UViewport*)Player->Player, LookX, LookY);
+	UInput::ConsumeLook((UViewport*)Player->Player);
 	Player->Player->ReadInput(DeltaSeconds);
 	if (Player->PlayerInput)
 		Player->PlayerInput->eventPlayerInput(DeltaSeconds);

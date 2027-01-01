@@ -9,6 +9,14 @@ enum EGamepadGlyphs
 	GAMEPADGLYPHS_PlayStation,
 };
 
+// When turning the gamepad itself turns the view.
+enum EGyroAim
+{
+	GYROAIM_Off,
+	GYROAIM_Always,
+	GYROAIM_Zoomed,											// While a scope makes the view narrower.
+};
+
 class ENGINE_API UClient : public UObject
 {
 	DECLARE_ABSTRACT_CLASS(UClient, UObject, CLASS_Config, Engine)
@@ -22,6 +30,7 @@ class ENGINE_API UClient : public UObject
 	class ULoadSaveManager*		LoadSaveManager;
 	UEnum*						PTextureDetail;
 	UEnum*						PGamepadGlyphs;
+	UEnum*						PGyroAim;
 
 	// Settings.
 	INT							WindowedViewportX, WindowedViewportY;
@@ -33,6 +42,7 @@ class ENGINE_API UClient : public UObject
 	FLOAT						MaxDistortion;				// How far heat and shields move the picture, in pixels.
 	FLOAT						MouseSensitivityX;			// The player's profile has those of the gamepad.
 	FLOAT						MouseSensitivityY;
+	FLOAT						GyroSensitivity;			// 1: the view turns as far as the gamepad.
 	BITFIELD					InvertMouse;
 	BITFIELD					CaptureMouse;
 	BITFIELD					NoLighting;
@@ -43,6 +53,7 @@ class ENGINE_API UClient : public UObject
 	BITFIELD					Projectors;
 	BITFIELD					ReportDynamicUploads;
 	BYTE						GamepadGlyphs;				// EGamepadGlyphs
+	BYTE						GyroAim;					// EGyroAim
 	BITFIELD					WideView GCC_PACK(4);		// A window wider than 4:3 shows more at the sides.
 	BITFIELD					WideHud;					// And has the HUD at its edges.
 	BITFIELD					KeyPictures;				// Prompts show pictures of keys, not only their names.

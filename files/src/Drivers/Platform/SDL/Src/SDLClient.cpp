@@ -277,6 +277,7 @@ void USDLClient::AddGamepad(SDL_JoystickID Id)
 		if (Gamepads[Index])
 			continue;
 		Gamepads[Index] = SDL_OpenGamepad(Id);
+		Gyros[Index] = {};
 		if (Gamepads[Index])
 			debugf(NAME_Init, TEXT("Gamepad %i: %s"), Index, appFromAnsi(SDL_GetGamepadName(Gamepads[Index])));
 		else
@@ -308,6 +309,30 @@ INT USDLClient::FindGamepad(SDL_JoystickID Id) const
 	return INDEX_NONE;
 }
 
+// Adds up what the gyroscope says, which is more often than there are frames.
+void USDLClient::GamepadTurned(const SDL_GamepadSensorEvent& Event)
+{
+	guard(USDLClient::GamepadTurned);
+	const INT Index = FindGamepad(Event.which);
+	if (Index == INDEX_NONE || Event.sensor != SDL_SENSOR_GYRO)
+		return;
+	auto& Gyro = Gyros[Index];
+	const Uint64 Time = Event.sensor_timestamp ? Event.sensor_timestamp : Event.timestamp;
+	const Uint64 Passed = Gyro.Time && Time > Gyro.Time ? Time - Gyro.Time : 0;
+	Gyro.Time = Time;
+	const Uint64 Longest = 100000000;					// After a gap nobody knows how it was turned.
+	if (Passed > Longest)
+		return;
+
+	// A gamepad that lies still is never quite silent. What is slower than a degree in a second counts less and less.
+	const FLOAT Quiet = PI / 180.f;
+	const FLOAT Speed = appSqrt(Square(Event.data[0]) + Square(Event.data[1]));
+	const FLOAT Seconds = Passed * 1e-9f * Min(Speed / Quiet, 1.f);
+	Gyro.X -= Event.data[1] * Seconds;					// SDL counts against the clock: to the left and up.
+	Gyro.Y += Event.data[0] * Seconds;
+	unguard;
+}
+
 UBOOL USDLClient::ReadGamepad(INT Index, FGamepadState& State)
 {
 	guard(USDLClient::ReadGamepad);
@@ -336,6 +361,14 @@ UBOOL USDLClient::ReadGamepad(INT Index, FGamepadState& State)
 	State.LeftY = -Stick(SDL_GAMEPAD_AXIS_LEFTY);
 	State.RightX = Stick(SDL_GAMEPAD_AXIS_RIGHTX);
 	State.RightY = -Stick(SDL_GAMEPAD_AXIS_RIGHTY);
+
+	// It costs the battery of the gamepad something, so it is off as long as nobody wants it.
+	const bool WantsGyro = GyroAim != GYROAIM_Off;
+	if (SDL_GamepadSensorEnabled(Gamepad, SDL_SENSOR_GYRO) != WantsGyro && SDL_GamepadHasSensor(Gamepad, SDL_SENSOR_GYRO))
+		SDL_SetGamepadSensorEnabled(Gamepad, SDL_SENSOR_GYRO, WantsGyro);
+	State.TurnedX = Gyros[Index].X;
+	State.TurnedY = Gyros[Index].Y;
+	Gyros[Index].X = Gyros[Index].Y = 0.f;
 
 	const SDL_GamepadType Type = SDL_GetGamepadType(Gamepad);
 	State.IsPlayStation = Type == SDL_GAMEPAD_TYPE_PS3 || Type == SDL_GAMEPAD_TYPE_PS4 || Type == SDL_GAMEPAD_TYPE_PS5;

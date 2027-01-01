@@ -144,6 +144,8 @@ MouseButton.Caption="TECLADO Y RATÓN"
 MouseButton.Hint="TECLAS Y SENSIBILIDAD DEL RATÓN"
 ControllerButton.Caption="MANDO"
 ControllerButton.Hint="OPCIONES DEL MANDO"
+GyroButton.Caption="GIROSCOPIO"
+GyroButton.Hint="APUNTA GIRANDO EL MANDO"
 
 [RevivedSettings_Detail]
 SubTitle="DETALLES"
@@ -226,6 +228,17 @@ TexturesButton.Caption="TEXTURAS"
 TexturesButton.Hint="NITIDEZ DE TEXTURAS, MENÚS Y HUD"
 DetailButton.Caption="DETALLES"
 DetailButton.Hint="MUNDO, LUCES Y EFECTOS"
+
+[RevivedSettings_Gyro]
+SubTitle="GIROSCOPIO"
+OffText="NO"
+AlwaysText="SIEMPRE"
+ZoomedText="CON MIRA"
+SensitivityText="SENSIBILIDAD"
+UseOption.Caption="APUNTAR"
+UseOption.Hint="APUNTA GIRANDO EL MANDO"
+SensitivitySlider.Caption="SENSIBILIDAD"
+SensitivitySlider.Hint="AL 100% LA VISTA GIRA TANTO COMO EL MANDO"
 
 [RevivedSettings_HUD]
 SubTitle="HUD"
