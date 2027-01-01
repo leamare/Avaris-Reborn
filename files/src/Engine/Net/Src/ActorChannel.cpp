@@ -107,7 +107,8 @@ void UActorChannel::SetChannelActor(AActor* InActor)
 
 void UActorChannel::SetClosingFlag()
 {
-	if (Actor)
+	// The next channel of the same actor can be there before the end of this one.
+	if (Actor && Connection->ActorChannels.FindRef(Actor) == this)
 		Connection->ActorChannels.Remove(Actor);
 	UChannel::SetClosingFlag();
 }
@@ -245,6 +246,9 @@ void UActorChannel::ReceivedBunch(FInBunch& Bunch)
 
 bool UActorChannel::ReceiveNewActor(FInBunch& Bunch, bool& bSpawned)
 {
+	// Only the server says which actors there are.
+	if (!Connection->Driver->ServerConnection)
+		return false;
 	if (!Bunch.bOpen)
 	{
 		warnf(TEXT("Channel %i begins without an actor"), ChIndex);

@@ -9,6 +9,9 @@ static const INT PacketHeaders = 20 + 8 + 4;
 static const INT MaxPacketsPerTick = 8192;
 static const INT DefaultConnectionsPerMinute = 5;
 
+// Those who have not logged in yet. Anybody can send packets from addresses that are not theirs, each one makes a connection.
+static const INT MaxStrangers = 32;
+
 IMPLEMENT_CLASS(UTcpipConnection);
 
 UTcpipConnection::UTcpipConnection(SOCKET InSocket, UNetDriver* InDriver, const FIpAddr& InRemoteAddr, EConnectionState InState, const FURL& InURL)
@@ -188,12 +191,18 @@ UTcpipConnection* UTcpNetDriver::FindConnection(const FIpAddr& Address)
 UTcpipConnection* UTcpNetDriver::AcceptConnection(const FIpAddr& Address)
 {
 	guard(UTcpNetDriver::AcceptConnection);
-	INT Recent = 0;
+	INT Recent = 0, NumStrangers = 0;
+	UTcpipConnection* OldestStranger = NULL;
 	for (INT Index = 0; Index < ClientConnections.Num(); ++Index)
 	{
-		const UTcpipConnection* Client = (UTcpipConnection*)ClientConnections(Index);
+		UTcpipConnection* Client = (UTcpipConnection*)ClientConnections(Index);
 		if (Client->RemoteAddr.Addr == Address.Addr && Client->OpenedTime > appSeconds() - 60.0)
 			++Recent;
+		if (Client->bPassedChallenge)
+			continue;
+		++NumStrangers;
+		if (!OldestStranger || Client->OpenedTime < OldestStranger->OpenedTime)
+			OldestStranger = Client;
 	}
 	const INT Limit = MaxConnPerIPPerMinute ? MaxConnPerIPPerMinute : DefaultConnectionsPerMinute;
 	if (Recent >= Limit)
@@ -204,6 +213,8 @@ UTcpipConnection* UTcpNetDriver::AcceptConnection(const FIpAddr& Address)
 	}
 	if (Notify->NotifyAcceptingConnection() != ACCEPTC_Accept)
 		return NULL;
+	if (NumStrangers >= MaxStrangers)
+		delete OldestStranger;
 
 	UTcpipConnection* Client = new UTcpipConnection(Socket, this, Address, USOCK_Open, FURL());
 	Client->URL.Host = Address.GetString(0);

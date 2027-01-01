@@ -199,11 +199,19 @@ void ULevel::ReceivedFromServer(UNetConnection* Connection, const TCHAR* Text)
 	}
 }
 
+// HELLO, LOGIN, HAVE and SKIP for packages, JOIN, and JOINSPLIT for each further player. What comes at a wrong time does nothing:
+// the list of packages has to stay as it is as soon as there are actors on their way.
 void ULevel::ReceivedFromClient(UNetConnection* Connection, const TCHAR* Text)
 {
+	// Refused, but the rest of the packet is still there.
+	if (Connection->State == USOCK_Closed)
+		return;
+	const UBOOL HasLogin = Connection->bPassedChallenge;
+	const UBOOL HasJoined = Connection->bValidated;
 	if (ParseCommand(&Text, TEXT("HELLO")))
 	{
-		ReceivedHello(Connection, Text);
+		if (!HasLogin)
+			ReceivedHello(Connection, Text);
 	}
 	else if (ParseCommand(&Text, TEXT("NETSPEED")))
 	{
@@ -215,19 +223,22 @@ void ULevel::ReceivedFromClient(UNetConnection* Connection, const TCHAR* Text)
 		FGuid Guid(0,0,0,0);
 		INT Generation = 0;
 		Parse(Text, TEXT("GUID="), Guid);
-		if (Parse(Text, TEXT("GEN="), Generation))
+		if (Parse(Text, TEXT("GEN="), Generation) && HasLogin && !HasJoined)
 			Connection->PackageMap->SetRemoteGeneration(Guid, Generation);
 	}
 	else if (ParseCommand(&Text, TEXT("SKIP")))
 	{
 		FGuid Guid(0,0,0,0);
 		Parse(Text, TEXT("GUID="), Guid);
+		if (!HasLogin || HasJoined)
+			return;
 		debugf(TEXT("User skipped download of %s"), Guid.String());
 		Connection->PackageMap->RemovePackage(Guid);
 	}
 	else if (ParseCommand(&Text, TEXT("LOGIN")))
 	{
-		ReceivedLogin(Connection, Text);
+		if (!HasLogin)
+			ReceivedLogin(Connection, Text);
 	}
 	else if (ParseCommand(&Text, TEXT("JOIN")))
 	{
@@ -271,7 +282,7 @@ void ULevel::ReceivedHello(UNetConnection* Connection, const TCHAR* Text)
 		return;
 	}
 	Connection->NegotiatedVer = Min(Version, ENGINE_VERSION);
-	Connection->Challenge = appCycles();
+	Connection->Challenge = (appCycles() ^ (appRand() << 8)) | 1;
 	const INT HasStatistics = GetLevelInfo()->Game->bEnableStatLogging;
 	Connection->Logf(TEXT("CHALLENGE VER=%i CHALLENGE=%i STATS=%i"), Connection->NegotiatedVer, Connection->Challenge, HasStatistics);
 	Connection->FlushNet();
@@ -281,7 +292,7 @@ void ULevel::ReceivedLogin(UNetConnection* Connection, const TCHAR* Text)
 {
 	guard(ULevel::ReceivedLogin);
 	INT Response = 0;
-	if (!Parse(Text, TEXT("RESPONSE="), Response) || Engine->ChallengeResponse(Connection->Challenge) != Response)
+	if (!Connection->Challenge || !Parse(Text, TEXT("RESPONSE="), Response) || Engine->ChallengeResponse(Connection->Challenge) != Response)
 	{
 		debugf(NAME_DevNet, TEXT("Client %s failed CHALLENGE."), *Connection->LowLevelGetRemoteAddress());
 		RefuseClient(Connection, TEXT("CHALLENGE"));
@@ -367,11 +378,13 @@ void ULevel::ReceivedJoin(UNetConnection* Connection)
 	unguard;
 }
 
+static const INT MaxPlayersOfMachine = 4;
+
 // Another player on the same machine. All players of a machine share one connection, and stay or leave together.
 void ULevel::ReceivedJoinSplit(UNetConnection* Connection, const TCHAR* Text)
 {
 	guard(ULevel::ReceivedJoinSplit);
-	if (!Connection->bPassedChallenge)
+	if (!Connection->bPassedChallenge || !Connection->Actor)
 	{
 		RefuseClient(Connection, TEXT("CHALLENGE"));
 		return;
@@ -380,6 +393,11 @@ void ULevel::ReceivedJoinSplit(UNetConnection* Connection, const TCHAR* Text)
 	FString Request = Connection->RequestURL;
 	Parse(Text, TEXT("GAMEPAD="), Gamepad);
 	Parse(Text, TEXT("URL="), Request);
+	if (Gamepad < 0 || Gamepad >= MaxPlayersOfMachine || Connection->Children.Num() >= MaxPlayersOfMachine - 1)
+	{
+		debugf(NAME_DevSplitScreen, TEXT("No further player for gamepad %d"), Gamepad);
+		return;
+	}
 	for (INT Index = 0; Index < Connection->Children.Num(); ++Index)
 	{
 		const APlayerController* const Player = Connection->Children(Index)->Actor;

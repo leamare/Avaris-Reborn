@@ -134,6 +134,28 @@ static void TestServer()
 	Connection = Connect();
 	Level->NotifyReceivedText(Connection, TEXT("HELLO MINVER=1 VER=1"));
 	Expect(Connection->State == USOCK_Closed, "too old");
+
+	// What follows a refusal in the same packet, and what comes out of its order.
+	Level->NotifyReceivedText(Connection, TEXT("NETSPEED 5000"));
+	Expect(Connection->CurrentNetSpeed == 10000, "nothing counts after a refusal");
+	Connection = Connect();
+	Level->NotifyReceivedText(Connection, TEXT("LOGIN RESPONSE=0 URL=?Name=Nobody"));
+	Expect(Connection->State == USOCK_Closed && !Connection->bPassedChallenge, "no login without a challenge");
+	Connection = Connect();
+	Connection->bPassedChallenge = 1;
+	Connection->Challenge = 7;
+	Level->NotifyReceivedText(Connection, TEXT("HELLO MINVER=1 VER=1"));
+	Level->NotifyReceivedText(Connection, TEXT("LOGIN RESPONSE=1 URL=?Name=Somebody"));
+	Expect(Connection->State == USOCK_Open && Connection->Challenge == 7 && Connection->RequestURL == TEXT(""), "one login only");
+	Level->NotifyReceivedText(Connection, TEXT("JOINSPLIT GAMEPAD=1"));
+	Expect(Connection->State == USOCK_Closed && Connection->Children.Num() == 0, "no second player before the first");
+	Connection = Connect();
+	Connection->bPassedChallenge = 1;
+	Connection->Actor = Make<APlayerController>();
+	Level->NotifyReceivedText(Connection, TEXT("JOINSPLIT GAMEPAD=4"));
+	Level->NotifyReceivedText(Connection, TEXT("JOINSPLIT"));
+	Expect(Connection->State == USOCK_Open && Connection->Children.Num() == 0, "no player without one of the four gamepads");
+	Connection->Actor = NULL;
 }
 
 static void TestClient()
