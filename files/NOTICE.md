@@ -51,6 +51,8 @@ Bundled or linked libraries retain their own licenses. The packages made by `pac
 
 `src/ThirdParty/meshoptimizer` makes strips of triangles and orders them for the graphics card. Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License, the text is in `src/ThirdParty/meshoptimizer/LICENSE`.
 
+`src/ThirdParty/imgui` is [Dear ImGui](https://github.com/ocornut/imgui) 1.93.1, branch docking, with its SDL3 backend, unmodified. The interface of the editor is made with it. Copyright (c) 2014-2026 Omar Cornut, MIT License, the text is in `src/ThirdParty/imgui/LICENSE`.
+
 Builds contain [Bullet](https://github.com/bulletphysics/bullet3) 3.25, zlib License. `tools/fetch_bullet.py` fetches its unmodified source, it is not in this repository. The option `AVARIS_BULLET=OFF`, or `--no-bullet` for Windows, builds without it.
 
 Builds contain [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) (commit f20ff1b) and its model of English phonemes, which find the shapes of a mouth for a voice. Copyright (c) 1999-2016 Carnegie Mellon University, the model Copyright (c) 2015 Alpha Cephei Inc., BSD License; the texts are `LICENSE` and `README` in `System/Speech` of a build. `tools/fetch_pocketsphinx.py` fetches the unmodified source, it is not in this repository. The option `AVARIS_SPEECH=OFF` builds the Linux version without it. How it is set up follows [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) by Daniel S. Wolf.

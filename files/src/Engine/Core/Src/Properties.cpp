@@ -265,6 +265,8 @@ void UIntProperty::Link(FArchive& Ar, UProperty* Prev)
 	// Some native variables are declared as int in the scripts and hold a pointer.
 	if (GetOuterUField() == UObject::StaticClass() && !appStricmp(GetName(), TEXT("ObjectInternal")))
 		Size = sizeof(PTRINT);
+	else if (!appStricmp(GetName(), TEXT("ConstraintsVtbl")))
+		Size = sizeof(PTRINT);
 	else if (PropertyFlags & CPF_Native)
 		for (const TCHAR* Pointer : { TEXT("ExecVtbl"), TEXT("vfOut"), TEXT("vfExec") })
 			if (!appStricmp(GetName(), Pointer))

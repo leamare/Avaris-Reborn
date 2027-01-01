@@ -138,6 +138,8 @@ UViewport* USDLClient::NewViewport(const FName Name)
 void USDLClient::Tick(FLOAT)
 {
 	guard(USDLClient::Tick);
+	if (GIsEditor)
+		return;				// It draws its window itself.
 	LetPlayersJoin();
 	if (Viewports.Num() > 1 && static_cast<USDLViewport*>(Viewports(1))->Host)
 	{

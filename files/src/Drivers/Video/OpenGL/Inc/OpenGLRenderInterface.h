@@ -25,6 +25,7 @@ public:
 	void Unlocked();
 	void PushHit(const BYTE* Data, INT Count) { Hits.Push(Data, Count); }
 	void PopHit(INT Count, UBOOL Force) { Hits.Pop(Count, Force); }
+	bool HasPendingFrame() const { return Pending; }
 	const FOpenGLFrame& GetFrame() { Pending = false; return Frame; }
 
 	void PushState();
@@ -110,6 +111,7 @@ private:
 		FMatrix SpecularMaskTextureTransform = FMatrix::Identity;
 		INT MaterialFlags = 0;
 		INT TwoSided = 0;
+		INT Wireframe = 0;
 		INT OptimizedShaderTwoSided = 0;
 		bool HasOptimizedShader = false;
 		bool HasFinalBlend = false;

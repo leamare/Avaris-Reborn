@@ -183,6 +183,8 @@ void USDLViewport::SetMouseCapture(UBOOL Capture, UBOOL Clip, UBOOL)
 void USDLViewport::UpdateInput(UBOOL Reset, FLOAT DeltaSeconds)
 {
 	guard(USDLViewport::UpdateInput);
+	if (GIsEditor)
+		return;				// The events are for its interface.
 	if (Host)
 	{
 		// Keyboard and mouse belong to the first player.

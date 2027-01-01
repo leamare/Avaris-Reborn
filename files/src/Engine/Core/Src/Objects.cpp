@@ -101,7 +101,14 @@ void UObject::Modify()
 {
 	guard(UObject::Modify);
 	if (GUndo && ObjectFlags & RF_Transactional)
+	{
 		GUndo->SaveObject(this);
+		UObject* Package = this;
+		while (Package->Outer)
+			Package = Package->Outer;
+		if (Package->IsA(UPackage::StaticClass()))
+			static_cast<UPackage*>(Package)->bDirty = 1;
+	}
 	unguardobj;
 }
 

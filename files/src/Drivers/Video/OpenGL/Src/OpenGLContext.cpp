@@ -1116,7 +1116,7 @@ void FOpenGLContext::RenderOcclusion(const FOpenGLFrame& Frame)
 	OcclusionRendered = true;
 }
 
-bool FOpenGLContext::Render(const FOpenGLFrame& Frame)
+bool FOpenGLContext::Render(const FOpenGLFrame& Frame, bool Show)
 {
 	if (!Context)
 		return Fail("OpenGL ES is not initialized");
@@ -1138,7 +1138,8 @@ bool FOpenGLContext::Render(const FOpenGLFrame& Frame)
 		BeginPass(Main.Framebuffer, Frame.ClearColor);
 		Drawn = DrawFrame(Frame, PASS_All, Main.Width, Main.Height);
 	}
-	Present();
+	if (Show)
+		Present();
 	DestroyReleasedTextures();
 	++FrameCount;
 	if (const GLenum Code = glGetError())

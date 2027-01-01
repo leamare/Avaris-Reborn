@@ -73,7 +73,7 @@ public:
 	// 0 as the sampler does it, 1 bicubic, 2 edge-adaptive. Overlay is everything drawn over the scene: HUD and menus.
 	void SetTextureFilter(int World, int Overlay) { WorldFilter = World; OverlayFilter = Overlay; }
 	void SetAnisotropy(int Samples) { Anisotropy = Samples; }
-	bool Render(const FOpenGLFrame& Frame);
+	bool Render(const FOpenGLFrame& Frame, bool Show = true);
 	bool ReadPixels(std::vector<uint8_t>& Output);
 	bool ReadTargetPixels(const FOpenGLTexture* Target, std::vector<uint8_t>& Output);
 	void SetDefaultTextureLodBias(float Bias) { LightmapLodBias = Bias; }

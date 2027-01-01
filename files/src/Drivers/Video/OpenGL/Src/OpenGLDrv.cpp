@@ -53,10 +53,11 @@ UBOOL UOpenGLRenderDevice::ApplySceneSettings()
 	RenderScale = Clamp<INT>(RenderScale, 50, 100);
 	Upscaling = Clamp<INT>(Upscaling, 0, 1);
 	FOpenGLSceneSettings Settings;
-	Settings.AntiAliasing = AntiAliasing;
-	Settings.Scale = RenderScale / 100.f;
-	Settings.Upscaling = Upscaling;
-	Settings.Occlusion = AmbientOcclusion != 0;
+	// The editor reads back what lights see, and nothing may change that.
+	Settings.AntiAliasing = GIsEditor ? AA_Off : AntiAliasing;
+	Settings.Scale = GIsEditor ? 1.f : RenderScale / 100.f;
+	Settings.Upscaling = GIsEditor ? 0 : Upscaling;
+	Settings.Occlusion = !GIsEditor && AmbientOcclusion;
 	if (GetContext()->SetSceneSettings(Settings))
 		return 1;
 	GLog->Logf(TEXT("OpenGL ES display settings failed: %s"), appFromAnsi(GetContext()->GetError()));
@@ -151,7 +152,11 @@ void UOpenGLRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 {
 	guard(UOpenGLRenderDevice::ReadPixels);
 	std::vector<uint8_t> Data;
-	if (!Viewport || !Pixels || !GetContext()->ReadPixels(Data))
+	if (!Viewport || !Pixels)
+		return;
+	if (RenderInterface.HasPendingFrame() && !GetContext()->Render(RenderInterface.GetFrame(), false))
+		GLog->Logf(TEXT("OpenGL ES frame for a readback failed: %s"), appFromAnsi(GetContext()->GetError()));
+	if (!GetContext()->ReadPixels(Data))
 		return;
 	CopyViewportPixels(Viewport, Data.data(), GetContext()->GetWidth(), GetContext()->GetHeight(), Pixels);
 	unguard;

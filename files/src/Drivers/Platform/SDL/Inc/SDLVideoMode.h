@@ -102,6 +102,9 @@ inline UBOOL SDLSetVideoMode(UViewport* Viewport, INT& NewX, INT& NewY, UBOOL Fu
 		}
 		SDLViewport->Window = Window;
 	}
+	INT WindowX = 0, WindowY = 0;
+	if (GIsEditor && SDL_GetWindowSizeInPixels(Window, &WindowX, &WindowY) && WindowX == NewX && WindowY == NewY)
+		return 1;		// The user has made it so large, or has maximized it.
 	const bool Wayland = SDL_strcmp(SDL_GetCurrentVideoDriver(), "wayland") == 0;
 	SDL_DisplayID Display = SDL_GetDisplayForWindow(Window);
 	if (!Display)
@@ -133,7 +136,6 @@ inline UBOOL SDLSetVideoMode(UViewport* Viewport, INT& NewX, INT& NewY, UBOOL Fu
 		const bool Requested = ModeSelected && SDL_SetWindowFullscreen(Window, true);
 		SDL_SyncWindow(Window);
 		SDL_PumpEvents();
-		INT WindowX = 0, WindowY = 0;
 		SDL_GetWindowPosition(Window, &WindowX, &WindowY);
 		if (!Requested || !(SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN) || WindowX != Bounds.x || WindowY != Bounds.y)
 		{

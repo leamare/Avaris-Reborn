@@ -1163,6 +1163,12 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 		if (UShader* Shader = Cast<UShader>(Current))
 		{
 			Material.TwoSided |= Shader->TwoSided;
+			if (Shader->Wireframe)
+			{
+				Material.Wireframe = 1;
+				if (Cast<UConstantMaterial>(Shader->Diffuse))
+					Material.MaterialFlags |= DMF_IgnoreVertexColor;
+			}
 			UMaterial* Diffuse = Shader->Diffuse;
 			UMaterial* Opacity = Shader->Opacity;
 			const FTerrainLayerOverride* OpacityLayer = TerrainLayer;
@@ -1456,6 +1462,7 @@ void FD3D11RenderInterface::ApplyMaterial(UMaterial* Input, FLOAT Time, const FT
 				return;
 			}
 			Material.TwoSided |= Particle->RenderTwoSided;
+			Material.Wireframe |= Particle->Wireframe;
 			switch (Particle->ParticleBlending)
 			{
 			case PTDS_Modulated: SetBlend(FB_Modulate); break;
@@ -3184,6 +3191,19 @@ void FD3D11RenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Firs
 		break;
 	default:
 		return;
+	}
+	if (Material.Wireframe && !Call.Topology)
+	{
+		// The edges of the triangles.
+		const std::vector<uint32_t> Corners(Frame.Indices.begin() + Call.FirstIndex, Frame.Indices.end());
+		Frame.Indices.resize(Call.FirstIndex);
+		for (size_t Index = 0; Index + 2 < Corners.size(); Index += 3)
+			for (INT Side = 0; Side < 3; ++Side)
+			{
+				Frame.Indices.push_back(Corners[Index + Side]);
+				Frame.Indices.push_back(Corners[Index + (Side + 1) % 3]);
+			}
+		Call.Topology = 1;
 	}
 	Call.IndexCount = Frame.Indices.size() - Call.FirstIndex;
 	AddToView(Call);

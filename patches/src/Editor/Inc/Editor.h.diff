@@ -2,7 +2,7 @@ diff --git a/Avaris-UC2004/Editor/Inc/Editor.h b/src/Editor/Inc/Editor.h
 similarity index 95%
 rename from Avaris-UC2004/Editor/Inc/Editor.h
 rename to src/Editor/Inc/Editor.h
-index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..36ede57c9490c7d9a5ce9abffdee5f944346b4ad 100644
+index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..fd9c5696d04980d5c27150830453e72899e4cb4a 100644
 --- a/Avaris-UC2004/Editor/Inc/Editor.h
 +++ b/src/Editor/Inc/Editor.h
 @@ -24,7 +24,6 @@ struct EDITOR_API FBuilderPoly
@@ -23,7 +23,40 @@ index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..36ede57c9490c7d9a5ce9abffdee5f94
  
  	EM_NewCameraMove		= 50,
  };
-@@ -356,6 +352,7 @@ class EDITOR_API UEditorEngine : public UEngine
+@@ -186,6 +182,8 @@ typedef void (*POLY_CALLBACK)( UModel* Model, INT iSurf );
+ //
+ // General purpose movement/rotation constraints.
+ //
++#pragma pack(push, 4)	// As in the scripts.
++
+ class EDITOR_API FConstraints
+ {
+ public:
+@@ -236,10 +234,14 @@ class EDITOR_API UEditorEngine : public UEngine
+ 	UClass*					 CurrentClass;
+ 	class UTransactor*		 Trans;
+ 	class UTextBuffer*		 Results;
++#if SERIAL_POINTER_INDEX
++	INT						 WindowPad[4];	// The windows are only in the old editor, and the scripts have numbers here.
++#else
+ 	class WObjectProperties* ActorProperties;
+ 	class WObjectProperties* LevelProperties;
+ 	class WConfigProperties* Preferences;
+ 	class WProperties*       UseDest;
++#endif
+ 	INT                      AutosaveCounter;
+ 	INT						 Pad[3];
+ 
+@@ -279,7 +281,7 @@ class EDITOR_API UEditorEngine : public UEngine
+ 	FLOAT FovAngle;
+ 	BITFIELD GodMode:1;
+ 	BITFIELD AutoSave:1;
+-	BYTE AutosaveTimeMinutes;
++	BYTE AutosaveTimeMinutes GCC_PACK(4);
+ 	FStringNoInit GameCommandLine;
+ 	TArray<FString> EditPackages;
+ 	BITFIELD	AlwaysShowTerrain:1;			// Always show the terrain in the overhead 2D view?
+@@ -356,6 +358,7 @@ class EDITOR_API UEditorEngine : public UEngine
  	virtual void csgCopyBrush( ABrush* Dest, ABrush* Src, DWORD PolyFlags, DWORD ResFlags, UBOOL NeedsPrep );
  	virtual ABrush*	csgAddOperation( ABrush* Actor, ULevel* Level, DWORD PolyFlags, ECsgOper CSG );
  	virtual void csgRebuild( ULevel* Level );
@@ -31,7 +64,16 @@ index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..36ede57c9490c7d9a5ce9abffdee5f94
  	virtual const TCHAR* csgGetName( ECsgOper CsgOper );
  
  	// Editor EdPoly/BspSurf assocation virtuals from UnEdCsg.cpp.
-@@ -609,7 +606,7 @@ public:
+@@ -459,6 +462,8 @@ class EDITOR_API UEditorEngine : public UEngine
+ 	void polygonDeleteMarkers();
+ };
+ 
++#pragma pack(pop)
++
+ /*-----------------------------------------------------------------------------
+ 	Parameter parsing functions.
+ -----------------------------------------------------------------------------*/
+@@ -609,7 +614,7 @@ public:
  #define OUT_ARRAY_EXPORT_RDF_PF TEXT(".\\Source\\%s.uma")
  #define OUT_ARRAY_EXPORT_PF TEXT("..\\XboxTextures\\Source\\%s.uma")
  
@@ -40,7 +82,7 @@ index d2cc9e84b35ef0341fbe1d005e27a9f8bcb49e8b..36ede57c9490c7d9a5ce9abffdee5f94
  
  /**
   * This exporter knows how to export the various arrays contained within a
-@@ -878,17 +875,6 @@ protected:
+@@ -878,17 +883,6 @@ protected:
  	 */
  	UBOOL ExportPushbuffer(const TCHAR* FileName,DWORD NumBytes,void* Data);
  

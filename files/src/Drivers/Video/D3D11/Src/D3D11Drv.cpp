@@ -50,10 +50,11 @@ UBOOL UD3D11RenderDevice::ApplySceneSettings()
 	RenderScale = Clamp<INT>(RenderScale, 50, 100);
 	Upscaling = Clamp<INT>(Upscaling, 0, 2);
 	FD3D11SceneSettings Settings;
-	Settings.AntiAliasing = AntiAliasing;
-	Settings.Scale = RenderScale / 100.f;
-	Settings.Upscaling = Upscaling;
-	Settings.Occlusion = AmbientOcclusion != 0;
+	// The editor reads back what lights see, and nothing may change that.
+	Settings.AntiAliasing = GIsEditor ? AA_Off : AntiAliasing;
+	Settings.Scale = GIsEditor ? 1.f : RenderScale / 100.f;
+	Settings.Upscaling = GIsEditor ? 0 : Upscaling;
+	Settings.Occlusion = !GIsEditor && AmbientOcclusion;
 	const UBOOL Changed = !(Settings == GetContext()->GetSceneSettings());
 	if (GetContext()->SetSceneSettings(Settings))
 	{

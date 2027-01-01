@@ -78,9 +78,9 @@ void USDLViewport::OpenWindow(DWORD, UBOOL, INT NewX, INT NewY, INT, INT)
 	guard(USDLViewport::OpenWindow);
 	USDLClient* Client = GetOuterUSDLClient();
 	ColorBytes = 4;
-	if (!GIsEditor && Client->Viewports(0) != this)
+	if (Client->Viewports(0) != this)
 	{
-		// The player gets a part of the window that is there.
+		// The player, or the view of the editor, gets a part of the window that is there.
 		Host = static_cast<USDLViewport*>(Client->Viewports(0));
 		Window = Host->Window;
 		RenDev = Host->RenDev;
@@ -295,7 +295,8 @@ UBOOL USDLViewport::ResizeViewport(DWORD NewBlitFlags, INT NewX, INT NewY, UBOOL
 		debugf(NAME_Warning, TEXT("No SDL window is available for the viewport"));
 		return 0;
 	}
-	SDL_HideCursor();	// The game draws its own.
+	if (!GIsEditor)
+		SDL_HideCursor();	// The game draws its own.
 
 	// The sound stays with the viewport that had it.
 	UAudioSubsystem* Audio = GIsEditor || (GetFlags() & RF_Destroyed) ? NULL : Client->Engine->Audio;

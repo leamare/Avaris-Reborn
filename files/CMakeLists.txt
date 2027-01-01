@@ -640,6 +640,46 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
   target_compile_definitions(Editor PRIVATE GPackage=GPackageEditor ThisPackage=Editor)
   target_link_libraries(Editor PRIVATE avaris_build_flags ScriptCompiler PUBLIC Engine)
   set_target_properties(Editor PROPERTIES PREFIX "")
+
+  # The new one: what works on the map, and the program with the windows.
+  add_library(UnrealEd SHARED
+    src/Editor/Tools/Src/ActorCommands.cpp
+    src/Editor/Tools/Src/Clicks.cpp
+    src/Editor/Tools/Src/Movement.cpp
+    src/Editor/Tools/Src/Selection.cpp
+    src/Editor/Tools/Src/ToolsEngine.cpp
+    src/Editor/Tools/Src/ViewCamera.cpp
+    src/Editor/Tools/Src/ViewDrawing.cpp
+    src/Editor/Tools/Src/ViewGrid.cpp)
+  target_include_directories(UnrealEd PUBLIC src/Editor/Tools/Inc Original/Editor/Src)
+  target_compile_definitions(UnrealEd PRIVATE GPackage=GPackageUnrealEd ThisPackage=UnrealEd)
+  target_link_libraries(UnrealEd PRIVATE avaris_build_flags PUBLIC Editor Engine)
+  set_target_properties(UnrealEd PROPERTIES PREFIX "")
+
+  add_library(avaris_imgui STATIC
+    src/ThirdParty/imgui/imgui.cpp
+    src/ThirdParty/imgui/imgui_draw.cpp
+    src/ThirdParty/imgui/imgui_impl_sdl3.cpp
+    src/ThirdParty/imgui/imgui_tables.cpp
+    src/ThirdParty/imgui/imgui_widgets.cpp)
+  target_include_directories(avaris_imgui PUBLIC src/ThirdParty/imgui)
+  target_link_libraries(avaris_imgui PUBLIC SDL3::SDL3)
+
+  add_executable(AvarisEditor
+    src/Editor/App/Src/EditorLog.cpp
+    src/Editor/App/Src/EditorMain.cpp
+    src/Editor/App/Src/EditorMenus.cpp
+    src/Editor/App/Src/EditorWindow.cpp
+    src/Editor/App/Src/FileDialog.cpp
+    src/Editor/App/Src/GuiDrawing.cpp
+    src/Editor/App/Src/LogPanel.cpp
+    src/Editor/App/Src/MainMenu.cpp
+    src/Editor/App/Src/MapViews.cpp
+    src/Editor/App/Src/Theme.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h)
+  target_include_directories(AvarisEditor PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  target_link_libraries(AvarisEditor PRIVATE avaris_build_flags avaris_imgui UnrealEd SDLDrv SDL3::SDL3)
+  set_target_properties(AvarisEditor PROPERTIES BUILD_RPATH "\$ORIGIN" INSTALL_RPATH "\$ORIGIN")
 endif()
 
 add_executable(UCC src/Editor/UCC/Src/UCC.cpp)

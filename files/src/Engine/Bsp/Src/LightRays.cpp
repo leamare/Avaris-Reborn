@@ -25,13 +25,6 @@ public:
 		Viewport->Actor->RendMap = REN_PlainTex;
 		Viewport->Actor->ShowFlags = (Viewport->Actor->ShowFlags | SHOW_PlayerCtrl) & ~SHOW_Backdrop;
 
-		if (Viewport->Lock(NULL, NULL))
-		{
-			Viewport->RI->Clear(1, FColor(0, 0, 0), 1, 1.f);
-			Viewport->Unlock();
-			Viewport->Present();
-		}
-
 		// The picture is larger than the window, it is only read back and never shown.
 		Viewport->SizeX = Viewport->SizeY = CanvasSize;
 	}
@@ -320,12 +313,18 @@ void UModel::Illuminate(AActor* Owner, UBOOL ChangedOnly)
 		FLightingViewport Viewport(Level);
 		const FLightFinder Finder(this);
 		FLightPainter Painter(this, Viewport);
+		DOUBLE Told = 0.0;
 
 		for (INT Index = 0; Index < LightMaps.Num(); ++Index)
 		{
 			FLightMap& LightMap = LightMaps(Index);
 			INT& TextureRevision = LightMapTextures(LightMap.iTexture).Revision;
-			GWarn->StatusUpdatef(Index, LightMaps.Num(), TEXT("Illuminating BSP"));
+			if (appSeconds() - Told > 0.1)
+			{
+				Painter.Finish();		// The editor may draw its progress now.
+				GWarn->StatusUpdatef(Index, LightMaps.Num(), TEXT("Illuminating BSP"));
+				Told = appSeconds();
+			}
 			LightMap.DynamicLights.Empty();
 
 			for (INT Bitmap = LightMap.Bitmaps.Num() - 1; ChangedOnly && Bitmap >= 0; --Bitmap)

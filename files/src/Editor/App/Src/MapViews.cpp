@@ -1,0 +1,364 @@
+// The panels with views of the map, and what the mouse and the keys do in them.
+#include "EditorMenus.h"
+#include "EditorWindow.h"
+#include "imgui_internal.h"
+
+const TCHAR* const GViewNames[FEditorWindow::NUM_VIEWS] = { TEXT("Top"), TEXT("Front"), TEXT("Perspective"), TEXT("Side") };
+
+static const INT StartModes[] = { REN_OrthXY, REN_OrthXZ, REN_DynLight, REN_OrthYZ };
+
+static const DWORD UsualFlags = SHOW_Frame | SHOW_MovingBrushes | SHOW_Volumes | SHOW_Actors | SHOW_Brush | SHOW_StaticMeshes | SHOW_Terrain | SHOW_Backdrop
+	| SHOW_SelectionHighlight | SHOW_Coronas | SHOW_Particles | SHOW_BSP | SHOW_FluidSurfaces | SHOW_Projectors;
+
+// With the keys of the old editor, together with Alt.
+static const struct FViewMode
+{
+	INT				Mode;
+	const char*		Name;
+	ImGuiKey		Key;
+} ViewModes[] =
+{
+	{ REN_OrthXY,			"Top",					ImGuiKey_7 },
+	{ REN_OrthXZ,			"Front",				ImGuiKey_8 },
+	{ REN_OrthYZ,			"Side",					ImGuiKey_9 },
+	{ REN_Wire,				"Wireframe",			ImGuiKey_1 },
+	{ REN_Zones,			"Zones and Portals",	ImGuiKey_2 },
+	{ REN_Polys,			"Texture Usage",		ImGuiKey_3 },
+	{ REN_PolyCuts,			"BSP Cuts",				ImGuiKey_4 },
+	{ REN_DynLight,			"Dynamic Lighting",		ImGuiKey_5 },
+	{ REN_PlainTex,			"Textured",				ImGuiKey_6 },
+	{ REN_LightingOnly,		"Lighting Only",		ImGuiKey_0 },
+	{ REN_DepthComplexity,	"Depth Complexity",		ImGuiKey_None },
+};
+
+static const struct FViewFlag
+{
+	DWORD			Flag;
+	const char*		Name;
+	ImGuiKey		Key;
+} ViewFlags[] =
+{
+	{ SHOW_Actors,				"Actors",				ImGuiKey_H },
+	{ SHOW_ActorIcons,			"Actors as Icons",		ImGuiKey_None },
+	{ SHOW_ActorRadii,			"Radii",				ImGuiKey_None },
+	{ SHOW_ActorInfo,			"Actor Info",			ImGuiKey_None },
+	{ SHOW_Brush,				"Builder Brush",		ImGuiKey_B },
+	{ SHOW_MovingBrushes,		"Moving Brushes",		ImGuiKey_None },
+	{ SHOW_Volumes,				"Volumes",				ImGuiKey_None },
+	{ SHOW_BSP,					"BSP",					ImGuiKey_None },
+	{ SHOW_StaticMeshes,		"Static Meshes",		ImGuiKey_W },
+	{ SHOW_Terrain,				"Terrain",				ImGuiKey_T },
+	{ SHOW_FluidSurfaces,		"Fluids",				ImGuiKey_None },
+	{ SHOW_Particles,			"Particles",			ImGuiKey_None },
+	{ SHOW_Projectors,			"Projectors",			ImGuiKey_None },
+	{ SHOW_Coronas,				"Coronas",				ImGuiKey_None },
+	{ SHOW_Backdrop,			"Sky",					ImGuiKey_K },
+	{ SHOW_DistanceFog,			"Distance Fog",			ImGuiKey_None },
+	{ SHOW_Paths,				"Paths",				ImGuiKey_None },
+	{ SHOW_EventLines,			"Event Lines",			ImGuiKey_None },
+	{ SHOW_Collision,			"Collision",			ImGuiKey_None },
+	{ SHOW_SelectionHighlight,	"Selection Highlight",	ImGuiKey_None },
+	{ SHOW_Coords,				"Axes",					ImGuiKey_None },
+	{ SHOW_Frame,				"World Bounds",			ImGuiKey_None },
+};
+
+static void SetRealtime(USDLViewport* View, UBOOL bRealtime)
+{
+	if (bRealtime)
+	{
+		View->Actor->ShowFlags |= SHOW_RealTime;
+		GUnrealEd->Client->MakeCurrent(View);
+	}
+	else
+		View->Actor->ShowFlags &= ~SHOW_RealTime;
+}
+
+void FEditorWindow::OpenViews()
+{
+	guard(FEditorWindow::OpenViews);
+	for (INT Index = 0; Index < NUM_VIEWS; ++Index)
+	{
+		FMapView& MapView = Views[Index];
+		USDLViewport* const View = MapView.View = CastChecked<USDLViewport>(GUnrealEd->Client->NewViewport(*FString::Printf(TEXT("MapView%i"), Index)));
+		GUnrealEd->Level->SpawnViewActor(View);
+		INT Mode = StartModes[Index], Flags = UsualFlags;
+		GConfig->GetInt(TEXT("AvarisEditor"), *FString::Printf(TEXT("View%iMode"), Index), Mode);
+		GConfig->GetInt(TEXT("AvarisEditor"), *FString::Printf(TEXT("View%iShow"), Index), Flags);
+		UBOOL bOpen = 1;
+		GConfig->GetBool(TEXT("AvarisEditor"), *FString::Printf(TEXT("View%iOpen"), Index), bOpen);
+		MapView.bOpen = bOpen;
+		View->Actor->RendMap = Mode;
+		View->Actor->ShowFlags = Flags & ~(SHOW_PlayerCtrl | SHOW_RealTime);
+		View->Actor->OrthoZoom = 40000.f;
+		View->Actor->FovAngle = View->Actor->DesiredFOV = 90.f;
+		View->Input->Init(View);
+		View->OpenWindow(0, 0, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE);
+	}
+	GUnrealEd->Client->MakeCurrent(Views[LastView].View);
+	unguard;
+}
+
+// Hides the pointer, so that the mouse can go on and on.
+void FEditorWindow::Capture(USDLViewport* View)
+{
+	if (Captured == View)
+		return;
+	Captured = View;
+	SDL_SetWindowRelativeMouseMode(Host->Window, View != NULL);
+}
+
+static DWORD GetModifiers()
+{
+	const ImGuiIO& IO = ImGui::GetIO();
+	return (IO.KeyCtrl ? MOUSE_Ctrl : 0) | (IO.KeyShift ? MOUSE_Shift : 0) | (IO.KeyAlt ? MOUSE_Alt : 0);
+}
+
+void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL bHovered)
+{
+	guard(FEditorWindow::HandleMouse);
+	static const DWORD Flags[] = { MOUSE_Left, MOUSE_Right, MOUSE_Middle }, Doubles[] = { MOUSE_LeftDouble, MOUSE_RightDouble, MOUSE_MiddleDouble };
+	USDLViewport* const View = MapView.View;
+	const ImGuiIO& IO = ImGui::GetIO();
+	const FLOAT X = (IO.MousePos.x - Corner.x) * IO.DisplayFramebufferScale.x, Y = (IO.MousePos.y - Corner.y) * IO.DisplayFramebufferScale.y;
+	View->MouseClientPos = FVector(X, Y, 0);
+
+	for (INT Button = 0; Button < ARRAY_COUNT(Flags); ++Button)
+	{
+		if (!ImGui::IsMouseClicked(Button) || !(bHovered || MapView.Buttons))
+			continue;
+		const DWORD First = MapView.Buttons ? 0 : MOUSE_FirstHit;
+		if (First)
+		{
+			LastView = &MapView - Views;
+			GUnrealEd->Client->MakeCurrent(View);
+			MapView.DoubleClick = 0;
+			MapView.WaitingX = MapView.WaitingY = 0.f;
+			MapView.bDragging = 0;
+		}
+		MapView.Buttons |= Flags[Button];
+		if (ImGui::IsMouseDoubleClicked(Button))
+			MapView.DoubleClick |= Doubles[Button];
+		GTools.bAddActor = ImGui::IsKeyDown(ImGuiKey_A);
+		GTools.bAddLight = ImGui::IsKeyDown(ImGuiKey_L);
+		GUnrealEd->Click(View, MapView.Buttons | First | GetModifiers(), X, Y);
+	}
+
+	if (MapView.Buttons && (MotionX || MotionY))
+	{
+		MapView.WaitingX += MotionX;
+		MapView.WaitingY += MotionY;
+		const FLOAT Reach = 3.f * IO.DisplayFramebufferScale.x;
+		if (!MapView.bDragging && Abs(MapView.WaitingX) + Abs(MapView.WaitingY) >= Reach)
+		{
+			MapView.bDragging = 1;
+			if (GTools.Drag.Kind == DRAG_View)
+				Capture(View);
+		}
+		if (MapView.bDragging)
+		{
+			GUnrealEd->MouseDelta(View, MapView.Buttons | GetModifiers(), MapView.WaitingX, MapView.WaitingY);
+			MapView.WaitingX = MapView.WaitingY = 0.f;
+		}
+	}
+	if (bHovered && !MapView.Buttons && IO.MouseWheel)
+		GUnrealEd->MouseWheel(View, GetModifiers(), appRound(IO.MouseWheel * 120.f));
+
+	for (INT Button = 0; Button < ARRAY_COUNT(Flags); ++Button)
+	{
+		if (!(MapView.Buttons & Flags[Button]) || ImGui::IsMouseDown(Button))
+			continue;
+		MapView.Buttons &= ~Flags[Button];
+		if (MapView.Buttons)
+			continue;
+		Capture(NULL);
+		GUnrealEd->UnClick(View, Flags[Button] | MapView.DoubleClick | MOUSE_LastRelease | GetModifiers(), X, Y);
+	}
+	unguard;
+}
+
+void FEditorWindow::HandleViewKey(ImGuiKeyChord Keys)
+{
+	USDLViewport* const View = Views[LastView].View;
+	for (const FViewMode& Mode : ViewModes)
+		if (Mode.Key != ImGuiKey_None && Keys == (ImGuiMod_Alt | Mode.Key))
+			View->Actor->RendMap = Mode.Mode;
+	for (const FViewFlag& Flag : ViewFlags)
+		if (Flag.Key != ImGuiKey_None && Keys == Flag.Key)
+			View->Actor->ShowFlags ^= Flag.Flag;
+	if (Keys == ImGuiKey_P)
+		SetRealtime(View, !View->IsRealtime());
+}
+
+// A row of small buttons over the picture.
+void FEditorWindow::ShowViewBar(FMapView& MapView)
+{
+	guard(FEditorWindow::ShowViewBar);
+	USDLViewport* const View = MapView.View;
+	const char* Current = "Mode";
+	for (const FViewMode& Mode : ViewModes)
+		if (Mode.Mode == View->Actor->RendMap)
+			Current = Mode.Name;
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6, 2));
+	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.06f, 0.085f, 0.085f, 0.8f));
+	if (ImGui::Button(*(FString(Current) + TEXT("###mode"))))
+		ImGui::OpenPopup("modes");
+	ImGui::SameLine(0.f, 2.f);
+	if (ImGui::Button("Show"))
+		ImGui::OpenPopup("flags");
+	if (!View->IsOrtho())
+	{
+		ImGui::SameLine(0.f, 2.f);
+		const UBOOL bRealtime = View->IsRealtime();
+		if (bRealtime)
+			ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+		if (ImGui::Button("Realtime"))
+			SetRealtime(View, !bRealtime);
+		if (bRealtime)
+			ImGui::PopStyleColor();
+		ImGui::SetItemTooltip("Lets the level move (P)");
+	}
+	ImGui::PopStyleColor();
+	ImGui::PopStyleVar();
+
+	if (ImGui::BeginPopup("modes"))
+	{
+		for (const FViewMode& Mode : ViewModes)
+		{
+			if (Mode.Mode == REN_Wire)
+				ImGui::Separator();
+			if (ImGui::MenuItem(Mode.Name, Mode.Key != ImGuiKey_None ? ImGui::GetKeyChordName(ImGuiMod_Alt | Mode.Key) : NULL, Mode.Mode == View->Actor->RendMap))
+				View->Actor->RendMap = Mode.Mode;
+		}
+		ImGui::EndPopup();
+	}
+	if (ImGui::BeginPopup("flags"))
+	{
+		ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
+		for (const FViewFlag& Flag : ViewFlags)
+			if (ImGui::MenuItem(Flag.Name, Flag.Key != ImGuiKey_None ? ImGui::GetKeyName(Flag.Key) : NULL, (View->Actor->ShowFlags & Flag.Flag) != 0))
+				View->Actor->ShowFlags ^= Flag.Flag;
+		ImGui::PopItemFlag();
+		ImGui::Separator();
+		if (ImGui::MenuItem("As Usual"))
+			View->Actor->ShowFlags = UsualFlags | (View->Actor->ShowFlags & SHOW_RealTime);
+		ImGui::EndPopup();
+	}
+	unguard;
+}
+
+// The directions of X, Y and Z in the lower left corner.
+static void DrawAxes(const USDLViewport* View, const ImVec2& Corner, const ImVec2& Size)
+{
+	static const ImU32 Colors[] = { IM_COL32(230, 80, 70, 255), IM_COL32(110, 200, 80, 255), IM_COL32(90, 140, 240, 255) };
+	static const char* const Names[] = { "X", "Y", "Z" };
+	const FLOAT Length = ImGui::GetFontSize() * 1.6f;
+	const ImVec2 Middle(Corner.x + Length * 1.5f, Corner.y + Size.y - Length * (View->IsOrtho() && FFlatAxes(View).DownSign > 0.f ? 2.2f : 1.5f));
+	ImDrawList* const List = ImGui::GetWindowDrawList();
+	const FCoords Camera = GMath.UnitCoords / View->Actor->Rotation;
+	for (INT Axis = 0; Axis < 3; ++Axis)
+	{
+		FLOAT X = Camera.YAxis.Component(Axis), Y = -Camera.ZAxis.Component(Axis);
+		if (View->IsOrtho())
+		{
+			const FFlatAxes Axes(View);
+			if (Axis == Axes.Depth)
+				continue;
+			X = Axis == Axes.Across;
+			Y = Axis == Axes.Down ? Axes.DownSign : 0.f;
+		}
+		const ImVec2 End(Middle.x + X * Length, Middle.y + Y * Length), Half = ImGui::CalcTextSize(Names[Axis]);
+		List->AddLine(Middle, End, Colors[Axis], 1.5f);
+		List->AddText(ImVec2(Middle.x + X * Length * 1.35f - Half.x / 2.f, Middle.y + Y * Length * 1.35f - Half.y / 2.f), Colors[Axis], Names[Axis]);
+	}
+}
+
+void FEditorWindow::ShowView(FMapView& MapView)
+{
+	guard(FEditorWindow::ShowView);
+	const INT Index = &MapView - Views;
+	MapView.bVisible = 0;
+	if (!MapView.bOpen)
+		return;
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	bool bOpen = true;
+	const bool bShown = ImGui::Begin(GViewNames[Index], &bOpen, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
+		| ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoCollapse);
+	ImGui::PopStyleVar();
+	MapView.bOpen = bOpen;
+	USDLViewport* const View = MapView.View;
+	const ImVec2 Corner = ImGui::GetCursorScreenPos(), Size = ImGui::GetContentRegionAvail(), Scale = ImGui::GetIO().DisplayFramebufferScale;
+	if (bShown && Size.x >= 8.f && Size.y >= 8.f)
+	{
+		// The picture of the engine lies under this panel.
+		MapView.bVisible = 1;
+		View->OffsetX = Max(appFloor(Corner.x * Scale.x), 0);
+		View->OffsetY = Max(appFloor(Corner.y * Scale.y), 0);
+		View->SizeX = Min(appFloor(Size.x * Scale.x), Host->SizeX - View->OffsetX);
+		View->SizeY = Min(appFloor(Size.y * Scale.y), Host->SizeY - View->OffsetY);
+
+		// The buttons come first, the pointer belongs to them.
+		ImGui::SetCursorScreenPos(ImVec2(Corner.x + 6.f, Corner.y + 6.f));
+		ShowViewBar(MapView);
+		ImGui::SetCursorScreenPos(Corner);
+		ImGui::InvisibleButton("picture", Size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+		HandleMouse(MapView, Corner, ImGui::IsItemHovered());
+		DrawAxes(View, Corner, Size);
+		if (Index == LastView)
+			ImGui::GetWindowDrawList()->AddRect(Corner, ImVec2(Corner.x + Size.x, Corner.y + Size.y), ImGui::GetColorU32(ImGuiCol_TabDimmedSelectedOverline));
+	}
+	ImGui::End();
+	if (!MapView.bVisible && MapView.Buttons)
+	{
+		MapView.Buttons = 0;
+		Capture(NULL);
+	}
+	unguard;
+}
+
+void FEditorWindow::ShowViews()
+{
+	for (FMapView& MapView : Views)
+		ShowView(MapView);
+	ShowContextMenu();
+}
+
+// What the right button asks for, at the pointer.
+void FEditorWindow::ShowContextMenu()
+{
+	guard(FEditorWindow::ShowContextMenu);
+	if (WantedMenu)
+	{
+		ContextMenu = WantedMenu;
+		WantedMenu = NULL;
+		ImGui::OpenPopup("context");
+	}
+	if (!ImGui::BeginPopup("context"))
+		return;
+	const TCHAR* Command = NULL;
+	FString Own;
+	AActor* const First = GUnrealEd->GetFirstSelected();
+	if (ContextMenu == &GActorMenu && First)
+	{
+		const INT Count = GUnrealEd->CountSelected();
+		ImGui::PushFont(GTitleFont, ImGui::GetStyle().FontSizeBase * 0.8f);
+		ImGui::TextDisabled("%s", Count == 1 ? First->GetName() : *FString::Printf(TEXT("%i actors"), Count));
+		ImGui::PopFont();
+		ImGui::Separator();
+	}
+	if (UClass* const Class = GUnrealEd->CurrentClass)
+	{
+		if (ImGui::MenuItem(*FString::Printf(TEXT("Add %s Here"), Class->GetName())))
+			Own = FString::Printf(TEXT("ACTOR ADD CLASS=%s"), Class->GetName());
+		ImGui::Separator();
+	}
+	if (ContextMenu == &GActorMenu && First && ImGui::MenuItem(*FString::Printf(TEXT("Make %s Current"), First->GetClass()->GetName())))
+		Own = FString::Printf(TEXT("SETCURRENTCLASS CLASS=%s"), First->GetClass()->GetName());
+	if (const TCHAR* const Chosen = ShowMenu(*ContextMenu))
+		Command = Chosen;
+	ImGui::EndPopup();
+	if (Command)
+		Run(Command);
+	else if (Own.Len())
+		Run(*Own);
+	unguard;
+}
