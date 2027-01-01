@@ -85,6 +85,8 @@ public:
 	virtual void Clear(UBOOL UseColor = 1, FColor Color = FColor(0, 0, 0), UBOOL UseDepth = 1, FLOAT Depth = 1.f, UBOOL UseStencil = 1, DWORD Stencil = 0) = 0;
 	// Without it only depth and stencil change.
 	virtual void EnableColorWrites(UBOOL Enable) = 0;
+	// Things of the level that stand between the pictures of the HUD and the menus. Without it the level comes first.
+	virtual void EnableOverlay(UBOOL Enable)					{}
 
 	/*---- What is under the mouse, for the editor ----*/
 

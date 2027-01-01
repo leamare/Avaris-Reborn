@@ -136,10 +136,11 @@ public:
 		Viewport->OffsetX += X;
 		Viewport->OffsetY += Y;
 		Viewport->RI->SetViewport(Viewport->OffsetX, Viewport->OffsetY, Width, Height);
+		Viewport->RI->EnableOverlay(1);
 	}
 	~FViewInTile()
 	{
-		Viewport->RI->ResetViewport();
+		Viewport->RI->EnableOverlay(0);
 		Viewport->Actor->Location = Location;
 		Viewport->Actor->Rotation = Rotation;
 		Viewport->ScaleX = ScaleX;
@@ -148,6 +149,8 @@ public:
 		Viewport->SizeY = SizeY;
 		Viewport->OffsetX = OffsetX;
 		Viewport->OffsetY = OffsetY;
+		// It goes back to the size that the viewport has now.
+		Viewport->RI->ResetViewport();
 	}
 
 private:

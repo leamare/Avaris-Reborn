@@ -45,6 +45,8 @@ final function ListCharacters()
 			&& Controller.HasContent(Controller.const.CONTENT_Skin, CharInfo.GetCharacterName(i, true)) )
 			AddCharacter(i, true);
 	}
+	for ( i = class'RevivedCharacters'.const.FIRST_CHARACTER; class'RevivedCharacters'.static.IsAdded(i); i++ )
+		AddCharacter(i, false);
 }
 
 final function AddCharacter( int Index, bool bVariant )

@@ -43,6 +43,7 @@ public:
 	void GetViewport(INT* X, INT* Y, INT* Width, INT* Height);
 	void Clear(UBOOL UseColor, FColor Color, UBOOL UseDepth, FLOAT Depth, UBOOL UseStencil, DWORD Stencil);
 	void EnableColorWrites(UBOOL Enable) { State.ColorWrites = Enable; }
+	void EnableOverlay(UBOOL Enable) { State.Overlay = Enable; }
 	void SetStencilOp(ECompareFunction Test, DWORD Ref, DWORD Mask, EStencilOp FailOp, EStencilOp ZFailOp, EStencilOp PassOp, DWORD WriteMask);
 	void ResetStencilOp();
 	void EnableStencil(UBOOL Enable);
@@ -224,6 +225,7 @@ private:
 		INT ViewportWidth = 0;
 		INT ViewportHeight = 0;
 		UBOOL ColorWrites = 1;
+		UBOOL Overlay = 0;
 		ECullMode CullMode = CM_None;
 		INT ZBias = 0;
 		const FD3D11Texture* LightmapTexture = nullptr;

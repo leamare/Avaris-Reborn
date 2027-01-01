@@ -336,6 +336,7 @@ defaultproperties
 	Replacements(2)=(Original="UCMenu.UC2Settings_Controller",Replacement="UCRevivedPatch.RevivedSettings_Controller")
 	Replacements(3)=(Original="UCMenu.UC2NetworkMain",Replacement="UCRevivedPatch.RevivedNetworkMain")
 	Replacements(4)=(Original="UCMenu.InGame_MainMenu",Replacement="UCRevivedPatch.RevivedPauseMenu")
+	Replacements(5)=(Original="UCMenu.UC2Arena_Character",Replacement="UCRevivedPatch.RevivedArena_Character")
 
 	// The original one is always drawn opaque, so the selection of a text would hide it.
 	DefaultPens(0)=Texture'T_UI_2.UI_Main_WhiteBlock'

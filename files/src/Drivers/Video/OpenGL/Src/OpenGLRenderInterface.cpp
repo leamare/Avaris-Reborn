@@ -319,6 +319,7 @@ void FOpenGLRenderInterface::Clear(UBOOL UseColor, FColor Color, UBOOL UseDepth,
 		Call.ClearDepthValue = Depth;
 		Call.ClearStencil = UseStencil != 0;
 		Call.ClearStencilValue = Stencil;
+		Call.Layer = State.Overlay ? 1 : 0;
 		Call.ColorWriteEnable = 0;
 		Call.DepthTest = 0;
 		Call.DepthWrite = 1;
@@ -3063,7 +3064,7 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	Call.Viewport[1] = State.ViewportY;
 	Call.Viewport[2] = State.ViewportWidth;
 	Call.Viewport[3] = State.ViewportHeight;
-	Call.Layer = State.Projection.M[2][3] == 0.f && !(Call.BlendMode == FB_Invisible && Call.DepthWrite) && !Material.ScreenEffect ? 1 : 0;
+	Call.Layer = State.Overlay || (State.Projection.M[2][3] == 0.f && !(Call.BlendMode == FB_Invisible && Call.DepthWrite) && !Material.ScreenEffect) ? 1 : 0;
 	Call.StencilTest = State.Stencil.Test;
 	Call.StencilCompare = OpenGLCompareFunction(State.Stencil.Compare);
 	Call.StencilFail = OpenGLStencilOperation(State.Stencil.FailOp);

@@ -222,12 +222,15 @@ void UBaseGUIController::InitializeController()
 	unguard;
 }
 
-// Does the player have this map or mutator? The online service of the console had more of them, and skins.
+// Does the player have this map, mutator or skin? The online service of the console had more of them.
 UBOOL UBaseGUIController::HasContent(INT Type, const FString& Id)
 {
 	guard(UBaseGUIController::HasContent);
 	if (!Id.Len())
 		return 0;
+	enum { ContentSkin = 0 };	// CONTENT_Skin of the scripts.
+	if (Type == ContentSkin)
+		return 1;				// All of them are on the disc.
 	if (Type == UCONST_CONTENT_Mutator)
 	{
 		const INT Dot = Id.InStr(TEXT("."));

@@ -35,6 +35,7 @@ public:
 		RI->Clear(UseColor, Color, UseDepth, Depth, UseStencil, Stencil);
 	}
 	void EnableColorWrites(UBOOL Enable) override										{ RI->EnableColorWrites(Enable); }
+	void EnableOverlay(UBOOL Enable) override											{ RI->EnableOverlay(Enable); }
 	void PushHit(const BYTE* Data, INT Count) override									{ RI->PushHit(Data, Count); }
 	void PopHit(INT Count, UBOOL Force) override										{ RI->PopHit(Count, Force); }
 	INT SetMaterial(UMaterial* Material, FString* Error, UMaterial** ErrorMaterial, INT* Passes) override

@@ -300,6 +300,110 @@ struct FFixes : public UObject
 		RunOld(Stack, Result);
 	}
 
+	/*-----------------------------------------------------------------------------
+		More characters to choose. The eight that were only bots have the numbers from 32 on, and the class
+		RevivedCharacters answers for them with functions like those of CharacterInformation.
+	-----------------------------------------------------------------------------*/
+
+	enum { FirstAddedCharacter = 32 };
+
+	// A server has no menus that would have loaded the class.
+	static UClass* GetAddedCharacters()
+	{
+		static UBOOL bTried = 0;
+		static UClass* Class = NULL;
+		if (!bTried)
+		{
+			bTried = 1;
+			Class = UObject::StaticLoadClass(UObject::StaticClass(), NULL, TEXT("UCRevivedPatch.RevivedCharacters"), NULL, LOAD_NoWarn | LOAD_Quiet, NULL);
+			if (Class)
+				Class->AddToRoot();
+		}
+		return Class;
+	}
+
+	static UBOOL AskAddedCharacters(FFrame& Stack, RESULT_DECL)
+	{
+		UClass* const Class = GetAddedCharacters();
+		UFunction* const Asked = (UFunction*)Stack.Node;
+		UFunction* const Answer = Class ? FindField<UFunction>(Class, Asked->GetName()) : NULL;
+		if (!Answer || Answer->ParmsSize != Asked->ParmsSize || Answer->ReturnValueOffset != Asked->ReturnValueOffset)
+			return 0;
+
+		// Parameters that belong to the caller are not among the locals.
+		BYTE Parms[256];
+		check(Answer->ParmsSize <= (INT)sizeof(Parms));
+		appMemzero(Parms, sizeof(Parms));
+		for (UProperty* Parm = (UProperty*)Asked->Children; Parm && Parm->PropertyFlags & CPF_Parm; Parm = (UProperty*)Parm->Next)
+			if (!(Parm->PropertyFlags & (CPF_OutParm | CPF_ReturnParm)))
+				Parm->CopyCompleteValue(Parms + Parm->Offset, Stack.Locals + Parm->Offset);
+		Class->GetDefaultObject()->ProcessEvent(Answer, Parms);
+
+		for (FOutParmRec* Out = Stack.OutParms; Out; Out = Out->NextOutParm)
+			Out->Property->CopyCompleteValue(Out->PropAddr, Parms + Out->Property->Offset);
+		for (UProperty* Parm = (UProperty*)Asked->Children; Parm && Parm->PropertyFlags & CPF_Parm; Parm = (UProperty*)Parm->Next)
+		{
+			if (Parm->PropertyFlags & CPF_ReturnParm)
+				Parm->CopyCompleteValue(Result, Parms + Parm->Offset);
+			if (Parm->PropertyFlags & CPF_NeedCtorLink)
+				Parm->DestroyValue(Parms + Parm->Offset);
+		}
+		return 1;
+	}
+
+	FIX(CharacterByNumber)
+	{
+		if (*(INT*)Stack.Locals < FirstAddedCharacter || !AskAddedCharacters(Stack, Result))
+			RunOld(Stack, Result);
+	}
+	FIX(CharacterByName)
+	{
+		const FString Name = *(FString*)Stack.Locals;		// The old function cuts it.
+		RunOld(Stack, Result);
+		if (*(INT*)Result != INDEX_NONE || Local<BITFIELD>(Stack, TEXT("bNoVariants")) & MaskOf(Stack.Node, TEXT("bNoVariants")))
+			return;
+		*(FString*)Stack.Locals = Name;
+		AskAddedCharacters(Stack, Result);
+	}
+
+	FIX(FillCharacterPage)
+	{
+		RunOld(Stack, Result);
+		if (UClass* const Class = GetAddedCharacters())
+			Call(Class->GetDefaultObject(), TEXT("AddToPage"), (UObject*)this);
+	}
+	FIX(PickBot)
+	{
+		if (UClass* const Class = GetAddedCharacters())
+			Call(Class->GetDefaultObject(), TEXT("AddToRoster"), (UObject*)this);
+		RunOld(Stack, Result);
+	}
+
+	// What the console had to download or what only bots could be does not have to be unlocked.
+	FIX(IsCharacterFree)
+	{
+		RunOld(Stack, Result);
+		enum { OriginalCharacters = 15 };
+		if (Local<INT>(Stack, TEXT("CharacterIndex")) >= OriginalCharacters
+			|| Local<BITFIELD>(Stack, TEXT("bUseVariant")) & MaskOf(Stack.Node, TEXT("bUseVariant")))
+			*(UBOOL*)Result = 1;
+	}
+	FIX(IsBotFree)
+	{
+		FString Name = *(FString*)Stack.Locals;
+		if (!Name.Len() && IsKindOf(this, TEXT("BotRosterPanel")))
+			Name = Variable<FString>(this, TEXT("LastCharacterName"));
+		UClass* const Characters = FindObject<UClass>(NULL, TEXT("Engine.CharacterInformation"));
+		if (Name.Len() && Characters)
+			for (const FString& Bot : Variable<TArray<FString>>(Characters->GetDefaultObject(), TEXT("BotNames")))
+				if (Bot == Name)
+				{
+					*(UBOOL*)Result = 1;
+					return;
+				}
+		RunOld(Stack, Result);
+	}
+
 	// Without a connection the way back to the menu may fail, and the message was hidden for good.
 	FIX(FailureOpened)
 	{
@@ -363,6 +467,24 @@ static const FScriptFix Fixes[] =
 	FIX("Engine.PlayerController.ClientSetHUD", ClientSetHUD),
 	FIX("Engine.PlayerController.ReceivedViewport", ReceivedViewport),
 	FIX("Engine.CharacterInformation.FindComboIndex", FindComboIndex),
+	FIX("Engine.CharacterInformation.GetCharacterIndex", CharacterByName),
+	FIX("Engine.CharacterInformation.GetCharacterName", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterClass", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterIconNameAt", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterIconAtIndex", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterMovieName", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterMovie", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterPortraitNameAt", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterStaticPortrait", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterComboListAt", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterCombosAt", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetDefensiveComboIndex", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetOffensiveComboIndex", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterBio", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterHint", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterVitals", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterRaceIndex", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterMeleeIndex", CharacterByNumber),
 	FIX("UnrealGame.DeathMatch.EndGame", EndGame),
 
 	FIX("UCGameplay.UCPawn.AnimateStanding", AnimateStanding),
@@ -380,6 +502,11 @@ static const FScriptFix Fixes[] =
 	FIX("GUI.GUIController.InitializeController", InitializeController),
 	FIX("UCMenu.UC2Arena_Character.InternalOnReopened", CharacterReopened),
 	FIX("UCMenu.UC2Arena_PageBase.BClicked", ArenaBack),
+	FIX("UCMenu.UC2PageBase.ValidCharacterIndex", IsCharacterFree),
+	FIX("UCMenu.UC2Arena_BotConfig.ValidCharacter", IsBotFree),
+	FIX("UCGameplay.UCRoster.GetRosterEntry", PickBot),
+	FIX("UCMenu.BotRosterPanel.ValidCharacter", IsBotFree),
+	FIX("UCMenu.UC2MidGame_Character.RefreshList", FillCharacterPage),
 	FIX("UCMenu.ConnectionFailureMenu.InternalOnOpen", FailureOpened),
 	FIX_NEW("UCMenu.ConnectionFailureMenu.Timer", FailureTimer),
 	FIX("UCMenu.ConnectionFailureMenu.MessageBoxClicked", FailureClicked),
