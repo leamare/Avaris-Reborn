@@ -45,6 +45,13 @@ static UBOOL IsUsingGamepad(UViewport* Viewport, const TCHAR*, FOutputDevice& Ar
 	return 1;
 }
 
+// For the console, which belongs to no player who could do it.
+static UBOOL CopyText(UViewport*, const TCHAR* Text, FOutputDevice&)
+{
+	appClipboardCopy(Text);
+	return 1;
+}
+
 static UBOOL GetPing(UViewport*, const TCHAR*, FOutputDevice& Ar)
 {
 	Ar.Log(TEXT("0"));
@@ -351,6 +358,7 @@ static const FViewportCommand Commands[] =
 	{ TEXT("CYCLEWEAPONBACK"),	CycleWeaponBack },
 	{ TEXT("ISFULLSCREEN"),		IsFullscreen },
 	{ TEXT("USINGGAMEPAD"),		IsUsingGamepad },
+	{ TEXT("COPYTEXT"),			CopyText },
 	{ TEXT("GETPING"),			GetPing },
 	{ TEXT("INJECT"),			Inject },
 	{ TEXT("NETSPEED"),			NetSpeed },

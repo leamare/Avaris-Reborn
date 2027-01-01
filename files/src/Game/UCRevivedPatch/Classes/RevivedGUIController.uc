@@ -263,6 +263,20 @@ final function bool TypeCharacter( out byte Key, optional string Character )
 		return true;
 
 	Keys = UC2Keyboard(ActivePage).pnl_Keys;
+
+	// Ctrl+C and Ctrl+X.
+	if ( Key == 3 || Key == 24 )
+	{
+		if ( Keys.ed_Text.TextStr != "" )
+			ViewportOwner.Actor.CopyToClipboard(Keys.ed_Text.TextStr);
+		if ( Key == 24 )
+		{
+			Keys.ed_Text.SetText("");
+			Keys.UpdateNonAlphaNumericStatus();
+		}
+		return true;
+	}
+
 	bKnown = Character == " ";
 	for ( i = 0; i < Keys.KeyTops.Length && !bKnown; i++ )
 		bKnown = InStr(Keys.KeyTops[i], Character) != -1;

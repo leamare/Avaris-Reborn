@@ -607,6 +607,39 @@ int main()
 	}
 	SDL_free(Copied);
 
+	// Ctrl+C, X and V are only special while there is something to write.
+	PushKey(SDL_SCANCODE_V, true, SDL_KMOD_LCTRL);
+	PushKey(SDL_SCANCODE_V, false, SDL_KMOD_LCTRL);
+	Expect("Ctrl+V in the game is a key", "press(86) key(118) release(86)");
+	UConsole* const Typing = ConstructObject<UConsole>(UConsole::StaticClass());
+	Typing->bTyping = 1;
+	View->Console = Typing;
+	SDL_SetClipboardText("a\xC3\xA9\n\xD0\xB6z");
+	PushKey(SDL_SCANCODE_V, true, SDL_KMOD_LCTRL);
+	Expect("a paste is written character by character", "key(97) key(233) key(122)");
+	PushKey(SDL_SCANCODE_INSERT, true, SDL_KMOD_LSHIFT);
+	Expect("Shift+Insert too", "key(97) key(233) key(122)");
+	SDL_SetClipboardText(std::string(5000, 'x').c_str());
+	PushKey(SDL_SCANCODE_V, true, SDL_KMOD_LCTRL);
+	std::string Long;
+	for (INT i = 0; i < 1024; ++i)
+		Long += i ? " key(120)" : "key(120)";
+	Expect("no more than 1024 characters of it", Long.c_str());
+	PushKey(SDL_SCANCODE_C, true, SDL_KMOD_LCTRL);
+	PushKey(SDL_SCANCODE_X, true, SDL_KMOD_RCTRL);
+	Expect("copy and cut are up to the text", "key(3) key(24)");
+	PushKey(SDL_SCANCODE_V, true, SDL_KMOD_LCTRL | SDL_KMOD_LALT);
+	Expect("AltGr is not Ctrl", "press(86)");
+	View->Console = NULL;
+
+	// The help with the aim asks for it.
+	FStringOutputDevice Answer;
+	View->UsingGamepad = 1;
+	View->Exec(TEXT("USINGGAMEPAD"), Answer);
+	View->UsingGamepad = 0;
+	View->Exec(TEXT("USINGGAMEPAD"), Answer);
+	Check("whether a gamepad is in use", !appStrcmp(*Answer, TEXT("truefalse")));
+
 	std::remove("InputTests.ini");
 	std::remove("InputTestsUser.ini");
 	if (!Failures)

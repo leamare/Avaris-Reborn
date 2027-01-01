@@ -2,6 +2,8 @@
 #include "SDLDrv.h"
 #include "SDLVideoMode.h"
 
+#include <string>
+
 struct FKeyName
 {
 	SDL_Scancode	Code;
@@ -310,6 +312,9 @@ void USDLViewport::KeyPressed(const SDL_KeyboardEvent& Event)
 		return;
 	}
 
+	if (IsTyping() && UseClipboard(Event))
+		return;
+
 	// A held key counts once, except those that move through a text or delete it.
 	const EInputKey Key = KeyOf(Event.scancode);
 	const bool EditsText = Key == IK_Backspace || Key == IK_Delete || Key == IK_Left || Key == IK_Right ||
@@ -323,6 +328,36 @@ void USDLViewport::KeyPressed(const SDL_KeyboardEvent& Event)
 		return;
 	if (Event.key >= 32 && Event.key != 127 && Event.key < 256 && Key != IK_Insert && Key != IK_Delete)
 		GetOuterUSDLClient()->Engine->Key(this, Key, (TCHAR)Event.key);
+}
+
+// Ctrl+C, X and V while there is something to write. A paste arrives like typed characters, so every text takes only what
+// it allows. Copying and cutting is up to the text, which gets the old control characters for it. Returns whether the
+// key was one of them.
+bool USDLViewport::UseClipboard(const SDL_KeyboardEvent& Event)
+{
+	enum { Copy = 3, Cut = 24 };
+	const bool Control = (Event.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) && !(Event.mod & SDL_KMOD_ALT);
+	if ((Control && Event.key == SDLK_V) || ((Event.mod & SDL_KMOD_SHIFT) && Event.key == SDLK_INSERT))
+	{
+		const size_t Longest = 1024;		// Of no use to any text of the game, but a clipboard can hold a whole book.
+		if (char* const Clipboard = SDL_GetClipboardText())
+		{
+			std::string Text(Clipboard);
+			SDL_free(Clipboard);
+			if (Text.size() > Longest)
+				Text.resize(Longest);
+			LatinCharacter = 0;
+			TextWritten(Text.c_str());
+		}
+		return true;
+	}
+	if (Control && (Event.key == SDLK_C || Event.key == SDLK_X))
+	{
+		const TCHAR Character = Event.key == SDLK_C ? Copy : Cut;
+		GetOuterUSDLClient()->Engine->Key(this, (EInputKey)Character, Character);
+		return true;
+	}
+	return false;
 }
 
 void USDLViewport::TextWritten(const char* Text)

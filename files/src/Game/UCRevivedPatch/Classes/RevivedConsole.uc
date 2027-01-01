@@ -449,6 +449,20 @@ state Typing
 
 	function bool KeyType( EInputKey Key, optional string Unicode )
 	{
+		// Ctrl+C and Ctrl+X.
+		if ( Key == 3 || Key == 24 )
+		{
+			if ( TypedStr != "" )
+				ConsoleCommand("CopyText " $ TypedStr);
+			if ( Key == 24 )
+			{
+				TypedStr = "";
+				TypedStrPos = 0;
+				CursorTime = 0;
+			}
+			return true;
+		}
+
 		if ( !bChat )
 			return Super.KeyType(Key, Unicode);
 

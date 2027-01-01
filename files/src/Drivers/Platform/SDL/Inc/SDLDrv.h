@@ -115,6 +115,7 @@ private:
 	void UpdateMouseMode();
 	void HandleEvent(const SDL_Event& Event, FMotion& Motion);
 	void KeyPressed(const SDL_KeyboardEvent& Event);
+	bool UseClipboard(const SDL_KeyboardEvent& Event);
 	void TextWritten(const char* Text);
 	void MouseMoved(const SDL_MouseMotionEvent& Event, FMotion& Motion);
 	void WheelTurned(const SDL_MouseWheelEvent& Event);
