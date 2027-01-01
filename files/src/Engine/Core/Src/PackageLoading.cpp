@@ -205,8 +205,9 @@ UObject* UObject::StaticLoadObject(UClass* ObjectClass, UObject* InOuter, const 
 		while (Package && Package->GetOuter())
 			Package = Package->GetOuter();
 
+		// A package that the game has made itself has no file.
 		ULinkerLoad* Linker = NULL;
-		if (!(LoadFlags & LOAD_DisallowFiles))
+		if (!(LoadFlags & LOAD_DisallowFiles) && !(Package && Package->GetFlags() & RF_Transient))
 			Linker = GetPackageLinker(Package, Filename, LoadFlags | LOAD_Throw | LOAD_AllowDll, Sandbox, NULL);
 		if (Linker)
 			Result = Linker->Create(ObjectClass, Name, LoadFlags, 0);

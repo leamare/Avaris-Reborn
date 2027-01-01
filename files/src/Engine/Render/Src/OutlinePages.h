@@ -22,7 +22,4 @@ struct FOutlinePages
 	static INT GetGeneration();
 };
 
-// The colors of a texture of a package. Returns false if they can not be read.
-ENGINE_API UBOOL ReadTexturePicture( UTexture* Texture, INT& Width, INT& Height, TArray<FColor>& Colors );
-
 #endif

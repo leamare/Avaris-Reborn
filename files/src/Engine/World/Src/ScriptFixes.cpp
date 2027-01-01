@@ -317,6 +317,11 @@ struct FFixes : public UObject
 	enum { FirstAddedCharacter = 32 };
 
 	// A server has no menus that would have loaded the class.
+	FIX(PaintPicture)
+	{
+		*(UBOOL*)Result = PaintAddedPortrait(**(FString*)Stack.Locals);
+	}
+
 	static UClass* GetAddedCharacters()
 	{
 		static UBOOL bTried = 0;
@@ -326,7 +331,11 @@ struct FFixes : public UObject
 			bTried = 1;
 			Class = UObject::StaticLoadClass(UObject::StaticClass(), NULL, TEXT("UCRevivedPatch.RevivedCharacters"), NULL, LOAD_NoWarn | LOAD_Quiet, NULL);
 			if (Class)
+			{
 				Class->AddToRoot();
+				if (UFunction* const Paint = FindField<UFunction>(Class, TEXT("PaintPicture")))
+					Paint->Func = (Native)&FFixes::PaintPicture;
+			}
 		}
 		return Class;
 	}

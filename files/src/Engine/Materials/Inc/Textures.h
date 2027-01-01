@@ -181,6 +181,9 @@ class ENGINE_API UTexture : public UBitmapMaterial
 	virtual UBOOL IsTransparent()				{ return bAlphaTexture || bMasked; }
 };
 
+// The colors of a texture of a package. Returns false if they can not be read.
+ENGINE_API UBOOL ReadTexturePicture(UTexture* Texture, INT& Width, INT& Height, TArray<FColor>& Colors);
+
 class ENGINE_API UCubemap : public UTexture
 {
 	DECLARE_CLASS(UCubemap,UTexture,CLASS_SafeReplace,Engine)

@@ -16,3 +16,6 @@ UBOOL ApplyScriptFix(const FScriptFix& Fix);
 
 // All that the game needs. Packages that come later need another call.
 void ApplyScriptFixes();
+
+// Paints a picture of one of the added fighters, unless that is done: AddedPortraits.Large_NAME, Tall_NAME or Gray_NAME.
+UBOOL PaintAddedPortrait(const TCHAR* Name);

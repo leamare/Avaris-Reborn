@@ -24,7 +24,6 @@ struct PlayerChoice
 	var bool				bMarkerPlaced;
 	var float				PictureTime;	// Since the picture has changed.
 	var Material			Picture;
-	var RevivedMannequin	Mannequin;
 	var name				LastCue;
 };
 
@@ -39,7 +38,7 @@ var() float				GridLeft, GridTop, GridDX, GridDY, CellSize, FocusSize;
 var() Material			Markers[PLAYER_COUNT];
 var() color				HandicapColors[PLAYER_COUNT];
 var() PlayerPlace		FewPlaces[PLAYER_COUNT], ManyPlaces[PLAYER_COUNT];
-var() color				FullColor, AddedColor;
+var() color				FullColor;
 
 var automated RevivedClickArea			img_Area;
 var automated CharacterStatsPanel		pnl_Stats;
@@ -244,38 +243,18 @@ final function UpdatePicture( int Player )
 {
 	local int Cell;
 	local string PictureName;
-	local class<UCPawn> Look;
 
 	Cell = Choices[Player].Cell;
 	Choices[Player].PictureTime = 0;
 	if ( IsRandom(Cell) )
 	{
 		SetPicture(Player, None);
-		HideMannequin(Player);
 		return;
 	}
-	if ( class'RevivedCharacters'.static.IsAdded(Cells[Cell].Character) )
-	{
-		SetPicture(Player, NoPicture);
-		Look = class<UCPawn>(DynamicLoadObject(CharInfo.GetCharacterClass(Cells[Cell].Character), class'Class'));
-		if ( Choices[Player].Mannequin == None )
-			Choices[Player].Mannequin = PlayerOwner().Spawn(class'RevivedMannequin',,, vect(0,0,1) * (40000 + 2000 * Player));
-		if ( Choices[Player].Mannequin != None )
-			Choices[Player].Mannequin.SetLook(Look);
-		return;
-	}
-	HideMannequin(Player);
 	PictureName = CharInfo.GetCharacterMovieName(Cells[Cell].Character, Cells[Cell].bVariant);
 	if ( Available[Cell] == 0 )
 		PictureName = ReplaceSubStr(PictureName, "_Char_", "_Locked_");
 	SetPicture(Player, Material(DynamicLoadObject(PictureName, class'Material')));
-}
-
-final function HideMannequin( int Player )
-{
-	if ( Choices[Player].Mannequin != None )
-		Choices[Player].Mannequin.Destroy();
-	Choices[Player].Mannequin = None;
 }
 
 final function UpdateStats()
@@ -338,12 +317,7 @@ final function DrawCell( Canvas C, int Cell )
 	if ( Available[Cell] == 0 )
 		Icon = Material'T_Portrait.Portrait_Icon_Lock_0';
 	else
-	{
 		Icon = CharInfo.GetCharacterIconAtIndex(Character, bFocused, Cells[Cell].bVariant);
-		// They only have a picture in colors, except for the first one.
-		if ( !bFocused && Character > class'RevivedCharacters'.const.FIRST_CHARACTER )
-			Color = AddedColor;
-	}
 	SetColor(C, Color, Appeared((Row + Column * 0.5) * CELL_DELAY, 0.25));
 	DrawImage(C, Icon, X, Y, Size, Size);
 }
@@ -395,11 +369,6 @@ final function DrawPicture( Canvas C, int Player, PlayerPlace Place )
 		Picture = RandomPictures[int(Clock * 20) % RandomPictures.Length];
 	if ( Choices[Player].PictureTime > 0.2 )
 		DrawImage(C, Picture, X, Y, XL, YL, bRight);
-	if ( Choices[Player].Mannequin != None && Choices[Player].PictureTime > 0.2 && Out == 0 )
-	{
-		Choices[Player].Mannequin.Show(C, X + XL * 0.06, Y + YL * 0.07, XL * 0.88, YL * 0.66);
-		C.Style = 5;
-	}
 	// Like a television that looks for the other channel.
 	SetColor(C, FullColor, FClamp(2.0 - Choices[Player].PictureTime * 5, 0, 1));
 	if ( C.DrawColor.A > 0 )
@@ -964,7 +933,6 @@ event NotifyRemoveViewport( Viewport InViewport )
 	{
 		// Those behind move up.
 		SetPicture(Player, None);
-		HideMannequin(Player);
 		for ( i = Player; i < PLAYER_COUNT - 1; i++ )
 			Choices[i] = Choices[i + 1];
 		Choices[PLAYER_COUNT - 1] = default.Choices[PLAYER_COUNT - 1];
@@ -995,10 +963,7 @@ event Free()
 	local int i;
 
 	for ( i = 0; i < PLAYER_COUNT; i++ )
-	{
 		SetPicture(i, None);
-		HideMannequin(i);
-	}
 	RandomPictures.Length = 0;
 	NameStyle = None;
 	TextStyle = None;
@@ -1123,7 +1088,6 @@ defaultproperties
 	Cells(32)=(Character=35)
 
 	FullColor=(R=255,G=255,B=255,A=255)
-	AddedColor=(R=110,G=205,B=175,A=255)
 	Markers(0)=Material'T_UI_2.UI_Char_1PSelector'
 	Markers(1)=Material'T_UI_2.UI_Char_2PSelector'
 	Markers(2)=Texture'UCRevivedGlyphs.HUD_Selector3P'

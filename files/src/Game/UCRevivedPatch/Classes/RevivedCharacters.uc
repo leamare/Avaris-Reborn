@@ -12,7 +12,7 @@ const ADDED_COUNT = 8;
 
 struct AddedCharacter
 {
-	var string	Name, ClassName, Icon, GrayIcon;
+	var string	Name, ClassName;
 	var int		MaxHealth, Agility;
 	var byte	RaceWeapon, MeleeWeapon;
 	var byte	Combos[7];
@@ -55,14 +55,31 @@ static final function string GetCharacterClass( int CharacterIndex, optional boo
 	return "";
 }
 
+// Makes a picture of them in the package AddedPortraits if it is not there yet. The engine puts a function of its own here,
+// see AddedPortraits.cpp.
+static final function bool PaintPicture( string PictureName )
+{
+	return false;
+}
+
+static final function string GetPicture( string Kind, int CharacterIndex, string Otherwise )
+{
+	local string PictureName;
+
+	if ( !IsAdded(CharacterIndex) )
+		return Otherwise;
+	PictureName = Kind $ "_" $ default.Characters[CharacterIndex - FIRST_CHARACTER].Name;
+	return PaintPicture(PictureName) ? "AddedPortraits." $ PictureName : Otherwise;
+}
+
 static final function string GetCharacterIconNameAt( int CharacterIndex, bool bWantColor, optional bool bAltVersion )
 {
+	local string IconName;
+
 	if ( !IsAdded(CharacterIndex) )
 		return "";
-	CharacterIndex -= FIRST_CHARACTER;
-	if ( !bWantColor && default.Characters[CharacterIndex].GrayIcon != "" )
-		return default.Characters[CharacterIndex].GrayIcon;
-	return default.Characters[CharacterIndex].Icon;
+	IconName = "T_Portrait.Portrait_Icon_" $ default.Characters[CharacterIndex - FIRST_CHARACTER].Name;
+	return bWantColor ? IconName : GetPicture("Gray", CharacterIndex, IconName);
 }
 
 static final function Material GetCharacterIconAtIndex( int Index, optional bool bWantColorIcon, optional bool bAltVersion )
@@ -72,15 +89,14 @@ static final function Material GetCharacterIconAtIndex( int Index, optional bool
 	return None;
 }
 
-// There are no pictures of their bodies.
 static final function string GetCharacterMovieName( int CharacterIndex, optional bool bAltVersion )
 {
-	return "T_Portrait.Portrait_Char_Null_LG";
+	return GetPicture("Large", CharacterIndex, "T_Portrait.Portrait_Char_Null_LG");
 }
 
 static final function string GetCharacterPortraitNameAt( int CharacterIndex, optional bool bAltVersion )
 {
-	return "T_Portrait.Portrait_Char_Null_LG";
+	return GetPicture("Tall", CharacterIndex, "T_Portrait.Portrait_Char_Null_LG");
 }
 
 static final function Material GetCharacterMovie( int CharacterIndex, int PlayerIndex, optional bool bUseLockedVersion, optional bool bAltVersion )
@@ -243,14 +259,14 @@ static final function AddBot( UCRoster Roster, string Original, string NewName, 
 
 defaultproperties
 {
-	Characters(0)=(Name="Corrosion",ClassName="UCCharacters.UCPawn_Liandri_Corrosion",Icon="T_Portrait.Portrait_Icon_Corrosion",GrayIcon="T_Portrait.Portrait_Icon_Corrosion_0",MaxHealth=200,Agility=33,RaceWeapon=4,MeleeWeapon=5,Combos[0]=4,Combos[1]=20,Combos[2]=34,Combos[3]=37,Combos[4]=31,Combos[5]=24)
-	Characters(1)=(Name="Darius",ClassName="UCCharacters.UCPawn_Nakhti_Darius",Icon="T_Portrait.Portrait_Icon_Darius",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=7,Combos[0]=26,Combos[1]=20,Combos[2]=10,Combos[3]=15,Combos[4]=31,Combos[5]=40)
-	Characters(2)=(Name="Hyena",ClassName="UCCharacters.UCPawn_Nakhti_Hyena",Icon="T_Portrait.Portrait_Icon_Hyena",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=4,Combos[0]=26,Combos[1]=20,Combos[2]=6,Combos[3]=15,Combos[4]=31,Combos[5]=40)
-	Characters(3)=(Name="Korig",ClassName="UCCharacters.UCPawn_Skaarj_Korig",Icon="T_Portrait.Portrait_Icon_Korig",MaxHealth=125,Agility=67,RaceWeapon=9,MeleeWeapon=14,Combos[0]=3,Combos[1]=20,Combos[2]=21,Combos[3]=25,Combos[4]=31,Combos[5]=22)
-	Characters(4)=(Name="Memphis",ClassName="UCCharacters.UCPawn_Nakhti_Memphis",Icon="T_Portrait.Portrait_Icon_Memphis",MaxHealth=85,Agility=100,RaceWeapon=7,MeleeWeapon=10,Combos[0]=26,Combos[1]=20,Combos[2]=6,Combos[3]=15,Combos[4]=32,Combos[5]=40)
-	Characters(5)=(Name="Mirage",ClassName="UCCharacters.UCPawn_Nakhti_Mirage",Icon="T_Portrait.Portrait_Icon_Mirage",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=4,Combos[0]=26,Combos[1]=20,Combos[2]=9,Combos[3]=15,Combos[4]=31,Combos[5]=40)
-	Characters(6)=(Name="Nepthys",ClassName="UCCharacters.UCPawn_Nakhti_Nepthys",Icon="T_Portrait.Portrait_Icon_Nepthys",MaxHealth=85,Agility=100,RaceWeapon=7,MeleeWeapon=10,Combos[0]=26,Combos[1]=20,Combos[2]=10,Combos[3]=15,Combos[4]=32,Combos[5]=40)
-	Characters(7)=(Name="Ra",ClassName="UCCharacters.UCPawn_Nakhti_Ra",Icon="T_Portrait.Portrait_Icon_Ra",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=7,Combos[0]=26,Combos[1]=20,Combos[2]=13,Combos[3]=15,Combos[4]=31,Combos[5]=40)
+	Characters(0)=(Name="Corrosion",ClassName="UCCharacters.UCPawn_Liandri_Corrosion",MaxHealth=200,Agility=33,RaceWeapon=4,MeleeWeapon=5,Combos[0]=4,Combos[1]=20,Combos[2]=34,Combos[3]=37,Combos[4]=31,Combos[5]=24)
+	Characters(1)=(Name="Darius",ClassName="UCCharacters.UCPawn_Nakhti_Darius",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=7,Combos[0]=26,Combos[1]=20,Combos[2]=10,Combos[3]=15,Combos[4]=31,Combos[5]=40)
+	Characters(2)=(Name="Hyena",ClassName="UCCharacters.UCPawn_Nakhti_Hyena",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=4,Combos[0]=26,Combos[1]=20,Combos[2]=6,Combos[3]=15,Combos[4]=31,Combos[5]=40)
+	Characters(3)=(Name="Korig",ClassName="UCCharacters.UCPawn_Skaarj_Korig",MaxHealth=125,Agility=67,RaceWeapon=9,MeleeWeapon=14,Combos[0]=3,Combos[1]=20,Combos[2]=21,Combos[3]=25,Combos[4]=31,Combos[5]=22)
+	Characters(4)=(Name="Memphis",ClassName="UCCharacters.UCPawn_Nakhti_Memphis",MaxHealth=85,Agility=100,RaceWeapon=7,MeleeWeapon=10,Combos[0]=26,Combos[1]=20,Combos[2]=6,Combos[3]=15,Combos[4]=32,Combos[5]=40)
+	Characters(5)=(Name="Mirage",ClassName="UCCharacters.UCPawn_Nakhti_Mirage",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=4,Combos[0]=26,Combos[1]=20,Combos[2]=9,Combos[3]=15,Combos[4]=31,Combos[5]=40)
+	Characters(6)=(Name="Nepthys",ClassName="UCCharacters.UCPawn_Nakhti_Nepthys",MaxHealth=85,Agility=100,RaceWeapon=7,MeleeWeapon=10,Combos[0]=26,Combos[1]=20,Combos[2]=10,Combos[3]=15,Combos[4]=32,Combos[5]=40)
+	Characters(7)=(Name="Ra",ClassName="UCCharacters.UCPawn_Nakhti_Ra",MaxHealth=125,Agility=67,RaceWeapon=7,MeleeWeapon=7,Combos[0]=26,Combos[1]=20,Combos[2]=13,Combos[3]=15,Combos[4]=31,Combos[5]=40)
 
 	Hints(0)="AN OLD MACHINE THAT REFUSES TO RUST"
 	Hints(1)="A MERCENARY WHO FIGHTS FOR THE FIRST TO PAY"

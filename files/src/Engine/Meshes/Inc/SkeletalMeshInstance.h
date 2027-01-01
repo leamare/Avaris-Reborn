@@ -244,6 +244,7 @@ private:
 	friend class FSkinnedVertexStream;
 	friend class FSkeletonPose;
 	friend class FSkeletonPicture;
+	friend class FPortraitSitter;
 
 	// The bones as their parents see them, from which the next movement starts.
 	TArray<FQuat>				CachedOrientations;

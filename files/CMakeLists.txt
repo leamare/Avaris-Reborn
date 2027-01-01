@@ -341,6 +341,7 @@ add_library(Engine SHARED
   src/Engine/Water/Src/FluidSurface.cpp
   src/Engine/World/Src/WeatherEffect.cpp
   src/Engine/World/Src/LipSync.cpp
+  src/Engine/World/Src/AddedPortraits.cpp
   src/Engine/World/Src/ScriptFixes.cpp
   src/Commons/Src/LineBreaking.cpp
   src/Engine/Render/Src/MeshIndices.cpp
@@ -390,6 +391,7 @@ add_library(Engine SHARED
   src/Engine/Meshes/Src/SkeletalMeshMaking.cpp
   src/Engine/Meshes/Src/SkeletalMeshParts.cpp
   src/Engine/Meshes/Src/SkeletalSkinning.cpp
+  src/Engine/Meshes/Src/PortraitPainter.cpp
   src/Engine/Meshes/Src/SkeletonPose.cpp
   src/Engine/Meshes/Src/StaticMesh.cpp
   src/Engine/Meshes/Src/StaticMeshBuild.cpp
