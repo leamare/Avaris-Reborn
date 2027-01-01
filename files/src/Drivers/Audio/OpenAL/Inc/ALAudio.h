@@ -71,6 +71,8 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	FLOAT LastAmbientUpdate = -1.f;
 	// How loud the sounds that belong to places of a map are, 1 is as in the sound banks.
 	FLOAT AmbientVolume;
+	// The same for the songs.
+	FLOAT MusicLoudness;
 	// The echo of the zones, and sound for headphones: 0 leaves it to the system, 1 is on, 2 off.
 	UBOOL Reverb;
 	INT Hrtf;

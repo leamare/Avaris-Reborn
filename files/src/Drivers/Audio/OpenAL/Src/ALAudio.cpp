@@ -15,6 +15,8 @@ void UALAudioSubsystem::StaticConstructor()
 {
 	AmbientVolume = 0.25f;
 	new(GetClass(), TEXT("AmbientVolume"), RF_Public) UFloatProperty(CPP_PROPERTY(AmbientVolume), TEXT("Audio"), CPF_Config);
+	MusicLoudness = 2.5f;
+	new(GetClass(), TEXT("MusicLoudness"), RF_Public) UFloatProperty(CPP_PROPERTY(MusicLoudness), TEXT("Audio"), CPF_Config);
 	Reverb = 1;
 	new(GetClass(), TEXT("Reverb"), RF_Public) UBoolProperty(CPP_PROPERTY(Reverb), TEXT("Audio"), CPF_Config);
 	Hrtf = 0;
@@ -268,9 +270,10 @@ void UALAudioSubsystem::UpdateStaticAmbients()
 	}
 }
 
-// The bank of the songs says how loud each one is, about 9 dB below its waves.
+// The bank of the songs says how loud each one is, about 15 dB below its waves. That drowns in a fight, so they are turned up.
 FLOAT UALAudioSubsystem::GetMusicGain(const FString& Song)
 {
+	const FLOAT Loudness = Clamp(MusicLoudness, 0.f, 5.f);
 	if (MusicCues.empty())
 	{
 		std::string Error;
@@ -280,8 +283,8 @@ FLOAT UALAudioSubsystem::GetMusicGain(const FString& Song)
 	}
 	for (const FXactCue& Cue : MusicCues)
 		if (appStricmp(appFromAnsi(Cue.Name.c_str()), *Song) == 0)
-			return Cue.AuthoredGain;
-	return 0.178f;
+			return Cue.AuthoredGain * Loudness;
+	return 0.178f * Loudness;
 }
 
 INT UALAudioSubsystem::PlayMusic(FString Song, FLOAT FadeInTime)

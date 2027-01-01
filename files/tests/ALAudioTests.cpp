@@ -412,7 +412,8 @@ int main(int argc, char** argv)
 	float FadeGain = -1.f;
 	if (FadeHandle)
 		GetSourcef(Audio->MusicSource, AL_GAIN, &FadeGain);
-	const float UnlistedSongGain = 0.178f;
+	// The songs are turned up by MusicLoudness.
+	const float UnlistedSongGain = 0.178f * 2.5f;
 	const bool FadeMatches = FadeHandle > 0 && std::fabs(FadeGain - UnlistedSongGain) < 0.0001f;
 	if (!FadeMatches)
 		std::fprintf(stderr, "FAIL: original ignored fade-in did not retain category gain: handle=%d gain=%f expected=%f\n",
