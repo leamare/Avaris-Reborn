@@ -4,6 +4,7 @@
 #include "FConfigCacheIni.h"
 #include "Messages.h"
 #include "SystemFiles.h"
+#include "ScriptTrust.h"
 
 #include <stdio.h>
 
@@ -539,6 +540,35 @@ static void TestEditor()
 	GIsScriptable = 1;
 }
 
+// What a script of a server can reach.
+static void TestTrust()
+{
+	UObject* Top = Main;
+	while (Top->GetOuter())
+		Top = Top->GetOuter();
+	UPackage* const Package = CastChecked<UPackage>(Top);
+	const auto IsKnown = [](const TCHAR* Text, const TCHAR* Command) { return ParseCommand(&Text, Command) != 0; };
+	UStruct* const Own = new(UObject::GetTransientPackage(), TEXT("Own"), RF_Public) UStruct(NULL);
+	FFrame Caller(Thing, Main, 0, Locals);
+	FFrame Stack(Thing, Own, 0, Locals, &Caller);
+	Expect(!IsScriptOfServer(Stack), "own script");
+	{
+		const FCommandsOfScript Limits(Stack);
+		Expect(IsKnown(TEXT("SET INPUT F1 Jump"), TEXT("SET")), "own script may change settings");
+	}
+	Package->PackageFlags |= PKG_FromServer;
+	Expect(IsScriptOfServer(Stack) != 0, "called by a script of a server");
+	{
+		const FCommandsOfScript Limits(Stack);
+		Expect(!IsKnown(TEXT("SET INPUT F1 Jump"), TEXT("SET")) && !IsKnown(TEXT("openlink http://test"), TEXT("OPENLINK")), "a server changes no settings and opens no pages");
+		Expect(IsKnown(TEXT("SHOW HUD"), TEXT("SHOW")), "other commands stay");
+		FFrame Inner(Thing, Own, 0, Locals);
+		Expect(IsScriptOfServer(Inner) != 0, "what a command calls has the same limits");
+	}
+	Package->PackageFlags &= ~PKG_FromServer;
+	Expect(IsKnown(TEXT("SET INPUT F1 Jump"), TEXT("SET")) && !IsScriptOfServer(Stack), "limits end");
+}
+
 static void TestEndless()
 {
 	Clear();
@@ -572,7 +602,8 @@ int main()
 	TestArrays();
 	TestJumps();
 	TestCalls();
-	TestEndless();
+	TestTrust();
+		TestEndless();
 	TestEditor();
 	Clear();
 	GLog = UsualLog;

@@ -187,6 +187,7 @@ add_library(Core SHARED
   src/Engine/Core/Src/TaggedProperties.cpp
   src/Engine/Core/Src/PackageMap.cpp
   src/Engine/Core/Src/ScriptMachine.cpp
+  src/Engine/Core/Src/ScriptTrust.cpp
   src/Engine/Core/Src/ScriptExpressions.cpp
   src/Engine/Core/Src/ScriptConversions.cpp
   src/Engine/Core/Src/ScriptOperators.cpp

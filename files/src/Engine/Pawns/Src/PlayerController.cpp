@@ -7,6 +7,7 @@
 #include "UnNet.h"
 #include "NativeBinding.h"
 #include "Controllers.h"
+#include "ScriptTrust.h"
 
 IMPLEMENT_CLASS(UCheatManager);
 IMPLEMENT_CLASS(UPlayerInput);
@@ -337,9 +338,10 @@ UObject* APlayerController::GetRawInputObject()
 }
 SCRIPT_BODY(APlayerController, GetRawInputObject)
 
-FString APlayerController::ConsoleCommand(FString Command, Script::Optional<UBOOL> bWriteToLog)
+FString APlayerController::ConsoleCommand(FString Command, Script::Optional<UBOOL> bWriteToLog, FFrame& Stack)
 {
 	guard(APlayerController::ConsoleCommand);
+	const FCommandsOfScript Limits(Stack);
 	FStringOutputDevice Answer;
 	FOutputDevice& Output = bWriteToLog.Or(0) ? *GLog : (FOutputDevice&)Answer;
 	if (Player)
@@ -553,14 +555,15 @@ static FString GetServerNetworkAddress(APlayerController* Player)
 	return Driver && Driver->ServerConnection ? Driver->ServerConnection->LowLevelGetRemoteAddress() : FString();
 }
 
-static void CopyToClipboard(APlayerController* Player, FString Text)
+static void CopyToClipboard(APlayerController* Player, FString Text, FFrame& Stack)
 {
-	appClipboardCopy(*Text);
+	if (!IsScriptOfServer(Stack))
+		appClipboardCopy(*Text);
 }
 
-static FString PasteFromClipboard(APlayerController* Player)
+static FString PasteFromClipboard(APlayerController* Player, FFrame& Stack)
 {
-	return appClipboardPaste();
+	return IsScriptOfServer(Stack) ? FString(TEXT("")) : appClipboardPaste();
 }
 
 static FString GetBuildVersion(APlayerController* Player)

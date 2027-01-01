@@ -6,6 +6,7 @@
 #include "Engine.h"
 #include "FConfigCacheIni.h"
 #include "NativeBinding.h"
+#include "ScriptTrust.h"
 
 // The last part of a path.
 static FString GetFileName(const FString& Path)
@@ -104,8 +105,11 @@ static UBOOL GetCacheEntry(AActor* Actor, INT Number, FString& Guid, FString& Fi
 }
 
 // Puts such a package to the others of its kind.
-static UBOOL MoveCacheEntry(AActor* Actor, FString Guid, Script::Optional<FString> NewFilename)
+static UBOOL MoveCacheEntry(AActor* Actor, FString Guid, Script::Optional<FString> NewFilename, FFrame& Stack)
 {
+	// From there on it would be a package like all others.
+	if (IsScriptOfServer(Stack))
+		return 0;
 	FConfigCacheIni List;
 	TCHAR OldName[256];
 	if (!List.GetString(TEXT("Cache"), *Guid, OldName, ARRAY_COUNT(OldName), *GetCacheList()))
@@ -125,6 +129,11 @@ static UBOOL MoveCacheEntry(AActor* Actor, FString Guid, Script::Optional<FStrin
 		if (Path.Right(Extension.Len()) != Extension)
 			continue;
 		const FString Target = Path.Left(Path.Len() - GetFileName(Path).Len()) + Name;
+		if (GFileManager->FileSize(*Target) >= 0)
+		{
+			debugf(TEXT("MoveCacheEntry: %s exists already"), *Target);
+			return 0;
+		}
 		debugf(TEXT("MoveCacheEntry: %s -> %s"), *Source, *Target);
 		if (!GFileManager->Move(*Target, *Source))
 			return 0;

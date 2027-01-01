@@ -234,6 +234,12 @@ UBOOL UGameEngine::Browse(FURL URL, const TMap<FString, FString>* TravelInfo, FS
 		Error = LocalizeError(TEXT("ServerOpen"), TEXT("Engine"));
 		return 0;
 	}
+	if (GLevel && GLevel->GetLevelInfo()->NetMode == NM_Client)
+	{
+		// It can be the server that wants it.
+		debugf(NAME_Warning, TEXT("No page is opened during a match on a server: %s"), *URL.String());
+		return 0;
+	}
 	appLaunchURL(*URL.String(), TEXT(""), &Error);
 	return 0;
 	unguard;

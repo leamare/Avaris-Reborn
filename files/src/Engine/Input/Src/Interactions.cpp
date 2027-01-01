@@ -1,5 +1,6 @@
 // Menu, console and others that get the keys before the game does and draw on top of it.
 #include "Engine.h"
+#include "ScriptTrust.h"
 
 IMPLEMENT_CLASS(UInteractions)
 IMPLEMENT_CLASS(UInteraction)
@@ -33,6 +34,7 @@ void UInteraction::execConsoleCommand(FFrame& Stack, RESULT_DECL)
 	guardSlow(UInteraction::execConsoleCommand);
 	P_GET_STR(Command);
 	P_FINISH;
+	const FCommandsOfScript Limits(Stack);
 	*(DWORD*)Result = 0;
 	UPlayer* Output = ViewportOwner;
 	if (!Output && Master && Master->Client && Master->Client->Viewports.Num())

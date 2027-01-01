@@ -5,6 +5,7 @@
 #include "MemoryArchives.h"
 #include "Messages.h"
 #include "SystemFiles.h"
+#include "ScriptTrust.h"
 
 #include <filesystem>
 #include <stdio.h>
@@ -379,6 +380,33 @@ static void TestDamaged()
 	Forget();
 }
 
+// Packages from the folder of downloads are marked, whatever they say themselves.
+static void TestDownloaded()
+{
+	GSys->CacheExt = TEXT(".uxx");
+	MakeFirst();
+	Find<UPackage>(TEXT("First"))->PackageFlags |= PKG_FromServer;
+	Save(TEXT("First"));
+	Forget();
+	const auto IsMarked = [](const TCHAR* Filename)
+	{
+		UPackage* const Package = UObject::CreatePackage(NULL, TEXT("Sent"));
+		UObject::BeginLoad();
+		ULinkerLoad* const Linker = UObject::GetPackageLinker(Package, Filename, LOAD_NoWarn, NULL, NULL);
+		UObject::EndLoad();
+		Expect(Linker && !(Linker->Summary.PackageFlags & PKG_FromServer), "the mark is not in the file");
+		const bool Marked = (Package->PackageFlags & PKG_FromServer) != 0;
+		Forget();
+		return Marked;
+	};
+	TArray<BYTE> Bytes;
+	appLoadFileToArray(Bytes, TEXT("First.u"));
+	appSaveArrayToFile(Bytes, TEXT("0123.uxx"));
+	appSaveArrayToFile(Bytes, TEXT("Sent.u"));
+	Expect(IsMarked(TEXT("0123.uxx")), "a download is known as one");
+	Expect(!IsMarked(TEXT("Sent.u")), "an installed package is none");
+}
+
 /*-----------------------------------------------------------------------------
 	Names.
 -----------------------------------------------------------------------------*/
@@ -428,6 +456,7 @@ int main()
 	TestAdditions();
 	TestOld();
 	TestDamaged();
+	TestDownloaded();
 	TestNames();
 	std::filesystem::current_path("/");
 	std::filesystem::remove_all(Place);

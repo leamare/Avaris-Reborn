@@ -8,6 +8,6 @@
 	// Only if something has changed. A profile without a file of its own (kTransientProfile) counts as saved.
 	UBOOL SaveProfile();
 	static UBOOL ListProfiles(TArray<FString>& Names);
-	static UBOOL DeleteProfile(const FString& Name);
+	static UBOOL DeleteProfile(const FString& Name, FFrame& Stack);
 	static UBOOL SpaceAvailable(INT& BlocksNeeded)		{ return 1; }
 	void MergeStats(UPlayerStats* Session, UBOOL Challenges);

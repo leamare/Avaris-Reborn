@@ -3,6 +3,7 @@
 //
 // Writes packages. What is used most comes first in the tables, so that its numbers are short in old formats.
 #include "CorePrivate.h"
+#include "ScriptTrust.h"
 
 IMPLEMENT_CLASS(ULinkerSave);
 
@@ -18,7 +19,7 @@ ULinkerSave::ULinkerSave(UObject* InParent, const TCHAR* InFilename)
 	Summary.Tag = PACKAGE_FILE_TAG;
 	Summary.SetFileVersions(PACKAGE_FILE_VERSION, PACKAGE_FILE_VERSION_LICENSEE);
 	if (UPackage* Package = Cast<UPackage>(LinkerRoot))
-		Summary.PackageFlags = Package->PackageFlags;
+		Summary.PackageFlags = Package->PackageFlags & ~PKG_FromServer;
 	ArIsSaving = ArIsPersistent = 1;
 	ArForEdit = GIsEditor;
 	ArForClient = ArForServer = 1;

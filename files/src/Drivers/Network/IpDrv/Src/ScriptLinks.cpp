@@ -1,5 +1,6 @@
 // TcpLink and UdpLink, the sockets of the scripts.
 #include "UnIpDrv.h"
+#include "ScriptTrust.h"
 
 static const INT PortAttempts = 20;		// With bUseNextAvailable.
 
@@ -97,6 +98,11 @@ INT AInternetLink::BindLink(FFrame& Stack, INT Type, INT WantedPort, UBOOL UseNe
 	if (Socket != INDEX_NONE)
 	{
 		Stack.Logf(TEXT("BindPort: already bound"));
+		return 0;
+	}
+	if (IsScriptOfServer(Stack))
+	{
+		Stack.Logf(TEXT("BindPort: a script of the server gets no connections of its own"));
 		return 0;
 	}
 	SOCKET Handle = OpenSocket(Type);

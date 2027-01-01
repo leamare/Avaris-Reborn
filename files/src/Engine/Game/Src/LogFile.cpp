@@ -5,6 +5,7 @@
 
 #include "Engine.h"
 #include "NativeBinding.h"
+#include "ScriptTrust.h"
 
 IMPLEMENT_CLASS(AFileLog);
 
@@ -23,6 +24,15 @@ static FString GetPlainName(const FString& Name)
 	return Plain;
 }
 
+// Settings and programs are files, too.
+static UBOOL IsForTexts(const FString& Extension)
+{
+	for (const TCHAR* Known : { TEXT("txt"), TEXT("log"), TEXT("htm"), TEXT("html"), TEXT("xml"), TEXT("csv") })
+		if (!appStricmp(*Extension, Known))
+			return 1;
+	return 0;
+}
+
 namespace Natives
 {
 
@@ -35,10 +45,16 @@ static void CloseLog(AFileLog* Log)
 	Log->LogAr = 0;
 }
 
-static void OpenLog(AFileLog* Log, FString Name, Script::Optional<FString> Extension, Script::Optional<UBOOL> bAppend)
+static void OpenLog(AFileLog* Log, FString Name, Script::Optional<FString> Extension, Script::Optional<UBOOL> bAppend, FFrame& Stack)
 {
 	CloseLog(Log);
-	Log->LogFileName = GetPlainName(Name) + TEXT(".") + (Extension.Value.Len() ? GetPlainName(Extension.Value) : FString(TEXT("txt")));
+	if (IsScriptOfServer(Stack))
+	{
+		debugf(NAME_Warning, TEXT("A script of the server may not write the file %s"), *Name);
+		return;
+	}
+	const FString Kind = Extension.Value.Len() ? GetPlainName(Extension.Value) : FString(TEXT("txt"));
+	Log->LogFileName = GetPlainName(Name) + TEXT(".") + (IsForTexts(Kind) ? Kind : Kind + TEXT(".txt"));
 	debugf(TEXT("Opening user log %s"), *Log->LogFileName);
 	Log->LogAr = appPointerIndex(GFileManager->CreateFileWriter(*Log->LogFileName, FILEWRITE_EvenIfReadOnly | (bAppend.Or(1) ? FILEWRITE_Append : 0)));
 	if (!Log->LogAr)

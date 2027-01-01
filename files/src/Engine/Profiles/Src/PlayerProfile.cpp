@@ -1,6 +1,7 @@
 // The settings and the progress of a player.
 #include "Engine.h"
 #include "SavedGames.h"
+#include "ScriptTrust.h"
 
 IMPLEMENT_CLASS(UPlayerProfile);
 IMPLEMENT_CLASS(UGameStartInfoBase);
@@ -66,8 +67,10 @@ UBOOL UPlayerProfile::ListProfiles(TArray<FString>& Names)
 }
 SCRIPT_BODY(UPlayerProfile, ListProfiles)
 
-UBOOL UPlayerProfile::DeleteProfile(const FString& Name)
+UBOOL UPlayerProfile::DeleteProfile(const FString& Name, FFrame& Stack)
 {
+	if (IsScriptOfServer(Stack))
+		return 0;
 	ULoadSaveManager* const Saved = GetSavedGames();
 	return Saved && Saved->DeleteGameObject(Name);
 }

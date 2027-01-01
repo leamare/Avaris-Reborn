@@ -3,6 +3,7 @@
 //
 // Reads packages: the tables at once, objects when somebody asks for them.
 #include "CorePrivate.h"
+#include "ScriptTrust.h"
 
 IMPLEMENT_CLASS(ULinkerLoad);
 
@@ -75,6 +76,12 @@ void ULinkerLoad::Serialize(FArchive& Ar)
 	Tables.
 -----------------------------------------------------------------------------*/
 
+static UBOOL IsDownload(const FString& Filename)
+{
+	const FString& Extension = GSys->CacheExt;
+	return Extension.Len() && Filename.Len() > Extension.Len() && !appStricmp(*Filename.Right(Extension.Len()), *Extension);
+}
+
 void ULinkerLoad::ReadTables()
 {
 	guard(ULinkerLoad::ReadTables);
@@ -89,7 +96,7 @@ void ULinkerLoad::ReadTables()
 	Loader->SetVer(ArVer);
 	Loader->SetLicenseeVer(ArLicenseeVer);
 	if (UPackage* Package = Cast<UPackage>(LinkerRoot))
-		Package->PackageFlags = Summary.PackageFlags;
+		Package->PackageFlags = (Summary.PackageFlags & ~PKG_FromServer) | (IsDownload(Filename) ? PKG_FromServer : 0);
 	if (ArVer < PACKAGE_MIN_VERSION && !GWarn->YesNof(LocalizeQuery(TEXT("OldVersion"), TEXT("Core")), *Filename))
 		appThrowf(TEXT("%s"), LocalizeError(TEXT("Aborted"), TEXT("Core")));
 	CheckTable(Summary.NameCount, Summary.NameOffset);

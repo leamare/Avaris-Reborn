@@ -1,5 +1,6 @@
 // Values, commands and words out of command lines, URLs and exported texts.
 #include "CorePrivate.h"
+#include "ScriptTrust.h"
 
 // ---- Values that follow their names: NAME=value ----
 
@@ -184,7 +185,7 @@ UBOOL ParseCommand(const TCHAR** Stream, const TCHAR* Match)
 {
 	*Stream = SkipBlanks(*Stream);
 	const INT Length = appStrlen(Match);
-	if (appStrnicmp(*Stream, Match, Length) || appIsAlnum((*Stream)[Length]))
+	if (appStrnicmp(*Stream, Match, Length) || appIsAlnum((*Stream)[Length]) || IsCommandRefused(Match))
 		return 0;
 	*Stream = SkipBlanks(*Stream + Length);
 	return 1;

@@ -5,6 +5,7 @@
 
 #include "Engine.h"
 #include "NativeBinding.h"
+#include "ScriptTrust.h"
 
 namespace Natives
 {
@@ -14,8 +15,9 @@ namespace Natives
 -----------------------------------------------------------------------------*/
 
 // The answer goes into the log or back to the script.
-static FString ConsoleCommand(AActor* Actor, FString Command, UBOOL bWriteToLog)
+static FString ConsoleCommand(AActor* Actor, FString Command, UBOOL bWriteToLog, FFrame& Stack)
 {
+	const FCommandsOfScript Limits(Stack);
 	FStringOutputDevice Answer;
 	Actor->XLevel->Engine->Exec(*Command, bWriteToLog ? (FOutputDevice&)*GLog : Answer);
 	return *Answer;

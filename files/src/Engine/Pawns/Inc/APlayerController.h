@@ -53,7 +53,7 @@
 	UBOOL IsInMatch() const;
 
 	UObject* GetRawInputObject();
-	FString ConsoleCommand(FString Command, Script::Optional<UBOOL> bWriteToLog);
+	FString ConsoleCommand(FString Command, Script::Optional<UBOOL> bWriteToLog, FFrame& Stack);
 
 	// Of Xbox Live. The scripts still call them.
 	void RegisterUIX();
