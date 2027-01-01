@@ -77,7 +77,7 @@ add_library(avaris_movie STATIC src/Drivers/Video/Movie/Src/FFmpegMoviePlayer.cp
 target_include_directories(avaris_movie PUBLIC src/Drivers/Video/Movie/Inc src/Commons/Inc ${FFMPEG_INCLUDE_DIRS})
 target_link_libraries(avaris_movie PUBLIC avaris_build_flags avaris_ffmpeg ${CMAKE_DL_LIBS})
 
-add_library(avaris_alcuedistance STATIC src/Drivers/Audio/OpenAL/Src/ALCueDistance.cpp)
+add_library(avaris_alcuedistance STATIC src/Drivers/Audio/OpenAL/Src/ALCueDistance.cpp src/Drivers/Audio/OpenAL/Src/ALRoom.cpp)
 target_include_directories(avaris_alcuedistance PUBLIC src/Drivers/Audio/OpenAL/Inc)
 target_link_libraries(avaris_alcuedistance PRIVATE avaris_build_flags PUBLIC avaris_xact OpenAL::OpenAL)
 
@@ -911,6 +911,11 @@ if(BUILD_TESTING)
   add_executable(AudioAttenuationTests tests/AudioAttenuationTests.cpp)
   target_link_libraries(AudioAttenuationTests PRIVATE avaris_build_flags avaris_alcuedistance avaris_xact OpenAL::OpenAL)
   add_test(NAME AudioAttenuationTests COMMAND AudioAttenuationTests)
+
+  add_executable(RoomSoundTests tests/RoomSoundTests.cpp)
+  target_link_libraries(RoomSoundTests PRIVATE avaris_build_flags avaris_alcuedistance OpenAL::OpenAL)
+  add_test(NAME RoomSoundTests COMMAND RoomSoundTests)
+  set_tests_properties(RoomSoundTests PROPERTIES SKIP_RETURN_CODE 77)
 
   add_executable(InputTests tests/InputTests.cpp)
   target_link_libraries(InputTests PRIVATE avaris_build_flags SDLDrv avaris_zlib)

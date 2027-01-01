@@ -39,7 +39,8 @@ OPENAL_VERSION = "1.25.2"
 OPENAL_SHA256 = "67a0c4b800bd860c93c04f38caf8cbe4875f9c84700ac430efc451f70e265434"
 MOVIE_SOURCES = ("src/Drivers/Video/Movie/Src/MoviePlayback.cpp", "src/Drivers/Video/Movie/Src/FFmpegMoviePlayer.cpp", "src/Drivers/Video/Movie/Src/FFmpegLoader.cpp")
 SDL_MOVIE_SOURCES = (*MOVIE_SOURCES[1:], "src/Drivers/Audio/Xact/Src/XactFFmpeg.cpp")
-AUDIO_SOURCES = ("src/Drivers/Audio/OpenAL/Src/ALAudio.cpp", "src/Drivers/Audio/OpenAL/Src/ALCueDistance.cpp", "src/Drivers/Audio/Xact/Src/XactAudio.cpp",
+AUDIO_SOURCES = ("src/Drivers/Audio/OpenAL/Src/ALAudio.cpp", "src/Drivers/Audio/OpenAL/Src/ALCueDistance.cpp",
+                 "src/Drivers/Audio/OpenAL/Src/ALRoom.cpp", "src/Drivers/Audio/Xact/Src/XactAudio.cpp",
                  "src/Drivers/Audio/Xact/Src/XactSoundBank.cpp", "src/Drivers/Audio/Xact/Src/XactFFmpeg.cpp", "src/Drivers/Video/Movie/Src/FFmpegLoader.cpp", "src/Drivers/Audio/Voice/Src/VoiceShapes.cpp")
 
 

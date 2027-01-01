@@ -345,11 +345,13 @@ bool USDLViewport::ExecWindow(const TCHAR* Command, FOutputDevice& Ar)
 		return true;
 	if (ParseCommand(&Command, TEXT("SAVEDISPLAY")))
 	{
-		// Keeps what changed in the client, the render device and the console and applies the level of detail.
+		// Keeps what changed in the client, the render device, the sound and the console and applies the level of detail.
 		USDLClient* Client = GetOuterUSDLClient();
 		Client->StartupFullscreen = IsFullscreen();
 		Client->SaveConfig();
 		RenDev->SaveConfig();
+		if (Client->Engine->Audio)
+			Client->Engine->Audio->SaveConfig();
 		if (Console)
 			Console->SaveConfig();
 		if (Client->GetSplitScreenMgr())

@@ -3,6 +3,7 @@
 #include "Engine.h"
 #include "XactSoundBank.h"
 #include "ALCueDistance.h"
+#include "ALRoom.h"
 #include "VoiceShapes.h"
 #include <AL/al.h>
 #include <AL/alc.h>
@@ -69,6 +70,15 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	FLOAT LastAmbientUpdate = -1.f;
 	// How loud the sounds that belong to places of a map are, 1 is as in the sound banks.
 	FLOAT AmbientVolume;
+	// The echo of the zones, and sound for headphones: 0 leaves it to the system, 1 is on, 2 off.
+	UBOOL Reverb;
+	INT Hrtf;
+	INT UsedHrtf = 0;
+	FRoomSound Room;
+	INT LastRoom = ROOM_NoReverb;
+	DOUBLE LastUpdate = 0.0;
+	std::vector<ALCint> GetAttributes() const;
+	void UpdateRoom();
 	FLOAT CategoryGain(INT Category) const;
 	FLOAT ListenerDistance(const FVector& Location) const;
 	void PlaceEffect(FEffect& Effect);

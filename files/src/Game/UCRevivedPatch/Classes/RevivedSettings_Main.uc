@@ -21,6 +21,13 @@ function InitOptions()
 
 function CloseComplete( GUIComponent Sender, EAnimationType Type )
 {
+	// The original would open its own page for the sound.
+	if ( Selected == btn_Audio )
+	{
+		Super(UC2Settings_PageBase).CloseComplete(Sender, Type);
+		OpenMenu("UCRevivedPatch.RevivedSettings_Audio");
+		return;
+	}
 	Super.CloseComplete(Sender, Type);
 
 	if ( Selected == btn_Profile )

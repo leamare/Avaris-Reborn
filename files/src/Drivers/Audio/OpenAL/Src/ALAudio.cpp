@@ -15,6 +15,22 @@ void UALAudioSubsystem::StaticConstructor()
 {
 	AmbientVolume = 0.25f;
 	new(GetClass(), TEXT("AmbientVolume"), RF_Public) UFloatProperty(CPP_PROPERTY(AmbientVolume), TEXT("Audio"), CPF_Config);
+	Reverb = 1;
+	new(GetClass(), TEXT("Reverb"), RF_Public) UBoolProperty(CPP_PROPERTY(Reverb), TEXT("Audio"), CPF_Config);
+	Hrtf = 0;
+	new(GetClass(), TEXT("Hrtf"), RF_Public) UIntProperty(CPP_PROPERTY(Hrtf), TEXT("Audio"), CPF_Config);
+}
+
+std::vector<ALCint> UALAudioSubsystem::GetAttributes() const
+{
+	std::vector<ALCint> Attributes;
+	// Without the limiter many sounds at once go far beyond full scale on devices with float output.
+	if (alcIsExtensionPresent(Device, "ALC_SOFT_output_limiter"))
+		Attributes.insert(Attributes.end(), {ALC_OUTPUT_LIMITER_SOFT, ALC_TRUE});
+	if (Hrtf && alcIsExtensionPresent(Device, "ALC_SOFT_HRTF"))
+		Attributes.insert(Attributes.end(), {ALC_HRTF_SOFT, Hrtf == 1 ? ALC_TRUE : ALC_FALSE});
+	Attributes.push_back(0);
+	return Attributes;
 }
 
 UBOOL UALAudioSubsystem::Init()
@@ -25,9 +41,8 @@ UBOOL UALAudioSubsystem::Init()
 		GLog->Logf(TEXT("OpenAL could not open the default audio device"));
 		return 0;
 	}
-	// Without the limiter many sounds at once go far beyond full scale on devices with float output.
-	const ALCint Attributes[] = {ALC_OUTPUT_LIMITER_SOFT, ALC_TRUE, 0};
-	Context = alcCreateContext(Device, alcIsExtensionPresent(Device, "ALC_SOFT_output_limiter") ? Attributes : nullptr);
+	Context = alcCreateContext(Device, GetAttributes().data());
+	UsedHrtf = Hrtf;
 	if (!Context || !alcMakeContextCurrent(Context))
 	{
 		GLog->Logf(TEXT("OpenAL could not create an audio context"));
@@ -47,6 +62,8 @@ UBOOL UALAudioSubsystem::Init()
 		GLog->Logf(TEXT("OpenAL could not allocate music playback objects"));
 		return 0;
 	}
+	if (!Room.Init(Device))
+		GLog->Logf(TEXT("OpenAL has no effects, the rooms have no echo"));
 	CueRandom.seed(appCycles());
 	const UPlayerProfile* Profile = UPlayerProfile::StaticClass()->GetDefaultObject<UPlayerProfile>();
 	SetCategoryVolume(VOLUME_Music, Profile->MusicVolume);
@@ -74,6 +91,8 @@ void UALAudioSubsystem::Destroy()
 	Banks.clear();
 	StopAllMusic(0.f);
 	StopMovieSound();
+	if (Context)
+		Room.Destroy();
 	if (MusicSource)
 		alDeleteSources(1, &MusicSource);
 	if (MusicBuffer)
@@ -117,9 +136,38 @@ void UALAudioSubsystem::ResumeAfterStart()
 	ResumeDevice = nullptr;
 }
 
+// The settings can change in the menu. The zone is that of the camera, as the ears are there.
+void UALAudioSubsystem::UpdateRoom()
+{
+	if (UsedHrtf != Hrtf)
+	{
+		UsedHrtf = Hrtf;
+		if (auto Reset = alcIsExtensionPresent(Device, "ALC_SOFT_HRTF") ? (LPALCRESETDEVICESOFT)alcGetProcAddress(Device, "alcResetDeviceSOFT") : nullptr)
+		{
+			Reset(Device, GetAttributes().data());
+			ALCint On = ALC_FALSE;
+			alcGetIntegerv(Device, ALC_HRTF_SOFT, 1, &On);
+			GLog->Logf(TEXT("OpenAL sound for headphones: %s"), On ? TEXT("on") : TEXT("off"));
+		}
+	}
+	INT Kind = ROOM_NoReverb;
+	if (Reverb && Viewport && Viewport->Actor)
+	{
+		const AActor* const Listener = Viewport->Actor->ViewTarget ? Viewport->Actor->ViewTarget : Viewport->Actor;
+		if (const AZoneInfo* const Zone = Listener->Region.Zone)
+			Kind = Zone->ZoneAudioEffect;
+	}
+	if (Kind != LastRoom)
+		debugf(NAME_DevSound, TEXT("Echo of room %i"), LastRoom = Kind);
+	const DOUBLE Now = appSeconds();
+	Room.Update(Kind, Clamp<FLOAT>(FLOAT(Now - LastUpdate), 0.f, 0.1f));
+	LastUpdate = Now;
+}
+
 void UALAudioSubsystem::Update()
 {
 	ResumeAfterStart();
+	UpdateRoom();
 	for (size_t Index = 0; Index < Effects.size();)
 	{
 		ALint State = AL_INITIAL;
@@ -175,7 +223,7 @@ void UALAudioSubsystem::PlaceEffect(FEffect& Effect)
 		Effect.Location = Effect.Actor->Location;
 	const FVector ALPosition = UnrealToOpenAL(Effect.Location);
 	alSource3f(Effect.Source, AL_POSITION, ALPosition.X, ALPosition.Y, ALPosition.Z);
-	alSourcef(Effect.Source, AL_GAIN, Effect.Gain * CueAttenuation(Effect.Distance, ListenerDistance(Effect.Location)));
+	alSourcef(Effect.Source, AL_GAIN, Effect.Gain * Room.Place(Effect.Source, CueAttenuation(Effect.Distance, ListenerDistance(Effect.Location))));
 }
 
 // The sounds that belong to places of the map: the nearest ones that can be heard.
@@ -516,9 +564,11 @@ void UALAudioSubsystem::PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAm
 		Effects.erase(Effects.begin() + ReplaceIndex);
 	}
 	if (ReusedSource)
-		Effect.Source = ReusedSource;
-	else
-		alGenSources(1, &Effect.Source);
+		alDeleteSources(1, &ReusedSource);
+	alGenSources(1, &Effect.Source);
+	// What the player does has an echo too, even without a direction.
+	if (Cue->Positional && SrcActor)
+		Room.Connect(Effect.Source);
 	alSourcei(Effect.Source, AL_BUFFER, Buffer);
 	alSourcei(Effect.Source, AL_LOOPING, bAmbient ? AL_TRUE : AL_FALSE);
 	alSourcei(Effect.Source, AL_SOURCE_RELATIVE, Effect.Positional ? AL_FALSE : AL_TRUE);
