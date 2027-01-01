@@ -38,6 +38,13 @@ static UBOOL IsFullscreen(UViewport* Viewport, const TCHAR*, FOutputDevice& Ar)
 	return 1;
 }
 
+// For help with the aim, which a mouse does not need.
+static UBOOL IsUsingGamepad(UViewport* Viewport, const TCHAR*, FOutputDevice& Ar)
+{
+	Ar.Log(Viewport->UsingGamepad ? TEXT("true") : TEXT("false"));
+	return 1;
+}
+
 static UBOOL GetPing(UViewport*, const TCHAR*, FOutputDevice& Ar)
 {
 	Ar.Log(TEXT("0"));
@@ -343,6 +350,7 @@ static const FViewportCommand Commands[] =
 {
 	{ TEXT("CYCLEWEAPONBACK"),	CycleWeaponBack },
 	{ TEXT("ISFULLSCREEN"),		IsFullscreen },
+	{ TEXT("USINGGAMEPAD"),		IsUsingGamepad },
 	{ TEXT("GETPING"),			GetPing },
 	{ TEXT("INJECT"),			Inject },
 	{ TEXT("NETSPEED"),			NetSpeed },

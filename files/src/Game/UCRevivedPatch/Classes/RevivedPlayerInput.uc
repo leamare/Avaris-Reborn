@@ -1,7 +1,8 @@
 //==============================================================================
 // Dodges with the keyboard: by tapping a movement key twice or with a key of
 // their own. The game itself only knows them from the stick of a controller.
-// Also keeps the menu of the combos open until one is chosen.
+// Also keeps the menu of the combos open until one is chosen, and leaves the aim of
+// the mouse alone.
 //==============================================================================
 class RevivedPlayerInput extends UCPlayerInput
 	config(User);
@@ -77,6 +78,33 @@ event PlayerInput( float DeltaTime )
 		bComboFire = false;
 		bComboAltFire = false;
 	}
+}
+
+// The view follows an enemy to help the stick of a gamepad. With a mouse it would only pull the aim away.
+// The original functions still have to run, they remember where the target was.
+final function bool IsAimHelped()
+{
+	return bool(ConsoleCommand("usinggamepad"));
+}
+
+function int GetTurnAdhesionAdjust()
+{
+	local int Adjust;
+
+	Adjust = Super.GetTurnAdhesionAdjust();
+	if ( Adjust != 0 && !IsAimHelped() )
+		return 0;
+	return Adjust;
+}
+
+function int GetLookUpAdhesionAdjust()
+{
+	local int Adjust;
+
+	Adjust = Super.GetLookUpAdhesionAdjust();
+	if ( Adjust != 0 && !IsAimHelped() )
+		return 0;
+	return Adjust;
 }
 
 final static function int GetSign( float Value )
