@@ -1,0 +1,68 @@
+﻿[LevelInfo]
+Description=Все установки Лиандри по добыче топлива на планете отправляют сырьё сюда, на переработку.
+
+[LevelInfo0]
+Title="Октан"
+
+[LevelSummary]
+Title="Октан"
+
+[Volume0]
+LocationName="Снайперская площадка красных"
+
+[Volume3]
+LocationName="Площадка удвоенного урона"
+
+[Volume4]
+LocationName="Снайперская площадка синих"
+
+[ZoneInfo0]
+LocationName="Середина Октана"
+
+[ZoneInfo10]
+LocationName="Шахта синих"
+
+[ZoneInfo11]
+LocationName="Коридор лифта красных"
+
+[ZoneInfo12]
+LocationName="Шахта красных"
+
+[ZoneInfo13]
+LocationName="Лифт красных"
+
+[ZoneInfo14]
+LocationName="Снайперский вход синих"
+
+[ZoneInfo15]
+LocationName="Снайперский вход красных"
+
+[ZoneInfo16]
+LocationName="Лифт синих"
+
+[ZoneInfo17]
+LocationName="Лифт красных"
+
+[ZoneInfo2]
+LocationName="Вход на базу красных"
+
+[ZoneInfo3]
+LocationName="Комната красного флага"
+
+[ZoneInfo4]
+LocationName="Техническая шахта красных"
+
+[ZoneInfo5]
+LocationName="Вход на базу синих"
+
+[ZoneInfo6]
+LocationName="Комната синего флага"
+
+[ZoneInfo7]
+LocationName="Техническая шахта синих"
+
+[ZoneInfo8]
+LocationName="Лифт синих"
+
+[ZoneInfo9]
+LocationName="Коридор лифта синих"

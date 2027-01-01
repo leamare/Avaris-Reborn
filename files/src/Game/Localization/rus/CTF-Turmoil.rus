@@ -1,0 +1,29 @@
+﻿[LevelInfo]
+Description=Её боятся джаггернауты и ненавидят скааржи: унести отсюда флаг помогут только ловкость и внимание.
+
+[LevelInfo0]
+Title="Суматоха"
+
+[LevelSummary]
+Title="Суматоха"
+
+[ZoneInfo0]
+LocationName="Левый коридор красных"
+
+[ZoneInfo1]
+LocationName="Зал головоломки"
+
+[ZoneInfo2]
+LocationName="Комната красного флага"
+
+[ZoneInfo3]
+LocationName="Комната синего флага"
+
+[ZoneInfo4]
+LocationName="Правый коридор красных"
+
+[ZoneInfo5]
+LocationName="Правый коридор синих"
+
+[ZoneInfo6]
+LocationName="Левый коридор синих"

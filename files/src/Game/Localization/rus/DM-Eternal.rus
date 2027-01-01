@@ -1,0 +1,86 @@
+﻿[LevelInfo]
+Description=Священные погребальные пещеры, где воины смело встречают духов предков.
+
+[LevelInfo0]
+Title="Вечность"
+
+[LevelSummary]
+Title="Вечность"
+
+[Volume0]
+LocationName="Невидимость"
+
+[Volume1]
+LocationName="Удвоенный урон"
+
+[Volume2]
+LocationName="Упавшая колонна"
+
+[ZoneInfo0]
+LocationName="Боковая лестница"
+
+[ZoneInfo1]
+LocationName="Ловушка с шипами"
+
+[ZoneInfo10]
+LocationName="Невидимость"
+
+[ZoneInfo11]
+LocationName="Верхний этаж"
+
+[ZoneInfo12]
+LocationName="Боковая лестница"
+
+[ZoneInfo13]
+LocationName="Боковая лестница"
+
+[ZoneInfo14]
+LocationName="Боковая лестница"
+
+[ZoneInfo15]
+LocationName="Колоннада"
+
+[ZoneInfo16]
+LocationName="Каменный угол"
+
+[ZoneInfo19]
+LocationName="Священный бассейн"
+
+[ZoneInfo2]
+LocationName="Суперадреналин"
+
+[ZoneInfo20]
+LocationName="Священный бассейн"
+
+[ZoneInfo21]
+LocationName="Нижние залы"
+
+[ZoneInfo23]
+LocationName="Угол монаха"
+
+[ZoneInfo25]
+LocationName="Священный бассейн"
+
+[ZoneInfo26]
+LocationName="Колоннада"
+
+[ZoneInfo27]
+LocationName="Каменный угол"
+
+[ZoneInfo28]
+LocationName="Священный бассейн"
+
+[ZoneInfo3]
+LocationName="Главная лестница"
+
+[ZoneInfo4]
+LocationName="Суперадреналин"
+
+[ZoneInfo5]
+LocationName="Тайник с усилителями"
+
+[ZoneInfo6]
+LocationName="Рухнувшая колонна"
+
+[ZoneInfo9]
+LocationName="Невидимость"

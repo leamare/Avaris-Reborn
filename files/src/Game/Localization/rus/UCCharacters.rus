@@ -1,0 +1,502 @@
+﻿[UCCombo_Awaken]
+ExecMessage="Пробуждение"
+
+[UCCombo_Berserk]
+ExecMessage="Берсерк"
+
+[UCCombo_BladeBurst]
+ExecMessage="Вихрь клинков"
+
+[UCCombo_BladeBurst_New]
+ExecMessage="Вихрь клинков"
+
+[UCCombo_BladeShield]
+ExecMessage="Щит клинков"
+
+[UCCombo_Cannibalize]
+ExecMessage="Самоедство"
+
+[UCCombo_Concussion]
+ExecMessage="Контузия"
+
+[UCCombo_Discharge]
+ExecMessage="Разряд"
+
+[UCCombo_Displacement]
+ExecMessage="Призрачность"
+
+[UCCombo_EMP]
+ExecMessage="ЭМИ"
+ComboTitle="ЭМИ"
+
+[UCCombo_EnergyShield]
+ExecMessage="Энергощит"
+
+[UCCombo_Fear]
+ExecMessage="Страх"
+
+[UCCombo_Flash]
+ExecMessage="Вспышка"
+
+[UCCombo_GroundSmash]
+ExecMessage="Сокрушение"
+
+[UCCombo_HeadTurret]
+ExecMessage="Турель на голове"
+
+[UCCombo_Heal]
+ExecMessage="Лечение"
+ComboTitle="Лечение"
+
+[UCCombo_IceBurst]
+ExecMessage="Ледяная вспышка"
+
+[UCCombo_Invisibility]
+ExecMessage="Невидимость"
+
+[UCCombo_IronSpirit]
+ExecMessage="Железный дух"
+
+[UCCombo_LightningBurst]
+ExecMessage="Вспышка энергии"
+
+[UCCombo_LockOn]
+ExecMessage="Самонаведение"
+
+[UCCombo_Neg_BioMist]
+ExecMessage="Отравление"
+
+[UCCombo_Neg_BioMist_vsLiandri]
+ExecMessage="Отравление (слабее)"
+
+[UCCombo_Neg_BioMist_vsSkaarj]
+ExecMessage="Отравление (не действует)"
+
+[UCCombo_Neg_Concussion]
+ExecMessage="Контузия"
+
+[UCCombo_Neg_Fear]
+ExecMessage="Страх"
+
+[UCCombo_Neg_Flash]
+ExecMessage="Слепота"
+
+[UCCombo_Neg_LiandriSpike]
+ExecMessage="Шип"
+
+[UCCombo_Neg_MeleeStun]
+ExecMessage="Оглушение"
+
+[UCCombo_Neg_NakhtiFreeze]
+ExecMessage="Заморозка!"
+
+[UCCombo_Neg_NecrisLeech]
+ExecMessage="Пиявка"
+
+[UCCombo_Neg_NecrisLeech_vsNecris]
+ExecMessage="Пиявка (лечение)"
+
+[UCCombo_Neg_PrimalScream]
+ExecMessage="Первобытный страх"
+
+[UCCombo_Neg_RaidenFreeze]
+ExecMessage="Заморозка!"
+
+[UCCombo_Neg_Siphon]
+ExecMessage="Откачка"
+
+[UCCombo_Neg_Siphon_vsNecris]
+ExecMessage="Вытягивание (лечение)"
+
+[UCCombo_Neg_SkaarjPoison]
+ExecMessage="Отравление"
+
+[UCCombo_Neg_SkaarjPoison_vsLiandri]
+ExecMessage="Отравление (слабее)"
+
+[UCCombo_Neg_SkaarjPoison_vsSkaarj]
+ExecMessage="Отравление (не действует)"
+
+[UCCombo_Nimble]
+ExecMessage="Проворство"
+
+[UCCombo_PoisonCloud]
+ExecMessage="Ядовитое облако"
+
+[UCCombo_Predator]
+ExecMessage="Хищник"
+
+[UCCombo_PrimalScream]
+ExecMessage="Первобытный крик"
+
+[UCCombo_QuakeRun]
+ExecMessage="Землетрясение"
+
+[UCCombo_Regenerate]
+ExecMessage="Регенерация"
+
+[UCCombo_Repulse]
+ExecMessage="Отталкивание"
+
+[UCCombo_SelfDestruct]
+ExecMessage="Самоуничтожение"
+
+[UCCombo_Sentinel]
+ExecMessage="Часовой"
+
+[UCCombo_Siphon]
+ExecMessage="Откачка"
+
+[UCCombo_Sonar]
+ExecMessage="Радар"
+
+[UCCombo_Speed]
+ExecMessage="Скорость"
+
+[UCCombo_StunTrap]
+ExecMessage="Ловушка"
+
+[UCCombo_Teleport]
+ExecMessage="Телепорт"
+
+[UCCombo_UDamage]
+ExecMessage="Удвоенный урон"
+
+[UCCombo_Unstoppable]
+ExecMessage="Неудержимость"
+
+[UCCombo_Upgrade]
+ExecMessage="Улучшение"
+
+[UCCombo_Vampire]
+ExecMessage="Вампир"
+
+[UCCombo_VampiricCloud]
+ExecMessage="Облако-вампир"
+
+[UCCombo_WallCrawl]
+ExecMessage="По стенам"
+
+[UCCombo_WarriorSpirit]
+ExecMessage="Дух воина"
+
+[UCCombo_Wraith]
+ExecMessage="Призрак"
+
+[UCPawn_Ambient_Nali]
+MenuName="Нали"
+
+[UCPawn_Liandri_Raptor]
+MenuName="бот Лиандри, версия 2"
+
+[UCPawn_Liandri_SecurityBotVOne]
+MenuName="бот Лиандри, версия 1"
+
+[UCPawn_Nakhti_Apophis]
+MenuName="Апофис"
+
+[UCPawn_Nakhti_Hyena]
+MenuName="Гиена"
+
+[UCPawn_Nakhti_Mirage]
+MenuName="Мираж"
+
+[UCPawn_Nakhti_Sobek]
+MenuName="Собек"
+
+[UCPawn_Nakhti_Sobek_Tutorial]
+AttackedTexts[0]=(Text="Такому тебя мать не учила...",displayTime=5.000000)
+AttackedTexts[1]=(Text="Да ладно тебе!",displayTime=5.000000)
+AttackedTexts[2]=(Text="Ай!",displayTime=5.000000)
+AttackedTexts[3]=(Text="По своим стреляешь!",displayTime=5.000000)
+
+[UCVoicePack_Anubis]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Это мой храм."),(Text="Приятной загробной жизни."),(Text="За легион!"),(Text="Надеюсь, ты записываешь."),(Text="Нереально!"),(Text="Лучшая тактика."),(Text="Кому ещё?"),(Text="Я сражаюсь за империю."),(Text="Лети к богам."),(Text="Преисподняя ждёт."),(Text="Ступай к предкам."),(Text="Я стану легендой."),(Text="Без проблем."),(Text="Побитый ты выглядишь неважно"),(Text="Ну же, это всё, на что ты способен?"),(Text="За империю!")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Боец убит!"),(Text="Санитара!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Я ранен!"),(Text="Где справедливость?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Я ни о чём не жалею."),(Text="Я сражался достойно."),(Text="Я это запомню."),(Text="Докладываю о потерях."),(Text="Да озарят меня боги.")))
+VoiceGroups[2]=(Messages=((Text="Я буду милосерден."),(Text="Постараюсь, чтобы было не больно."),(Text="Ты не оставляешь мне выбора."),(Text="Найти и уничтожить."),(Text="Сразись со мной!"),(Text="Трус!")))
+VoiceGroups[3]=(Messages=((Text="Мы из одного взвода."),(Text="Огонь по своим.")))
+VoiceGroups[4]=(Messages=((Text="Прости.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Груз у меня."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="Базу штурмуют.")))
+VoiceGroups[9]=(Messages=((Text="Меня сильно атакуют.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Атакую."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Понятно.")))
+VoiceGroups[12]=(Messages=((Text="Иди первым.")))
+
+[UCVoicePack_Apophis]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Сделал!"),(Text="Вот так делают!"),(Text="Поговори с моей рукой."),(Text="Ты отстой!"),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Следующий!"),(Text="В сторону."),(Text="Чёрт, я хорош."),(Text="Неудачник!"),(Text="Я в ударе!"),(Text="Это наверняка больно!"),(Text="Пакуйте.")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Охренеть!"),(Text="Санитара!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Ай!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Плохие новости."),(Text="Невозможно!"),(Text="Так нельзя."),(Text="Я не чувствую ног!"),(Text="Вот же сукин сын!")))
+VoiceGroups[2]=(Messages=((Text="Бойся меня."),(Text="Пора начать серию."),(Text="Не спрячешься."),(Text="Ты где?"),(Text="У тебя нет шансов."),(Text="Сидишь в засаде?")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Прости.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Нужна подмога.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Уже иду."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Займусь.")))
+VoiceGroups[12]=(Messages=((Text="Я прикрою.")))
+
+[UCVoicePack_Apophis_SP]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Сделал!"),(Text="Вот так делают!"),(Text="Поговори с моей рукой."),(Text="Ты отстой!"),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Следующий!"),(Text="В сторону."),(Text="Чёрт, я хорош."),(Text="Неудачник!"),(Text="Я в ударе!"),(Text="Это наверняка больно!"),(Text="Пакуйте."),(Text="Тебе её не вернуть!"),(Text="Теперь она любит *меня*!"),(Text="А Легион знает, что ты не умеешь драться?"),(Text="Скоро императором буду *я*.")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Охренеть!"),(Text="Санитара!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Ай!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Плохие новости."),(Text="Невозможно!"),(Text="Так нельзя."),(Text="Я не чувствую ног!"),(Text="Вот же сукин сын!"),(Text="Хватит игр, Анубис, теперь ты умрёшь!"),(Text="Так у шакала есть зубы?")))
+VoiceGroups[2]=(Messages=((Text="Бойся меня."),(Text="Пора начать серию."),(Text="Не спрячешься."),(Text="Ты где?"),(Text="У тебя нет шансов."),(Text="Сидишь в засаде?")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Прости.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Нужна подмога.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Уже иду."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Займусь.")))
+VoiceGroups[12]=(Messages=((Text="Я прикрою.")))
+
+[UCVoicePack_Brock]
+VoiceGroups[0]=(Messages=((Text="Да прольётся кровавый дождь!"),(Text="Сделал!"),(Text="Вот так делают!"),(Text="Смерть освобождает."),(Text="Я ничего не почувствовал."),(Text="Нереально!"),(Text="Получай!"),(Text="Спасибо процессу некрис."),(Text="Славный труп."),(Text="Жизнь — это боль, смирись!"),(Text="Добро пожаловать в мою боль."),(Text="Боль очистит тебя."),(Text="Жизнь — это слабость."),(Text="Кровь!"),(Text="Свежее мясо!")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Я вернусь, снова и снова."),(Text="Мрачно."),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Вот же сукин сын!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Плохие новости."),(Text="Невозможно!"),(Text="Хладнокровно."),(Text="Я не чувствую боли."),(Text="Убивай меня сколько хочешь.")))
+VoiceGroups[2]=(Messages=((Text="Я поглочу твою душу."),(Text="Ты мне наскучил."),(Text="Твоя душа пропала."),(Text="Я голоден."),(Text="Я покажу тебе ад."),(Text="Я несу смерть.")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Прости.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Нужна подмога.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Уже иду."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Займусь.")))
+VoiceGroups[12]=(Messages=((Text="Я прикрою.")))
+
+[UCVoicePack_Devastation]
+VoiceGroups[0]=(Messages=((Text="Счётчик фрагов увеличен."),(Text="Время плоти истекло."),(Text="Выживает сильнейший."),(Text="Так это и есть эволюция?"),(Text="Ты атстой!"),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Ещё одна неудачная конструкция."),(Text="Меня не остановить!"),(Text="Лама."),(Text="Твоя программа хуже."),(Text="Узри моё совершенство."),(Text="Сбойный процесс завершён."),(Text="Чище сгорание, выше отдача.")))
+VoiceGroups[1]=(Messages=((Text="Счётчик смертей увеличен."),(Text="Требуется ремонт."),(Text="b Спамер равно true."),(Text="Виноваты программисты."),(Text="Записываю дамп сбоя."),(Text="Неприемлемо."),(Text="Побочный ущерб."),(Text="Нежелательные потери."),(Text="Отказ системы."),(Text="Переключаю важные системы."),(Text="Конец строки."),(Text="Вижу синий экран."),(Text="Ошибка области видимости."),(Text="Недопустимая страница памяти."),(Text="Синтаксическая ошибка.")))
+VoiceGroups[2]=(Messages=((Text="Начинаю поиск."),(Text="Тактическая оценка завершена."),(Text="Лиандри: завтра уже сегодня!"),(Text="Я альфа и омега."),(Text="Так я запрограммирован."),(Text="Поиск пути.")))
+VoiceGroups[3]=(Messages=((Text="Читай инструкцию."),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Нарушение первого закона.")))
+VoiceGroups[5]=(Messages=((Text="Защита базы включена.")))
+VoiceGroups[6]=(Messages=((Text="Флаг получен."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Флагоносец под наблюдением.")))
+VoiceGroups[8]=(Messages=((Text="База под атакой, нужна помощь."),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Шансы уцелеть снижаются.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Устраняю противника."),(Text="Сканирую."),(Text="Принято."),(Text="Выполняю."),(Text="Обработка.")))
+VoiceGroups[12]=(Messages=((Text="В строю.")))
+
+[UCVoicePack_Jugg]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Уважай!"),(Text="Я крушить!"),(Text="Джаггернаут!"),(Text="Да, сучка!"),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Кто следующий?"),(Text="РРРАА!"),(Text="Ещё побить?"),(Text="Не остановить!"),(Text="Я в ударе!"),(Text="Ракеты делать бум!"),(Text="Гори, детка!")))
+VoiceGroups[1]=(Messages=((Text="Нет, нет, нет!"),(Text="Охренеть!"),(Text="Санитара!"),(Text="Ой!"),(Text="РРРАА!"),(Text="Ай!"),(Text="Я ранен!"),(Text="Я не чувствую ног!"),(Text="Вот теперь я злой!"),(Text="Повезло."),(Text="Напросишься на порку!"),(Text="Невозможно!"),(Text="Не может быть!"),(Text="Мусор."),(Text="Ой-ой!"),(Text="Бо-бо.")))
+VoiceGroups[2]=(Messages=((Text="Раздавлю!"),(Text="Раздавлю твою голову!"),(Text="Круши, круши, круши!"),(Text="Ты где?"),(Text="Вернись!"),(Text="Ты слишком быстрый."),(Text="Иди сюда, обниму!")))
+VoiceGroups[3]=(Messages=((Text="Хватит."),(Text="Прекрати.")))
+VoiceGroups[4]=(Messages=((Text="Прочь с дороги!")))
+VoiceGroups[5]=(Messages=((Text="На нашей базе скучно!")))
+VoiceGroups[6]=(Messages=((Text="Мой флаг."),(Text="Флаг есть.")))
+VoiceGroups[7]=(Messages=((Text="Эй, это наш флаг!"),(Text="Вернуть флаг!")))
+VoiceGroups[8]=(Messages=((Text="На базе есть кого убить!"),(Text="Вон с нашей базы!")))
+VoiceGroups[9]=(Messages=((Text="Ну давайте!")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Они все трупы."),(Text="Шли их ко мне."),(Text="Зажжём."),(Text="Сделаем."),(Text="Будет сделано.")))
+VoiceGroups[12]=(Messages=((Text="Прочь с нашей дороги!")))
+
+[UCVoicePack_Lauren]
+VoiceGroups[0]=(Messages=((Text="Кровавый дождь!"),(Text="Сделала!"),(Text="Я голодна."),(Text="Смерть освобождает."),(Text="Вы это видели?"),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Я ничего не почувствовала!"),(Text="Жизнь — это боль, смирись!"),(Text="Добро пожаловать в мою боль."),(Text="Боль очистит тебя."),(Text="Я лью по тебе чёрные слёзы."),(Text="Кровь, сладкая кровь!"),(Text="Свежее мясо!")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Охренеть!"),(Text="Ай-яй-яй!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Спамер!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Мне нечего терять."),(Text="Невозможно!"),(Text="Моя кровь... чёрная..."),(Text="Я не чувствую боли."),(Text="Убивай меня сколько хочешь.")))
+VoiceGroups[2]=(Messages=((Text="Я поглочу твою душу."),(Text="Скоро ты узнаешь, что такое холод."),(Text="Твоя душа пропала."),(Text="Я голодна."),(Text="Я покажу тебе ад."),(Text="Тебе бы так пошёл чёрный.")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Прости.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Нужна подмога.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Уже иду."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Займусь.")))
+VoiceGroups[12]=(Messages=((Text="Я прикрою.")))
+
+[UCVoicePack_Lauren_SP]
+VoiceGroups[0]=(Messages=((Text="Кровавый дождь!"),(Text="Сделала!"),(Text="Я голодна."),(Text="Смерть освобождает."),(Text="Вы это видели?"),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Я ничего не почувствовала!"),(Text="Жизнь — это боль, смирись!"),(Text="Добро пожаловать в мою боль."),(Text="Боль очистит тебя."),(Text="Я лью по тебе чёрные слёзы."),(Text="Кровь, сладкая кровь!"),(Text="Свежее мясо!"),(Text="Добро пожаловать в мою боль, Анубис.")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Охренеть!"),(Text="Ай-яй-яй!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Спамер!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Мне нечего терять."),(Text="Невозможно!"),(Text="Моя кровь... чёрная..."),(Text="Я не чувствую боли."),(Text="Убивай меня сколько хочешь."),(Text="Это только начало твоей карьеры, Анубис.")))
+VoiceGroups[2]=(Messages=((Text="Я поглочу твою душу."),(Text="Скоро ты узнаешь, что такое холод."),(Text="Твоя душа пропала."),(Text="Я голодна."),(Text="Я покажу тебе ад."),(Text="Тебе бы так пошёл чёрный.")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Прости.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Нужна подмога.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Уже иду."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Займусь.")))
+VoiceGroups[12]=(Messages=((Text="Я прикрою.")))
+VoiceGroups[13]=(Messages=((Text="Тёплая кровь делает тебя медленным, Анубис!")))
+
+[UCVoicePack_Liandri]
+VoiceGroups[0]=(Messages=((Text="Счётчик фрагов увеличен."),(Text="Время плоти истекло."),(Text="Выживает сильнейший."),(Text="Так это и есть эволюция?"),(Text="Ты атстой!"),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Ещё одна неудачная конструкция."),(Text="Меня не остановить!"),(Text="Лама."),(Text="Твоя программа хуже."),(Text="Узри моё совершенство."),(Text="Сбойный процесс завершён."),(Text="Чище сгорание, выше отдача.")))
+VoiceGroups[1]=(Messages=((Text="Счётчик смертей увеличен."),(Text="Требуется ремонт."),(Text="b Спамер равно true."),(Text="Виноваты программисты."),(Text="Записываю дамп сбоя."),(Text="Неприемлемо."),(Text="Побочный ущерб."),(Text="Нежелательные потери."),(Text="Отказ системы."),(Text="Переключаю важные системы."),(Text="Конец строки."),(Text="Вижу синий экран."),(Text="Ошибка области видимости."),(Text="Недопустимая страница памяти."),(Text="Синтаксическая ошибка.")))
+VoiceGroups[2]=(Messages=((Text="Начинаю поиск."),(Text="Тактическая оценка завершена."),(Text="Лиандри: завтра уже сегодня!"),(Text="Я альфа и омега."),(Text="Так я запрограммирован."),(Text="Поиск пути.")))
+VoiceGroups[3]=(Messages=((Text="Читай инструкцию."),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Нарушение первого закона.")))
+VoiceGroups[5]=(Messages=((Text="Защита базы включена.")))
+VoiceGroups[6]=(Messages=((Text="Флаг получен."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Флагоносец под наблюдением.")))
+VoiceGroups[8]=(Messages=((Text="База под атакой, нужна помощь."),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Шансы уцелеть снижаются.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Устраняю противника."),(Text="Сканирую."),(Text="Принято."),(Text="Выполняю."),(Text="Обработка.")))
+VoiceGroups[12]=(Messages=((Text="В строю.")))
+
+[UCVoicePack_Malcolm]
+VoiceGroups[0]=(Messages=((Text="На лопатки."),(Text="Сделал!"),(Text="Я слишком горяч."),(Text="Кто чемпион?"),(Text="Ещё бы!"),(Text="Всё ещё номер один."),(Text="Я в ударе."),(Text="Бросай, обожжёшься."),(Text="Я играю уже только ради статистики."),(Text="Ты знаешь, как мы умеем!"),(Text="Чей это дом? Мой дом."),(Text="Вот так, знай наших."),(Text="Слабак."),(Text="С дороги, нуб."),(Text="Не злись на игрока.")))
+VoiceGroups[1]=(Messages=((Text="Ну уж нет."),(Text="Да ты что себе позволяешь!"),(Text="Отвали."),(Text="Чёрт!"),(Text="Недурно."),(Text="Красиво."),(Text="Сучка, я тебя умоляю."),(Text="Вот это да!"),(Text="Ну, ты сам напросился."),(Text="Я думал, мы друзья."),(Text="В голове звенит."),(Text="Вот, значит, как?"),(Text="Так вот ты как?"),(Text="Трость не даёт сойти с ума."),(Text="Извини, я деньги считал.")))
+VoiceGroups[2]=(Messages=((Text="Я иду, детка!"),(Text="Пора получить деньги."),(Text="Хватит играть с самим собой."),(Text="А вот и гром!"),(Text="Я тебя отделаю."),(Text="Вот так, пяться назад.")))
+VoiceGroups[3]=(Messages=((Text="Осторожнее, малыш."),(Text="Чёрт!")))
+VoiceGroups[4]=(Messages=((Text="Виноват.")))
+VoiceGroups[5]=(Messages=((Text="Не торопись.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Это мой флаг, сучка!"),(Text="Вот он, флагоносец.")))
+VoiceGroups[8]=(Messages=((Text="Вот и они."),(Text="Идут!")))
+VoiceGroups[9]=(Messages=((Text="Может, поможете?")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Поехали!"),(Text="Я в защите."),(Text="Без проблем."),(Text="Будет сделано."),(Text="Конечно.")))
+VoiceGroups[12]=(Messages=((Text="Пошли.")))
+
+[UCVoicePack_Nakhti_Female]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Почувствуй боль!"),(Text="Совершенство в деле."),(Text="Тебя побила девушка."),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Следующий!"),(Text="Отвлекает моя красота?"),(Text="Как печально."),(Text="Никчёмно."),(Text="Лама."),(Text="Вот так я хороша.")))
+VoiceGroups[1]=(Messages=((Text="Впечатляет."),(Text="Неожиданно."),(Text="Неловко."),(Text="Неплохо."),(Text="Это ничего не значит."),(Text="Неприемлемо."),(Text="И это всё?"),(Text="Нелепо."),(Text="Никто меня не победит!"),(Text="Повезло."),(Text="Ай-яй-яй!"),(Text="Невозможно!"),(Text="Я это запомню."),(Text="Какая неудача."),(Text="Позор.")))
+VoiceGroups[2]=(Messages=((Text="Ты послужишь мне в загробной жизни."),(Text="Тебе не спрятаться."),(Text="Бежать бесполезно, я быстрее."),(Text="Ты восславишь моё мастерство.")))
+VoiceGroups[3]=(Messages=((Text="Мы в одной команде, болван."),(Text="Почему ты в моей команде?")))
+VoiceGroups[4]=(Messages=((Text="Ты на моей линии огня.")))
+VoiceGroups[5]=(Messages=((Text="Моя база в безопасности, пока что.")))
+VoiceGroups[6]=(Messages=((Text="Флаг мой!"),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Я вижу флагоносца.")))
+VoiceGroups[8]=(Messages=((Text="Почему я должна защищать базу одна?"),(Text="Мою базу атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Мне всё делать одной?")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Продолжаю атаку."),(Text="Ладно."),(Text="Принято."),(Text="Если придётся."),(Text="Ладно.")))
+VoiceGroups[12]=(Messages=((Text="Долго мне ещё за тобой ходить?")))
+
+[UCVoicePack_Raiden]
+VoiceGroups[0]=(Messages=((Text="Фаталити."),(Text="Я *и есть* бог."),(Text="Твоя слабость — смертность."),(Text="Твой бог покинул тебя."),(Text="Внешний мир ждёт."),(Text="Ты дерёшься как Джонни Кейдж."),(Text="Скорость молнии."),(Text="Смерть от электричества."),(Text="Безупречная победа."),(Text="Все будут бояться нового бога грома."),(Text="Я вижу всё."),(Text="Твоя душа в безопасности, но не жизнь."),(Text="Я вернулся."),(Text="Цени свою человечность!"),(Text="Я настоящий.")))
+VoiceGroups[1]=(Messages=((Text="Впечатляет."),(Text="Прекрасный выстрел."),(Text="Ты воин."),(Text="Я не могу умереть по-настоящему."),(Text="Я бессмертен."),(Text="Поразительно."),(Text="Смертные одолеют любую преграду."),(Text="Что ты наделал?"),(Text="Ни малейшего понятия."),(Text="Я устал от Земного царства."),(Text="Я накажу тебя."),(Text="Я лишь испытываю тебя."),(Text="Я обрету форму снова."),(Text="Ты хорошо подготовлен."),(Text="Я умираю с гордостью.")))
+VoiceGroups[2]=(Messages=((Text="Молись."),(Text="Беги, смертный."),(Text="Моё терпение к смертным на исходе."),(Text="Ты трус. Остановись и сражайся!"),(Text="Победить тебя может только твой страх."),(Text="Я ищу воинов, а не трусов.")))
+VoiceGroups[3]=(Messages=((Text="Ничего, я бессмертен."),(Text="Моё терпение к смертным на исходе.")))
+VoiceGroups[4]=(Messages=((Text="Я испытываю тебя.")))
+VoiceGroups[5]=(Messages=((Text="База в безопасности, пока что.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Нас атакуют!"),(Text="Полчища пришли.")))
+VoiceGroups[9]=(Messages=((Text="Ко мне!")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="С удовольствием."),(Text="Я буду стоять твёрдо."),(Text="Понятно."),(Text="Согласен."),(Text="Я подумаю.")))
+VoiceGroups[12]=(Messages=((Text="Веди.")))
+
+[UCVoicePack_Sapphire]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Сделала!"),(Text="Вот так делают!"),(Text="Поговори с моей рукой."),(Text="Ты отстой!"),(Text="Нереально!"),(Text="Получай!"),(Text="Следующий!"),(Text="В сторону."),(Text="Бум, детка!"),(Text="Неудачник!"),(Text="Я в ударе!"),(Text="Вот это было жёстко!"),(Text="Пакуйте.")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Охренеть!"),(Text="Санитара!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Ай!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Плохие новости."),(Text="Невозможно!"),(Text="Так нельзя."),(Text="Я не чувствую ног!"),(Text="Спамер!")))
+VoiceGroups[2]=(Messages=((Text="Бойся меня."),(Text="Я готова набрать очки!"),(Text="Ты где?"),(Text="Я скучаю, вернись."),(Text="Да стой же ты!")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Мы в одной команде.")))
+VoiceGroups[4]=(Messages=((Text="Прости.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="Базу сильно атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Нужна подмога.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Уже иду."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Займусь.")))
+VoiceGroups[12]=(Messages=((Text="Я прикрою.")))
+
+[UCVoicePack_Selket]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Почувствуй боль!"),(Text="Я стану императрицей."),(Text="Совершенство в деле."),(Text="Тебя побила девушка."),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Следующий!"),(Text="Отвлекает моя красота?"),(Text="Как печально."),(Text="Склонись передо мной!"),(Text="Никчёмно."),(Text="Лама."),(Text="Вот так я хороша.")))
+VoiceGroups[1]=(Messages=((Text="Впечатляет."),(Text="Неожиданно."),(Text="Неловко."),(Text="Неплохо."),(Text="Это ничего не значит."),(Text="Неприемлемо."),(Text="И это всё?"),(Text="Нелепо."),(Text="Никто меня не победит!"),(Text="Повезло."),(Text="Ай-яй-яй!"),(Text="Невозможно!"),(Text="Я это запомню."),(Text="Какая неудача."),(Text="Позор.")))
+VoiceGroups[2]=(Messages=((Text="Меня не зря зовут принцессой боли."),(Text="Ты послужишь мне в загробной жизни."),(Text="Тебе не спрятаться."),(Text="Бежать бесполезно, я быстрее."),(Text="Ты восславишь моё мастерство."),(Text="Ты встанешь передо мной на колени.")))
+VoiceGroups[3]=(Messages=((Text="Мы в одной команде, болван."),(Text="Почему ты в моей команде?")))
+VoiceGroups[4]=(Messages=((Text="Ты на моей линии огня.")))
+VoiceGroups[5]=(Messages=((Text="Моя база в безопасности, пока что.")))
+VoiceGroups[6]=(Messages=((Text="Флаг мой!"),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Я вижу флагоносца.")))
+VoiceGroups[8]=(Messages=((Text="Почему я должна защищать базу одна?"),(Text="Мою базу атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Мне всё делать одной?")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Продолжаю атаку."),(Text="Ладно."),(Text="Принято."),(Text="Если придётся."),(Text="Ладно.")))
+VoiceGroups[12]=(Messages=((Text="Долго мне ещё за тобой ходить?")))
+
+[UCVoicePack_Selket_SP]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Почувствуй боль!"),(Text="Я стану императрицей."),(Text="Совершенство в деле."),(Text="Тебя побила девушка."),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Следующий!"),(Text="Отвлекает моя красота?"),(Text="Как печально."),(Text="Склонись передо мной!"),(Text="Никчёмно."),(Text="Лама."),(Text="Вот так я хороша."),(Text="Покойной ночи, милый принц."),(Text="Ты склонишься передо мной, пёс."),(Text="Взгляни на свою новую императрицу!"),(Text="Слишком медленно, шакал."),(Text="Вой как пёс, ты пёс и есть!"),(Text="В конце я буду милосердна."),(Text="Молись, Анубис, это конец.")))
+VoiceGroups[1]=(Messages=((Text="Впечатляет."),(Text="Неожиданно."),(Text="Неловко."),(Text="Неплохо."),(Text="Это ничего не значит."),(Text="Неприемлемо."),(Text="И это всё?"),(Text="Нелепо."),(Text="Никто меня не победит!"),(Text="Повезло."),(Text="Ай-яй-яй!"),(Text="Невозможно!"),(Text="Я это запомню."),(Text="Какая неудача."),(Text="Позор."),(Text="Как ты смеешь?!?"),(Text="Я знала, что с тобой будет непросто."),(Text="Хватит с тобой играть."),(Text="Ты не можешь! Этого не может быть!")))
+VoiceGroups[2]=(Messages=((Text="Меня не зря зовут принцессой боли."),(Text="Ты послужишь мне в загробной жизни."),(Text="Тебе не спрятаться."),(Text="Бежать бесполезно, я быстрее."),(Text="Ты восславишь моё мастерство."),(Text="Ты встанешь передо мной на колени.")))
+VoiceGroups[3]=(Messages=((Text="Мы в одной команде, болван."),(Text="Почему ты в моей команде?")))
+VoiceGroups[4]=(Messages=((Text="Ты на моей линии огня.")))
+VoiceGroups[5]=(Messages=((Text="Моя база в безопасности, пока что.")))
+VoiceGroups[6]=(Messages=((Text="Флаг мой!"),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Я вижу флагоносца.")))
+VoiceGroups[8]=(Messages=((Text="Почему я должна защищать базу одна?"),(Text="Мою базу атакуют.")))
+VoiceGroups[9]=(Messages=((Text="Мне всё делать одной?")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Продолжаю атаку."),(Text="Ладно."),(Text="Принято."),(Text="Если придётся."),(Text="Ладно.")))
+VoiceGroups[12]=(Messages=((Text="Долго мне ещё за тобой ходить?")))
+VoiceGroups[13]=(Messages=((Text="Тебе не убежать от меня, Анубис.")))
+VoiceGroups[14]=(Messages=((Text="Давай, тебе это понадобится!")))
+
+[UCVoicePack_Skaarj]
+VoiceGroups[0]=(Messages=((Text="За королеву!"),(Text="Убой."),(Text="Выживает сильнейший."),(Text="Ты сражался достойно."),(Text="Ты лишь первый, кто умрёт."),(Text="Нереально!"),(Text="Никчёмно."),(Text="Наказание."),(Text="Чистое мастерство."),(Text="Ты лёгкая добыча."),(Text="Ты умираешь слишком легко."),(Text="Ты дерёшься как нали!"),(Text="Узри моё совершенство."),(Text="Ты слаб, как нали."),(Text="Я волк среди овец.")))
+VoiceGroups[1]=(Messages=((Text="Впечатляет."),(Text="Неожиданно."),(Text="Неловко."),(Text="Неплохо."),(Text="Прискорбно."),(Text="Неприемлемо."),(Text="И это всё?"),(Text="Посредственно."),(Text="Месть будет скорой."),(Text="Неплохо для дикаря."),(Text="Невозможно!"),(Text="Ты хорошо приспосабливаешься."),(Text="Я подвёл тебя, моя королева!"),(Text="У тебя нет чести."),(Text="Ш-ш-ш.")))
+VoiceGroups[2]=(Messages=((Text="Все низшие расы должны умереть."),(Text="Все расы низшие."),(Text="Спасения нет."),(Text="Армада придёт снова."),(Text="Встречай своего палача."),(Text="Ты не уйдёшь от меня.")))
+VoiceGroups[3]=(Messages=((Text="Атакуй врага."),(Text="Сражайся с честью.")))
+VoiceGroups[4]=(Messages=((Text="Я опозорен.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Верните наш флаг!"),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Защищайте базу!"),(Text="Защищать любой ценой.")))
+VoiceGroups[9]=(Messages=((Text="Я умру в одиночку.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Продолжаю атаку."),(Text="Если придётся."),(Text="Слава моя."),(Text="За королеву."),(Text="Клянусь клинками.")))
+VoiceGroups[12]=(Messages=((Text="Умрём вместе.")))
+
+[UCVoicePack_Sobek]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Лучше сгореть, чем угаснуть."),(Text="Опыт решает!"),(Text="За легион!"),(Text="Медленно, малыш."),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Чистое мастерство."),(Text="Урок начался."),(Text="Добро пожаловать в учебку."),(Text="Прямо между глаз."),(Text="Я в ударе!"),(Text="Ура!"),(Text="Я не старый, я хитрый.")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Ловко!"),(Text="Санитара!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Ай!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Плохие новости."),(Text="Боец убит!"),(Text="Пал в бою."),(Text="Пора на пенсию."),(Text="Вот же сукин сын!")))
+VoiceGroups[2]=(Messages=((Text="Где тебя черти носят?"),(Text="Я научу тебя бегать."),(Text="Не спрячешься."),(Text="Найти и уничтожить."),(Text="Да помедленнее ты!"),(Text="Надеюсь, тебе сегодня везёт.")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Огонь по своим.")))
+VoiceGroups[4]=(Messages=((Text="Упс.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Добыл флаг!"),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вижу наш флаг.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="На базе нужна помощь.")))
+VoiceGroups[9]=(Messages=((Text="Нужна подмога.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Я их достану."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Так точно.")))
+VoiceGroups[12]=(Messages=((Text="Я сзади.")))
+
+[UCVoicePack_Sobek_SP]
+VoiceGroups[0]=(Messages=((Text="И не вставай!"),(Text="Лучше сгореть, чем угаснуть."),(Text="Опыт решает!"),(Text="За легион!"),(Text="Медленно, малыш."),(Text="Нереально!"),(Text="Получай!"),(Text="Кому ещё?"),(Text="Чистое мастерство."),(Text="Урок начался."),(Text="Добро пожаловать в учебку."),(Text="Прямо между глаз."),(Text="Я в ударе!"),(Text="Ура!"),(Text="Я не старый, я хитрый."),(Text="Ещё немного, лейтенант.")))
+VoiceGroups[1]=(Messages=((Text="Хороший выстрел!"),(Text="Ловко!"),(Text="Санитара!"),(Text="Неплохо!"),(Text="Отличный выстрел!"),(Text="Ай!"),(Text="И это всё?"),(Text="Хорошо!"),(Text="А ну-ка ещё раз!"),(Text="Повезло."),(Text="Плохие новости."),(Text="Боец убит!"),(Text="Пал в бою."),(Text="Пора на пенсию."),(Text="Вот же сукин сын!"),(Text="Проклятые медленные ноги!")))
+VoiceGroups[2]=(Messages=((Text="Где тебя черти носят?"),(Text="Я научу тебя бегать."),(Text="Не спрячешься."),(Text="Найти и уничтожить."),(Text="Да помедленнее ты!"),(Text="Надеюсь, тебе сегодня везёт.")))
+VoiceGroups[3]=(Messages=((Text="Я за вас!"),(Text="Огонь по своим.")))
+VoiceGroups[4]=(Messages=((Text="Упс.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Добыл флаг!"),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Вижу флагоносца."),(Text="Вижу наш флаг.")))
+VoiceGroups[8]=(Messages=((Text="Идут!"),(Text="На базе нужна помощь.")))
+VoiceGroups[9]=(Messages=((Text="Тащи сюда свою задницу! Сэр.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Я их достану."),(Text="Защищаю."),(Text="Принято."),(Text="Вас понял."),(Text="Так точно.")))
+VoiceGroups[12]=(Messages=((Text="Я прикрою, Анубис.")))
+VoiceGroups[13]=(Messages=((Text="Ну и кто теперь старый, Анубис?")))
+VoiceGroups[14]=(Messages=((Text="Смотри под ноги, Анубис!")))
+
+[UCVoicePack_Szalor_SP]
+VoiceGroups[0]=(Messages=((Text="За королеву!"),(Text="Убой."),(Text="Выживает сильнейший."),(Text="Ты сражался достойно."),(Text="Ты лишь первый, кто умрёт."),(Text="Нереально!"),(Text="Никчёмно."),(Text="Наказание."),(Text="Чистое мастерство."),(Text="Ты лёгкая добыча."),(Text="Ты умираешь слишком легко."),(Text="Ты дерёшься как нали!"),(Text="Узри моё совершенство."),(Text="Ты слаб, как нали."),(Text="Я волк среди овец."),(Text="Анубис, ты слаб, как нали.")))
+VoiceGroups[1]=(Messages=((Text="Впечатляет."),(Text="Неожиданно."),(Text="Неловко."),(Text="Неплохо."),(Text="Прискорбно."),(Text="Неприемлемо."),(Text="И это всё?"),(Text="Посредственно."),(Text="Месть будет скорой."),(Text="Неплохо для дикаря."),(Text="Невозможно!"),(Text="Ты хорошо приспосабливаешься."),(Text="Я подвёл тебя, моя королева!"),(Text="У тебя нет чести."),(Text="Ш-ш-ш.")))
+VoiceGroups[2]=(Messages=((Text="Все низшие расы должны умереть."),(Text="Все расы низшие."),(Text="Спасения нет."),(Text="Армада придёт снова."),(Text="Встречай своего палача."),(Text="Ты не уйдёшь от меня.")))
+VoiceGroups[3]=(Messages=((Text="Атакуй врага."),(Text="Сражайся с честью.")))
+VoiceGroups[4]=(Messages=((Text="Я опозорен.")))
+VoiceGroups[5]=(Messages=((Text="База под контролем.")))
+VoiceGroups[6]=(Messages=((Text="Я взял флаг."),(Text="Флаг у меня.")))
+VoiceGroups[7]=(Messages=((Text="Верните наш флаг!"),(Text="Вражеский флагоносец здесь.")))
+VoiceGroups[8]=(Messages=((Text="Защищайте базу!"),(Text="Защищать любой ценой.")))
+VoiceGroups[9]=(Messages=((Text="Я умру в одиночку.")))
+VoiceGroups[10]=(Messages=((Text="Захватить вражеский флаг"),(Text="Защищать наш флаг"),(Text="Прикрой меня"),(Text="Держаться здесь"),(Text="Действуй сам")))
+VoiceGroups[11]=(Messages=((Text="Продолжаю атаку."),(Text="Если придётся."),(Text="Слава моя."),(Text="За королеву."),(Text="Клянусь клинками.")))
+VoiceGroups[12]=(Messages=((Text="Умрём вместе.")))
+VoiceGroups[13]=(Messages=((Text="Жаль убивать таких хороших рабов."),(Text="Эту игру придумали скааржи. Мы всегда побеждаем.")))

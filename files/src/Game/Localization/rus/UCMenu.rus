@@ -1,0 +1,787 @@
+﻿[Arena_PanelMain]
+sAuto="Авто"
+NoMutatorsDescription="Отключает все мутаторы"
+sMutatorGroupConflictText="Этот мутатор нельзя использовать вместе со следующими:  %s."
+sBotCountIsZero="Эту настройку нельзя изменить, если в пункте «Боты» стоит ноль."
+sMapPlayerCountError="Эта карта будет пропущена: она рассчитана на меньшее число игроков, чем задано сейчас."
+sCombatantCountError="Эта карта будет пропущена: она рассчитана на меньшее число бойцов (%num%), чем задано сейчас."
+ExtendedHint="В этом меню создаётся новый матч.||В разделе «Режим» выбираются правила игры.  Выделите нужный режим и нажмите A.||В разделе «Арена» выбираются карты.  Листайте вверх и вниз, чтобы выделить карту, и нажмите A, чтобы выбрать её.||Можно взять готовый тематический список карт или составить свой.  В разделе «Арена» двигайтесь влево и вправо, чтобы менять списки.  Они собраны по темам: классические карты, большие карты и так далее.  Чтобы составить свой список, выберите «Свой» и нажмите X.  Закончив, выделите карту, с которой хотите начать, и нажмите A.||В разделе «Правила» настраиваются правила игры.  Если менять их не нужно, просто нажмите A.  Иначе поставьте в пункте «Настроить» значение «Да» и следуйте подсказкам внизу экрана.||Загрузить или сменить профиль можно кнопкой Y, вернуться в главное меню — кнопкой B."
+ArenaRulesItemBotConfig.Caption="Состав ботов"
+ArenaRulesItemBotConfig.Hint="Выберите ботов для матча кнопкой X."
+ArenaRulesItemBots.Caption="Боты"
+ArenaRulesItemBots.Hint="Меняйте число соперников под управлением компьютера кнопками 1 и 5. От числа соперников зависит, какие арены доступны."
+ArenaRulesItemDefault.Items[0]=(Item="Нет")
+ArenaRulesItemDefault.Items[1]=(Item="Да")
+ArenaRulesItemDefault.Caption="Настроить"
+ArenaRulesItemDefault.Hint="Выберите «Да», чтобы настроить игру, или «Нет», чтобы играть по обычным правилам этого режима."
+ArenaRulesItemFrag.Caption="Лимит фрагов"
+ArenaRulesItemFrag.Hint="Меняйте число очков, нужное для победы, кнопками 1 и 5"
+ArenaRulesItemMutators.Caption="Мутаторы"
+ArenaRulesItemMutators.Hint="Нажмите X, чтобы выбрать мутаторы матча.  Закончив, нажмите B."
+ArenaRulesItemNumCombatants.Caption="Бойцы"
+ArenaRulesItemNumCombatants.Hint="Меняйте наибольшее число бойцов в матче кнопками 1 и 5. От числа бойцов зависит, какие арены доступны."
+ArenaRulesItemSkill.Caption="Уровень ботов"
+ArenaRulesItemSkill.Hint="Выберите уровень мастерства ботов кнопками 1 и 5."
+ArenaRulesItemTime.Caption="Время"
+ArenaRulesItemTime.Hint="Задайте ограничение матча по времени кнопками 1 и 5"
+GameTypePanel.PanelCaption="Режим"
+MapsPanel.PanelCaption="Арена"
+MutatorsPanel.PanelCaption="Мутаторы"
+RulesPanel.PanelCaption="Правила"
+
+[Arena_PanelMaplist]
+sAdd="Добавить"
+sRemove="Убрать"
+sEmptyMaplist="В своём списке должна быть хотя бы одна карта."
+ExtendedHint="В этом меню составляется свой список карт.||Карты в правом окне, «Активные карты», войдут в список.  Карты в левом окне, «Другие карты», в список пока не входят, их можно добавить.||Чтобы добавить карту, перейдите в левое окно, выделите её, листая вверх и вниз, и нажмите A.  Чтобы убрать карту, перейдите в правое окно, выделите её и нажмите A.||Убрать из списка все карты можно пунктом «Очистить» и кнопкой A.  Добавить все доступные карты можно пунктом «Добавить все» и кнопкой A.||Чтобы принять список, выберите «Готово» и нажмите A.||Загрузить или сменить профиль можно кнопкой Y, вернуться в главное меню — кнопкой B."
+ActiveMapPanel.PanelCaption="Активные карты"
+ClearMapsButton.Caption="Очистить"
+ClearMapsButton.Hint="Убрать все карты из списка."
+DoneButton.Caption="Готово"
+DoneButton.Hint="Сохранить список и вернуться к выбору карты."
+FillMapsButton.Caption="Добавить все"
+FillMapsButton.Hint="Добавить в список все доступные карты."
+InactiveMapPanel.PanelCaption="Другие карты"
+
+[Arena_PanelServerMain]
+sRulesPanelCaption="Правила ( %type% )"
+sConfirmModifiedServer="С такими настройками другие игроки увидят вашу игру как %type%.  Оставить эти настройки?"
+sVsBotHintText="Когда включены «Игроки против ботов», ботов будет столько же, сколько игроков."
+sNoBotsSupportedText="Значения «Мин. людей» и «Макс. игроков» равны, поэтому ботов в этой игре не будет."
+sMaxPlayersTooHigh="«Против ботов» нельзя включить, если «Макс. игроков» больше 4."
+sNewBotHint="Меняйте число соперников под управлением компьютера кнопками 1 и 5. «Макс. игроков» не может быть меньше этого числа."
+sModified="Изменённая"
+sNonStandard="Необычная"
+ArenaPrivateSlots.Caption="Места для друзей"
+ArenaPrivateSlots.Hint="Сколько мест оставить для друзей."
+ArenaRuleItemHandicap.Items[0]=(Item="Да")
+ArenaRuleItemHandicap.Items[1]=(Item="Нет")
+ArenaRuleItemHandicap.Caption="Гандикапы"
+ArenaRuleItemHandicap.Hint="Включить или выключить гандикапы игроков."
+ArenaRuleItemServerMode.Items[0]=(Item="Да")
+ArenaRuleItemServerMode.Items[1]=(Item="Нет")
+ArenaRuleItemServerMode.Caption="Выделенный"
+ArenaRuleItemServerMode.Hint="Запустить игру как выделенный сервер."
+ArenaRuleItemServerName.Caption="Название игры"
+ArenaRuleItemServerName.Hint="Название игры, которое увидят другие.  Нажмите X, чтобы изменить его."
+ArenaRuleItemVsBots.Items[0]=(Item="Да")
+ArenaRuleItemVsBots.Items[1]=(Item="Нет")
+ArenaRuleItemVsBots.Caption="Против ботов"
+ArenaRuleItemVsBots.Hint="Игроки против ботов!  Все боты будут в одной команде."
+ArenaRulesMaxPlayers.Caption="Макс. игроков"
+ArenaRulesMaxPlayers.Hint="Меняйте наибольшее число игроков в матче кнопками 1 и 5. От числа бойцов зависит, какие арены доступны."
+ArenaRulesMinPlayers.Caption="Мин. людей"
+ArenaRulesMinPlayers.Hint="Сколько живых игроков нужно, чтобы матч начался."
+ArenaServerRulesRequireReady.Items[0]=(Item="Да")
+ArenaServerRulesRequireReady.Items[1]=(Item="Нет")
+ArenaServerRulesRequireReady.Caption="Ждать всех"
+ArenaServerRulesRequireReady.Hint="Матч начнётся, только когда все игроки будут готовы (нажмут «Огонь»)."
+
+[ArenaListPanel]
+DefaultText="Не задано"
+
+[Armory_PanelBase]
+sWeaponInfoTitle="Об оружии"
+sWeaponInfoText="Название: %name%|Описание: %description%"
+EnergyPanel.PanelCaption="Энергия"
+EnergyPanel.Hint="Выберите энергетическое оружие"
+ExplosivePanel.PanelCaption="Взрывчатка"
+ExplosivePanel.Hint="Выберите взрывное оружие"
+
+[BotRosterPanel]
+sFull="полно"
+sSlotLeft="мест: %num%"
+sSlotsLeft="мест: %num%"
+sAdd="Добавить"
+sRemove="Убрать"
+
+[CachingProgressPage]
+sWaiting="Подготовка к матчу"
+sPendingLoads="Подождите"
+
+[ChallengesDescriptionPanel]
+ChallengeRungOpponentsPanel.PanelCaption="Соперники"
+
+[ChallengesStatsPanel]
+ChallengeXboxCaption.Caption="Лучшее время в сети: "
+EpicBestTimeCaptionLabel.Caption="Лучшее время EPIC: "
+YourBestCaptionLabel.Caption="Ваше лучшее время: "
+
+[ChallengeStart_RulePanel]
+ChallengeLoadoutPanel.PanelCaption="Оружие:"
+ChallengeMutatorsPanel.PanelCaption="Мутаторы:"
+ChallengeTeamPanel.PanelCaption="Команда:"
+
+[CharacterHandicapPanel]
+sHealthText="Здоровье"
+HandicapOption.Items[0]=(Item="Новичок")
+HandicapOption.Items[1]=(Item="Средний")
+HandicapOption.Items[2]=(Item="Опытный")
+HandicapOption.Items[3]=(Item="Без гандикапа")
+HandicapOption.Items[4]=(Item="Умелый")
+HandicapOption.Items[5]=(Item="Мастер")
+HandicapOption.Items[6]=(Item="Богоподобный")
+TitleLabel.Caption="Фора"
+
+[CharacterStatsPanel]
+AgilityLabel.Caption="Ловкость"
+HealthLabel.Caption="Здоровье"
+LockedLabel.Caption="Закрыто"
+
+[ConfirmServerTravel]
+ServerTravelCancel.Caption="Выйти из игры"
+ServerTravelConfirm.Caption="Закрыть меню"
+ServerTravelQuestion.Caption="Матч закончился. Выйдите из игры или закройте все меню."
+ServerTravelTitle.Caption="Матч окончен"
+
+[ControllerRemovedMenu]
+sPlayerIndexString=" игрока %num%"
+sReconnectAnyControllerMessage="Геймпад%playernum% отключился.  Подключите геймпад и нажмите >, чтобы продолжить."
+sControllerRemovedMessage="Геймпад%playernum% отключился.  Подключите геймпад к порту %port% и нажмите >, чтобы продолжить."
+
+[DedicatedServerMenu]
+sMenu="Меню"
+sScoreboard="Табло"
+sDedicated="Выделенный"
+sLive="Интернет"
+sSystemLink="Локальная сеть"
+FragLimitPair.Caption="Лимит фрагов: "
+GametypePair.Caption="Режим: "
+MapPair.Caption="Карта: "
+MutatorsPair.Caption="Мутаторы: "
+ServerNamePair.Caption="Сервер: "
+
+[DescriptionPanel]
+MaxPlayersCaptionLabel.Caption="Макс. игроков: "
+RecommendedPlayersCaptionLabel.Caption="Рекомендуется игроков: "
+
+[FriendsListPanel]
+PanelCaption="Друзья"
+AccessingLiveLabel.Caption="Связь с сетью"
+
+[GUIPlayerStatPanel]
+PanelCaptions[0]=Место в рейтинге
+PanelCaptions[1]=Оружие
+PanelCaptions[2]=Очки по режимам
+PanelCaptions[3]=Адреналин
+PanelCaptions[4]=Статистика игр
+ComboStatsList.Columns[0]=(Text="Комбо")
+ComboStatsList.Columns[1]=(Text="Раз")
+ComboStatsList.Columns[2]=(Text="Знак")
+EventStatsList.Columns[0]=(Text="Награда")
+EventStatsList.Columns[1]=(Text="Значение")
+GametypeStatsList.Columns[0]=(Text="Игра")
+GametypeStatsList.Columns[1]=(Text="Сейчас")
+GametypeStatsList.Columns[2]=(Text="Всего")
+LiveStatsList.Columns[0]=(Text="Имя")
+LiveStatsList.Columns[1]=(Text="Время")
+LiveStatsList.Columns[2]=(Text="Ранг")
+WeaponStatsList.Columns[0]=(Text="Оружие")
+WeaponStatsList.Columns[1]=(Text="Убийства")
+WeaponStatsList.Columns[2]=(Text="Смерти")
+WeaponStatsList.Columns[3]=(Text="Особые")
+
+[InGame_MainMenu]
+forfeitHostGameText="Если выйти сейчас, эта игра закончится.|Точно выйти?"
+TitleText="МЕНЮ"
+glForfeitGame.Caption="Сдаться"
+glForfeitGame.Hint="Вернуться в главное меню"
+glReturnToGame.Caption="Вернуться в игру"
+glReturnToGame.Hint="Продолжить бой"
+glSettings.Caption="Настройки"
+glSettings.Hint="Профили и настройки игры"
+glXboxLive.Caption="Интернет"
+glXboxLive.Hint="Войти в сеть для игры с другими"
+MidGameAdminButton.Caption="Управление игрой"
+MidGameAdminButton.Hint="Управлять текущей игрой"
+
+[LivePlayerListPanel]
+AccessingLiveLabel.Caption="Ждём игроков"
+
+[LoadoutPanel]
+EnergyCaption.Caption="Энергия"
+ExplosiveCaption.Caption="Взрывчатка"
+
+[ManageProfileStatsPanel]
+CaptionCharacterLabel.Caption="Персонаж: "
+CaptionLossesLabel.Caption="Поражения: "
+CaptionSkillLevelLabel.Caption="Сложность: "
+CaptionWinsLabel.Caption="Победы: "
+
+[MenuGroup_Character]
+DeathsLabel.Caption="Смерти: "
+KillsLabel.Caption="Убийства: "
+KillsOfLabel.Caption="Убит раз: "
+TimePlayedLabel.Caption="Время в игре: "
+UsesLabel.Caption="Выбран раз: "
+
+[MidGameLoadoutPanel]
+NotAvailableStr="Недоступно"
+EnergyCaption.Caption="Энергия"
+ExplosiveCaption.Caption="Взрывчатка"
+
+[PerspectivePanel]
+sOptions[0]=От первого
+sOptions[1]=От третьего
+PanelCaption="Камера"
+FirstPersonModeOption.Items[0]=(Item="1-е лицо")
+FirstPersonModeOption.Items[1]=(Item="3-е лицо")
+FirstPersonModeOption.Items[2]=(Item="Своя")
+FirstPersonModeOption.Hint="Вид от первого или от третьего лица."
+PerspectiveListBox.Hint="Вид от первого или от третьего лица."
+
+[PlayerListPanel]
+PanelCaption="Игроки"
+
+[ProfileStatsDisplay]
+LadderCaption="Турнир: %character%"
+ChapterCaption="Глава %chapter%"
+ProfileBestTimeCaption.Caption="Лучшее время: "
+ProfileDifficultyCaption.Caption="Сложность: "
+ProfileLossesCaption.Caption="Поражения: "
+ProfileTimeCaption.Caption="Последнее время: "
+ProfileWinsCaption.Caption="Победы: "
+
+[RungDescriptionPanel]
+GoalScoreText="Лимит очков: %s"
+SectionTitle="Задание"
+
+[RungDone_Panel]
+ChallengeBestTimeCaption.Caption="Лучшее время: "
+ChallengeTimeCaption.Caption="Время:"
+ChallengeXboxTimeCaption.Caption="Рекорд в сети: "
+PostGameNextMatch.PanelCaption="Следующий матч:"
+PostGameStatsPanel.PanelCaption="Статистика:"
+PostGameUnlockedContent.PanelCaption="Открыто:"
+
+[RungLeaderboardPanel]
+NoInfoLabel.Caption="Статистики нет"
+
+[RungRosterPanel]
+BlueTeamCaption.Caption="Синие"
+RedTeamCaption.Caption="Красные"
+RosterSectionTitle.Caption="Игроки:"
+WeaponsCaption.Caption="Оружие: "
+
+[RungStatsPanel]
+ProfileEpicBestTimeCaptionLabel.Caption="Лучшее время EPIC: "
+ProfileMoreRecordsCaption.Caption="Другие рекорды c"
+ProfileTimeCaptionLabel.Caption="Ваше лучшее время: "
+ProfileXboxTimeCaption.Caption="Лучшее время в сети: "
+
+[ScoreboardGroup_General]
+sAIDifficultyText="Уровень ботов"
+DeathsLabel.Caption="Смерти: "
+KillLabel.Caption="Убийства: "
+QualityKillLabel.Caption="Достойные убийства: "
+SkillLabel.Caption="Мастерство: "
+SuicideLabel.Caption="Самоубийства: "
+
+[ScoreboardGroup_Special]
+CoupDeGracePair.Caption="Ку-де-грас"
+DodgesPair.Caption="Уворотов подряд"
+HighestMultikillPair.Caption="Лучшее мультиубийство"
+HighestSpreePair.Caption="Лучшая серия"
+MeleeReflectsPair.Caption="Отбито клинком"
+PickUpsPair.Caption="Подобрано предметов"
+
+[ScoreboardGroup_TeamSpecials]
+DefensivePair.Caption="Цели в защите"
+OffensivePair.Caption="Цели в атаке"
+
+[ScoreboardGroup_Weapon]
+DeathHeaderLabel.Caption="Смерти"
+KillHeaderLabel.Caption="Убийства"
+MeleeNameLabel.Caption="Клинки"
+RaceNameLabel.Caption="Пистолеты"
+
+[ShortLoadoutPanel]
+EnergyCaption.Caption="энергия"
+ExplosiveCaption.Caption="взрывчатка"
+MeleeCaption.Caption="ближний бой"
+RaceCaption.Caption="пистолеты"
+
+[StandbyWaitMenu]
+StandbyWaitMessage="Связь со всеми игроками внезапно и сильно ухудшилась.  Подождите, пока она восстановится, или нажмите B, чтобы покинуть игру."
+sForfeitGameHost="Если выйти сейчас, эта игра закончится.|Точно выйти?"
+sForfeitGameClient="Точно покинуть игру?"
+sConnectionInterruptedMessage="Связь с сервером внезапно и сильно ухудшилась.  Подождите, пока она восстановится, или нажмите B, чтобы сразу покинуть матч."
+
+[StartMenu]
+PressStartLabel.Caption="Нажмите START"
+
+[Stat_CharacterPanel]
+PanelCaption="Персонажи"
+
+[Stat_CombosPanel]
+PanelCaption="Адреналин"
+NameHeaderLabel.Caption="Название"
+UsesHeaderLabel.Caption="Использован раз"
+
+[Stat_GeneralPanel]
+PanelCaption="Общее"
+DeathsPair.Caption="Смерти: "
+DisconnectPair.Caption="Обрывы связи: "
+HighestMultikillPair.Caption="Лучшее мультиубийство: "
+HighestSpreePair.Caption="Лучшая серия: "
+KillsPair.Caption="Убийства: "
+LossesPair.Caption="Поражения: "
+QKillsPair.Caption="Достойные убийства: "
+SuicidesPair.Caption="Самоубийства: "
+TeamLossesPair.Caption="Командные поражения: "
+TeamWinsPair.Caption="Командные победы: "
+WinsLabelPair.Caption="Победы: "
+
+[Stat_ItemDetailMap]
+AirTimeLabel.Caption="Время в воздухе: "
+DefenseObjectivesLabel.Caption="Цели в защите: "
+DodgesLabel.Caption="Уворотов подряд: "
+FastestLossLabel.Caption="Быстрейшее поражение: "
+FastestWinLabel.Caption="Быстрейшая победа: "
+LossesLabel.Caption="Поражения: "
+OffenseObjectivesLabel.Caption="Цели в атаке: "
+PickupsLabel.Caption="Предметы: "
+ScoreLabel.Caption="Очки: "
+WinsLabel.Caption="Победы: "
+
+[Stat_ItemDetailWeapon]
+ComboKillsLabel.Caption="Убийства комбо: "
+CombosLabel.Caption="Комбо: "
+DeathsLabel.Caption="Смерти: "
+FinishesLabel.Caption="Добивания: "
+HitByLabel.Caption="Получено: "
+KillsLabel.Caption="Убийства: "
+ShotsLabel.Caption="Выстрелы: "
+SpecialsLabel.Caption="Особые: "
+SuicidesLabel.Caption="Самоубийства: "
+TimeUsedLabel.Caption="Время: "
+UsesLabel.Caption="Выбран раз: "
+
+[Stat_MapListPanel]
+PanelCaption="Карты"
+MapListBox.Hint="Выберите арену, чтобы увидеть статистику"
+
+[Stat_OptionPanel]
+CharacterButton.Caption="Персонажи"
+CharacterButton.Hint="Подробно о персонажах"
+ComboButton.Caption="Адреналин"
+ComboButton.Hint="Подробно об адреналине"
+DisconnectLabelPair.Caption="Обрывы: "
+GeneralButton.Caption="Общее"
+GeneralButton.Hint="Подробная личная статистика"
+LossLabelPair.Caption="Пораж.: "
+MapButton.Caption="По аренам"
+MapButton.Hint="Подробно по каждой арене"
+SkillLabelPair.Caption="Мастерство: "
+WeaponButton.Caption="По оружию"
+WeaponButton.Hint="Подробно об оружии"
+WinsLabelPair.Caption="Победы: "
+
+[Stat_PanelBase]
+AccessingLiveLabel.Caption="Связь с сетью"
+
+[Stat_WeaponListPanel]
+PanelCaption="Оружие"
+WeaponListBox.Hint="Выберите оружие, чтобы увидеть статистику"
+
+[SwapHintPanel]
+DownCaptionLabel.Caption="Ниже"
+UpCaptionLabel.Caption="Выше"
+
+[UC2AdminMenu]
+TitleText="УПРАВЛЕНИЕ ИГРОЙ"
+ExtendedHint="В этом меню вы управляете своей игрой.||«Игроки» — выгнать или забанить игроков.||«Параметры игры» — сменить название игры или настройки, например число ботов на арене.||«Выбрать арену» — перейти на другую карту.||Выйти из меню можно в любой момент кнопкой B."
+AdminConfigButton.Caption="Параметры игры"
+AdminConfigButton.Hint="Изменить правила или название игры"
+AdminKickButton.Caption="Игроки"
+AdminKickButton.Hint="Управлять подключёнными игроками"
+AdminMaplistButton.Caption="Выбрать арену"
+AdminMaplistButton.Hint="Сразу перейти на другую арену"
+
+[UC2Arena_Armory]
+TitleText="АРСЕНАЛ"
+ExtendedHint="В этом меню выбирается оружие.||Вместе с персонажем вы уже выбрали его холодное оружие и пистолеты.|Чтобы сменить персонажа, вернитесь в прошлое меню кнопкой B.||До начала матча нужно выбрать два вида оружия:  одно стреляет взрывными зарядами, другое — энергией.  Боеприпасы обоих видов лежат на арене.  Выделяйте оружие левым стиком.||Сначала выберите взрывное оружие и нажмите A.  Чтобы сменить его, просто вернитесь к разделу взрывного оружия.||Затем выберите энергетическое оружие и снова нажмите A.  Подтвердите выбор — и вы на арене.||Загрузить или сменить профиль можно в любой момент кнопкой Y."
+
+[UC2Arena_BotConfig]
+sClearAll="Убрать всех"
+sRosterTitleDM="Бой насмерть"
+sRosterTitleRed="Красные"
+sRosterTitleBlue="Синие"
+TitleText="БОТЫ"
+ExtendedHint="В этом меню выбираются товарищи по команде и соперники.  Таких персонажей называют ботами: ими управляет искусственный интеллект, а не игроки.  Вы всегда занимаете первое свободное место, остальные могут занять боты.||В начале игры доступны не все боты, но всех можно открыть, проходя сюжет, турниры и испытания.||В играх каждый за себя бот добавляется на следующее место кнопкой A.  Чтобы убрать бота, выделите его портрет и нажмите l.  Чтобы убрать всех и начать заново, нажмите Y.||В командном матче нужно набрать обе команды.  Вы сами занимаете первое место в красной.  Чтобы добавить бота в свою команду, выделите его портрет и нажмите A.  Чтобы добавить его в синюю команду соперников, нажмите X.  Чтобы убрать бота из красной команды, выделите его портрет и нажмите l, а из синей — r.||Вернуться в прошлое меню можно в любой момент кнопкой B."
+
+[UC2Arena_Character]
+TitleText="ПЕРСОНАЖ"
+ExtendedHint="В этом меню выбирается боец.||Вместе с персонажем вы выбираете все его адреналиновые способности, холодное оружие и пистолеты.  Нажмите A, чтобы выбрать персонажа и перейти в арсенал.||Подробнее о способностях выделенного персонажа расскажет кнопка c.||Значок ? выбирает случайного персонажа.||Чтобы открыть некоторых персонажей, нужно пройти испытания.  Выделите закрытого персонажа, чтобы узнать, как его открыть.||В игре по локальной сети можно задать и гандикап.  Чем он выше, тем больше у вас здоровья и урона, чем ниже — тем меньше.||Загрузить или сменить профиль можно в любой момент кнопкой Y."
+
+[UC2Arena_Main]
+TitleText="АРЕНА"
+
+[UC2Browser]
+SubTitle="ИГРЫ В СЕТИ"
+sInfoTitle="Об игре"
+TitleText="СЕТЬ"
+ExtendedHint="Здесь показаны все игры, подходящие под ваш запрос.  Поиск повторяется сам, и список обновляется.||Выделите игру и нажмите A, чтобы войти в неё.  Если она ещё доступна, вы выберете персонажа и оружие и попадёте в матч.||Чтобы узнать об игре больше, например какие в ней мутаторы и карты, выделите её и нажмите c.||Загрузить или сменить профиль можно кнопкой Y, выйти — кнопкой B."
+SearchingLabel.Caption="... Поиск ..."
+ServerListBox.Hint="Выберите игру"
+
+[UC2ChallengeStart]
+Options[0]=(ItemText="Начать матч",HintText="Начать это испытание")
+Options[1]=(ItemText="Выйти",HintText="Вернуться к испытаниям")
+TitleText="ИСПЫТАНИЕ"
+ChallengePregameBriefingPanel.SectionTitle="Задание"
+ChallengePregameRulesPanel.SectionTitle="Правила"
+
+[UC2CharacterInfoPage]
+sCombos="Адреналиновые способности"
+sRaceWeaponDescription="Пистолеты: %name% |%description%"
+sMeleeWeaponDescription="Ближний бой: %name% |%description%"
+sEnergyWeaponDescription="Любимое энергетическое оружие: %name% |%description%"
+sExplosiveWeaponDescription="Любимое взрывное оружие: %name% |%description%"
+
+[UC2ControllerLayoutMenu]
+TitleText="НАСТРОЙКИ"
+Hint="Нажмите X, чтобы поменять стики местами"
+ExtendedHint="В этом меню выбирается раскладка геймпада: какие кнопки за что отвечают.||Обычно левый стик двигает персонажа, а правый поворачивает камеру.  Чтобы поменять их местами, нажмите X.||Влево и вправо листаются раскладки. Чтобы вернуть обычное управление, выберите «Стандарт».  Выбрав раскладку, нажмите B, чтобы сохранить её и выйти."
+ShieldLabel.Caption="Щит|(ближний бой)"
+SubtitleLabel.Caption="Геймпад"
+
+[UC2Extras]
+sCredits="Титры"
+sCinematic="Ролик"
+sCreditsHint="Посмотреть титры Unreal Championship 2"
+sTrailer="Трейлер Area 51 (США)"
+sTrailerHint="Трейлер Area 51 для США.  Только на английском."
+TitleText="РОЛИКИ"
+Hint="Посмотреть уже виденный ролик ещё раз"
+ExtendedHint="Здесь можно посмотреть открытые ролики и титры игры, а также все ролики, которые вы видели в кампании «Обряды вознесения».||Выделите ролик и нажмите A, чтобы посмотреть его. Выйти из меню можно кнопкой B."
+SectionLabel.Caption="Дополнения"
+
+[UC2Keyboard]
+ExtendedHint="Эта клавиатура служит для ввода текста.||Чтобы перейти к буквам с диакритикой, выберите ACCENT.  Чтобы вернуться, выберите ACCENT ещё раз.||Заглавные буквы вводятся с помощью Shift и CapsLock.||Введя текст, выделите «Готово» и нажмите A."
+
+[UC2KeyboardPanel]
+shiftCaptions[0]=Готово
+shiftCaptions[4]=Пробел
+shiftCaptions[5]=Удалить
+shiftHints[0]=Выберите, когда имя введено
+shiftHints[1]=Сменить регистр следующей буквы
+shiftHints[2]=Сменить регистр следующих букв
+shiftHints[3]=Перейти к буквам с диакритикой
+shiftHints[4]=Вставить пробел
+shiftHints[5]=Удалить последнюю букву
+noAccentHint="Переключить клавиатуру на буквы с диакритикой"
+AccentHint="Переключить клавиатуру на обычные буквы"
+letterHint="Вставить букву"
+
+[UC2LiveBrowser]
+TitleText="ИНТЕРНЕТ"
+
+[UC2LiveMenuBasic]
+TitleText="ИНТЕРНЕТ"
+LiveFriendsButton.Caption="Друзья"
+
+[UC2MainMenu]
+CombatButton.Caption="Быстрый бой"
+CombatButton.Hint="Бой с ботами или друг с другом"
+CombatButton.ExtendedHint="«Быстрый бой» — сразитесь с компьютером или с друзьями за одним экраном."
+NetworkButton.Caption="Сетевой бой"
+NetworkButton.Hint="Бой по локальной сети или интернету"
+NetworkButton.ExtendedHint="«Сеть» — присоединитесь к игре в локальной сети или к друзьям в интернете. Или создайте свою игру и позовите друзей на старую добрую трёпку."
+OptionsButton.Caption="Настройки"
+OptionsButton.Hint="Профили и настройки игры"
+OptionsButton.ExtendedHint="«Настройки» — профили, звук и всё, что вы уже открыли. "
+ProfileButton.Caption="Профили"
+ProfileButton.Hint="Создать, удалить или сменить профиль"
+SinglePlayerButton.Caption="Сюжет"
+SinglePlayerButton.Hint="Одиночный турнир"
+SinglePlayerButton.ExtendedHint="«Сюжет» — станьте Анубисом и защитите империю Накти.  Здесь же турниры других персонажей"
+
+[UC2MidGame_Base]
+TitleText="НАСТРОЙКИ"
+
+[UC2MidGame_Character]
+SubTitle="СМЕНИТЬ ПЕРСОНАЖА"
+ExtendedHint="В этом меню меняется персонаж.  Выделите нужного и нажмите A.  Он появится только в следующем матче.||Выйти, не меняя персонажа, можно кнопкой B."
+HandicapOption.Items[0]=(Item="Новичок")
+HandicapOption.Items[1]=(Item="Средний")
+HandicapOption.Items[2]=(Item="Опытный")
+HandicapOption.Items[3]=(Item="Без гандикапа")
+HandicapOption.Items[4]=(Item="Умелый")
+HandicapOption.Items[5]=(Item="Мастер")
+HandicapOption.Items[6]=(Item="Богоподобный")
+HandicapOption.Caption="Фора"
+
+[UC2MidGame_Config]
+sExceptServerName="|(Название игры меняется сразу.)"
+TitleText="ПАРАМЕТРЫ ИГРЫ"
+ExtendedHint="В этом меню настраивается текущая игра.||Если включено «Ждать всех», матч начнётся, только когда все игроки нажмут «Огонь».  Выключите этот пункт, чтобы один игрок не задерживал остальных.||В командных играх «Игроки против ботов» собирает всех ботов в одной команде, а игроков — в другой.  Это сработает, только если позволяет число игроков.||Пункт «Боты» меняет число ботов на арене.||«Название игры» меняет имя, под которым игру видят в локальной сети.||Выйти из меню можно в любой момент кнопкой B."
+MidGameBotNumOption.Caption="Боты"
+MidGameBotNumOption.Hint="Сколько ботов будет играть"
+MidGamePrivateSlotsOption.Caption="Места для друзей"
+MidGamePrivateSlotsOption.Hint="Сколько мест оставить друзьям"
+MidGameServerNameOption.Caption="Название игры"
+MidGameServerNameOption.Hint="Название игры"
+RequireReadyCheck.Caption="Ждать всех"
+RequireReadyCheck.Hint="Матч начнётся, когда все будут готовы"
+VsBotsCheckbox.Caption="Игроки против ботов"
+VsBotsCheckbox.Hint="Люди в одной команде, боты в другой"
+
+[UC2MidGame_Maplist]
+sPlayersStatsLost="Вся статистика этой игры пропадёт."
+sConfirmSwitchMaps="Точно сменить карту?"
+TitleText="ВЫБРАТЬ АРЕНУ"
+ExtendedHint="В этом меню выбирается новая арена.  Она сменится сразу, и статистика текущего матча пропадёт.||Выйти из меню можно в любой момент кнопкой B."
+MapListBox.Hint="Выберите карту из списка"
+
+[UC2MidGame_Players]
+TitleText="ИГРОКИ"
+ExtendedHint="В этом меню можно убрать игроков из игры.  Выделите игрока и нажмите A, чтобы выгнать его. Иногда можно и запретить ему возвращаться.||Выйти из меню можно в любой момент кнопкой B."
+PlayerListPanel.PanelCaption="Выберите игрока"
+
+[UC2MidGame_Weapon]
+SubTitle="СМЕНИТЬ ОРУЖИЕ"
+ExtendedHint="В этом меню меняется оружие.  Новое появится только в следующем матче.||Выделите взрывное или энергетическое оружие и нажмите A.||Закончив, выйдите кнопкой B."
+
+[UC2NetworkMain]
+TitleText="СЕТЬ"
+ExtendedHint="В этом меню начинается сетевая игра.||В локальной сети можно войти в чужую игру или создать свою.||Загрузить или сменить профиль можно кнопкой Y, выйти — кнопкой B."
+HostButton.Caption="Создать игру в сети"
+HostButton.Hint="Начать свою игру в локальной сети"
+JoinButton.Caption="Войти в игру в сети"
+JoinButton.Hint="Войти в игру по локальной сети"
+
+[UC2OnlineOptions]
+SubTitle="ИНТЕРНЕТ"
+VoiceMaskTextOption.Items[0]=(Item="Нет")
+VoiceMaskTextOption.Items[1]=(Item="Аноним")
+VoiceMaskTextOption.Items[2]=(Item="Мультик")
+VoiceMaskTextOption.Items[3]=(Item="Здоровяк")
+VoiceMaskTextOption.Items[4]=(Item="Ребёнок")
+VoiceMaskTextOption.Items[5]=(Item="Робот")
+VoiceMaskTextOption.Items[6]=(Item="Тёмный")
+VoiceMaskTextOption.Items[7]=(Item="Шёпот")
+VoiceMaskTextOption.Items[8]=(Item="Случайно")
+VoiceMaskTextOption.Caption="Маска голоса"
+VoiceMaskTextOption.Hint="Как ваш голос слышат другие"
+VoiceOutputCheckbox.Caption="Колонки"
+VoiceOutputCheckbox.Hint="Голосовой чат через колонки"
+VoiceSlider.Caption=" Громкость голоса"
+VoiceSlider.Hint="Громкость голосового чата в колонках"
+
+[UC2Optimatch]
+GameTypeOption.Items[0]=(Item="Любой")
+GameTypeOption.Caption="Режим"
+GameTypeOption.Hint="Какой режим искать"
+MaxPlayersOption.Caption="Макс. игроков"
+MaxPlayersOption.Hint="Наибольшее число игроков."
+MinPlayersOption.Caption="Мин. игроков"
+MinPlayersOption.Hint="Наименьшее число игроков."
+OptimatchCaption.Caption="Параметры матча"
+PurityOption.Items[0]=(Item="Любой")
+PurityOption.Items[1]=(Item="Обычные")
+PurityOption.Items[2]=(Item="Изменённые")
+PurityOption.Items[3]=(Item="Необычные")
+ServerModeOption.Items[0]=(Item="Да")
+ServerModeOption.Items[1]=(Item="Нет")
+ServerModeOption.Caption="Только выделенные"
+
+[UC2OverlayHelp]
+TitleText="ПОМОЩЬ"
+
+[UC2OverlayInfo]
+TitleText="СВЕДЕНИЯ"
+
+[UC2OverlayProfile]
+ProfileLabel.Caption="Профили"
+
+[UC2OverlayServerInfo]
+sHandicapAllowed="Гандикапы разрешены"
+
+[UC2Profile]
+sNoProfilesMessage="Профилей нет, нужно создать новый."
+TitleText="ПРОФИЛИ"
+
+[UC2ProfileKeyboard]
+TitleText="ИМЯ ПРОФИЛЯ"
+ExtendedHint="Здесь вводится имя нового профиля.  В профиле хранятся настройки игры и управления, а также пройденное в кампаниях.||Чтобы перейти к буквам с диакритикой, выберите ACCENT.  Чтобы вернуться, выберите ACCENT ещё раз.||Заглавные буквы вводятся с помощью Shift и CapsLock.||Введя имя, выделите «Готово» и нажмите A."
+
+[UC2QuickMatch]
+Hint="Выберите режим, чтобы начать поиск"
+OptimatchCaption.Caption="Выбор режима"
+
+[UC2RungDone]
+FinishAscensionOption.ItemText="Титры"
+FinishAscensionOption.HintText="Посмотреть титры"
+sFailed="Не пройдено"
+sCompleted="Пройдено"
+sTournamentCompleted="Поздравляем!|%charname% побеждает в турнире!"
+OptionRungType[0]="Ступень"
+OptionRungType[1]="Ступень"
+OptionRungType[2]="Испытание"
+AwardCharacter="Персонаж"
+AwardMutator="Мутатор"
+AwardLadder="лестница"
+AwardSkin="другой облик"
+AwardBot="Бот"
+Options[0]=(ItemText="Следующий матч",HintText="Перейти к следующему матчу")
+Options[1]=(ItemText="Заново",HintText="Сыграть этот матч ещё раз")
+Options[2]=(ItemText="Выйти",HintText="Вернуться в меню сюжета")
+
+[UC2Settings_Advanced]
+SubTitle="ДОПОЛНИТЕЛЬНО"
+CameraAdhesionCheck.Caption="Прилипание"
+CameraAdhesionCheck.Hint="Замедлять прицел на врагах"
+DeathMessagesCheck.Caption="Сообщения о смерти"
+DeathMessagesCheck.Hint="Показывать сообщения о смерти"
+SniperZoomOption.Items[0]=(Item="Плавный")
+SniperZoomOption.Items[1]=(Item="Сразу")
+SniperZoomOption.Caption="Приближение"
+SniperZoomOption.Hint="Плавное или мгновенное приближение снайперской винтовки"
+TauntMessagesCheck.Caption="Текст насмешек"
+TauntMessagesCheck.Hint="Показывать текст насмешек"
+
+[UC2Settings_Audio]
+SubTitle="ЗВУК"
+AlternateAnnouncerCheckbox.Caption="Диктор MK"
+AlternateAnnouncerCheckbox.Hint="Диктор из MORTAL KOMBAT"
+CinematicSubtitleCheckbox.Caption="Субтитры в роликах"
+CinematicSubtitleCheckbox.Hint="Показывать субтитры в роликах."
+MusicSlider.Caption=" Музыка"
+MusicSlider.Hint="Громкость музыки"
+SoundSlider.Caption=" Звуки"
+SoundSlider.Hint="Громкость звуковых эффектов"
+TutorialSubtitleCheckbox.Caption="Субтитры в обучении"
+TutorialSubtitleCheckbox.Hint="Показывать субтитры в обучении"
+VoiceSlider.Caption=" Голоса"
+VoiceSlider.Hint="Громкость насмешек и диктора"
+
+[UC2Settings_Controller]
+SubTitle="ГЕЙМПАД"
+AutoCenterCheckbox.Caption=" Центровка"
+AutoCenterCheckbox.Hint="Самоцентрирование камеры"
+ControllerLayoutOptions.Caption="Раскладка"
+ControllerLayoutOptions.Hint="Выбрать раскладку геймпада"
+InvertCheckbox.Caption=" Инверсия"
+InvertCheckbox.Hint="Перевернуть верх и низ на стике"
+LayoutButton.Caption="Раскладка геймпада"
+LayoutButton.Hint="Выбрать раскладку геймпада"
+RumbleSlider.Caption=" Вибрация"
+RumbleSlider.Hint="Сила вибрации"
+XSensSlider.Caption=" Чувств. X"
+XSensSlider.Hint="Чувствительность геймпада по горизонтали"
+YSensSlider.Caption=" Чувств. Y"
+YSensSlider.Hint="Чувствительность геймпада по вертикали"
+
+[UC2Settings_Gameplay]
+SubTitle="ИГРОВОЙ ПРОЦЕСС"
+AutoSwitchWeaponBox.Caption="Автосмена"
+AutoSwitchWeaponBox.Hint="Само брать лучшее оружие"
+GoreOption.Items[0]=(Item="Обычно")
+GoreOption.Items[1]=(Item="Мало")
+GoreOption.Items[2]=(Item="Нет")
+GoreOption.Caption="Кровь"
+GoreOption.Hint="Сколько крови в игре"
+MatureTauntWeaponBox.Caption="Грубые насмешки"
+MatureTauntWeaponBox.Hint="Разрешить грубые насмешки"
+StartWithMeleeCheck.Caption="Начинать с клинком"
+StartWithMeleeCheck.Hint="Начинать матч с холодным оружием"
+
+[UC2Settings_Main]
+AdvancedButton.Caption="Дополнительно"
+AdvancedButton.Hint="Дополнительные настройки"
+AudioButton.Caption="Звук"
+AudioButton.Hint="Громкость игры"
+ControllerSettingsButton.Caption="Геймпад"
+ControllerSettingsButton.Hint="Настройки геймпада"
+GameButton.Caption="Игровой процесс"
+GameButton.Hint="Настройки игрового процесса"
+RenameButton.Caption="Имя"
+RenameButton.Hint="Переименовать профиль"
+
+[UC2Settings_MidGame]
+sChangeTeamHint="Перейти в другую команду"
+sRequestToText="Запросить"
+ChangeTeamButton.Caption="Сменить команду"
+CharacterButton.Caption="Персонаж"
+CharacterButton.Hint="Выбрать другого персонажа для следующего матча"
+WeaponsButton.Caption="Арсенал"
+WeaponsButton.Hint="Сменить оружие для следующего матча"
+
+[UC2Settings_PageBase]
+TitleText="НАСТРОЙКИ"
+
+[UC2SP_ArmoryPanel]
+sWeaponInfoTitle="Об оружии"
+sWeaponInfoText="Название: %name%|Описание: %description%"
+PanelTitle="Арсенал"
+ExtendedHint="В этом меню выбирается оружие.||Вместе с персонажем вы уже выбрали его холодное оружие и пистолеты.||До начала матча нужно выбрать два вида оружия:  одно стреляет взрывными зарядами, другое — энергией.  Боеприпасы обоих видов лежат на арене.  Выделяйте оружие левым стиком.||Сначала выберите взрывное оружие и нажмите A.  Чтобы сменить его, просто вернитесь к разделу взрывного оружия.||Затем выберите энергетическое оружие и снова нажмите A.  Подтвердите выбор — и вы на арене."
+EnergyPanel.PanelCaption="Энергия"
+EnergyPanel.Hint="Выберите энергетическое оружие"
+ExplosivePanel.PanelCaption="Взрывчатка"
+ExplosivePanel.Hint="Выберите взрывное оружие"
+
+[UC2SP_ChallengesPanel]
+ListHint="Выберите испытание"
+PanelTitle="Испытания"
+ExtendedHint="Здесь видно, какие испытания вы прошли.||Пройденное испытание открывает следующее.  Листайте вверх и вниз, чтобы увидеть все.  Пройденные можно повторять сколько угодно.||Выберите испытание кнопкой A или выйдите кнопкой B."
+
+[UC2SP_ChapterPanel]
+SelectRungText="Выберите ступень"
+PanelTitle="Выбор главы"
+ExtendedHint="Здесь видно, как далеко вы прошли этот турнир.||Пройденная глава открывает следующую.  Листайте вверх и вниз, чтобы увидеть открытые главы.  Пройденные можно повторять сколько угодно.||Выберите главу кнопкой A или выйдите кнопкой B."
+
+[UC2SP_CharacterPanel]
+sRaceWeaponDescription="Пистолеты: %name% |%description%"
+sMeleeWeaponDescription="Ближний бой: %name% |%description%"
+sEnergyWeaponDescription="Любимое энергетическое оружие: %name% |%description%"
+sExplosiveWeaponDescription="Любимое взрывное оружие: %name% |%description%"
+sDefensiveComboDescription="Комбо защиты: %name% |%description%"
+sOffensiveComboDescription="Комбо атаки: %name% |%description%"
+PanelTitle="Выбор персонажа"
+ExtendedHint="У каждого бойца свой путь в турнире.  В этом меню можно выбрать бойца и пройти этот путь.||Вместе с персонажем вы выбираете все его адреналиновые способности, холодное оружие и пистолеты.  Подробнее о них расскажет кнопка c.||Нажмите A, чтобы выбрать персонажа и перейти к его турниру.||Чтобы открыть некоторых персонажей, нужно пройти испытания.  Выделите закрытого персонажа, чтобы узнать, как его открыть.||Вернуться к выбору кампании можно кнопкой B."
+CompletedLabel.Caption="Пройдено"
+
+[UC2SP_DifficultyPanel]
+PanelTitle="Уровень сложности"
+ExtendedHint="В этом меню выбирается сложность турнира.||Уровни идут от Новичка, для тех, кто почти не играл, до Богоподобного, для тех, кто ищет предельный вызов.  Уровни, которых в этом турнире нет, выбрать нельзя.||Нажмите A, чтобы выбрать уровень и продолжить."
+DifficultyOptionLabels.Hint="Выберите свой уровень"
+
+[UC2SP_EntryPanel]
+ExtendedHint="Играйте в одиночные кампании с готовым профилем или создайте новый.||Пункт «Ролики» показывает титры и ролики, открытые в кампании «Обряды вознесения»."
+ContinueButton.Caption="Выбрать готовый"
+ContinueButton.Hint="Выбрать профиль и начать сюжет"
+CreateNewButton.Caption="Создать новый"
+CreateNewButton.Hint="Создать профиль и начать сюжет"
+ExtrasButton.Caption="Ролики"
+ExtrasButton.Hint="Титры и открытые ролики"
+
+[UC2SP_LadderPanel]
+PanelTitle="Выбор кампании"
+ExtendedHint="Здесь выбирается одна из трёх кампаний Unreal Championship 2.||В «Обрядах вознесения» вы играете за Анубиса и доказываете, что достойны скипетра императора.||В «Турнирах» вы проходите путь каждого бойца.||В «Испытаниях» вас ждут почти безнадёжные бои: врагов больше, их оружие лучше, а время на исходе."
+AscensionButton.Hint="Пройти кампанию «Обряды вознесения»"
+ChallengesButton.Hint="Пройти почти невозможные испытания"
+TournamentButton.Hint="Провести каждого бойца через турнир"
+
+[UC2SP_Main]
+TitleText="СЮЖЕТ"
+
+[UC2SP_ProfilePanel]
+PanelTitle="Профили"
+ExtendedHint="Здесь выбирается профиль для кампании.  В каждом профиле своё прохождение всех турниров.  Панели показывают, где остановился выделенный профиль.||Нажмите A, чтобы загрузить профиль и вернуться в турнир."
+ProfileCaption.Caption="Сохранённая игра"
+ProfileList.Hint="Начать одиночную игру"
+
+[UC2Stat_Detail]
+sStats="Статистика: %name%"
+TitleText="СТАТИСТИКА СЕТИ"
+
+[UC2Stat_Rung]
+sStats="Статистика"
+
+[UIXMenu]
+TitleText="ИНТЕРНЕТ"
+
+[WeaponPriorityPanel]
+PanelCaption="Приоритет оружия"
+PriorityListBox.Hint="X и Y меняют порядок"

@@ -1,0 +1,50 @@
+﻿[LevelInfo]
+Description=Электростанция Лиандри в глубине ледяных пустынь накти.  Покинута из-за нестабильного реактора.
+
+[LevelInfo0]
+Title="Холодный синтез"
+
+[LevelSummary]
+Title="Холодный синтез"
+
+[Volume0]
+LocationName="Самый верх"
+
+[ZoneInfo0]
+LocationName="Активная зона"
+
+[ZoneInfo1]
+LocationName="Комната удвоенного урона"
+
+[ZoneInfo10]
+LocationName="Снаружи"
+
+[ZoneInfo11]
+LocationName="Комната суперадреналина"
+
+[ZoneInfo12]
+LocationName="Западный зал"
+
+[ZoneInfo13]
+LocationName="Снаружи"
+
+[ZoneInfo3]
+LocationName="Бассейн охлаждения"
+
+[ZoneInfo4]
+LocationName="Задний вход"
+
+[ZoneInfo5]
+LocationName="Жёлоб со здоровьем"
+
+[ZoneInfo6]
+LocationName="Коридор адреналина"
+
+[ZoneInfo7]
+LocationName="Задний вход"
+
+[ZoneInfo8]
+LocationName="Комната суперадреналина"
+
+[ZoneInfo9]
+LocationName="Центральные желоба"

@@ -1,0 +1,57 @@
+﻿[LevelInfo]
+Description=Когда-то эта глубоководная станция была известным центром ксеномедицины, а теперь это просто арена.
+
+[LevelInfo0]
+Title="Практика"
+LocationName="Практика"
+
+[LevelSummary]
+Title="Практика"
+
+[Volume3]
+LocationName="Верхний уровень"
+
+[Volume5]
+LocationName="Низ лифта"
+
+[Volume8]
+LocationName="Средний балкон"
+
+[ZoneInfo0]
+LocationName="Центральный атриум"
+
+[ZoneInfo1]
+LocationName="Коридор адреналина"
+
+[ZoneInfo10]
+LocationName="Пандус на верхний этаж"
+
+[ZoneInfo11]
+LocationName="Боковой коридор"
+
+[ZoneInfo12]
+LocationName="Купол"
+
+[ZoneInfo2]
+LocationName="Под водой"
+
+[ZoneInfo3]
+LocationName="Удвоенный урон"
+
+[ZoneInfo4]
+LocationName="Удвоенный урон"
+
+[ZoneInfo5]
+LocationName="Нижний пандус"
+
+[ZoneInfo6]
+LocationName="Дальний лифт"
+
+[ZoneInfo7]
+LocationName="Дальний лифт"
+
+[ZoneInfo8]
+LocationName="Дальний лифт"
+
+[ZoneInfo9]
+LocationName="Дальний лифт"

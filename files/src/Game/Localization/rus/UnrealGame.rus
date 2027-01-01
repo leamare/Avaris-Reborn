@@ -1,0 +1,27 @@
+﻿[DeathMatch]
+GameName="Бой насмерть"
+
+[GameObjective]
+DestructionMessage="Цель отключена!"
+LocationPrefix="Рядом:"
+ObjectiveStringSuffix=" — база команды"
+
+[KillingSpreeMessage]
+EndSpreeNote=": серия окончена, её прервал игрок"
+EndSelfSpree="всё портит самоубийством!"
+EndFemaleSpree="всё портит самоубийством!"
+SpreeNote[0]="начинает серию убийств!"
+SpreeNote[1]="буйствует!"
+SpreeNote[2]="устраивает резню!"
+SpreeNote[3]="господствует!"
+SpreeNote[4]="не остановить!"
+SpreeNote[5]="богоподобен!"
+SelfSpreeNote[0]="Серия убийств"
+SelfSpreeNote[1]="Буйство"
+SelfSpreeNote[2]="Резня"
+SelfSpreeNote[3]="Господство"
+SelfSpreeNote[4]="Не остановить"
+SelfSpreeNote[5]="Богоподобие"
+
+[UnrealMPGameInfo]
+GoalScoreCaption="Лимит фрагов"

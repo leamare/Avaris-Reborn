@@ -1,0 +1,29 @@
+﻿[LevelInfo]
+Description=Станцию построили над глубоким разломом в каньоне Каланда, чтобы удобнее сбрасывать отходы.
+
+[LevelInfo0]
+Title="Глубокое ядро"
+
+[LevelSummary]
+Title="Глубокое ядро"
+
+[Volume3]
+LocationName="Первый уровень"
+
+[Volume4]
+LocationName="Второй уровень"
+
+[Volume5]
+LocationName="Третий уровень"
+
+[Volume6]
+LocationName="Верная смерть"
+
+[Volume7]
+LocationName="Трубы удвоенного урона"
+
+[Volume8]
+LocationName="Трубы удвоенного урона"
+
+[Volume9]
+LocationName="Мостки суперадреналина"

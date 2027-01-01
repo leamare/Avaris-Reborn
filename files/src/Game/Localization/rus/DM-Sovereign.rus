@@ -1,0 +1,26 @@
+﻿[LevelInfo]
+Description=Каждый солдат накти посещает этот храм величайших воинов из легенд своего народа.
+
+[LevelInfo0]
+Title="Суверен"
+
+[LevelSummary]
+Title="Суверен"
+
+[UCPickup_PowerUp_UDamage1]
+PickupMessage="Удвоенный урон"
+
+[Volume0]
+LocationName="Площадка силового поля"
+
+[Volume1]
+LocationName="Мост храма"
+
+[Volume2]
+LocationName="Комната удвоенного урона"
+
+[Volume3]
+LocationName="Невидимость"
+
+[ZoneInfo0]
+LocationName="Снаружи"

@@ -1,0 +1,50 @@
+﻿[LevelInfo]
+Description=Строителей этих руин давно забыла история, но бог солнца, которому они молились, всё ещё светит сверху.
+
+[LevelInfo0]
+Title="Вспышка на солнце"
+
+[LevelSummary]
+Title="Вспышка на солнце"
+
+[Volume1]
+LocationName="Жёлоб с усилителем"
+
+[Volume10]
+LocationName="Колонна для прыжков"
+
+[Volume11]
+LocationName="Передний двор"
+
+[Volume13]
+LocationName="Задний двор"
+
+[Volume14]
+LocationName="Центральный двор"
+
+[Volume15]
+LocationName="Правый сад"
+
+[Volume16]
+LocationName="Левый сад"
+
+[Volume17]
+LocationName="Центральный зал"
+
+[Volume18]
+LocationName="Левый снайперский пост"
+
+[Volume19]
+LocationName="Правый снайперский пост"
+
+[Volume21]
+LocationName="Центр, верх"
+
+[Volume7]
+LocationName="Правый стеклянный коридор"
+
+[Volume8]
+LocationName="Левый стеклянный коридор"
+
+[ZoneInfo0]
+LocationName="Солнечные сады"

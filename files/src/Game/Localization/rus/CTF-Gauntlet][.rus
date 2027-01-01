@@ -1,0 +1,47 @@
+﻿[LevelInfo]
+Description=Мусорный завод Лиандри стал популярной ареной. Возможно, из-за смертоносного расщепителя.
+
+[LevelInfo0]
+Title="Стальная перчатка"
+
+[LevelSummary]
+Title="Стальная перчатка"
+
+[ZoneInfo0]
+LocationName="Старт красных"
+
+[ZoneInfo1]
+LocationName="База красных"
+
+[ZoneInfo10]
+LocationName="База синих"
+
+[ZoneInfo11]
+LocationName="Старт синих"
+
+[ZoneInfo12]
+LocationName="Центральный зал"
+
+[ZoneInfo13]
+LocationName="Старт синих"
+
+[ZoneInfo2]
+LocationName="Вход на базу красных"
+
+[ZoneInfo3]
+LocationName="Старт красных"
+
+[ZoneInfo4]
+LocationName="Двор красных"
+
+[ZoneInfo6]
+LocationName="Центральный зал"
+
+[ZoneInfo7]
+LocationName="Суперздоровье"
+
+[ZoneInfo8]
+LocationName="Центральный зал"
+
+[ZoneInfo9]
+LocationName="Двор синих"

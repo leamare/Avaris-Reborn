@@ -1,0 +1,45 @@
+﻿[LevelInfo]
+Description=Для обработки таридия постоянно нужна вода.  Внимание: отдыхать на каналах Фананги больше небезопасно.
+
+[LevelInfo0]
+Title="Перелив"
+LocationName="Перелив"
+
+[LevelSummary]
+Title="Перелив"
+
+[Volume1]
+LocationName="Над воротами, снаружи"
+
+[ZoneInfo0]
+LocationName="Внутренний зал ворот"
+
+[ZoneInfo11]
+LocationName="Северный старт"
+
+[ZoneInfo16]
+LocationName="Нижние внешние мостки"
+
+[ZoneInfo17]
+LocationName="Верхний коридор"
+
+[ZoneInfo18]
+LocationName="Внутренние коридоры"
+
+[ZoneInfo20]
+LocationName="Верхний коридор"
+
+[ZoneInfo22]
+LocationName="Внутренние коридоры"
+
+[ZoneInfo23]
+LocationName="Внутренние коридоры"
+
+[ZoneInfo25]
+LocationName="Канал за водопадом"
+
+[ZoneInfo3]
+LocationName="Южный старт"
+
+[ZoneInfo7]
+LocationName="Внутренние коридоры"

@@ -1,0 +1,270 @@
+﻿[Ann_BallAvailable_Gold]
+GlobalText="Золотой шар на арене"
+
+[Ann_BallAvailable_White]
+GlobalText="Белый шар на арене"
+
+[Ann_BallCarrierKilled]
+GlobalText="Несущий шар убит!"
+
+[Ann_BallDestroyed]
+GlobalText="Шар уничтожен!"
+
+[Ann_BallDropped]
+GlobalText="%i теряет шар!"
+InstigatorText="Вы потеряли шар!"
+
+[Ann_BallResetIn]
+GlobalText="Возврат шара через..."
+
+[Ann_BallScored]
+GlobalText="%i забивает шар, очков: %o!"
+InstigatorText="Вы забили шар, очков: %o!"
+
+[Ann_BallTaken_Gold]
+GlobalText="%i несёт золотой шар!"
+InstigatorText="Золотой шар у вас!"
+
+[Ann_BallTaken_White]
+GlobalText="%i несёт белый шар!"
+InstigatorText="Белый шар у вас!"
+
+[Ann_Biohazard]
+InstigatorText="Биоугроза"
+
+[Ann_BlueFlagDropped]
+RedTeamText="%i теряет флаг врага"
+BlueTeamText="%i теряет ваш флаг"
+InstigatorText="Вы потеряли синий флаг"
+BystanderText="%i теряет синий флаг"
+
+[Ann_BlueFlagReturned]
+RedTeamText="%i возвращает флаг врага"
+BlueTeamText="%i возвращает ваш флаг"
+InstigatorText="Вы вернули флаг"
+BystanderText="%i возвращает синий флаг"
+
+[Ann_BlueFlagReturnedTimeout]
+RedTeamText="Флаг врага вернулся на базу"
+BlueTeamText="Ваш флаг вернулся на базу"
+BystanderText="Синий флаг вернулся на базу"
+
+[Ann_BlueFlagTaken]
+RedTeamText="%i несёт флаг врага"
+BlueTeamText="%i несёт ваш флаг"
+InstigatorText="Синий флаг у вас"
+BystanderText="%i несёт синий флаг"
+
+[Ann_BlueStreak]
+InstigatorText="Синяя полоса"
+
+[Ann_BlueTeamScores]
+RedTeamText="Синие получают очко"
+BlueTeamText="Ваша команда получает очко"
+BystanderText="Синие получают очко"
+
+[Ann_BlueTeamWins]
+RedTeamText="Синие выиграли матч"
+BlueTeamText="Синие выиграли матч"
+BystanderText="Синие выиграли матч"
+
+[Ann_BlueTeamWinsRound]
+RedTeamText="Синие выиграли раунд"
+BlueTeamText="Синие выиграли раунд"
+BystanderText="Синие выиграли раунд"
+
+[Ann_Cavalier]
+InstigatorText="Рыцарь"
+
+[Ann_DiskJockey]
+InstigatorText="Диск-жокей"
+
+[Ann_EightBall]
+InstigatorText="Восьмой шар"
+
+[Ann_EndOfMatch]
+GlobalText="Вы проиграли матч"
+InstigatorText="Вы выиграли матч"
+
+[Ann_EndOfRound]
+GlobalText="Вы проиграли раунд"
+InstigatorText="Вы выиграли раунд"
+
+[Ann_FirstBlood]
+GlobalText="%i проливает первую кровь!"
+
+[Ann_FirstBlood_Instigator]
+InstigatorText="Первая кровь"
+
+[Ann_FlakMonkey]
+InstigatorText="Флак-маньяк"
+
+[Ann_FlawlessVictory]
+InstigatorText="Безупречная победа"
+
+[Ann_GoopGod]
+InstigatorText="Бог слизи"
+
+[Ann_HeadHunter]
+InstigatorText="Нейрохирург"
+
+[Ann_HeadShot]
+InstigatorText="В голову"
+
+[Ann_HumiliatingDefeat]
+InstigatorText="Унизительное поражение"
+
+[Ann_Interception]
+InstigatorText="Перехват"
+
+[Ann_JumpyBitch]
+InstigatorText="Попрыгунья"
+
+[Ann_KillCount_Five]
+InstigatorText="Пять очков"
+
+[Ann_KillCount_Three]
+InstigatorText="Три очка"
+
+[Ann_Killed]
+InstigatorText="Вы убили %v"
+
+[Ann_KilledBy]
+VictimText="Вас убивает %i"
+
+[Ann_KillsRemaining_Five]
+GlobalText="Осталось пять убийств!"
+
+[Ann_KillsRemaining_One]
+GlobalText="Осталось одно убийство!"
+
+[Ann_Landmine]
+InstigatorText="Мина"
+
+[Ann_MatchBegin_One]
+GlobalText="До начала матча... 1"
+
+[Ann_MatchBegin_Three]
+GlobalText="До начала матча... 3"
+
+[Ann_MatchBegin_Two]
+GlobalText="До начала матча... 2"
+
+[Ann_NewPlayer]
+GlobalText="%i входит в игру"
+
+[Ann_NewRoundIn]
+GlobalText="Новый раунд через..."
+
+[Ann_Overdose]
+InstigatorText="Передозировка"
+
+[Ann_PrepareForBattle]
+GlobalText="В бой"
+
+[Ann_RedFlagDropped]
+RedTeamText="%i теряет ваш флаг"
+BlueTeamText="%i теряет флаг врага"
+InstigatorText="Вы потеряли красный флаг"
+BystanderText="%i теряет красный флаг"
+
+[Ann_RedFlagReturned]
+RedTeamText="%i возвращает ваш флаг"
+BlueTeamText="%i возвращает флаг врага"
+InstigatorText="Вы вернули флаг"
+BystanderText="%i возвращает красный флаг"
+
+[Ann_RedFlagReturnedTimeout]
+RedTeamText="Ваш флаг вернулся на базу"
+BlueTeamText="Флаг врага вернулся на базу"
+BystanderText="Красный флаг вернулся на базу"
+
+[Ann_RedFlagTaken]
+RedTeamText="%i несёт ваш флаг"
+BlueTeamText="%i несёт флаг врага"
+InstigatorText="Красный флаг у вас"
+BystanderText="%i несёт красный флаг"
+
+[Ann_RedTeamScores]
+RedTeamText="Ваша команда получает очко"
+BlueTeamText="Красные получают очко"
+
+[Ann_RedTeamWins]
+RedTeamText="Красные выиграли матч"
+BlueTeamText="Красные выиграли матч"
+BystanderText="Красные выиграли матч"
+
+[Ann_RedTeamWinsRound]
+RedTeamText="Красные выиграли раунд"
+BlueTeamText="Красные выиграли раунд"
+BystanderText="Красные выиграли раунд"
+
+[Ann_Reflected_Perfect]
+InstigatorText="Отбито"
+
+[Ann_Rejected]
+InstigatorText="Отказано"
+
+[Ann_Respawned_Adrenaline]
+GlobalText="Прилив адреналина снова на арене"
+
+[Ann_Respawned_Invis]
+GlobalText="Невидимость снова на арене"
+
+[Ann_Respawned_SuperHealth]
+GlobalText="Суперздоровье снова на арене"
+
+[Ann_Respawned_UDamage]
+GlobalText="Двойной урон снова на арене"
+
+[Ann_RocketScientist]
+InstigatorText="Ракетчик"
+
+[Ann_RoundBegin_One]
+GlobalText="До начала раунда... 1"
+
+[Ann_RoundBegin_Three]
+GlobalText="До начала раунда... 3"
+
+[Ann_RoundBegin_Two]
+GlobalText="До начала раунда... 2"
+
+[Ann_Samurai]
+InstigatorText="Самурай"
+
+[Ann_Sharpshooter]
+InstigatorText="Меткий стрелок"
+
+[Ann_ShockTherapy]
+InstigatorText="Шоковая терапия"
+
+[Ann_Smackdown]
+InstigatorText="Разгром"
+
+[Ann_SuddenDeath]
+GlobalText="До первого очка"
+
+[Ann_Suicide]
+InstigatorText="Вы убили себя"
+
+[Ann_TimeRemaining_FiveMinutes]
+GlobalText="Осталось 5 минут"
+
+[Ann_TimeRemaining_OneMinute]
+GlobalText="Осталась 1 минута"
+
+[Ann_TimeRemaining_ThirtySeconds]
+GlobalText="Осталось 30 секунд"
+
+[Ann_TimeRemaining_ThreeMinutes]
+GlobalText="Осталось 3 минуты"
+
+[Ann_TimeRemaining_TwoMinutes]
+GlobalText="Осталось 2 минуты"
+
+[Ann_Unpossible]
+InstigatorText="Невозможно"
+
+[Ann_Untouchable]
+GlobalText="К %i не притронуться!"
+InstigatorText="Безупречная победа"

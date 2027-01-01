@@ -1,0 +1,26 @@
+﻿[LevelInfo]
+Description=Тихий двор, скрытый в большой библиотеке, приспособили для тренировок и матчей турнира.
+
+[LevelInfo0]
+Title="Меридиан"
+
+[LevelSummary]
+Title="Меридиан"
+
+[Volume0]
+LocationName="Нижний уровень"
+
+[Volume1]
+LocationName="Коридор удвоенного урона"
+
+[Volume2]
+LocationName="Площадка здоровья"
+
+[Volume3]
+LocationName="Площадка адреналина"
+
+[Volume4]
+LocationName="Центральная площадка"
+
+[ZoneInfo0]
+LocationName="Двор Меридиана"

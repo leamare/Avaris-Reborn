@@ -1,0 +1,26 @@
+﻿[LevelInfo]
+Description=Нижние палубы списанного крейсера-пирамиды накти типа IV, который теперь стоит в доках у столицы.
+
+[LevelInfo0]
+Title="Горизонт"
+
+[LevelSummary]
+Title="Горизонт"
+
+[Volume0]
+LocationName="Дальний проход"
+
+[Volume1]
+LocationName="Солнечная комната"
+
+[Volume2]
+LocationName="Зал колонн"
+
+[Volume3]
+LocationName="Обелиск и лифт"
+
+[Volume6]
+LocationName="Удвоенный урон"
+
+[Volume7]
+LocationName="Стеклянная площадка"

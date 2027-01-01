@@ -1,0 +1,37 @@
+﻿[Burned]
+DeathString="%o поджаривается до корочки."
+
+[Corroded]
+DeathString="%k растворяет %o."
+FemaleSuicide="%o растворяется в слизи."
+MaleSuicide="%o растворяется в слизи."
+
+[counter]
+CountMessage="Осталось всего %i..."
+CompleteMessage="Готово!"
+
+[Depressurized]
+DeathString="%k лишает %o давления."
+FemaleSuicide="%o погибает без давления."
+MaleSuicide="%o погибает без давления."
+
+[Drowned]
+DeathString="%o забывает всплыть за воздухом."
+FemaleSuicide="%o забывает всплыть за воздухом."
+MaleSuicide="%o забывает всплыть за воздухом."
+
+[LavaVolume]
+LocationName="в лаве"
+
+[MessageTextureClient]
+HisMessage="свой"
+HerMessage="свой"
+
+[SlimeVolume]
+LocationName="в слизи"
+
+[VacuumVolume]
+LocationName="в вакууме"
+
+[WaterVolume]
+LocationName="под водой"

@@ -63,6 +63,7 @@ struct FTextFont
 {
 	std::shared_ptr<FPictureFont>		Pictures;
 	std::shared_ptr<FFontFamily>		Family;
+	const FFontFamily*					First = NULL;	// The one for the alphabet of the language, NULL until it is looked for.
 	std::map<INT,FOutline>				Outlines;		// In units of this font, on the line of the text.
 	FLOAT								Tracking = 0.f;	// What letters get in addition, for texts as long as with the pictures.
 	FLOAT								Widths[256];	// Below 0 if not known yet.
@@ -110,22 +111,6 @@ static const FFontCharacter* FindCell( UFont* Font, TCHAR Character )
 {
 	const INT Code = (TCHARU)Character;
 	return Code < 128 || appLetterToUnicode( Character ) == GetPictureCode( Character ) ? FindPicture( Font, Code ) : NULL;
-}
-
-// Letters that look the same in both alphabets.
-static INT GetTwin( INT Code )
-{
-	static const _WORD Twins[][2] =
-	{
-		{ 0x0410, 'A' }, { 0x0412, 'B' }, { 0x0415, 'E' }, { 0x041a, 'K' }, { 0x041c, 'M' }, { 0x041d, 'H' }, { 0x041e, 'O' },
-		{ 0x0420, 'P' }, { 0x0421, 'C' }, { 0x0422, 'T' }, { 0x0425, 'X' }, { 0x0401, 0x00cb }, { 0x0405, 'S' }, { 0x0406, 'I' },
-		{ 0x0407, 0x00cf }, { 0x0408, 'J' }, { 0x0430, 'a' }, { 0x0435, 'e' }, { 0x043e, 'o' }, { 0x0440, 'p' }, { 0x0441, 'c' },
-		{ 0x0443, 'y' }, { 0x0445, 'x' }, { 0x0451, 0x00eb }, { 0x0455, 's' }, { 0x0456, 'i' }, { 0x0457, 0x00ef }, { 0x0458, 'j' }
-	};
-	for( const auto& Twin : Twins )
-		if( Twin[0] == Code )
-			return Twin[1];
-	return 0;
 }
 
 static std::shared_ptr<FPictureParts> FindParts( const std::vector<BYTE>& Alpha, FPictureSize Size )
@@ -453,13 +438,18 @@ static FLOAT GetOutline( const FTextFont& Font, TCHAR Character, FOutline& Outli
 	guard(GetOutline);
 
 	const FLOAT Capital = Font.Pictures->Capital;
-	const INT Code = appLetterToUnicode( Character ), Twin = GetTwin( Code );
+	const INT Code = appLetterToUnicode( Character );
 	FLOAT Advance = 0.f;
 	if( !Code )
 		return 0.f;
-	for( const FFontFamily* Family = Font.Family.get(); Family; Family = Family->Next.get() )
+	const FFontFamily* First = Font.First ? Font.First : Font.Family.get();
+	for( const FFontFamily *Family = First, *Next; Family; Family = Next )
 	{
-		if( Family->Traced.GetOutline( Code, Outline, Advance ) || (Twin && Family->Traced.GetOutline( Twin, Outline, Advance )) )
+		// After the first one all the others in their order.
+		Next = Family == First ? Font.Family.get() : Family->Next.get();
+		if( Next == First )
+			Next = First->Next.get();
+		if( Family->Traced.GetOutline( Code, Outline, Advance ) )
 		{
 			Outline.Transform( Capital, Capital, 0.f, 0.f );
 			return Advance * Capital;
@@ -477,10 +467,46 @@ static FLOAT GetOutline( const FTextFont& Font, TCHAR Character, FOutline& Outli
 	unguard;
 }
 
+static UBOOL HasLetter( const FFontFamily& Family, INT Code )
+{
+	FOutline Outline;
+	FLOAT Advance;
+	return Family.Traced.GetOutline( Code, Outline, Advance ) || Family.TrueType.GetOutline( Code, Outline, Advance );
+}
+
+//
+// Texts of a language whose alphabet the font does not have are drawn from the next one that has it, with their digits and
+// all other letters, so that one text never has two fonts.
+//
+static void SetFirst( FTextFont& Font )
+{
+	guard(SetFirst);
+
+	INT Most = -1;
+	for( const FFontFamily* Family = Font.Family.get(); Family; Family = Family->Next.get() )
+	{
+		INT Count = 0;
+		for( INT Character=0xC0; Character<256; Character++ )
+		{
+			const INT Code = appLetterToUnicode( Character );
+			Count += Code && HasLetter( *Family, Code );
+		}
+		if( Count > Most + (Most >= 0 ? 16 : 0) )
+		{
+			Most = Count;
+			Font.First = Family;
+		}
+	}
+
+	unguard;
+}
+
 static void SetWidths( FTextFont& Font )
 {
 	guard(SetWidths);
 
+	// Other letters may be narrower than the pictures, they keep the space of the own ones.
+	Font.First = Font.Family.get();
 	FLOAT Cells = 0.f, Letters = 0.f;
 	INT Count = 0;
 	FOutline Outline;
@@ -499,6 +525,9 @@ static void SetWidths( FTextFont& Font )
 	}
 	if( Count )
 		Font.Tracking = (Cells - Letters) / Count;
+	SetFirst( Font );
+	for( FLOAT& Width : Font.Widths )
+		Width = -1.f;
 
 	unguard;
 }

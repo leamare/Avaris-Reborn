@@ -1,0 +1,29 @@
+﻿[LevelInfo]
+Description=Арена в недрах действующей шахты Лиандри. Бойцам стоит приготовиться к опасностям вокруг.
+
+[LevelInfo0]
+Title="Рак"
+
+[LevelSummary]
+Title="Рак"
+
+[Volume0]
+LocationName="Машинный зал"
+
+[Volume1]
+LocationName="Низ машинного зала"
+
+[Volume2]
+LocationName="Дальние мостки"
+
+[Volume5]
+LocationName="Мостки"
+
+[Volume6]
+LocationName="Мостки"
+
+[Volume7]
+LocationName="Буровая площадка"
+
+[Volume8]
+LocationName="Верх машинного зала"

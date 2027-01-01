@@ -1,0 +1,9 @@
+﻿[GUIMessageBox]
+ButtonLabels[0]=Ок
+ButtonLabels[1]=Отмена
+ButtonLabels[2]=Повторить
+ButtonLabels[3]=Продолжить
+ButtonLabels[4]=Да
+ButtonLabels[5]=Нет
+ButtonLabels[6]=Прервать
+ButtonLabels[7]=Пропустить

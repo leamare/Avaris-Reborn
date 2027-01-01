@@ -1,0 +1,59 @@
+﻿[LevelInfo]
+Description=Эти руины окружены туманными каньонами предгорий Каттара.  Вид прекрасный, но смотрите под ноги.
+
+[LevelInfo0]
+Title="Лазурь"
+
+[LevelSummary]
+Title="Лазурь"
+
+[Volume0]
+LocationName="Открытая терраса"
+
+[ZoneInfo0]
+LocationName="Перед храмом"
+
+[ZoneInfo1]
+LocationName="Священный бассейн"
+
+[ZoneInfo10]
+LocationName="Лифт в коридоре"
+
+[ZoneInfo11]
+LocationName="Священный бассейн"
+
+[ZoneInfo12]
+LocationName="Зал невидимости"
+
+[ZoneInfo13]
+LocationName="Лифт в коридоре"
+
+[ZoneInfo14]
+LocationName="За воротами"
+
+[ZoneInfo15]
+LocationName="Священный бассейн"
+
+[ZoneInfo2]
+LocationName="Зал адреналина"
+
+[ZoneInfo3]
+LocationName="Комната с лифтом"
+
+[ZoneInfo4]
+LocationName="Зал адреналина"
+
+[ZoneInfo5]
+LocationName="Зал невидимости"
+
+[ZoneInfo6]
+LocationName="Зал невидимости"
+
+[ZoneInfo7]
+LocationName="Зал адреналина"
+
+[ZoneInfo8]
+LocationName="Священный бассейн"
+
+[ZoneInfo9]
+LocationName="Священный бассейн"

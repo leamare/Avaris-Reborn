@@ -1,0 +1,26 @@
+﻿[LevelInfo]
+Description=Древнейшие руины планеты лежат, полузасыпанные, в горах Дахла.
+
+[LevelInfo0]
+Title="Распад"
+
+[LevelSummary]
+Title="Распад"
+
+[Volume0]
+LocationName="Главный вестибюль"
+
+[Volume1]
+LocationName="Затопленный склеп"
+
+[Volume2]
+LocationName="Каменный проход"
+
+[Volume3]
+LocationName="Лифты"
+
+[Volume4]
+LocationName="Суперадреналин"
+
+[Volume5]
+LocationName="Мостки удвоенного урона"

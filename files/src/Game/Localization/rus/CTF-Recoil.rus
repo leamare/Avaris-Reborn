@@ -1,0 +1,65 @@
+﻿[LevelInfo]
+Description=Многоуровневый промышленный комплекс словно создан для атак на флаг с трёх сторон.
+
+[LevelInfo0]
+Title="Отдача"
+
+[LevelSummary]
+Title="Отдача"
+
+[Volume1]
+LocationName="База синего флага"
+
+[Volume10]
+LocationName="Старт красных"
+
+[Volume11]
+LocationName="Старт красных"
+
+[Volume14]
+LocationName="Лифт синих"
+
+[Volume15]
+LocationName="Лифт красных"
+
+[Volume16]
+LocationName="Батут красных"
+
+[Volume17]
+LocationName="Батут синих"
+
+[Volume3]
+LocationName="База красного флага"
+
+[Volume6]
+LocationName="Балкон защиты красных"
+
+[Volume7]
+LocationName="Балкон защиты синих"
+
+[Volume8]
+LocationName="Старт синих"
+
+[Volume9]
+LocationName="Старт синих"
+
+[ZoneInfo0]
+LocationName="Центральный зал"
+
+[ZoneInfo1]
+LocationName="Правый коридор красных"
+
+[ZoneInfo2]
+LocationName="Левый коридор красных"
+
+[ZoneInfo3]
+LocationName="База синих"
+
+[ZoneInfo4]
+LocationName="Правый коридор синих"
+
+[ZoneInfo5]
+LocationName="Левый коридор синих"
+
+[ZoneInfo6]
+LocationName="База красных"

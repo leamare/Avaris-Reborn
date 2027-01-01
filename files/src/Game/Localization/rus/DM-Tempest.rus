@@ -1,0 +1,59 @@
+﻿[LevelInfo]
+Description=Эту арену построили по заказу императора Хасана для Вознесения. В суровом виде чувствуется влияние Лиандри.
+
+[LevelInfo0]
+Title="Буря"
+
+[LevelSummary]
+Title="Буря"
+
+[ZoneInfo0]
+LocationName="Комната удвоенного урона"
+
+[ZoneInfo1]
+LocationName="Наружный балкон"
+
+[ZoneInfo10]
+LocationName="Комната суперадреналина"
+
+[ZoneInfo11]
+LocationName="Комната удвоенного урона"
+
+[ZoneInfo12]
+LocationName="Нижний коридор"
+
+[ZoneInfo13]
+LocationName="Пандус к суперздоровью"
+
+[ZoneInfo14]
+LocationName="Под удвоенным уроном"
+
+[ZoneInfo15]
+LocationName="Комната удвоенного урона"
+
+[ZoneInfo16]
+LocationName="Комната суперадреналина"
+
+[ZoneInfo2]
+LocationName="Комната суперздоровья"
+
+[ZoneInfo3]
+LocationName="Комната суперадреналина"
+
+[ZoneInfo4]
+LocationName="Зал колонн"
+
+[ZoneInfo5]
+LocationName="Зал колонн"
+
+[ZoneInfo6]
+LocationName="Зал колонн"
+
+[ZoneInfo7]
+LocationName="Перекрёсток"
+
+[ZoneInfo8]
+LocationName="Под удвоенным уроном"
+
+[ZoneInfo9]
+LocationName="Под удвоенным уроном"

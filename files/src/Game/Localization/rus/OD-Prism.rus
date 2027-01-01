@@ -1,0 +1,21 @@
+﻿[LevelInfo]
+Description=Эти парящие сады висят высоко над столицей, и за такой вид не жалко убить.
+
+[LevelInfo0]
+Title="Призма"
+LocationName="Призма"
+
+[LevelSummary]
+Title="Призма"
+
+[Volume14]
+LocationName="Нижняя площадка"
+
+[Volume15]
+LocationName="Средняя площадка"
+
+[Volume16]
+LocationName="Верх внутренней пирамиды"
+
+[Volume17]
+LocationName="Смертельное падение"

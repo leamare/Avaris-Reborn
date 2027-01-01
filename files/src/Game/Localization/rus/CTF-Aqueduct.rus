@@ -1,0 +1,68 @@
+﻿[LevelInfo]
+Description=Каньоны и извилистые ущелья под древними акведуками — отличное поле боя.
+
+[LevelInfo0]
+Title="Акведук"
+
+[LevelSummary]
+Title="Акведук"
+
+[Volume1]
+LocationName="Красная терраса"
+
+[Volume2]
+LocationName="Синяя терраса"
+
+[ZoneInfo0]
+LocationName="База синего флага"
+
+[ZoneInfo11]
+LocationName="Боковой вход красных"
+
+[ZoneInfo13]
+LocationName="Главный вход синих"
+
+[ZoneInfo14]
+LocationName="Короткий путь синих"
+
+[ZoneInfo15]
+LocationName="Боковой вход синих"
+
+[ZoneInfo19]
+LocationName="Боковой вход красных"
+
+[ZoneInfo24]
+LocationName="Боковой вход синих"
+
+[ZoneInfo25]
+LocationName="Боковой вход красных"
+
+[ZoneInfo26]
+LocationName="Боковой вход синих"
+
+[ZoneInfo27]
+LocationName="Боковой вход синих"
+
+[ZoneInfo28]
+LocationName="Боковой вход красных"
+
+[ZoneInfo3]
+LocationName="Входной зал красных"
+
+[ZoneInfo4]
+LocationName="Середина, сторона красных"
+
+[ZoneInfo5]
+LocationName="Короткий путь красных"
+
+[ZoneInfo6]
+LocationName="База красного флага"
+
+[ZoneInfo7]
+LocationName="Входной зал красных"
+
+[ZoneInfo8]
+LocationName="Главный вход синих"
+
+[ZoneInfo9]
+LocationName="Середина, сторона синих"

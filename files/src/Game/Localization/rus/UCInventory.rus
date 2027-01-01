@@ -1,0 +1,95 @@
+﻿[UCPickup_Adrenaline_Super]
+PickupMessage="Суперадреналин"
+
+[UCPickup_Ammo_Energy]
+PickupMessage="Энергия"
+
+[UCPickup_Ammo_Explosive]
+PickupMessage="Взрывчатка"
+
+[UCPickup_PowerUp_Invis]
+PickupMessage="Невидимость"
+
+[UCPickup_PowerUp_UDamage]
+PickupMessage="Удвоенный урон"
+
+[UCWeap_CanisterGun_Bio]
+ItemName="Биовинтовка"
+
+[UCWeap_CanisterGun_Gren]
+ItemName="Гранатомёт"
+
+[UCWeap_FlakCannon]
+ItemName="Флак-пушка"
+
+[UCWeap_Melee_Anubis]
+ItemName="Посох накти"
+
+[UCWeap_Melee_Apophis]
+ItemName="Топор накти"
+
+[UCWeap_Melee_Brock]
+ItemName="Тёмный посох"
+
+[UCWeap_Melee_Devastation]
+ItemName="Пылающие камы"
+
+[UCWeap_Melee_Gorge]
+ItemName="Кулаки джаггернаута"
+
+[UCWeap_Melee_Lauren]
+ItemName="Мечи некрис"
+
+[UCWeap_Melee_Malcolm]
+ItemName="Криопосох"
+
+[UCWeap_Melee_Raiden]
+ItemName="Громовой посох"
+
+[UCWeap_Melee_Raptor]
+ItemName="Молоты Лиандри"
+
+[UCWeap_Melee_Sapphire]
+ItemName="Криомечи"
+
+[UCWeap_Melee_Selket]
+ItemName="Мечи накти"
+
+[UCWeap_Melee_Sobek]
+ItemName="Меч легиона"
+
+[UCWeap_Melee_Szalor]
+ItemName="Клинки скааржей"
+
+[UCWeap_Melee_Torgr]
+ItemName="Клинки скааржей"
+
+[UCWeap_Race_Liandri]
+ItemName="Заклёпочники Лиандри"
+
+[UCWeap_Race_Nakhti]
+ItemName="Скорпионы накти"
+
+[UCWeap_Race_Raiden]
+ItemName="Молнии"
+
+[UCWeap_Race_Skaarj]
+ItemName="Разик скааржей"
+
+[UCWeap_Race_Terran]
+ItemName="Парные энфорсеры"
+
+[UCWeap_RazorJack]
+ItemName="Рипджек"
+
+[UCWeap_RocketLauncher]
+ItemName="Ракетница"
+
+[UCWeap_ShockRifle_New]
+ItemName="Шоковая винтовка"
+
+[UCWeap_SniperRifle]
+ItemName="Снайперская винтовка"
+
+[UCWeap_Stinger]
+ItemName="Стингер"

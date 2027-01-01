@@ -1,0 +1,23 @@
+﻿[LevelInfo]
+Description=Три комплекса разделены километрами гранита, но телепорты Лиандри соединяют их в одну арену.
+
+[LevelInfo0]
+Title="Полный контроль"
+
+[LevelSummary]
+Title="Полный контроль"
+
+[Volume1]
+LocationName="База синего флага"
+
+[Volume2]
+LocationName="База красного флага"
+
+[ZoneInfo0]
+LocationName="Карьер у базы синих"
+
+[ZoneInfo2]
+LocationName="Центральный карантин"
+
+[ZoneInfo3]
+LocationName="Карьер у базы красных"

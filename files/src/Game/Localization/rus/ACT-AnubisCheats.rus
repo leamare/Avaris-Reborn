@@ -1,0 +1,69 @@
+﻿[ACTION_DisplayMessage9]
+Message="Понятно, почему она ушла от тебя, падальщик!"
+
+[ACTION_DisplayMessage8]
+Message="Скоро у тебя не останется ничего, кроме чести, шакал! "
+
+[ACTION_DisplayMessage2]
+Message="Просим прощения, сбой в системе. Сейчас всё исправим."
+
+[ACTION_DisplayMessage6]
+Message="А пока можете осмотреться, но помните: подбирать предметы нечестно."
+
+[ACTION_DisplayMessage7]
+Message="Всё исправлено. Приготовьтесь к бою с Апофисом!"
+
+[LevelInfo0]
+Title="Практика"
+LocationName="Практика"
+
+[LevelSummary]
+Title="Практика"
+
+[Volume3]
+LocationName="Верхний уровень"
+
+[Volume5]
+LocationName="Низ лифта"
+
+[Volume8]
+LocationName="Средний балкон"
+
+[ZoneInfo0]
+LocationName="Центральный атриум"
+
+[ZoneInfo1]
+LocationName="Коридор адреналина"
+
+[ZoneInfo10]
+LocationName="Боковой пандус"
+
+[ZoneInfo11]
+LocationName="Боковой коридор"
+
+[ZoneInfo12]
+LocationName="Купол"
+
+[ZoneInfo2]
+LocationName="Под водой"
+
+[ZoneInfo3]
+LocationName="Удвоенный урон"
+
+[ZoneInfo4]
+LocationName="Дальняя комната"
+
+[ZoneInfo5]
+LocationName="Нижний пандус"
+
+[ZoneInfo6]
+LocationName="Дальний лифт"
+
+[ZoneInfo7]
+LocationName="Дальний лифт"
+
+[ZoneInfo8]
+LocationName="Дальний лифт"
+
+[ZoneInfo9]
+LocationName="Дальний лифт"

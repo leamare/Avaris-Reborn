@@ -1,0 +1,62 @@
+﻿[LevelInfo]
+Description=Этот храм был входом в личные сады императора, а теперь это арена для захвата флага.
+
+[LevelInfo0]
+Title="Небеса"
+
+[LevelSummary]
+Title="Небеса"
+
+[ZoneInfo0]
+LocationName="Снаружи"
+
+[ZoneInfo1]
+LocationName="Двор синих"
+
+[ZoneInfo10]
+LocationName="Левый коридор синих"
+
+[ZoneInfo11]
+LocationName="Правый коридор красных"
+
+[ZoneInfo12]
+LocationName="Левый коридор красных"
+
+[ZoneInfo13]
+LocationName="Сад адреналина"
+
+[ZoneInfo14]
+LocationName="Сад адреналина"
+
+[ZoneInfo15]
+LocationName="Низ базы красных"
+
+[ZoneInfo16]
+LocationName="Низ базы синих"
+
+[ZoneInfo17]
+LocationName="Сад удвоенного урона"
+
+[ZoneInfo18]
+LocationName="Двор красных"
+
+[ZoneInfo2]
+LocationName="Центральные залы"
+
+[ZoneInfo3]
+LocationName="Комната красного флага"
+
+[ZoneInfo4]
+LocationName="Сад удвоенного урона"
+
+[ZoneInfo6]
+LocationName="Двор синих"
+
+[ZoneInfo7]
+LocationName="Двор красных"
+
+[ZoneInfo8]
+LocationName="Комната синего флага"
+
+[ZoneInfo9]
+LocationName="Правый коридор синих"

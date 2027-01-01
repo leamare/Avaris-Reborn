@@ -1,0 +1,44 @@
+﻿[LevelInfo]
+Description=Завод Лиандри по переработке биоотходов.  Превращает грязь общества в прибыльную энергию.
+
+[LevelInfo0]
+Title="Кислотный дождь"
+
+[LevelSummary]
+Title="Кислотный дождь"
+
+[Volume0]
+LocationName="Суперадреналин"
+
+[Volume1]
+LocationName="Удвоенный урон"
+
+[ZoneInfo0]
+LocationName="Генераторы"
+
+[ZoneInfo10]
+LocationName="Суперадреналин"
+
+[ZoneInfo11]
+LocationName="Пост охраны"
+
+[ZoneInfo12]
+LocationName="Пост охраны"
+
+[ZoneInfo13]
+LocationName="Лестница"
+
+[ZoneInfo19]
+LocationName="Дальний мост"
+
+[ZoneInfo2]
+LocationName="Двор завода"
+
+[ZoneInfo3]
+LocationName="Двор завода"
+
+[ZoneInfo4]
+LocationName="Двойные лифты"
+
+[ZoneInfo8]
+LocationName="Двор завода"

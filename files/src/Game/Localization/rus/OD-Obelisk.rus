@@ -1,0 +1,26 @@
+﻿[LevelInfo]
+Description=Единственная арена в стенах императорского дворца. Обелиск подарили давно забытые благодетели.
+
+[LevelInfo0]
+Title="Обелиск"
+
+[LevelSummary]
+Title="Обелиск "
+
+[Volume0]
+LocationName="Мост удвоенного урона"
+
+[Volume1]
+LocationName="Белые ворота"
+
+[Volume2]
+LocationName="Золотые ворота"
+
+[ZoneInfo1]
+LocationName="Первый боковой зал"
+
+[ZoneInfo2]
+LocationName="Центральный сад"
+
+[ZoneInfo3]
+LocationName="Второй боковой зал"

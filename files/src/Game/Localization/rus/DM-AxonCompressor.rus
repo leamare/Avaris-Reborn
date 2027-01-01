@@ -1,0 +1,41 @@
+﻿[LevelInfo]
+Description=Корпорация Axon Research любезно покинула эту энергостанцию, когда прибыли войска Лиандри.
+
+[LevelInfo0]
+Title="Компрессор Axon"
+
+[LevelSummary]
+Title="Компрессор Axon"
+
+[Volume0]
+LocationName="Двойные лифты"
+
+[Volume1]
+LocationName="Удвоенный урон"
+
+[Volume2]
+LocationName="Главная арена"
+
+[Volume3]
+LocationName="Ручной батут"
+
+[Volume4]
+LocationName="Суперздоровье"
+
+[Volume5]
+LocationName="Главная арена"
+
+[Volume6]
+LocationName="Главная арена"
+
+[Volume7]
+LocationName="Главная арена"
+
+[Volume8]
+LocationName="Площадка с ящиками"
+
+[Volume9]
+LocationName="Комната со стеклянной крышей"
+
+[ZoneInfo0]
+LocationName="Ядро"

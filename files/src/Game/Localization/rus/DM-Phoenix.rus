@@ -1,0 +1,53 @@
+﻿[LevelInfo]
+Description=Орден Феникса больше не хранит пять городов Вакхеб, но башня всё ещё помнит его легендарную стражу.
+
+[LevelInfo0]
+Title="Феникс"
+
+[LevelSummary]
+Title="Феникс"
+
+[Volume0]
+LocationName="Холм суперадреналина"
+
+[Volume1]
+LocationName="Травяной холм"
+
+[Volume10]
+LocationName="Нижний вестибюль"
+
+[Volume11]
+LocationName="Над вестибюлем"
+
+[Volume2]
+LocationName="Площадка удвоенного урона"
+
+[Volume3]
+LocationName="Подход к суперздоровью"
+
+[Volume4]
+LocationName="Комната суперздоровья"
+
+[Volume5]
+LocationName="Подход к суперздоровью"
+
+[Volume6]
+LocationName="Вход на мостки"
+
+[Volume7]
+LocationName="Выход из двойного лифта"
+
+[Volume8]
+LocationName="Внутренний зал"
+
+[Volume9]
+LocationName="Нижний вестибюль"
+
+[ZoneInfo2]
+LocationName="Внутренний зал"
+
+[ZoneInfo3]
+LocationName="Разрушенный коридор"
+
+[ZoneInfo5]
+LocationName="Феникс"

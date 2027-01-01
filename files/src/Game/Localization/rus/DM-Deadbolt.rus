@@ -1,0 +1,86 @@
+﻿[LevelInfo]
+Description=Одна из немногих арен, построенных только для состязаний.  Названа в честь бойцов, узнавших, что выхода отсюда нет.
+
+[LevelInfo0]
+Title="Засов"
+
+[LevelSummary]
+Title="Засов"
+
+[Volume0]
+LocationName="Мостки второго уровня"
+
+[Volume1]
+LocationName="Мостки второго уровня"
+
+[Volume2]
+LocationName="Снайперский уступ"
+
+[Volume3]
+LocationName="Площадка удвоенного урона"
+
+[Volume4]
+LocationName="Путь к удвоенному урону"
+
+[Volume5]
+LocationName="Коридор суперздоровья"
+
+[Volume6]
+LocationName="Снайперский лифт"
+
+[ZoneInfo0]
+LocationName="Центральный двор"
+
+[ZoneInfo1]
+LocationName="Восточный лифт"
+
+[ZoneInfo10]
+LocationName="Суперадреналин"
+
+[ZoneInfo13]
+LocationName="Мостки второго уровня"
+
+[ZoneInfo14]
+LocationName="Двор суперздоровья"
+
+[ZoneInfo15]
+LocationName="Служебный коридор"
+
+[ZoneInfo16]
+LocationName="Панорамный зал"
+
+[ZoneInfo17]
+LocationName="Панорамный зал"
+
+[ZoneInfo18]
+LocationName="Служебный коридор"
+
+[ZoneInfo19]
+LocationName="Панорамный зал"
+
+[ZoneInfo2]
+LocationName="Атриум со стеклянной крышей"
+
+[ZoneInfo20]
+LocationName="Двор суперздоровья"
+
+[ZoneInfo3]
+LocationName="Атриум со стеклянной крышей"
+
+[ZoneInfo4]
+LocationName="Служебный лифт"
+
+[ZoneInfo5]
+LocationName="Погрузочный отсек"
+
+[ZoneInfo6]
+LocationName="Суперадреналин"
+
+[ZoneInfo7]
+LocationName="Вход в Засов"
+
+[ZoneInfo8]
+LocationName="Двор суперздоровья"
+
+[ZoneInfo9]
+LocationName="Служебный коридор"

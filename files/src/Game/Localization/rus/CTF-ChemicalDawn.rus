@@ -1,0 +1,83 @@
+﻿[LevelInfo]
+Description=Несмотря на размеры и открытые склады, этот промышленный лабиринт — кошмар клаустрофоба.
+
+[LevelInfo0]
+Title="Химическая заря"
+
+[LevelSummary]
+Title="Химическая заря"
+
+[ZoneInfo0]
+LocationName="Лифт красных"
+
+[ZoneInfo1]
+LocationName="Подсобка красных"
+
+[ZoneInfo10]
+LocationName="Суперздоровье красных"
+
+[ZoneInfo11]
+LocationName="Центр"
+
+[ZoneInfo12]
+LocationName="Верхний вход красных"
+
+[ZoneInfo13]
+LocationName="Подсобка синих"
+
+[ZoneInfo14]
+LocationName="Башня синих"
+
+[ZoneInfo15]
+LocationName="Двор синих"
+
+[ZoneInfo16]
+LocationName="Средний вход синих"
+
+[ZoneInfo17]
+LocationName="База синих"
+
+[ZoneInfo18]
+LocationName="Верхний вход синих"
+
+[ZoneInfo19]
+LocationName="Передний вход синих"
+
+[ZoneInfo2]
+LocationName="Башня красных"
+
+[ZoneInfo20]
+LocationName="Суперздоровье синих"
+
+[ZoneInfo21]
+LocationName="Центр"
+
+[ZoneInfo22]
+LocationName="Верхний вход синих"
+
+[ZoneInfo23]
+LocationName="Конвейеры синих"
+
+[ZoneInfo24]
+LocationName="Конвейеры красных"
+
+[ZoneInfo3]
+LocationName="Двор красных"
+
+[ZoneInfo4]
+LocationName="Средний вход красных"
+
+[ZoneInfo5]
+LocationName="База красных"
+
+[ZoneInfo6]
+LocationName="Верхний вход красных"
+
+[ZoneInfo7]
+LocationName="Главный вход красных"
+
+[ZoneInfo8]
+LocationName="Лифт синих"
+
+[ZoneInfo9]
+LocationName="Центр"

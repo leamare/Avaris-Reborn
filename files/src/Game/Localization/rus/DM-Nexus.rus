@@ -1,0 +1,57 @@
+﻿[LevelInfo]
+Description=Заросшее святилище таинственного бога-воина, чьё имя затерялось в веках.
+
+[LevelInfo0]
+Title="Нексус"
+LocationName="Нексус"
+
+[LevelSummary]
+Title="Нексус"
+
+[Volume0]
+LocationName="Снаружи, низ"
+
+[Volume1]
+LocationName="Перед храмом"
+
+[Volume2]
+LocationName="Уровень суперздоровья"
+
+[ZoneInfo0]
+LocationName="Северный коридор храма"
+
+[ZoneInfo10]
+LocationName="Восточное крыло"
+
+[ZoneInfo12]
+LocationName="Западное крыло"
+
+[ZoneInfo13]
+LocationName="Западное крыло"
+
+[ZoneInfo14]
+LocationName="Северо-западный угол"
+
+[ZoneInfo15]
+LocationName="Восточное крыло"
+
+[ZoneInfo16]
+LocationName="Северный коридор храма"
+
+[ZoneInfo2]
+LocationName="Северный коридор храма"
+
+[ZoneInfo4]
+LocationName="Северо-западный угол"
+
+[ZoneInfo5]
+LocationName="Восточное крыло"
+
+[ZoneInfo6]
+LocationName="Западное крыло"
+
+[ZoneInfo8]
+LocationName="Западное крыло"
+
+[ZoneInfo9]
+LocationName="Восточное крыло"

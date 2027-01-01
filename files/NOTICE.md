@@ -57,7 +57,7 @@ Builds contain [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) (commit
 
 `src/Assets/Michroma-Regular.ttf` is the font Michroma. The installation window uses it, and the game takes letters from it that its own fonts do not have. Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/Michroma-OFL.txt`.
 
-`src/Assets/ProstoOne-Regular.ttf` is the font Prosto One, for the letters of Russian. Copyright 2012 Jovanny Lemonad and Pavel Emelyanov, with the reserved font names "Prosto" and "Prosto One", SIL Open Font License 1.1, the text is in `src/Assets/ProstoOne-OFL.txt`.
+`src/Assets/Tektur-SemiBold.ttf` is the font Tektur, for Russian. Copyright 2023 The Tektur Project Authors, SIL Open Font License 1.1, the text is in `src/Assets/Tektur-OFL.txt`.
 
 The logo of the game (`src/Assets/Logo.png`) is artwork and a trademark of Epic Games, scaled down, and the icon (`src/Help/Avaris.png`, `src/Assets/Avaris.ico`) is the ball of that logo, redrawn. They only name the game this engine runs, and the license of the project does not cover them.
 

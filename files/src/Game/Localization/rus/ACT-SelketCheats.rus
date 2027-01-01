@@ -1,0 +1,23 @@
+﻿[LevelInfo0]
+Title="Наследие"
+
+[LevelSummary]
+Title="Наследие"
+
+[Volume0]
+LocationName="Юг, низ"
+
+[Volume1]
+LocationName="Север, низ"
+
+[Volume2]
+LocationName="Юг, верх"
+
+[Volume3]
+LocationName="Удвоенный урон"
+
+[Volume4]
+LocationName="Север, верх"
+
+[ZoneInfo0]
+LocationName="Наследие"

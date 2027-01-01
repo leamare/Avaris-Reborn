@@ -1,0 +1,44 @@
+﻿[LevelInfo]
+Description=Накти верят, что после смерти тела душа возносится на небеса.  Здесь её сопровождают ядовитые газы.
+
+[LevelInfo0]
+Title="Угарный газ"
+
+[LevelSummary]
+Title="Угарный газ"
+
+[UCCTFBlueFlagBase1]
+ObjectiveName="Синий флаг"
+
+[UCCTFRedFlagBase0]
+ObjectiveName="Красный флаг"
+
+[Volume61]
+LocationName="Удвоенный урон"
+
+[Volume62]
+LocationName="Док синих"
+
+[Volume63]
+LocationName="Док красных"
+
+[ZoneInfo0]
+LocationName="Центральный канал "
+
+[ZoneInfo1]
+LocationName="База синих"
+
+[ZoneInfo2]
+LocationName="Центральный канал "
+
+[ZoneInfo3]
+LocationName="Удвоенный урон"
+
+[ZoneInfo4]
+LocationName="База красных"
+
+[ZoneInfo5]
+LocationName="Центральный канал "
+
+[ZoneInfo6]
+LocationName="Удвоенный урон"

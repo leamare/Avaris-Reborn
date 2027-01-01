@@ -1,0 +1,62 @@
+﻿[LevelInfo]
+Description=В глубине руин пяти городов Вакхеб преступники некогда представали перед судом фараона.
+
+[LevelInfo0]
+Title="Судилище"
+
+[LevelSummary]
+Title="Судилище"
+
+[Volume0]
+LocationName="Середина"
+
+[Volume1]
+LocationName="База красных"
+
+[Volume10]
+LocationName="Подход к базе синих"
+
+[Volume11]
+LocationName="За базой синих"
+
+[Volume12]
+LocationName="Центр"
+
+[Volume13]
+LocationName="Подход к базе красных"
+
+[Volume14]
+LocationName="Подход к базе красных"
+
+[Volume15]
+LocationName="Подход к базе синих"
+
+[Volume16]
+LocationName="Подход к базе синих"
+
+[Volume2]
+LocationName="База синих"
+
+[Volume3]
+LocationName="Центральный мост"
+
+[Volume6]
+LocationName="Крыша базы синих"
+
+[Volume7]
+LocationName="Крыша базы красных"
+
+[Volume8]
+LocationName="Подход к базе красных"
+
+[Volume9]
+LocationName="За базой красных"
+
+[ZoneInfo0]
+LocationName="База красного флага"
+
+[ZoneInfo2]
+LocationName="База синего флага"
+
+[ZoneInfo4]
+LocationName="Снаружи"

@@ -1,0 +1,95 @@
+﻿[LevelInfo]
+Description=Незаконный центр нанотехнологий Лиандри без лишнего шума превратили в жестокую командную арену.
+
+[LevelInfo0]
+Title="Транзистор"
+
+[LevelSummary]
+Title="Транзистор"
+
+[ZoneInfo0]
+LocationName="Вход синих"
+
+[ZoneInfo1]
+LocationName="Вход красных"
+
+[ZoneInfo10]
+LocationName="Комната синего флага"
+
+[ZoneInfo11]
+LocationName="Комната синего флага"
+
+[ZoneInfo12]
+LocationName="Правый вход синих"
+
+[ZoneInfo13]
+LocationName="Комната синего флага"
+
+[ZoneInfo14]
+LocationName="Левый вход синих"
+
+[ZoneInfo15]
+LocationName="Левый транзистор синих"
+
+[ZoneInfo16]
+LocationName="Левый транзистор синих"
+
+[ZoneInfo17]
+LocationName="Левый транзистор синих"
+
+[ZoneInfo19]
+LocationName="Середина"
+
+[ZoneInfo21]
+LocationName="Правый транзистор красных"
+
+[ZoneInfo22]
+LocationName="Правый транзистор красных"
+
+[ZoneInfo23]
+LocationName="Правый транзистор красных"
+
+[ZoneInfo24]
+LocationName="Комната красного флага"
+
+[ZoneInfo25]
+LocationName="Правый вход красных"
+
+[ZoneInfo26]
+LocationName="Комната красного флага"
+
+[ZoneInfo27]
+LocationName="Комната красного флага"
+
+[ZoneInfo28]
+LocationName="Левый вход красных"
+
+[ZoneInfo29]
+LocationName="Левый транзистор красных"
+
+[ZoneInfo3]
+LocationName="Левый вход красных"
+
+[ZoneInfo30]
+LocationName="Левый транзистор красных"
+
+[ZoneInfo31]
+LocationName="Левый транзистор красных"
+
+[ZoneInfo4]
+LocationName="Правый вход красных"
+
+[ZoneInfo5]
+LocationName="Левый вход синих"
+
+[ZoneInfo6]
+LocationName="Правый вход синих"
+
+[ZoneInfo7]
+LocationName="Правый транзистор синих"
+
+[ZoneInfo8]
+LocationName="Правый транзистор синих"
+
+[ZoneInfo9]
+LocationName="Правый транзистор синих"

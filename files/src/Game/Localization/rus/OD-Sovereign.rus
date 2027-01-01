@@ -1,0 +1,11 @@
+﻿[LevelInfo]
+Description=Каждый солдат накти посещает этот храм величайших воинов из легенд своего народа.
+
+[LevelInfo0]
+Title="Суверен"
+
+[LevelSummary]
+Title="Суверен"
+
+[UCPickup_PowerUp_UDamage1]
+PickupMessage="Удвоенный урон"

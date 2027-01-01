@@ -1,0 +1,41 @@
+﻿[LevelInfo]
+Description=Стоящие друг против друга храмы двух богов-змей прекрасно подходят для захвата флага.
+
+[LevelInfo0]
+Title="Змеиная яма"
+
+[LevelSummary]
+Title="Змеиная яма"
+
+[UCCTFBlueFlagBase0]
+ObjectiveName="Синий флаг"
+
+[UCCTFRedFlagBase1]
+ObjectiveName="Красный флаг"
+
+[ZoneInfo1]
+LocationName="Нижний зал синих"
+
+[ZoneInfo2]
+LocationName="Комната синего флага"
+
+[ZoneInfo3]
+LocationName="Верхний правый зал синих"
+
+[ZoneInfo4]
+LocationName="Верхний левый зал синих"
+
+[ZoneInfo5]
+LocationName="Снаружи"
+
+[ZoneInfo6]
+LocationName="Нижний зал красных"
+
+[ZoneInfo7]
+LocationName="Комната красного флага"
+
+[ZoneInfo8]
+LocationName="Верхний правый зал красных"
+
+[ZoneInfo9]
+LocationName="Верхний левый зал красных"

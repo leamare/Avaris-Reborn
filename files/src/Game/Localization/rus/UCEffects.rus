@@ -1,0 +1,254 @@
+﻿[UCCTFBlueFlagBase]
+ObjectiveName="Синий флаг"
+
+[UCCTFRedFlagBase]
+ObjectiveName="Красный флаг"
+
+[UCDamageType_BioMist]
+DeathString="%o вдыхает зелёное облако %k."
+FemaleSuicide="%o вдыхает не то."
+MaleSuicide="%o вдыхает не то."
+
+[UCDamageType_BladeBurst]
+DeathString="%o попадает под вспышку %k."
+FemaleSuicide="%o тратит адреналин зря."
+MaleSuicide="%o тратит адреналин зря."
+
+[UCDamageType_CanisterGun_Bio]
+DeathString="%o тает в зелёных дружках %k."
+FemaleSuicide="%o вступает в свою же слизь."
+MaleSuicide="%o вступает в свою же слизь."
+
+[UCDamageType_CanisterGun_Bio_Alt]
+DeathString="%o глотает комок %k."
+FemaleSuicide="%o давится своей слизью."
+MaleSuicide="%o заливает слизью себя."
+
+[UCDamageType_CanisterGun_Gren]
+DeathString="%o ест гранатный пирог от %k."
+FemaleSuicide="%o прыгает на свою гранату."
+MaleSuicide="%o прыгает на свою гранату."
+
+[UCDamageType_CanisterGun_Gren_Alt]
+DeathString="%o наступает на мину %k."
+FemaleSuicide="%o прыгает на свою гранату."
+MaleSuicide="%o прыгает на свою гранату."
+
+[UCDamageType_Cannibalize]
+FemaleSuicide="%o тратит адреналин зря."
+MaleSuicide="%o тратит адреналин зря."
+
+[UCDamageType_CanyonBeast]
+DeathString="%o — обед каньонного зверя."
+FemaleSuicide="%o — обед каньонного зверя."
+MaleSuicide="%o — обед каньонного зверя."
+
+[UCDamageType_Discharge]
+DeathString="%o ловит заряд %k."
+FemaleSuicide="%o тратит адреналин зря."
+MaleSuicide="%o тратит адреналин зря."
+
+[UCDamageType_EMP]
+DeathString="ЭМИ %k взрывает снаряды в лицо %o."
+FemaleSuicide="%o опаздывает со своим ЭМИ."
+MaleSuicide="%o опаздывает со своим ЭМИ."
+
+[UCDamageType_EMP_Pulse]
+DeathString="%k поджаривает схемы %o."
+FemaleSuicide="%o поджаривает свои схемы."
+MaleSuicide="%o поджаривает свои схемы."
+
+[UCDamageType_FlakChunk]
+DeathString="%k засыпает %o осколками."
+FemaleSuicide="%o ест свои же осколки."
+MaleSuicide="%o ест свои же осколки."
+
+[UCDamageType_FlakShell]
+DeathString="%o видит смайлик %k."
+FemaleSuicide="%o, целиться надо выше."
+MaleSuicide="%o, целиться надо выше."
+
+[UCDamageType_GroundSmash]
+DeathString="%k сотрясает мир %o."
+FemaleSuicide="%o тратит адреналин зря."
+MaleSuicide="%o тратит адреналин зря."
+
+[UCDamageType_HeadShot_RazorJack]
+DeathString="%k отпиливает голову %o."
+FemaleSuicide="%o отрезает себе голову."
+MaleSuicide="%o отрезает себе голову."
+
+[UCDamageType_HeadShot_Sniper]
+DeathString="%k делает дырку в голове %o."
+
+[UCDamageType_HeadTurret]
+DeathString="%k дырявит %o прямо из головы."
+FemaleSuicide="%o тратит адреналин зря."
+MaleSuicide="%o тратит адреналин зря."
+
+[UCDamageType_Liandri]
+DeathString="%o в восторге от заклёпок %k."
+FemaleSuicide="%o гибнет от своих же заклёпок."
+MaleSuicide="%o гибнет от своих же заклёпок."
+
+[UCDamageType_LiandriSpike]
+DeathString="%k прибивает %o к стене."
+FemaleSuicide="%o прибивает себя к стене."
+MaleSuicide="%o прибивает себя к стене."
+
+[UCDamageType_Melee_Axe]
+DeathString="%k раскалывает %o топором."
+
+[UCDamageType_Melee_Claws]
+DeathString="%k вспарывает %o клинками."
+
+[UCDamageType_Melee_Finishing]
+DeathString="%k добивает %o: ку-де-грас!"
+
+[UCDamageType_Melee_Finishing_Special]
+DeathString="%k добивает %o со вкусом!"
+
+[UCDamageType_Melee_Fists]
+DeathString="%k забивает %o насмерть."
+FemaleSuicide="%o избивает себя до смерти."
+MaleSuicide="%o избивает себя до смерти."
+
+[UCDamageType_Melee_Staff]
+DeathString="%o пробует на вкус большую палку %k."
+FemaleSuicide="%o избивает себя до смерти."
+MaleSuicide="%o избивает себя до смерти."
+
+[UCDamageType_Nakhti]
+DeathString="%k скашивает %o из пистолетов."
+FemaleSuicide="%o видит звёзды."
+MaleSuicide="%o видит звёзды."
+
+[UCDamageType_Nakhti_Freeze]
+DeathString="%k поджаривает схемы %o."
+
+[UCDamageType_Necris]
+DeathString="%o ест горячий свинец %k."
+
+[UCDamageType_NecrisLeech]
+DeathString="%k высасывает жизнь из %o."
+
+[UCDamageType_PickupExplosion]
+DeathString="%k взрывает предмет в лицо %o."
+FemaleSuicide="%o взрывает предмет рядом с собой."
+MaleSuicide="%o взрывает предмет рядом с собой."
+
+[UCDamageType_Pounce]
+DeathString="%k обрушивается на %o."
+FemaleSuicide="%o прыгает навстречу смерти."
+MaleSuicide="%o прыгает навстречу смерти."
+
+[UCDamageType_Pounce_Ambush]
+DeathString="%k застаёт %o врасплох."
+
+[UCDamageType_Pounce_BladeRush]
+DeathString="%k вспарывает %o клинками."
+
+[UCDamageType_Pounce_Earthquake]
+DeathString="%o гибнет от подземных толчков %k."
+
+[UCDamageType_Pounce_Torpedo]
+DeathString="%k просверливает %o торпедой."
+
+[UCDamageType_Pounce_Wraith]
+DeathString="%o сдаётся призраку %k."
+
+[UCDamageType_Race]
+FemaleSuicide="%o стреляет в себя."
+MaleSuicide="%o стреляет в себя."
+
+[UCDamageType_RazorJack]
+DeathString="%k вспарывает живот %o."
+FemaleSuicide="%o вспарывает себе живот."
+MaleSuicide="%o вспарывает себе живот."
+
+[UCDamageType_RazorJack_Alt]
+DeathString="%o принимает раскалённый диск от %k."
+FemaleSuicide="%o наступает на свою же мину."
+MaleSuicide="%o наступает на свою же мину."
+
+[UCDamageType_RocketLauncher]
+DeathString="%o не замечает ракету %k."
+FemaleSuicide="%o пускает ракеты в упор."
+MaleSuicide="%o пускает ракеты в упор."
+
+[UCDamageType_RocketLauncher_Drunken]
+DeathString="%o попадает в ракетный залп %k."
+
+[UCDamageType_SelfDestruct]
+DeathString="%o не слышит обратный отсчёт %k."
+FemaleSuicide="%o самоуничтожается."
+MaleSuicide="%o самоуничтожается."
+
+[UCDamageType_SelfDestruct_Nali]
+DeathString="Нали-камикадзе разбрызгивает %o."
+FemaleSuicide="Нали самоуничтожается."
+MaleSuicide="Нали самоуничтожается."
+
+[UCDamageType_Sentinel]
+DeathString="%o гибнет от маленьких друзей %k."
+
+[UCDamageType_ShockBeam]
+DeathString="%o катается на молнии %k."
+FemaleSuicide="%o бьёт себя током."
+MaleSuicide="%o бьёт себя током."
+
+[UCDamageType_ShockCombo]
+DeathString="%o попадает в шоковое комбо %k."
+FemaleSuicide="%o стоит слишком близко к своему шоковому комбо."
+MaleSuicide="%o стоит слишком близко к своему шоковому комбо."
+
+[UCDamageType_ShockCore]
+DeathString="%o глотает синие шарики %k."
+FemaleSuicide="%o бьёт себя током."
+MaleSuicide="%o бьёт себя током."
+
+[UCDamageType_Siphon]
+DeathString="%k откачивает здоровье %o."
+
+[UCDamageType_Skaarj]
+DeathString="%o ловит летящие клинки %k."
+
+[UCDamageType_SkaarjPoison]
+DeathString="%o получает смертельную дозу яда от %k."
+FemaleSuicide="%o травит себя ядом."
+MaleSuicide="%o травит себя ядом."
+
+[UCDamageType_SniperRifle]
+DeathString="%k дарит %o новенькую дырку."
+FemaleSuicide="%o стреляет себе в ногу."
+MaleSuicide="%o стреляет себе в ногу."
+
+[UCDamageType_SniperRifle_Burst]
+DeathString="%k дарит %o новенькую дырку."
+FemaleSuicide="%o стреляет себе в ногу."
+MaleSuicide="%o стреляет себе в ногу."
+
+[UCDamageType_Stinger]
+DeathString="%k делает из %o решето."
+FemaleSuicide="%o поливает огнём себя."
+MaleSuicide="%o поливает огнём себя."
+
+[UCDamageType_Stinger_Alt]
+DeathString="У %o аллергия на стингер %k."
+FemaleSuicide="%o жалит себя."
+MaleSuicide="%o жалит себя."
+
+[UCDamageType_Terran]
+DeathString="%o ест горячий свинец %k."
+
+[UCDamageType_Terran_Freeze]
+DeathString="%k замораживает %o насмерть."
+
+[UCDamageType_Terran_Gorge_Alt]
+DeathString="%k дарит %o две полные обоймы."
+
+[UCDamageType_Terran_QuakeRun]
+DeathString="%k хоронит %o под подземными толчками."
+
+[UCDamageType_VampiricCloud]
+DeathString="Облако %k выпивает %o до дна."

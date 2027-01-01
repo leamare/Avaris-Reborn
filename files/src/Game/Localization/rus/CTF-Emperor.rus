@@ -1,0 +1,47 @@
+﻿[LevelInfo]
+Description=Священная усыпальница императоров в столице теперь служит не столь мирным целям.
+
+[LevelInfo0]
+Title="Усыпальница императоров"
+
+[LevelSummary]
+Title="Усыпальница императоров"
+
+[ZoneInfo1]
+LocationName="База красных"
+
+[ZoneInfo10]
+LocationName="Правый коридор красных"
+
+[ZoneInfo11]
+LocationName="Правый коридор красных"
+
+[ZoneInfo12]
+LocationName="Вход синих"
+
+[ZoneInfo13]
+LocationName="База синих"
+
+[ZoneInfo2]
+LocationName="Левый коридор синих"
+
+[ZoneInfo3]
+LocationName="Правый коридор синих"
+
+[ZoneInfo4]
+LocationName="Правый коридор синих"
+
+[ZoneInfo5]
+LocationName="Центральный зал"
+
+[ZoneInfo6]
+LocationName="Левый коридор синих"
+
+[ZoneInfo7]
+LocationName="Вход красных"
+
+[ZoneInfo8]
+LocationName="Левый коридор красных"
+
+[ZoneInfo9]
+LocationName="Левый коридор красных"

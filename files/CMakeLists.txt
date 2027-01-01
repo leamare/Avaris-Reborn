@@ -532,11 +532,11 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h
   COMMAND ${XXD} -i -n MichromaTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Michroma-Regular.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h
   DEPENDS src/Assets/Michroma-Regular.ttf)
-add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/ProstoOne.h
-  COMMAND ${XXD} -i -n ProstoOneTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/ProstoOne-Regular.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/ProstoOne.h
-  DEPENDS src/Assets/ProstoOne-Regular.ttf)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
+  COMMAND ${XXD} -i -n TekturTtf ${CMAKE_CURRENT_SOURCE_DIR}/src/Assets/Tektur-SemiBold.ttf ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h
+  DEPENDS src/Assets/Tektur-SemiBold.ttf)
 add_library(avaris_setup STATIC src/Launcher/Src/AssetInstall.cpp src/Launcher/Src/DiscSource.cpp src/Launcher/Src/LauncherTexts.cpp src/Launcher/Src/SetupWindow.cpp
-  src/Commons/Src/OutlineFont.cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/ProstoOne.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
+  src/Commons/Src/OutlineFont.cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/Michroma.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Tektur.h ${CMAKE_CURRENT_BINARY_DIR}/generated/Logo.h)
 target_include_directories(avaris_setup PUBLIC src/Launcher/Src PRIVATE src/Commons/Inc ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(avaris_setup PRIVATE avaris_build_flags PUBLIC avaris_zlib SDL3::SDL3)
 

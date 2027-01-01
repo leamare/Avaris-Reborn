@@ -68,11 +68,11 @@ find_library() {
 }
 
 add_common() {
-	cp "$root"/build/scripts/System/{UCRevivedPatch,UCRevivedGlyphs}.u "$root"/src/Game/Config/{Default,DefUser,ButtonGlyphs,Fonts,Shapes}.ini "$root/src/Assets/"{Michroma,ProstoOne}-Regular.ttf "$target/System/"
+	cp "$root"/build/scripts/System/{UCRevivedPatch,UCRevivedGlyphs}.u "$root"/src/Game/Config/{Default,DefUser,ButtonGlyphs,Fonts,Shapes}.ini "$root/src/Assets/"{Michroma-Regular,Tektur-SemiBold}.ttf "$target/System/"
 	cp -r "$root/src/Game/Localization" "$target/System/"
 	cp "$root/src/Help/Avaris.png" "$target/Help/"
 	cp "$root"/{LICENSE,NOTICE.md} "$target/"
-	cp "$root"/build/dependencies/ffmpeg-src/ffmpeg-*/COPYING.LGPLv2.1 "$root/src/Assets/"{Michroma,ProstoOne}-OFL.txt "$target/Help/"
+	cp "$root"/build/dependencies/ffmpeg-src/ffmpeg-*/COPYING.LGPLv2.1 "$root/src/Assets/"{Michroma,Tektur}-OFL.txt "$target/Help/"
 }
 
 # Runs this script again in the container, with the same paths.

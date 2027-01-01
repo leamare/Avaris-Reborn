@@ -1,0 +1,17 @@
+﻿[LevelInfo]
+Description=Эти водопады дают напор древней системе акведуков столицы.
+
+[LevelInfo0]
+Title="Водопады"
+
+[LevelSummary]
+Title="Водопады"
+
+[ZoneInfo25]
+LocationName="Красный водопад"
+
+[ZoneInfo27]
+LocationName="Вход на базу красных"
+
+[ZoneInfo29]
+LocationName="Красный водопад"

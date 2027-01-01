@@ -1,0 +1,41 @@
+﻿[LevelInfo]
+Description=Склад биоотходов таридия Лиандри.  Контейнеры и леса дают массу возможностей для засады.
+
+[LevelInfo0]
+Title="Ярость"
+
+[LevelSummary]
+Title="Ярость"
+
+[Volume3]
+LocationName="Подвесные мостки"
+
+[Volume4]
+LocationName="Дренажный насос"
+
+[ZoneInfo0]
+LocationName="Технический жёлоб"
+
+[ZoneInfo1]
+LocationName="Центральный склад"
+
+[ZoneInfo3]
+LocationName="Суперадреналин"
+
+[ZoneInfo4]
+LocationName="Южная лестница"
+
+[ZoneInfo5]
+LocationName="Северная лестница"
+
+[ZoneInfo6]
+LocationName="Южная лестница"
+
+[ZoneInfo7]
+LocationName="Южная лестница"
+
+[ZoneInfo8]
+LocationName="Северная лестница"
+
+[ZoneInfo9]
+LocationName="Северная лестница"

@@ -1,0 +1,20 @@
+﻿[LevelInfo]
+Description=И помните: где власть в руках немногих, её слишком часто получают люди с нравом гангстеров.  История это доказала.
+
+[LevelInfo0]
+Title="Злые руки"
+
+[LevelSummary]
+Title="Злые руки"
+
+[Volume0]
+LocationName="Центральный зал"
+
+[Volume1]
+LocationName="Давящая площадка"
+
+[Volume2]
+LocationName="Верхняя площадка"
+
+[ZoneInfo1]
+LocationName="Злые руки"

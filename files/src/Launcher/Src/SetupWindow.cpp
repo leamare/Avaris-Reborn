@@ -4,7 +4,7 @@
 #include "../../Drivers/Platform/SDL/Inc/RendererList.h"
 #include "OutlineFont.h"
 #include "Michroma.h"
-#include "ProstoOne.h"
+#include "Tektur.h"
 #include "Logo.h"
 #include <algorithm>
 #include <cmath>
@@ -78,7 +78,7 @@ public:
 		Logo = Picture ? SDL_CreateTextureFromSurface( Renderer, Picture ) : nullptr;
 		SDL_DestroySurface( Picture );
 
-		return Font.Load( MichromaTtf, MichromaTtf_len ) && Cyrillic.Load( ProstoOneTtf, ProstoOneTtf_len );
+		return Font.Load( MichromaTtf, MichromaTtf_len ) && Cyrillic.Load( TekturTtf, TekturTtf_len );
 	}
 
 	// Handles what has happened since the last frame. Rows can be chosen with everything a player may have.
@@ -306,19 +306,23 @@ private:
 		return Codes;
 	}
 
+	// Russian is written in the other font from the first to the last letter, one text never has two of them.
+	static int GetKey( int Code ) { return SDL_strcmp( GetLauncherLanguage(), "rus" ) ? Code : Code | 1 << 21; }
+
 	// What the fonts have for a character. Paths may have others.
 	const FOutline& GetOutline( int Code, float& Advance )
 	{
-		auto Known = Outlines.find( Code );
+		const int Key = GetKey( Code );
+		auto Known = Outlines.find( Key );
 		if( Known == Outlines.end() )
 		{
-			auto& New = Outlines[Code];
-			if( Font.GetOutline( Code, New.first, New.second ) || (!Cyrillic.GetOutline( Code, New.first, New.second ) && Font.GetOutline( '?', New.first, New.second )) )
-			{
-				if( !New.first.IsEmpty() )
-					New.first.Embolden( BoldX, BoldY );
-			}
-			Known = Outlines.find( Code );
+			auto& New = Outlines[Key];
+			bool IsCyrillic = Key != Code && Cyrillic.GetOutline( Code, New.first, New.second );
+			if( !IsCyrillic && !Font.GetOutline( Code, New.first, New.second ) )
+				IsCyrillic = Cyrillic.GetOutline( Code, New.first, New.second ) || !Font.GetOutline( '?', New.first, New.second );
+			if( !IsCyrillic && !New.first.IsEmpty() )
+				New.first.Embolden( BoldX, BoldY );
+			Known = Outlines.find( Key );
 		}
 		Advance = Known->second.second * CapitalHeight;
 		return Known->second.first;
@@ -338,7 +342,7 @@ private:
 	// Letters are drawn once in the size they have on the screen.
 	const FLetter& GetLetter( int Character, int Capital, int Quarter )
 	{
-		const Sint64 Key = ((Sint64)Capital * 4 + Quarter) << 24 | Character;
+		const Sint64 Key = ((Sint64)Capital * 4 + Quarter) << 24 | GetKey( Character );
 		auto Known = Letters.find( Key );
 		if( Known != Letters.end() )
 			return Known->second;
@@ -432,7 +436,7 @@ private:
 	SDL_Window*					Window = nullptr;
 	SDL_Renderer*				Renderer = nullptr;
 	FTrueTypeFont				Font, Cyrillic;
-	std::map<int,std::pair<FOutline,float>>	Outlines;		// By character, with the advance, for capitals of the height 1.
+	std::map<int,std::pair<FOutline,float>>	Outlines;		// By GetKey, with the advance, for capitals of the height 1.
 	std::map<Sint64,FLetter>	Letters;
 	float						LettersFor = 0;		// Pixels of the screen for one of the logical size.
 	SDL_Texture*				Logo = nullptr;

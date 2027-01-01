@@ -1,0 +1,35 @@
+﻿[LevelInfo]
+Description=Axon кропотливо воссоздала арену Морбиас, но после проверки юристами Лиандри её пришлось изменить.
+
+[LevelInfo0]
+Title="Морбиас"
+
+[LevelSummary]
+Title="Морбиас"
+
+[Volume10]
+LocationName="Восточная площадка здоровья"
+
+[Volume11]
+LocationName="Западная площадка здоровья"
+
+[Volume12]
+LocationName="Западный компьютер"
+
+[Volume13]
+LocationName="Восточный компьютер"
+
+[Volume8]
+LocationName="Прыжок с южного лифта"
+
+[Volume9]
+LocationName="Прыжок с северного лифта"
+
+[ZoneInfo0]
+LocationName="Южный лифт"
+
+[ZoneInfo1]
+LocationName="Центр управления Морбиаса"
+
+[ZoneInfo2]
+LocationName="Северный лифт"

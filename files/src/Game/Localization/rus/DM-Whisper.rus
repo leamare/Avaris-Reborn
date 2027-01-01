@@ -1,0 +1,48 @@
+﻿[LevelInfo]
+Description=Когда-то шумный центр торговли, эта древняя деревня накти превратилась в тихие руины на ветру.
+
+[LevelInfo0]
+Title="Шёпот"
+LocationName="Шёпот"
+
+[LevelSummary]
+Title="Шёпот"
+
+[Volume0]
+LocationName="Северо-западный снайперский уступ"
+
+[Volume1]
+LocationName="Комната суперздоровья"
+
+[Volume10]
+LocationName="Южный нижний проход"
+
+[Volume11]
+LocationName="Южный нижний проход"
+
+[Volume12]
+LocationName="Южная сторона"
+
+[Volume13]
+LocationName="Северная сторона"
+
+[Volume2]
+LocationName="Западный коридор"
+
+[Volume3]
+LocationName="Туннель удвоенного урона"
+
+[Volume4]
+LocationName="Восточная лестница"
+
+[Volume5]
+LocationName="Снайперские площадки невидимости"
+
+[Volume6]
+LocationName="Проход к северной лестнице"
+
+[Volume7]
+LocationName="Яма суперадреналина"
+
+[Volume8]
+LocationName="Южный нижний проход"

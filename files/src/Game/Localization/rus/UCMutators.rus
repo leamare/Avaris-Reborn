@@ -1,0 +1,151 @@
+﻿[Ann_Retribution]
+InstigatorText="Вы поквитались с %v!"
+VictimText="%i мстит вам!"
+
+[Ann_WeaponMaster_Bonus]
+GlobalText="%i — мастер оружия: %o!"
+InstigatorText="Вы — мастер оружия: %o!"
+
+[Ann_WeaponMaster_Bonus_Blue]
+GlobalText="%i — мастер оружия: %o!"
+InstigatorText="Вы — мастер оружия: %o!"
+
+[Ann_WeaponMaster_Bonus_Red]
+GlobalText="%i — мастер оружия: %o!"
+InstigatorText="Вы — мастер оружия: %o!"
+
+[Ann_WeaponMaster_Near]
+GlobalText="Мастер оружия близко!"
+
+[Ann_WeaponMaster_NewWeapon]
+GlobalText="Следующее оружие: %o"
+
+[Element_KillerList]
+RetributionListString="Список мести"
+
+[Element_RoundsScore]
+RoundsLeaderString="%t ведёт в серии из %g раундов, %w : %l"
+RoundsTieString="В серии из %g раундов ничья по %w"
+
+[MutAdrenalineJump]
+FriendlyName="Адреналиновые прыжки"
+Description="За адреналин можно прыгать ещё и ещё."
+
+[MutAnnouncePowerups]
+FriendlyName="Объявление усилителей"
+Description="Игроки узнают, когда усилитель появляется снова."
+
+[MutCampFire]
+FriendlyName="Костёр"
+Description="Чтобы никто не сидел в засаде, у каждого тикает бомба. Убивайте врагов, чтобы выиграть время. Когда таймер дойдёт до нуля, бомба взорвётся и убьёт вас и всех рядом."
+
+[MutCharacterWeaponsOnly]
+FriendlyName="Только своё оружие"
+Description="Разрешены только начальные пистолеты и холодное оружие."
+
+[MutClassicUC]
+FriendlyName="Классический UC"
+Description="Ни адреналина, ни захвата цели, ни ближнего боя, ни камеры от третьего лица. Чистая старая школа."
+
+[MutDoubleAdrenaline]
+FriendlyName="Двойной адреналин"
+Description="Адреналин копится вдвое быстрее."
+
+[MutFriendlyFire]
+FriendlyName="Огонь по своим"
+Description="Попадания по своим наносят половину урона, а не ноль."
+
+[MutGameTimer]
+FriendlyName="Таймер на экране"
+
+[MutInstagib]
+FriendlyName="Инстагиб"
+Description="Один выстрел — один труп.  Только холодное оружие и мощные снайперские винтовки."
+
+[MutLooting]
+FriendlyName="Мародёрство"
+Description="Убитые роняют патроны и усилители."
+
+[MutLowGrav]
+FriendlyName="Низкая гравитация"
+Description="Сила тяжести меньше, но только для игроков."
+
+[MutLowGravAll]
+FriendlyName="Низкая гравитация всюду"
+Description="Сила тяжести меньше и для игроков, и для предметов."
+
+[MutMeleeOnly]
+FriendlyName="Только ближний бой"
+Description="Разрешено только холодное оружие."
+
+[MutNoAdrenaline]
+FriendlyName="Без адреналина"
+Description="Все равны: адреналиновые способности отключены."
+
+[MutNoHealthPickups]
+FriendlyName="Без аптечек"
+Description="Аптечек на картах нет."
+
+[MutNoLock]
+FriendlyName="Без захвата цели"
+Description="Игроки не могут захватывать цель."
+
+[MutNoMelee]
+FriendlyName="Без ближнего боя"
+Description="Холодное оружие запрещено."
+
+[MutQuadJump]
+FriendlyName="Четверной прыжок"
+Description="В воздухе можно прыгнуть три раза, а не один."
+
+[MutRadioactive]
+FriendlyName="Радиоактивность"
+Description="Чем больше у игрока очков, тем ярче он светится."
+
+[MutRandomPickupRespawn]
+FriendlyName="Случайное появление"
+Description="Предметы и усилители появляются через случайное время."
+
+[MutRetribution]
+FriendlyName="Возмездие"
+Description="Месть сладка! Отомстите убийце и получите больше очков."
+
+[MutRounds]
+FriendlyName="Раунды (из трёх)"
+Description="Матч играется сериями по три раунда.  В каждом раунде обычные правила.  Побеждает команда, выигравшая больше раундов."
+
+[MutRoundsFive]
+FriendlyName="Раунды (из пяти)"
+Description="Матч играется сериями по пять раундов.  В каждом раунде обычные правила.  Побеждает команда, выигравшая больше раундов."
+
+[MutSpeedMatch]
+FriendlyName="Скоростной матч"
+Description="У всех игроков всегда включена адреналиновая Скорость."
+
+[MutThirdPersonOnly]
+FriendlyName="Только от третьего лица"
+Description="Камера всегда от третьего лица."
+
+[MutVampire]
+FriendlyName="Вампир"
+Description="У всех игроков всегда включён Вампир.  Аптечек нет: добывайте здоровье, нападая на врагов."
+
+[MutVolatile]
+FriendlyName="Взрывоопасность"
+Description="Патроны и аптечки взрываются от выстрелов."
+
+[MutWallCrawl]
+FriendlyName="По стенам"
+Description="У всех игроков всегда включено ползание по стенам."
+
+[MutWeaponMaster]
+FriendlyName="Мастер оружия"
+Description="Все начинают с одним и тем же случайным оружием.  Кто первым убьёт пятерых, тот мастер оружия: он получает больше очков, и выбирается новое оружие.  Вид только от третьего лица."
+
+[UCDamageType_CampFireBombExplosion]
+DeathString="%o не убегает от бомбы %k."
+FemaleSuicide="У %o вышло время."
+MaleSuicide="У %o вышло время."
+
+[UCWeap_Instagib]
+ItemName="Инстагиб-винтовка"

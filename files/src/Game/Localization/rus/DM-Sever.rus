@@ -1,0 +1,53 @@
+﻿[LevelInfo]
+Description=Этот списанный крейсер-пирамиду отдали под место учения и размышлений.  Теперь здесь только смерть.
+
+[LevelInfo0]
+Title="Разрыв"
+
+[LevelSummary]
+Title="Разрыв"
+
+[ZoneInfo0]
+LocationName="Соединительный коридор"
+
+[ZoneInfo14]
+LocationName="Комната удвоенного урона"
+
+[ZoneInfo15]
+LocationName="Комната удвоенного урона"
+
+[ZoneInfo16]
+LocationName="Комната удвоенного урона"
+
+[ZoneInfo17]
+LocationName="Восточная песчаная яма"
+
+[ZoneInfo18]
+LocationName="Восточная песчаная яма"
+
+[ZoneInfo19]
+LocationName="Комната суперадреналина"
+
+[ZoneInfo20]
+LocationName="Коридор невидимости"
+
+[ZoneInfo21]
+LocationName="Комната суперадреналина"
+
+[ZoneInfo22]
+LocationName="Южный коридор"
+
+[ZoneInfo23]
+LocationName="Соединительный коридор"
+
+[ZoneInfo24]
+LocationName="Комната суперздоровья"
+
+[ZoneInfo25]
+LocationName="Западная песчаная яма"
+
+[ZoneInfo26]
+LocationName="Западная песчаная яма"
+
+[ZoneInfo27]
+LocationName="Коридор невидимости"

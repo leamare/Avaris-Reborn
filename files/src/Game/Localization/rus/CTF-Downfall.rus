@@ -1,0 +1,89 @@
+﻿[LevelInfo]
+Description=Станция водоочистки среди пологих предгорий Дахлы.
+
+[LevelInfo0]
+Title="Водопад"
+
+[LevelSummary]
+Title="Водопад"
+
+[Volume35]
+LocationName="Вода у базы синих"
+
+[Volume36]
+LocationName="Вода у базы синих"
+
+[Volume37]
+LocationName="Вода у базы синих"
+
+[Volume38]
+LocationName="Вода у базы синих"
+
+[Volume39]
+LocationName="Вода у базы красных"
+
+[Volume40]
+LocationName="Вода у базы красных"
+
+[Volume41]
+LocationName="Вода у базы красных"
+
+[Volume42]
+LocationName="Вода у базы красных"
+
+[Volume44]
+LocationName="Удвоенный урон"
+
+[Volume45]
+LocationName="Центральный холм"
+
+[Volume46]
+LocationName="Центральный холм"
+
+[Volume47]
+LocationName="Перед базой красных"
+
+[Volume53]
+LocationName="Перед базой синих"
+
+[Volume54]
+LocationName="Перед базой синих"
+
+[Volume55]
+LocationName="Перед базой синих"
+
+[Volume56]
+LocationName="Перед базой синих"
+
+[Volume57]
+LocationName="Перед базой красных"
+
+[Volume58]
+LocationName="Перед базой красных"
+
+[Volume59]
+LocationName="Перед базой красных"
+
+[Volume60]
+LocationName="Перед базой красных"
+
+[WaterVolume0]
+LocationName="Под водой"
+
+[WaterVolume1]
+LocationName="Вода у базы красных"
+
+[WaterVolume12]
+LocationName="Вода у базы синих"
+
+[WaterVolume13]
+LocationName="Под водой"
+
+[ZoneInfo1]
+LocationName="База красных"
+
+[ZoneInfo58]
+LocationName="Акведук"
+
+[ZoneInfo59]
+LocationName="База синих"

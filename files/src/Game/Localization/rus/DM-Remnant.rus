@@ -1,0 +1,26 @@
+﻿[LevelInfo]
+Description=Огромный храм и вход в Вечные погребальные пещеры, построенный в предгорьях Дахлы.
+
+[LevelInfo0]
+Title="Осколок"
+
+[LevelSummary]
+Title="Осколок"
+
+[Volume0]
+LocationName="Гнездо снайпера"
+
+[Volume1]
+LocationName="Центральная арка"
+
+[Volume2]
+LocationName="Пруд"
+
+[Volume3]
+LocationName="Внутри храма"
+
+[ZoneInfo0]
+LocationName="Адреналин"
+
+[ZoneInfo1]
+LocationName="Снаружи"

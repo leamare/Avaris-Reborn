@@ -1,0 +1,56 @@
+﻿[LevelInfo]
+Description=Это огромное подводное хранилище прекрасно подходит для больших боёв турнира.
+
+[LevelInfo0]
+Title="Подводное течение"
+
+[LevelSummary]
+Title="Подводное течение"
+
+[ZoneInfo0]
+LocationName="Большой зал с пандусом"
+
+[ZoneInfo1]
+LocationName="У удвоенного урона"
+
+[ZoneInfo10]
+LocationName="Нижний северный зал"
+
+[ZoneInfo11]
+LocationName="Стеклянный пол"
+
+[ZoneInfo12]
+LocationName="Лифт адреналина"
+
+[ZoneInfo13]
+LocationName="Лифт адреналина"
+
+[ZoneInfo14]
+LocationName="Стеклянный пол"
+
+[ZoneInfo15]
+LocationName="Удвоенный урон"
+
+[ZoneInfo2]
+LocationName="Развилка мостков"
+
+[ZoneInfo3]
+LocationName="Большой зал с пандусом"
+
+[ZoneInfo4]
+LocationName="Двойные мостки"
+
+[ZoneInfo5]
+LocationName="Большой зал с пандусом"
+
+[ZoneInfo6]
+LocationName="Двойные лифты"
+
+[ZoneInfo7]
+LocationName="Верхний северный зал"
+
+[ZoneInfo8]
+LocationName="Верхний северный зал"
+
+[ZoneInfo9]
+LocationName="Нижний северный зал"

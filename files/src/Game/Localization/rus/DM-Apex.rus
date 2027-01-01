@@ -1,0 +1,35 @@
+﻿[LevelInfo]
+Description=Сторожевую башню Имперского легиона на вершине ледяных гор Каттара недавно переделали для Вознесения.
+
+[LevelInfo0]
+Title="Вершина"
+
+[LevelSummary]
+Title="Вершина"
+
+[Volume0]
+LocationName="Невидимость"
+
+[Volume1]
+LocationName="Суперздоровье"
+
+[Volume2]
+LocationName="Удвоенный урон"
+
+[Volume3]
+LocationName="Суперадреналин"
+
+[Volume6]
+LocationName="Двор"
+
+[Volume7]
+LocationName="Двор"
+
+[Volume8]
+LocationName="Внешние площадки"
+
+[Volume9]
+LocationName="Внешние площадки"
+
+[ZoneInfo0]
+LocationName="Вершина горы"

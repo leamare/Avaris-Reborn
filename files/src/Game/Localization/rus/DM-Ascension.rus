@@ -1,0 +1,29 @@
+﻿[LevelInfo]
+Description=Отличное устройство этой арены помогло накти получить право на отборочный турнир Лиандри.
+
+[LevelInfo0]
+Title="Вознесение"
+
+[LevelSummary]
+Title="Вознесение"
+
+[Volume10]
+LocationName="Левый коридор"
+
+[Volume11]
+LocationName="Правый коридор"
+
+[Volume12]
+LocationName="Коридор скарабеев"
+
+[Volume13]
+LocationName="Площадка суперздоровья"
+
+[Volume14]
+LocationName="Суперадреналин"
+
+[ZoneInfo11]
+LocationName="Двор"
+
+[ZoneInfo9]
+LocationName="Внутри храма"
