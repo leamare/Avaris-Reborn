@@ -374,6 +374,12 @@ struct FFixes : public UObject
 		if (*(INT*)Stack.Locals < FirstAddedCharacter || !AskAddedCharacters(Stack, Result))
 			RunOld(Stack, Result);
 	}
+	FIX(TallPortrait)
+	{
+		if (*(INT*)Stack.Locals < FirstAddedCharacter || !AskAddedCharacters(Stack, Result))
+			RunOld(Stack, Result);
+		*(UObject**)Result = FitTallPortrait(*(UObject**)Result);
+	}
 	FIX(CharacterByName)
 	{
 		const FString Name = *(FString*)Stack.Locals;		// The old function cuts it.
@@ -563,7 +569,7 @@ static const FScriptFix Fixes[] =
 	FIX("Engine.CharacterInformation.GetCharacterMovieName", CharacterByNumber),
 	FIX("Engine.CharacterInformation.GetCharacterMovie", CharacterByNumber),
 	FIX("Engine.CharacterInformation.GetCharacterPortraitNameAt", CharacterByNumber),
-	FIX("Engine.CharacterInformation.GetCharacterStaticPortrait", CharacterByNumber),
+	FIX("Engine.CharacterInformation.GetCharacterStaticPortrait", TallPortrait),
 	FIX("Engine.CharacterInformation.GetCharacterComboListAt", CharacterByNumber),
 	FIX("Engine.CharacterInformation.GetCharacterCombosAt", CharacterByNumber),
 	FIX("Engine.CharacterInformation.GetDefensiveComboIndex", CharacterByNumber),

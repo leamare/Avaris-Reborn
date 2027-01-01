@@ -91,11 +91,32 @@ UBOOL PaintAddedPortrait(const TCHAR* Name)
 	else
 		for (const FPortraitLook& Look : Looks)
 			if (Fighter == Look.Name)
-				// The large one is fitted into its place, the tall one is shown pixel by pixel and has to be as large as those of the game.
-				bPainted = Kind == TEXT("Tall") ? FPortraitPainter::Paint(Look, PORTRAIT_Tall, 1, Width, Height, Colors)
-					: FPortraitPainter::Paint(Look, PORTRAIT_Large, 2, Width, Height, Colors);
+				bPainted = FPortraitPainter::Paint(Look, Kind == TEXT("Tall") ? PORTRAIT_Tall : PORTRAIT_Large, 2, Width, Height, Colors);
+	// The large one is fitted into its place, the tall one is shown pixel by pixel and has to be as large as those of the game.
+	if (bPainted && Kind == TEXT("Tall"))
+		FPortraitPainter::FitTall(Width, Height, Colors);
 	if (!bPainted)
 		debugf(NAME_Warning, TEXT("There is no picture %s"), Name);
 	return bPainted && MakePicture(Package, Name, Width, Height, Colors);
 	unguardf((TEXT("(%s)"), Name));
+}
+
+// The tall pictures of the game are squeezed in the same way.
+UObject* FitTallPortrait(UObject* Picture)
+{
+	guard(FitTallPortrait);
+	UTexture* const Texture = Cast<UTexture>(Picture);
+	if (!Texture || FString(Texture->GetName()).InStr(TEXT("Char_Sec")) == INDEX_NONE)
+		return Picture;
+	UObject* const Package = UObject::CreatePackage(NULL, TEXT("AddedPortraits"));
+	Package->SetFlags(RF_Transient);
+	if (UTexture* const Known = FindObject<UTexture>(Package, Texture->GetName()))
+		return Known;
+	INT Width = 0, Height = 0;
+	TArray<FColor> Colors;
+	if (!ReadTexturePicture(Texture, Width, Height, Colors))
+		return Picture;
+	FPortraitPainter::FitTall(Width, Height, Colors);
+	return MakePicture(Package, Texture->GetName(), Width, Height, Colors);
+	unguard;
 }

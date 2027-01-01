@@ -19,3 +19,4 @@ void ApplyScriptFixes();
 
 // Paints a picture of one of the added fighters, unless that is done: AddedPortraits.Large_NAME, Tall_NAME or Gray_NAME.
 UBOOL PaintAddedPortrait(const TCHAR* Name);
+UObject* FitTallPortrait(UObject* Picture);

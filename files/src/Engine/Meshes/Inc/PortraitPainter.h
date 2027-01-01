@@ -27,4 +27,8 @@ class ENGINE_API FPortraitPainter
 public:
 	// Scale times as large as the pictures of the game. Returns false if something of the fighter is missing.
 	static UBOOL Paint(const FPortraitLook& Look, EPortraitFrame Frame, INT Scale, INT& Width, INT& Height, TArray<FColor>& Colors);
+
+	// The menus show a tall picture a good deal narrower than it is painted. This makes one of 128x256 that looks right there:
+	// the frame stays, and of what is inside only the middle is left.
+	static void FitTall(INT& Width, INT& Height, TArray<FColor>& Colors);
 };

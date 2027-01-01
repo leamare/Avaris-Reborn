@@ -523,3 +523,45 @@ UBOOL FPortraitPainter::Paint(const FPortraitLook& Look, EPortraitFrame Frame, I
 	return 1;
 	unguard;
 }
+
+void FPortraitPainter::FitTall(INT& Width, INT& Height, TArray<FColor>& Colors)
+{
+	guard(FPortraitPainter::FitTall);
+	// The window in the frame, and how much of it is shown from where. The heads are near that middle.
+	const FFrameShape& Place = GetFrame(PORTRAIT_Tall);
+	const FLOAT WindowMiddle = 58, ShownMiddle = 63, Shown = 74.f / 104.f;
+	enum { Samples = 4 };
+
+	TArray<FColor> Old;
+	Exchange(Old, Colors);
+	const FLOAT ScaleX = (FLOAT)Width / Place.Width, ScaleY = (FLOAT)Height / Place.Height;
+	Colors.Add(Place.Width * Place.Height);
+	for (INT Y = 0; Y < Place.Height; ++Y)
+		for (INT X = 0; X < Place.Width; ++X)
+		{
+			FLOAT Sum[4] = { 0, 0, 0, 0 };
+			for (INT i = 0; i < Samples * Samples; ++i)
+			{
+				FLOAT PX = X + (i % Samples + 0.5f) / Samples;
+				const FLOAT PY = Y + (i / Samples + 0.5f) / Samples;
+				if (IsInside(Place.Windows, PX, PY))
+					PX = ShownMiddle + (PX - WindowMiddle) * Shown;
+				// Between the points of a small picture.
+				const FLOAT OldX = PX * ScaleX - 0.5f;
+				const INT Row = Min((INT)(PY * ScaleY), Height - 1), Left = (INT)std::floor(OldX);
+				const FColor& A = Old(Row * Width + Clamp(Left, 0, Width - 1));
+				const FColor& B = Old(Row * Width + Clamp(Left + 1, 0, Width - 1));
+				const FLOAT Part = OldX - Left;
+				Sum[0] += A.R + (B.R - A.R) * Part;
+				Sum[1] += A.G + (B.G - A.G) * Part;
+				Sum[2] += A.B + (B.B - A.B) * Part;
+				Sum[3] += A.A + (B.A - A.A) * Part;
+			}
+			FColor& Color = Colors(Y * Place.Width + X);
+			Color = FColor((BYTE)(Sum[0] / (Samples * Samples)), (BYTE)(Sum[1] / (Samples * Samples)), (BYTE)(Sum[2] / (Samples * Samples)));
+			Color.A = (BYTE)(Sum[3] / (Samples * Samples));
+		}
+	Width = Place.Width;
+	Height = Place.Height;
+	unguard;
+}
