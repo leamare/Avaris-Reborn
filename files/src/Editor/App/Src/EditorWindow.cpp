@@ -171,7 +171,9 @@ void FEditorWindow::ReadEvents()
 				Height = Event.window.data2;
 				break;
 			case SDL_EVENT_MOUSE_MOTION:
-				if (Event.motion.state)			// The way to the place of a click does not count.
+				// The way to the place of a click does not count. On Windows a captured mouse is another device than
+				// the one that was pressed, and has no buttons.
+				if (Event.motion.state || Captured)
 				{
 					MotionX += Event.motion.xrel * SDLPixelDensity(Host->Window);
 					MotionY += Event.motion.yrel * SDLPixelDensity(Host->Window);

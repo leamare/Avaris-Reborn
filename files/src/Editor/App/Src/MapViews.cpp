@@ -56,7 +56,7 @@ static const struct FViewFlag
 	{ SHOW_DistanceFog,			"Distance Fog",			ImGuiKey_None },
 	{ SHOW_Paths,				"Paths",				ImGuiKey_None },
 	{ SHOW_EventLines,			"Event Lines",			ImGuiKey_None },
-	{ SHOW_Collision,			"Collision",			ImGuiKey_None },
+	{ (DWORD)SHOW_Collision,			"Collision",			ImGuiKey_None },
 	{ SHOW_SelectionHighlight,	"Selection Highlight",	ImGuiKey_None },
 	{ SHOW_Coords,				"Axes",					ImGuiKey_None },
 	{ SHOW_Frame,				"World Bounds",			ImGuiKey_None },

@@ -251,6 +251,9 @@ void UObject::BindPackage(UPackage* Package)
 	if (Package->DllHandle || Package->AttemptedBind || Package->GetOuter())
 		return;
 	Package->AttemptedBind = 1;
+	// The classes of a package with the name of the program are in the program, even if there is a library as well.
+	if (!appStricmp(Package->GetName(), appPackage()))
+		return;
 	MayRegister = 1;
 	Package->DllHandle = appGetDllHandle(*(FString(appBaseDir()) + Package->GetName()));
 	MayRegister = 0;

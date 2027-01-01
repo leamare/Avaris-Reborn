@@ -131,9 +131,11 @@ names = ["Avaris.exe", "Core.dll", "Engine.dll", "IpDrv.dll", "UnrealGame.dll",
 if editor:
     modules += [(name, sorted((root / "Original" / name / "Src").glob("*.cpp"))) for name in ("Window", "WinDrv", "UnrealEd")]
     modules += [("UWeb", cmake_sources(root, "UWeb")), ("Editor", cmake_sources(root, "Editor")),
+                ("EditorTools", cmake_sources(root, "UnrealEd")), ("imgui", cmake_sources(root, "avaris_imgui", "STATIC")),
+                ("AvarisEditor", sorted((root / "src/Editor/App/Src").glob("*.cpp"))),
                 ("ScriptCompiler", cmake_sources(root, "ScriptCompiler", "STATIC")),
                 ("UCC", [root / "src/Editor/UCC/Src/UCC.cpp"])]
-    names += ["Window.dll", "WinDrv.dll", "UWeb.dll", "Editor.dll", "UnrealEd.exe", "UCC.exe"]
+    names += ["Window.dll", "WinDrv.dll", "UWeb.dll", "Editor.dll", "UnrealEd.exe", "UnrealEd.dll", "AvarisEditor.exe", "UCC.exe"]
 missing = []
 objects = []
 for module, sources in modules:

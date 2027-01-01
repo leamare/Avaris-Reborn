@@ -48,7 +48,7 @@ struct FDrag
 };
 
 // Which axes of the level a flat view shows, and which way they go. Numbers of the components of a vector.
-struct FFlatAxes
+struct UNREALED_API FFlatAxes
 {
 	INT			Across, Down, Depth;
 	FLOAT		DownSign;			// -1 if the axis goes up on the screen.

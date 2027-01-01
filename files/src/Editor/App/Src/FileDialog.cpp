@@ -163,7 +163,7 @@ FFileDialog::EResult FFileDialog::Show(FString& Path)
 
 	if (bAccept && Check())
 	{
-		if (bSave && GFileManager->Exists(*(Directory + Name)))
+		if (bSave && GFileManager->Exists(*(Directory + FString(Name))))
 			ImGui::OpenPopup(Question);
 		else
 			Result = Chosen;
@@ -179,7 +179,7 @@ FFileDialog::EResult FFileDialog::Show(FString& Path)
 			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
-	Path = Shorten(Directory + Name);
+	Path = Shorten(Directory + FString(Name));
 	if (Result != Nothing)
 		ImGui::CloseCurrentPopup();
 	ImGui::EndPopup();

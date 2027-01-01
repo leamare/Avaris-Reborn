@@ -9,7 +9,11 @@
 
 class FSDLStartupScreens;
 
-class USDLClient : public UClient
+#ifndef SDLDRV_API
+#define SDLDRV_API DLL_IMPORT
+#endif
+
+class SDLDRV_API USDLClient : public UClient
 {
 	DECLARE_CLASS(USDLClient, UClient, CLASS_Transient | CLASS_Config, SDLDrv)
 
@@ -60,7 +64,7 @@ class USDLClient : public UClient
 	void DrawSharedWindow();
 };
 
-class USDLViewport : public UViewport
+class SDLDRV_API USDLViewport : public UViewport
 {
 	DECLARE_CLASS(USDLViewport, UViewport, CLASS_Transient, SDLDrv)
 	DECLARE_WITHIN(USDLClient)

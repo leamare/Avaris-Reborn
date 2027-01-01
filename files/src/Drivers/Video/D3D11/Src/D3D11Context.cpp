@@ -870,6 +870,8 @@ void FD3D11Context::ClearDepth(const FD3D11DrawCall& Call, const D3D11_VIEWPORT&
 	Commands->RSSetViewports(1, &Flat);
 	SetScissor(0, 0, Width, Height);
 	Commands->RSSetState(PostRaster.Get());
+	// The triangle has no colors, but without this it would leave some.
+	Commands->OMSetBlendState(GetBlendState(0, 0), nullptr, 0xffffffff);
 	Commands->OMSetDepthStencilState(GetDepthState(FDepthKey(Call.ClearDepth != 0, D3D11_COMPARISON_ALWAYS, Call.ClearStencil != 0, D3D11_COMPARISON_ALWAYS,
 		D3D11_STENCIL_OP_REPLACE, D3D11_STENCIL_OP_REPLACE, D3D11_STENCIL_OP_REPLACE, 0xff, 0xff)), Call.ClearStencilValue);
 	Commands->IASetInputLayout(nullptr);

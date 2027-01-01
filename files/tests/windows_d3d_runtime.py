@@ -543,6 +543,17 @@ def main():
         editor = compile_sources("UnrealEd", sources("UnrealEd"), includes + msvc_includes)
         editor.append(compile_resources("UnrealEd", "UnrealEd/Src/res/UnrealEd.rc"))
         link_exe("UnrealEd", editor, [library("Editor"), library("Window"), *base, "comctl32.lib", "comdlg32.lib"], "windows")
+        # The editor that replaces it. Linked later because both make an UnrealEd.lib.
+        tools_objects = compile_sources("EditorTools", cmake_sources(root, "UnrealEd"), includes + msvc_includes, package="UnrealEd")
+        link_dll("UnrealEd", tools_objects, [library("Editor"), *base], ["/nodefaultlib:libcpmt"])
+        imgui = root / "src/ThirdParty/imgui"
+        no_sse = ("/DIMGUI_DISABLE_SSE",)  # The headers of MSVC declare these functions, but clang does not have them built in there.
+        app = compile_sources("AvarisEditor", sorted((root / "src/Editor/App/Src").glob("*.cpp")),
+                              [pictures, *includes, imgui, sdl / "include"] + msvc_includes, extra_flags=no_sse)
+        app += compile_sources("imgui", cmake_sources(root, "avaris_imgui", "STATIC"), [imgui, sdl / "include"] + msvc_includes, package="AvarisEditor", extra_flags=no_sse)
+        app.append(launch[-1])
+        link_exe("AvarisEditor", app, [library("UnrealEd"), library("Editor"), library("SDLDrv"), *base, str(sdl / "lib/x86/SDL3.lib"),
+                                       "/entry:mainCRTStartup"], "windows")
         ucc = compile_sources("UCC", [root / "src/Editor/UCC/Src/UCC.cpp"], includes + msvc_includes)
         link_exe("UCC", ucc + compiler, base, "console")
 
