@@ -1,5 +1,5 @@
 diff --git a/src/Editor/Src/UnEdFact.cpp b/src/Editor/Src/UnEdFact.cpp
-index 9248a5b68bf1c686f1c8badeabf2b0e4eaf4b758..9e68163cf0926b5a5c7c316677da2bf765d63dc6 100644
+index 9248a5b68bf1c686f1c8badeabf2b0e4eaf4b758..044b36b4183853c641a32e9d3c4deca228eef65c 100644
 --- a/src/Editor/Src/UnEdFact.cpp
 +++ b/src/Editor/Src/UnEdFact.cpp
 @@ -4,8 +4,7 @@
@@ -12,3 +12,18 @@ index 9248a5b68bf1c686f1c8badeabf2b0e4eaf4b758..9e68163cf0926b5a5c7c316677da2bf7
  
  /*------------------------------------------------------------------------------
  	ULevelFactoryNew implementation.
+@@ -1223,10 +1222,12 @@ UObject* UPolysFactory::FactoryCreateText
+ 			FString TextureName;
+ 			Parse( Str, TEXT("TEXTURE="), TextureName );
+ 
+-			Poly.Material = Cast<UMaterial>(StaticLoadObject( UMaterial::StaticClass(), NULL, *TextureName, NULL, LOAD_NoWarn, NULL ));
++			const UBOOL bTextured = TextureName.Len() && TextureName!=TEXT("None");
++			if( bTextured )
++				Poly.Material = Cast<UMaterial>(StaticLoadObject( UMaterial::StaticClass(), NULL, *TextureName, NULL, LOAD_NoWarn, NULL ));
+ 
+ 			// Fix to make it work with #exec import of T3D textured brushes  - Erik
+-			if( ! Poly.Material)
++			if( bTextured && ! Poly.Material)
+ 				Poly.Material = Cast<UMaterial> ( StaticFindObject( UMaterial::StaticClass(), ANY_PACKAGE, *TextureName));		
+ 		}
+ 		else if( ParseCommand(&Str,TEXT("PAN")) )

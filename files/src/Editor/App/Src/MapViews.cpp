@@ -312,6 +312,11 @@ void FEditorWindow::ShowView(FMapView& MapView)
 		ShowViewBar(MapView);
 		ImGui::SetCursorScreenPos(Corner);
 		ImGui::InvisibleButton("picture", Size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+		if (UObject* const Dropped = FAssetWindow::TakeDropped())
+		{
+			const ImVec2 Mouse = ImGui::GetMousePos();
+			Later([View, Dropped, X = appFloor((Mouse.x - Corner.x) * Scale.x), Y = appFloor((Mouse.y - Corner.y) * Scale.y)] { DropInView(View, X, Y, Dropped); });
+		}
 		HandleMouse(MapView, Corner, ImGui::IsItemHovered());
 		DrawAxes(View, Corner, Size);
 		if (Index == LastView)

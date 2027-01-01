@@ -10,16 +10,22 @@ class FFileDialog
 public:
 	enum EResult { Nothing, Chosen, Cancelled };
 
-	// The extension is without a dot. Path may name a file or only a directory that ends with a slash.
-	void Open(const TCHAR* Title, const TCHAR* Path, const TCHAR* Extension, UBOOL bSave);
+	// The extension is without a dot, several have a semicolon between them. Path may name a file or only a directory
+	// that ends with a slash.
+	void Open(const TCHAR* Title, const TCHAR* Path, const TCHAR* Extension, UBOOL bSave, UBOOL bSeveral = 0);
 	EResult Show(FString& Path);		// In every frame while it is open.
+	// All that were chosen with Ctrl and Shift.
+	TArray<FString> GetPaths() const;
 
 private:
-	FString			Title, Directory, Extension, Problem;
+	FString			Title, Directory, Problem;
+	TArray<FString>	Extensions;
 	char			Name[256] = "", Filter[64] = "";
-	UBOOL			bSave = 0, bOpening = 0;
-	TArray<FString>	Files, Directories;
+	UBOOL			bSave = 0, bOpening = 0, bSeveral = 0;
+	TArray<FString>	Files, Directories, Selected;
+	INT				LastSelected = INDEX_NONE;
 
 	void Read();
+	void Select(INT File);
 	UBOOL Check();
 };

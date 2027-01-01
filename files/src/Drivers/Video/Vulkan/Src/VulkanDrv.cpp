@@ -195,6 +195,7 @@ void UVulkanRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 
 void UVulkanRenderDevice::Flush(UViewport*)
 {
+	++NumFlushes;
 	RenderInterface.FlushResources();
 	// Nothing else draws the shadows again while the game is paused.
 	for (TObjectIterator<UShadowBitmapMaterial> It; It; ++It)

@@ -750,6 +750,15 @@ INT UALAudioSubsystem::GetSoundCueViseme(AActor* SrcActor, FName SoundCue, FLOAT
 	return VIS_sil;
 }
 
+TArray<FString> UALAudioSubsystem::GetSoundCues(const TCHAR* Bank)
+{
+	TArray<FString> Names;
+	if (const FCueBank* const CueBank = GetBank(TCHAR_TO_ANSI(Bank)))
+		for (const FXactCue& Cue : CueBank->Cues)
+			Names.AddItem(appFromAnsi(Cue.Name.substr(Cue.Name.find('\\') + 1).c_str()));
+	return Names;
+}
+
 FLOAT UALAudioSubsystem::GetSoundCueDuration(FName SoundCue)
 {
 	FString BankName;

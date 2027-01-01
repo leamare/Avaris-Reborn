@@ -215,6 +215,7 @@ void UD3D11RenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 
 void UD3D11RenderDevice::Flush(UViewport*)
 {
+	++NumFlushes;
 	RenderInterface.FlushResources();
 	// Nothing else draws the shadows again while the game is paused.
 	for (TObjectIterator<UShadowBitmapMaterial> It; It; ++It)

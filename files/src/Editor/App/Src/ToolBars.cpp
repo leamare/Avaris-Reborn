@@ -117,6 +117,15 @@ void FEditorWindow::ShowToolbar()
 		Show(ICON_Table, "Level Properties", TEXT("EDITOR LEVELPROPERTIES"));
 		Show(ICON_Settings, "Advanced Options", TEXT("EDITOR OPTIONS"));
 		ShowGap();
+		Show(ICON_Textures, "Textures", TEXT("EDITOR ASSETS TEXTURES"));
+		Show(ICON_StaticMeshes, "Static Meshes", TEXT("EDITOR ASSETS STATICMESHES"));
+		Show(ICON_Animations, "Animations", TEXT("EDITOR ASSETS ANIMATIONS"));
+		Show(ICON_Prefabs, "Prefabs", TEXT("EDITOR ASSETS PREFABS"));
+		Show(ICON_Classes, "Actor Classes", TEXT("EDITOR ASSETS CLASSES"));
+		Show(ICON_Groups, "Groups", TEXT("EDITOR ASSETS GROUPS"));
+		Show(ICON_Sounds, "Sounds", TEXT("EDITOR ASSETS SOUNDS"));
+		Show(ICON_Music, "Music", TEXT("EDITOR ASSETS MUSIC"));
+		ShowGap();
 		Show(ICON_Code, "Scripts", TEXT("EDITOR SCRIPTS"));
 		Show(ICON_Debug, "Debugger", TEXT("EDITOR DEBUGGER"));
 		Show(ICON_Wall, "Build Geometry", TEXT("MAP REBUILD"));

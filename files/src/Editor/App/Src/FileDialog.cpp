@@ -43,24 +43,30 @@ void SortNames(TArray<FString>& Names)
 		Sort(&Names(0), Names.Num());
 }
 
-void FFileDialog::Open(const TCHAR* InTitle, const TCHAR* Path, const TCHAR* InExtension, UBOOL bInSave)
+void FFileDialog::Open(const TCHAR* InTitle, const TCHAR* Path, const TCHAR* InExtensions, UBOOL bInSave, UBOOL bInSeveral)
 {
 	Title = InTitle;
 	const FString Whole = Path;
 	const INT Start = FindName(Whole);
 	Directory = Start ? Whole.Left(Start) : FString(TEXT("../Maps/"));
 	appStrncpy(Name, *Whole.Mid(Start), ARRAY_COUNT(Name));
-	Extension = InExtension;
+	Extensions.Empty();
+	FString(InExtensions).ParseIntoArray(TEXT(";"), &Extensions);
 	Problem = TEXT("");
 	*Filter = 0;
 	bSave = bInSave;
+	bSeveral = bInSeveral;
 	bOpening = 1;
 	Read();
 }
 
 void FFileDialog::Read()
 {
-	Files = GFileManager->FindFiles(*(Directory + TEXT("*.") + Extension), 1, 0);
+	Files.Empty();
+	Selected.Empty();
+	LastSelected = INDEX_NONE;
+	for (INT Index = 0; Index < Extensions.Num(); ++Index)
+		Files += GFileManager->FindFiles(*(Directory + TEXT("*.") + Extensions(Index)), 1, 0);
 	Directories.Empty();
 	const TArray<FString> Found = GFileManager->FindFiles(*(Directory + TEXT("*")), 0, 1);
 	for (INT Index = 0; Index < Found.Num(); ++Index)
@@ -70,13 +76,62 @@ void FFileDialog::Read()
 	SortNames(Directories);
 }
 
+void FFileDialog::Select(INT File)
+{
+	const ImGuiIO& IO = ImGui::GetIO();
+	const FString Wanted = FString(Filter).Caps();
+	if (bSeveral && IO.KeyShift && LastSelected != INDEX_NONE)
+	{
+		for (INT Index = Min(File, LastSelected); Index <= Max(File, LastSelected); ++Index)
+			if (!Wanted.Len() || Files(Index).Caps().InStr(*Wanted) != INDEX_NONE)
+				Selected.AddUniqueItem(Files(Index));
+	}
+	else if (bSeveral && IO.KeyCtrl)
+	{
+		if (!Selected.RemoveItem(Files(File)))
+			Selected.AddItem(Files(File));
+	}
+	else
+	{
+		Selected.Empty();
+		Selected.AddItem(Files(File));
+	}
+	LastSelected = File;
+	appStrncpy(Name, Selected.Num() ? *Selected.Last() : TEXT(""), ARRAY_COUNT(Name));
+	Problem = TEXT("");
+}
+
+TArray<FString> FFileDialog::GetPaths() const
+{
+	TArray<FString> Result;
+	// A name that was typed counts alone.
+	if (Selected.Num() > 1 && Selected.FindItemIndex(FString(Name)) != INDEX_NONE)
+		for (INT Index = 0; Index < Selected.Num(); ++Index)
+			Result.AddItem(Shorten(Directory + Selected(Index)));
+	else
+		Result.AddItem(Shorten(Directory + FString(Name)));
+	return Result;
+}
+
 UBOOL FFileDialog::Check()
 {
 	FString File = Name;
+	// A path that was typed leads into another directory.
+	if (const INT Start = FindName(File))
+	{
+		const UBOOL bWhole = File[0] == '/' || File[0] == '\\' || File[1] == ':';
+		Directory = Shorten((bWhole ? FString() : Directory) + File.Left(Start));
+		File = File.Mid(Start);
+		appStrncpy(Name, *File, ARRAY_COUNT(Name));
+		Read();
+	}
 	if (!File.Len())
 		return 0;
-	if (appStricmp(*File.Right(Extension.Len() + 1), *(FString(TEXT(".")) + Extension)))
-		File += FString(TEXT(".")) + Extension;
+	UBOOL bKnown = 0;
+	for (INT Index = 0; Index < Extensions.Num(); ++Index)
+		bKnown |= !appStricmp(*File.Right(Extensions(Index).Len() + 1), *(FString(TEXT(".")) + Extensions(Index)));
+	if (!bKnown)
+		File += FString(TEXT(".")) + Extensions(0);
 	appStrncpy(Name, *File, ARRAY_COUNT(Name));
 	if (!bSave && !GFileManager->Exists(*(Directory + File)))
 		Problem = TEXT("There is no such file.");
@@ -132,11 +187,10 @@ FFileDialog::EResult FFileDialog::Show(FString& Path)
 		{
 			if (Wanted.Len() && Files(Index).Caps().InStr(*Wanted) == INDEX_NONE)
 				continue;
-			const UBOOL bChosen = !appStricmp(*Files(Index), Name);
+			const UBOOL bChosen = Selected.Num() ? Selected.FindItemIndex(Files(Index)) != INDEX_NONE : !appStricmp(*Files(Index), Name);
 			if (ImGui::Selectable(*Files(Index), bChosen, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_NoAutoClosePopups))
 			{
-				appStrncpy(Name, *Files(Index), ARRAY_COUNT(Name));
-				Problem = TEXT("");
+				Select(Index);
 				bAccept |= ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 			}
 			if (bChosen && bOpening)
@@ -160,6 +214,13 @@ FFileDialog::EResult FFileDialog::Show(FString& Path)
 	if (ImGui::Button("Cancel", Button) || (ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !ImGui::IsPopupOpen(Question)))
 		Result = Cancelled;
 	bOpening = 0;
+	if (Selected.Num() > 1)
+	{
+		ImGui::SameLine(0.f, 0.f);
+		ImGui::SetCursorPosX(ImGui::GetStyle().WindowPadding.x);
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextDisabled("%i files", Selected.Num());
+	}
 
 	if (bAccept && Check())
 	{

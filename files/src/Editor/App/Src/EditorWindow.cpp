@@ -50,6 +50,18 @@ void FEditorWindow::Open()
 	Debugger.Later = Scripts.Later;
 	Debugger.StartGame = [this](const TArray<FString>& Options) { return PlayMap(Options); };
 	Debugger.ComeForward = [this] { SDL_RaiseWindow(Host->Window); };
+	Assets.Later = Scripts.Later;
+	Assets.ShowDefaults = Scripts.ShowDefaults;
+	Assets.EditScript = [this](UClass* Class)
+	{
+		Later([this, Class] { Scripts.Open(Class); });
+	};
+	Assets.NewClass = [this](UClass* Parent)
+	{
+		Scripts.bOpen = 1;
+		WantedFocus = TEXT("Scripts");
+		Scripts.NewClass(Parent);
+	};
 	LoadSettings();
 	OpenViews();
 	UpdateTitle();
@@ -80,6 +92,7 @@ void FEditorWindow::LoadSettings()
 	LoadToolSettings();
 	Scripts.LoadSettings();
 	Debugger.LoadSettings();
+	Assets.LoadSettings();
 	unguard;
 }
 
@@ -92,6 +105,7 @@ void FEditorWindow::SaveSettings()
 	SaveToolSettings();
 	Scripts.SaveSettings();
 	Debugger.SaveSettings();
+	Assets.SaveSettings();
 	const UBOOL bMaximized = (SDL_GetWindowFlags(Host->Window) & SDL_WINDOW_MAXIMIZED) != 0;
 	GConfig->SetBool(Section, TEXT("Maximized"), bMaximized);
 	if (!bMaximized)
@@ -218,8 +232,9 @@ UBOOL FEditorWindow::IsIdle()
 {
 	if (Debugger.Update())
 		FramesToDraw = Max(FramesToDraw, 3);
+	SDL_FlushEvent(SDL_EVENT_POLL_SENTINEL);		// A mark that SDL leaves for itself. It would count as news.
 	// Hints appear a while after the pointer has stopped.
-	if (FramesToDraw > 0 || TypingFrames > 0 || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
+	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
 		return 0;
 	for (const FMapView& MapView : Views)
 		if (MapView.bVisible && (MapView.View->IsRealtime() || MapView.View->DirtyViewport))
@@ -276,6 +291,7 @@ void FEditorWindow::Draw()
 	guard(FEditorWindow::Draw);
 	if (Host->Lock())
 	{
+		Assets.Pictures.Draw(Host);
 		Host->RI->Clear(1, FColor(9, 14, 14), 1, 1.f, 1, 0);
 		Host->Unlock();
 	}
@@ -304,6 +320,7 @@ void FEditorWindow::RunTasks()
 	for (const auto& Task : Waiting)
 		Task();
 	GEditorMessages.Progress = nullptr;
+	Assets.Refresh();
 	FramesToDraw = Max(FramesToDraw, 2);
 	if (!LastProgress)
 		return;
@@ -385,6 +402,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	ShowProperties();
 	Scripts.Show();
 	Debugger.Show();
+	Assets.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

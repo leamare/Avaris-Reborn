@@ -26,7 +26,7 @@ void SetupTheme(FLOAT Scale)
 	Colors[ImGuiCol_WindowBg] = Colors[ImGuiCol_MenuBarBg] = Panel;
 	Colors[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0);
 	Colors[ImGuiCol_PopupBg] = ImVec4(Panel.x, Panel.y, Panel.z, 0.98f);
-	Colors[ImGuiCol_Border] = ImVec4(0.16f, 0.24f, 0.23f, 0.8f);
+	Colors[ImGuiCol_Border] = ImVec4(0.23f, 0.35f, 0.33f, 0.8f);
 	Colors[ImGuiCol_FrameBg] = Ground;
 	Colors[ImGuiCol_FrameBgHovered] = Raised;
 	Colors[ImGuiCol_FrameBgActive] = Mix(Raised, Accent, 0.3f);
@@ -65,7 +65,7 @@ void SetupTheme(FLOAT Scale)
 	Style.FramePadding = ImVec2(7, 4);
 	Style.ItemSpacing = ImVec2(7, 5);
 	Style.WindowBorderSize = Style.PopupBorderSize = 1.f;
-	Style.FrameBorderSize = 0.f;
+	Style.FrameBorderSize = 1.f;
 	Style.TabBarOverlineSize = 2.f;
 	Style.DockingSeparatorSize = 3.f;
 	Style.WindowMenuButtonPosition = ImGuiDir_None;

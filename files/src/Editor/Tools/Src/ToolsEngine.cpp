@@ -60,12 +60,12 @@ void UUnrealEdEngine::EdCallback(DWORD Code, UBOOL Send, DWORD Number)
 	unguard;
 }
 
-// Only a view in which the level is in motion can be heard.
+// Only a view in which the level is in motion can be heard, or a sound that somebody tries out.
 void UUnrealEdEngine::Tick(FLOAT DeltaSeconds)
 {
 	guard(UUnrealEdEngine::Tick);
 	UViewport* const View = GetCurrentViewport();
-	UViewport* const Listener = View && View->IsRealtime() && !View->IsOrtho() ? View : NULL;
+	UViewport* const Listener = View && ((View->IsRealtime() && !View->IsOrtho()) || appSeconds() < GTools.ListenUntil) ? View : NULL;
 	if (Audio && Audio->GetViewport() != Listener)
 	{
 		Audio->NotifyLevelChange();		// Ends what was playing.

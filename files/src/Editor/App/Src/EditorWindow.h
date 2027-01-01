@@ -5,6 +5,7 @@
 #include <memory>
 #include <vector>
 
+#include "AssetWindow.h"
 #include "DebugPanel.h"
 #include "EditorTools.h"
 #include "FileDialog.h"
@@ -146,6 +147,8 @@ private:
 	UBOOL			bAskScripts = 0;				// Before the program ends.
 	FDebugPanel		Debugger{ Scripts };
 	UBOOL RunWithoutMap(const std::function<UBOOL()>& Task);
+
+	FAssetWindow	Assets;
 
 	// LogPanel.cpp.
 	void ShowLog();

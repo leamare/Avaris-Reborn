@@ -164,6 +164,7 @@ void UOpenGLRenderDevice::ReadPixels(UViewport* Viewport, FColor* Pixels)
 
 void UOpenGLRenderDevice::Flush(UViewport*)
 {
+	++NumFlushes;
 	RenderInterface.FlushResources();
 	// Nothing else draws the shadows again while the game is paused.
 	for (TObjectIterator<UShadowBitmapMaterial> It; It; ++It)

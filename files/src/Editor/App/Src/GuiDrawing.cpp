@@ -6,10 +6,17 @@
 #include "GuiText.h"
 #include "SharedObjects.h"
 
-// Materials are told from the pictures of ImGui by the lowest bit.
+// The two lowest bits tell materials and targets from the pictures of ImGui.
+enum { PICTURE_Material = 1, PICTURE_Target = 2, PICTURE_Kinds = 3 };
+
 ImTextureID GuiPicture(UMaterial* Material)
 {
-	return (ImTextureID)((UPTRINT)Material | 1);
+	return (ImTextureID)((UPTRINT)Material | PICTURE_Material);
+}
+
+ImTextureID GuiPicture(FRenderTarget* Target)
+{
+	return (ImTextureID)((UPTRINT)Target | PICTURE_Target);
 }
 
 namespace
@@ -122,9 +129,16 @@ UMaterial* GetMaterial(ImTextureID Texture)
 {
 	DECLARE_STATIC_UOBJECT(UProxyBitmapMaterial, Bitmap, {});
 	DECLARE_STATIC_UOBJECT(UFinalBlend, Blend, { Blend->TwoSided = 1; Blend->ZTest = 0; Blend->ZWrite = 0; });
-	if (Texture & 1)
+	const ImTextureID Address = Texture & ~(ImTextureID)PICTURE_Kinds;
+	if (Texture & PICTURE_Material)
 	{
-		Blend->Material = (UMaterial*)(UPTRINT)(Texture & ~(ImTextureID)1);
+		Blend->Material = (UMaterial*)(UPTRINT)Address;
+		Blend->FrameBufferBlending = FB_Overwrite;
+	}
+	else if (Texture & PICTURE_Target)
+	{
+		Bitmap->SetTextureInterface((FRenderTarget*)(UPTRINT)Address);
+		Blend->Material = Bitmap;
 		Blend->FrameBufferBlending = FB_Overwrite;
 	}
 	else

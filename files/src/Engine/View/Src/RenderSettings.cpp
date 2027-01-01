@@ -3,6 +3,8 @@
 #include "Engine.h"
 #include "NativeBinding.h"
 
+INT URenderDevice::NumFlushes = 0;
+
 void URenderDevice::StaticConstructor()
 {
 	guard(URenderDevice::StaticConstructor);

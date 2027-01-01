@@ -1,0 +1,350 @@
+// Small and large pictures of meshes. They are drawn into textures, by themselves and with a light of their own.
+#include "AssetPictures.h"
+#include "EditorTools.h"
+#include "GuiDrawing.h"
+#include "RenderFilter.h"
+
+namespace
+{
+
+const INT MaxSmall = 400;		// A screen full of them and some more.
+const DOUBLE TimePerFrame = 0.012;	// So that the window stays quick.
+
+// The thing is lit from the side of the camera, wherever it is.
+class FStudioLight : public FRenderFilter
+{
+public:
+	FStudioLight(FRenderInterface* InRI, const FRotator& Camera, UBOOL bInLit) : FRenderFilter(InRI), bLit(bInLit)
+	{
+		const FCoords Axes = GMath.UnitCoords / Camera;
+		Sun.Direction = (Axes.XAxis + Axes.YAxis * 0.45f - Axes.ZAxis * 0.6f).SafeNormal();
+		Sun.Color = FPlane(0.85f, 0.83f, 0.8f, 1.f);
+		Sun.LightEffect = LE_Sunlight;
+		Sun.Radius = 65536.f;
+		EnableLighting(0, 0, 0, NULL, 0, GMath.ZeroSphere);
+	}
+
+	void SetCullMode(ECullMode Mode) override			{ RI->SetCullMode(Mode); }
+	ECullMode GetCullMode() override					{ return RI->GetCullMode(); }
+	void SetGlobalColor(FColor Color) override			{ RI->SetGlobalColor(Color); }
+	UBOOL IsDefaultRenderTarget() override				{ return 0; }
+	void EnableLighting(UBOOL, UBOOL, UBOOL, FBaseTexture*, UBOOL, const FSphere&) override
+	{
+		if (!bLit)
+		{
+			RI->EnableLighting(0, 1);
+			return;
+		}
+		RI->EnableLighting(1, 0, 1);
+		RI->SetAmbientLight(FColor(64, 66, 70));
+		RI->SetLight(0, &Sun);
+		for (INT Index = 1; Index < 4; ++Index)
+			RI->SetLight(Index, NULL);
+	}
+
+private:
+	FDynamicLight	Sun;
+	const UBOOL		bLit;
+};
+
+// An actor that is in no level. It lives as long as the picture takes.
+class FModel
+{
+public:
+	AActor* Actor;
+
+	FModel(UObject* Mesh)
+	{
+		const ULevel* const Level = GUnrealEd->Level;
+		Actor = CastChecked<AActor>(UObject::StaticConstructObject(AMatDemoActor::StaticClass(), UObject::GetTransientPackage(), NAME_None, RF_Transient));
+		Actor->XLevel = (ULevel*)Level;
+		Actor->Level = ((ULevel*)Level)->GetLevelInfo();
+		Actor->Region = FPointRegion(Actor->Level);
+		Actor->PhysicsVolume = NULL;
+		Actor->bHidden = Actor->bHiddenEd = Actor->bHiddenEdGroup = Actor->bStatic = Actor->bUnlit = 0;
+		Actor->CullDistance = 0.f;
+		Actor->SetDrawScale(1.f);
+		Actor->DetailLevel = 0;
+		Actor->Location = FVector(0, 0, 0);
+		Actor->Rotation = FRotator(0, 0, 0);
+		Actor->PrePivot = FVector(0, 0, 0);
+		if (UStaticMesh* const StaticMesh = Cast<UStaticMesh>(Mesh))
+		{
+			Actor->DrawType = DT_StaticMesh;
+			Actor->StaticMesh = StaticMesh;
+		}
+		else
+		{
+			Actor->DrawType = DT_Mesh;
+			Actor->Mesh = CastChecked<UMesh>(Mesh);
+		}
+	}
+	~FModel()
+	{
+		Actor->ClearRenderData();
+		if (Actor->MeshInstance)
+		{
+			Actor->MeshInstance->SetActor(NULL);
+			Actor->MeshInstance = NULL;
+		}
+		Actor->XLevel = NULL;
+		Actor->Level = NULL;
+		Actor->Region = FPointRegion();
+		Actor->bDeleteMe = 1;
+		Actor->ConditionalDestroy();
+	}
+};
+
+// The window looks at the model until the end of the block.
+class FStudioView
+{
+public:
+	FStudioView(UViewport* InView, INT Size, const FVector& Location, const FRotator& Rotation, FLOAT Angle, const FMeshLook& Look)
+	:	View(*InView), Viewer(*InView->Actor)
+	,	OldLocation(Viewer.Location), OldRotation(Viewer.Rotation), OldFlags(Viewer.ShowFlags), OldMode(Viewer.RendMap), OldAngle(Viewer.FovAngle)
+	,	OldSizeX(View.SizeX), OldSizeY(View.SizeY)
+	{
+		Viewer.Location = Location;
+		Viewer.Rotation = Rotation;
+		Viewer.ShowFlags = SHOW_Actors | SHOW_StaticMeshes;
+		Viewer.RendMap = Look.bWire ? REN_Wire : REN_MeshView;
+		Viewer.FovAngle = Angle;
+		View.SizeX = View.SizeY = Size;
+	}
+	~FStudioView()
+	{
+		Viewer.Location = OldLocation;
+		Viewer.Rotation = OldRotation;
+		Viewer.ShowFlags = OldFlags;
+		Viewer.RendMap = OldMode;
+		Viewer.FovAngle = OldAngle;
+		View.SizeX = OldSizeX;
+		View.SizeY = OldSizeY;
+	}
+
+private:
+	UViewport&			View;
+	APlayerController&	Viewer;
+	const FVector		OldLocation;
+	const FRotator		OldRotation;
+	const DWORD			OldFlags;
+	const INT			OldMode;
+	const FLOAT			OldAngle;
+	const INT			OldSizeX, OldSizeY;
+};
+
+// In the corners of the walls of a model.
+void DrawEdges(const UModel* Model, FRenderInterface* RI)
+{
+	FLineBatcher Lines(RI);
+	for (INT Index = 0; Model->Polys && Index < Model->Polys->Element.Num(); ++Index)
+	{
+		const FPoly& Poly = Model->Polys->Element(Index);
+		for (INT Corner = 0; Corner < Poly.NumVertices; ++Corner)
+			Lines.DrawLine(Poly.Vertex[Corner], Poly.Vertex[(Corner + 1) % Poly.NumVertices], FColor(255, 120, 190));
+	}
+}
+
+void DrawBones(USkeletalMesh* Mesh, AActor* Actor, FRenderInterface* RI)
+{
+	USkeletalMeshInstance* const Instance = Cast<USkeletalMeshInstance>(Mesh->MeshGetInstance(Actor));
+	if (!Instance)
+		return;
+	FLineBatcher Lines(RI, 0);
+	for (INT Bone = 1; Bone < Mesh->RefSkeleton.Num(); ++Bone)
+		Lines.DrawLine(Instance->GetBoneCoords(Mesh->RefSkeleton(Bone).ParentIndex).Origin, Instance->GetBoneCoords(Bone).Origin, FColor(255, 220, 90));
+}
+
+// Where the surface of an animated mesh is before it moves. The boxes inside the packages are far too large for a
+// picture, and they know nothing about how the mesh is turned for its actor.
+FSphere FindBounds(AActor* Actor)
+{
+	guard(FindBounds);
+	static UObject* LastMesh = NULL;
+	static FName LastName;
+	static FSphere Last(FVector(0, 0, 0), 64.f);
+	if (Actor->Mesh == LastMesh && Actor->Mesh->GetFName() == LastName)
+		return Last;
+	LastMesh = Actor->Mesh;
+	LastName = Actor->Mesh->GetFName();
+
+	UMeshInstance* const Any = Actor->Mesh->MeshGetInstance(Actor);
+	const FMatrix ToWorld = Any->MeshToWorld();
+	FBox Box(0);
+	USkeletalMesh* const Mesh = Cast<USkeletalMesh>(Actor->Mesh);
+	USkeletalMeshInstance* const Instance = Cast<USkeletalMeshInstance>(Any);
+	if (Mesh && Instance && Mesh->LODModels.Num())
+	{
+		const FStaticLODModel& Model = Mesh->LODModels(0);
+		TArray<FVector> Points;
+		INT Count = Model.SmoothStreamWedges;
+		Points.AddZeroed(Count);
+		if (Count)
+			Instance->GetMeshVerts(Actor, &Points(0), sizeof(FVector), Count);
+		for (INT Index = 0; Index < Count; ++Index)
+			Box += ToWorld.TransformFVector(Points(Index));
+		// Parts that hang on one bone each.
+		if (Model.RigidSections.Num())
+			for (INT Bone = 0; Bone < Mesh->RefSkeleton.Num(); ++Bone)
+				Box += Instance->GetBoneCoords(Bone).Origin;
+	}
+	if (!Box.IsValid())
+	{
+		const FBox Own = Actor->Mesh->GetRenderBoundingBox(Actor);
+		if (Own.IsValid())
+			Box = Own.TransformBy(ToWorld);
+	}
+	Last = Box.IsValid() ? FSphere(Box.GetCenter(), Box.GetExtent().Size()) : FSphere(FVector(0, 0, 0), 64.f);
+	return Last;
+	unguard;
+}
+
+UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, FColor Background)
+{
+	guard(DrawMeshPicture);
+	FRenderInterface* const RI = Window->RI;
+	const INT Size = Target->GetWidth();
+	FModel Model(Look.Mesh);
+	FSphere Bounds;
+	if (Model.Actor->DrawType == DT_StaticMesh)
+		Bounds = Model.Actor->StaticMesh->GetRenderBoundingSphere(Model.Actor);
+	else
+	{
+		Bounds = FindBounds(Model.Actor);
+		UMeshInstance* const Instance = Model.Actor->Mesh->MeshGetInstance(Model.Actor);
+		if (Instance && Look.Animation != NAME_None)
+			Instance->AnimForcePose(Look.Animation, Look.Time, 0.f, 0);
+	}
+	// Near and far walls of the view are made for things of the size of a house at most.
+	const FLOAT Radius = Max<FLOAT>(Bounds.W, 1.f), Scale = Clamp(64.f / Radius, 0.001f, 50.f);
+	Model.Actor->SetDrawScale(Scale);
+	const FLOAT Angle = 30.f;
+	const FCoords Axes = GMath.UnitCoords / Look.Turn;
+	const FVector Middle = ((const FVector&)Bounds + Look.Aside * Radius) * Scale;
+	const FVector Place = Middle - Axes.XAxis * (Radius * Scale * 0.92f * Look.Distance / appSin(Angle * PI / 360.f));
+
+	RI->PushState();
+	const UBOOL bReady = RI->SetRenderTarget(Target);
+	if (bReady)
+	{
+		RI->Clear(1, Background, 1, 1.f, 1, 0);
+		RI->SetViewport(0, 0, Size, Size);
+		const FStudioView View(Window, Size, Place, Look.Turn, Angle, Look);
+		FStudioLight Light(RI, Look.Turn, !Look.bWire);
+		FActorSceneNode Scene(Window, Target, Model.Actor, Window->Actor, Place, Look.Turn, Angle);
+		Scene.Render(&Light);
+		const UModel* const Solid = Look.bCollision && Model.Actor->StaticMesh ? Model.Actor->StaticMesh->CollisionModel : NULL;
+		if (Solid)
+		{
+			RI->EnableLighting(0, 1);
+			RI->SetTransform(TT_LocalToWorld, FScaleMatrix(FVector(Scale, Scale, Scale)));
+			RI->SetTransform(TT_WorldToCamera, Scene.WorldToCamera);
+			RI->SetTransform(TT_CameraToScreen, Scene.CameraToScreen);
+			DrawEdges(Solid, RI);
+		}
+		USkeletalMesh* const Skeleton = Look.bBones ? Cast<USkeletalMesh>(Model.Actor->Mesh) : NULL;
+		if (Skeleton)
+		{
+			RI->EnableLighting(0, 1);
+			RI->SetTransform(TT_LocalToWorld, FMatrix::Identity);
+			RI->SetTransform(TT_WorldToCamera, Scene.WorldToCamera);
+			RI->SetTransform(TT_CameraToScreen, Scene.CameraToScreen);
+			DrawBones(Skeleton, Model.Actor, RI);
+		}
+		RI->ResetViewport();
+	}
+	RI->PopState();
+	RI->ResetRenderTarget();
+	return bReady;
+	unguard;
+}
+
+}
+
+ImTextureID FAssetPictures::GetSmall(UObject* Mesh)
+{
+	guard(FAssetPictures::GetSmall);
+	FSmall* Picture = NULL;
+	const auto Known = ByMesh.find(Mesh);
+	if (Known != ByMesh.end())
+		Picture = Known->second;
+	else
+	{
+		if (Small.size() < MaxSmall)
+		{
+			Small.push_back(std::make_unique<FSmall>());
+			Picture = Small.back().get();
+			Picture->Target = std::make_unique<FAuxRenderTarget>(SmallSize, SmallSize, TEXF_RGBA8);
+		}
+		else
+		{
+			for (const auto& Old : Small)
+				if (!Picture || Old->LastUse < Picture->LastUse)
+					Picture = Old.get();
+			ByMesh.erase(Picture->Mesh);
+		}
+		Picture->Mesh = Mesh;
+		Picture->Name = NAME_None;
+		ByMesh[Mesh] = Picture;
+	}
+	if (Picture->Name != Mesh->GetFName())
+	{
+		Picture->Name = Mesh->GetFName();
+		Picture->bReady = 0;
+	}
+	Picture->LastUse = Frame;
+	bWaiting |= !Picture->bReady;
+	return Picture->bReady ? GuiPicture(Picture->Target.get()) : 0;
+	unguard;
+}
+
+ImTextureID FAssetPictures::GetLarge(const FMeshLook& Look, FLOAT Size)
+{
+	// As many dots as there are on the screen. Thin lines would get holes otherwise.
+	const INT Wanted = Clamp(appRound(Size), 32, 2048);
+	if (!Large || Large->GetWidth() != Wanted)
+		Large = std::make_unique<FAuxRenderTarget>(Wanted, Wanted, TEXF_RGBA8);
+	LargeLook = Look;
+	bLarge = 1;
+	return GuiPicture(Large.get());
+}
+
+void FAssetPictures::Forget(UObject* Mesh)
+{
+	const auto Known = ByMesh.find(Mesh);
+	if (Known != ByMesh.end())
+		Known->second->bReady = 0;
+}
+
+void FAssetPictures::Draw(USDLViewport* Window)
+{
+	guard(FAssetPictures::Draw);
+	bWaiting = 0;
+	if (NumFlushes != URenderDevice::NumFlushes)	// As after the change of the map.
+		for (const auto& Picture : Small)
+			Picture->bReady = 0;
+	NumFlushes = URenderDevice::NumFlushes;
+	const DOUBLE End = appSeconds() + TimePerFrame;
+	UBOOL bFirst = 1;
+	for (const auto& Picture : Small)
+	{
+		if (Picture->bReady || Picture->LastUse != Frame)
+			continue;
+		if (!bFirst && appSeconds() > End)
+		{
+			bWaiting = 1;
+			break;
+		}
+		bFirst = 0;
+		FMeshLook Look;
+		Look.Mesh = Picture->Mesh;
+		::Draw(Window, Picture->Target.get(), Look, FColor(24, 32, 32));
+		Picture->bReady = 1;
+		bWaiting = 1;			// It is seen in the next frame.
+	}
+	if (bLarge)
+		::Draw(Window, Large.get(), LargeLook, FColor(20, 27, 27));
+	bLarge = 0;
+	++Frame;
+	unguard;
+}

@@ -46,6 +46,11 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 		bShowLevelProperties = 1;
 		WantedFocus = TEXT("Level Properties");
 	}
+	else if (ParseCommand(&Command, TEXT("ASSETS")))
+	{
+		Assets.Open(Command);
+		WantedFocus = TEXT("Assets");
+	}
 	else if (ParseCommand(&Command, TEXT("SCRIPTS")))
 	{
 		Scripts.bOpen = 1;

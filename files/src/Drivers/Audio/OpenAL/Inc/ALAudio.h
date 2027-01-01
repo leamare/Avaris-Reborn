@@ -111,6 +111,7 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	void PlaySoundCue(AActor* SrcActor, FName SoundCue, UBOOL bAmbient = 0, FLOAT Volume = 0.f);
 	void StopSoundCue(AActor* SrcActor, FName SoundCue);
 	void StopSoundCues(AActor* SrcActor);
+	TArray<FString> GetSoundCues(const TCHAR* Bank);
 	FLOAT GetSoundCueDuration(FName SoundCue);
 	FLOAT GetSoundCueRadius(FName SoundCue);
 	INT GetSoundCueViseme(AActor* SrcActor, FName SoundCue, FLOAT Ahead, FLOAT& Loudness);

@@ -149,6 +149,8 @@ struct UNREALED_API FEditorTools
 	UBOOL					bSelectionLocked = 0;
 	// Keys that are held while a button goes up: A adds an actor of the current class there, L a light.
 	UBOOL					bAddActor = 0, bAddLight = 0;
+	// Until this moment a sound of a window is heard, wherever the views look.
+	DOUBLE					ListenUntil = 0.0;
 	// What the windows show, so that it stays loaded.
 	TArray<UObject*>		Kept;
 

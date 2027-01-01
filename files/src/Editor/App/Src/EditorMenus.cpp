@@ -95,6 +95,15 @@ static const FMenuEntry ViewEntries[] =
 	MENU_ITEM("Level Properties", "EDITOR LEVELPROPERTIES", ImGuiKey_F6),
 	MENU_ITEM("Advanced Options", "EDITOR OPTIONS", ImGuiKey_F7),
 	MENU_LINE,
+	MENU_ITEM("Textures", "EDITOR ASSETS TEXTURES", 0),
+	MENU_ITEM("Static Meshes", "EDITOR ASSETS STATICMESHES", 0),
+	MENU_ITEM("Animations", "EDITOR ASSETS ANIMATIONS", 0),
+	MENU_ITEM("Prefabs", "EDITOR ASSETS PREFABS", 0),
+	MENU_ITEM("Actor Classes", "EDITOR ASSETS CLASSES", 0),
+	MENU_ITEM("Groups", "EDITOR ASSETS GROUPS", 0),
+	MENU_ITEM("Sounds", "EDITOR ASSETS SOUNDS", 0),
+	MENU_ITEM("Music", "EDITOR ASSETS MUSIC", 0),
+	MENU_LINE,
 	MENU_ITEM("Maximize the Last Used View", "EDITOR MAXIMIZE", ImGuiKey_F11),
 };
 MENU_TABLE(GViewMenu, ViewEntries);

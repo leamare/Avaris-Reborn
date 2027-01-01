@@ -1,4 +1,5 @@
 // A click on something in a view of the map.
+#include "AssetTools.h"
 #include "EditModes.h"
 
 // Where a ray of a click meets the level, for what is to be put there.
@@ -159,6 +160,21 @@ public:
 	}
 };
 
+static void FindHits(UUnrealEdEngine* Editor, UViewport* View, INT X, INT Y, FHitObserver& Observer, DWORD Buttons)
+{
+	guard(FindHits);
+	// Thin lines are hard to meet.
+	enum { REACH = 2, MAX_HITS = 1024 };
+	BYTE Hits[MAX_HITS];
+	INT Size = MAX_HITS;
+	View->HitX = X - REACH;
+	View->HitY = Y - REACH;
+	View->HitXL = View->HitYL = REACH * 2 + 1;
+	Editor->DrawView(View, Hits, &Size);
+	View->ExecuteHits(FHitCause(&Observer, View, Buttons, X, Y), Hits, Size);
+	unguard;
+}
+
 void ClickInView(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, INT X, INT Y)
 {
 	guard(ClickInView);
@@ -173,20 +189,81 @@ void ClickInView(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, INT X,
 	if (!(Buttons & (MOUSE_Left | MOUSE_Right)))
 		return;
 
-	// Thin lines are hard to meet.
-	enum { REACH = 2, MAX_HITS = 1024 };
-	BYTE Hits[MAX_HITS];
-	INT Size = MAX_HITS;
-	View->HitX = X - REACH;
-	View->HitY = Y - REACH;
-	View->HitXL = View->HitYL = REACH * 2 + 1;
-	Editor->DrawView(View, Hits, &Size);
-
 	FMapClicks Clicks(Editor);
-	const FHitCause Cause(&Clicks, View, Buttons, X, Y);
-	View->ExecuteHits(Cause, Hits, Size);
+	FindHits(Editor, View, X, Y, Clicks, Buttons);
 	if (!Clicks.bHandled)
-		Clicks.ClickNothing(Cause);
+		Clicks.ClickNothing(FHitCause(&Clicks, View, Buttons, X, Y));
 	View->DirtyViewport = 1;
+	unguard;
+}
+
+// What lies under something that is dropped.
+class FDropPlace : public FHitObserver
+{
+public:
+	INT		Surface = INDEX_NONE;
+	AActor*	Actor = NULL;
+
+	void Click(const FHitCause& Cause, const HHitProxy& Hit)
+	{
+		if (Hit.IsA(TEXT("HBspSurf")))
+			Surface = ((const HBspSurf&)Hit).iSurf;
+		else
+			Actor = const_cast<HHitProxy&>(Hit).GetActor();
+	}
+};
+
+UBOOL DropInView(UViewport* View, INT X, INT Y, UObject* Asset)
+{
+	guard(DropInView);
+	UUnrealEdEngine* const Editor = GUnrealEd;
+	ULevel* const Level = Editor->Level;
+	FindClickedPlace(Editor, View, X, Y);
+	View->DirtyViewport = 1;
+	if (UMaterial* const Material = Cast<UMaterial>(Asset))
+	{
+		FDropPlace Place;
+		FindHits(Editor, View, X, Y, Place, MOUSE_Left);
+		UModel* const Model = Level->Model;
+		if (Model->Surfs.IsValidIndex(Place.Surface))
+		{
+			// On one of several selected surfaces it is for all of them.
+			const UBOOL bSelected = (Model->Surfs(Place.Surface).PolyFlags & PF_Selected) != 0;
+			Editor->Trans->Begin(TEXT("Set Material"));
+			for (INT Index = 0; Index < Model->Surfs.Num(); ++Index)
+				if (Index == Place.Surface || (bSelected && Model->Surfs(Index).PolyFlags & PF_Selected))
+				{
+					Model->ModifySurf(Index, 1);
+					Model->Surfs(Index).Material = Material;
+					Editor->polyUpdateMaster(Model, Index, 0);
+				}
+			Editor->Trans->End();
+		}
+		else if (Place.Actor && (Place.Actor->DrawType == DT_StaticMesh || Place.Actor->DrawType == DT_Mesh))
+		{
+			Editor->Trans->Begin(TEXT("Set Skin"));
+			Place.Actor->Modify();
+			if (!Place.Actor->Skins.Num())
+				Place.Actor->Skins.AddZeroed();
+			Place.Actor->Skins(0) = Material;
+			Place.Actor->ClearRenderData();
+			Editor->Trans->End();
+		}
+		else
+			return 0;
+		Editor->SetChanged(1);
+		Editor->EdCallback(EDC_RedrawAllViewports, 0, 0);
+		return 1;
+	}
+	if (UClass* const Class = Cast<UClass>(Asset))
+		return Class->IsChildOf(AActor::StaticClass()) && Editor->AddActor(Level, Class, GetPlaceFor(Editor, Class)) != NULL;
+	if (UStaticMesh* const Mesh = Cast<UStaticMesh>(Asset))
+		return AddStaticMesh(Mesh, Editor->ClickLocation, Editor->ClickPlane) != NULL;
+	if (Asset->IsA(GetPrefabClass()))
+	{
+		AddPrefab(Asset, Editor->ClickLocation);
+		return 1;
+	}
+	return 0;
 	unguard;
 }

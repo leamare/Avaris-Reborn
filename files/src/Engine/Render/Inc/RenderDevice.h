@@ -55,6 +55,8 @@ class ENGINE_API URenderDevice : public USubsystem
 	virtual void Flush(UViewport* Viewport) = 0;
 	virtual void FlushResource(_WORD CacheId, ECacheHint Kind) = 0;
 	virtual UBOOL ResourceCached(_WORD CacheId, ECacheHint Kind)	{ return 0; }
+	// How often all of it was thrown away. Pictures that were drawn into a render target are gone then.
+	static INT NumFlushes;
 };
 
 #endif
