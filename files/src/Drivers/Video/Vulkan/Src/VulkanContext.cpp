@@ -1543,6 +1543,12 @@ void FVulkanContext::DestroyGraphicsResources()
 	for (const auto& Entry : LightmapSamplers)
 		vkDestroySampler(Device, Entry.second, nullptr);
 	LightmapSamplers.clear();
+	DestroyFrameBuffer(HitGeometry.Vertices);
+	DestroyFrameBuffer(HitGeometry.Indices);
+	HitTarget = nullptr;
+	if (HitPool != VK_NULL_HANDLE)
+		vkDestroyQueryPool(Device, HitPool, nullptr);
+	HitPool = VK_NULL_HANDLE;
 	if (OcclusionPool != VK_NULL_HANDLE)
 		vkDestroyQueryPool(Device, OcclusionPool, nullptr);
 	OcclusionPool = VK_NULL_HANDLE;
@@ -1937,6 +1943,10 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 	if (OcclusionDescriptor == VK_NULL_HANDLE)
 		return false;
 	vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 1, 1, &OcclusionDescriptor, 0, nullptr);
+	// The window is moved so that the place looked at lies in the small picture.
+	const bool Hits = FindingHits && ActiveTarget == HitTarget;
+	const VkExtent2D Whole = Hits ? Extent : ActiveExtent;
+	const int OriginX = Hits ? HitOrigin[0] : 0, OriginY = Hits ? HitOrigin[1] : 0;
 	int ActiveQuery = -1;
 	for (const FVulkanDrawCall& Call : Calls)
 	{
@@ -1954,6 +1964,8 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			if (!Reactive)
 				continue;
 		}
+		else if (Hits)
+			SetHit(Call.ColorWriteEnable ? Call.Hit : -1);
 		else
 		{
 			if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType))
@@ -1978,15 +1990,17 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 				(Call.ClearStencil && VulkanDepthHasStencil(DepthFormat) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
 			Attachment.clearValue.depthStencil.depth = Call.ClearDepthValue;
 			Attachment.clearValue.depthStencil.stencil = Call.ClearStencilValue;
-			const VkExtent2D TargetExtent = ActiveExtent;
 			VkClearRect Rect{};
-			Rect.rect.offset.x = int(Call.Viewport[0] * ScaleX);
-			Rect.rect.offset.y = int(Call.Viewport[1] * ScaleY);
-			Rect.rect.extent.width = Call.Viewport[2] > 0.f ? uint32_t(Call.Viewport[2] * ScaleX) : TargetExtent.width;
-			Rect.rect.extent.height = Call.Viewport[3] > 0.f ? uint32_t(Call.Viewport[3] * ScaleY) : TargetExtent.height;
+			const int Left = int(Call.Viewport[0] * ScaleX) - OriginX, Top = int(Call.Viewport[1] * ScaleY) - OriginY;
+			const int Right = Left + int(Call.Viewport[2] > 0.f ? uint32_t(Call.Viewport[2] * ScaleX) : Whole.width);
+			const int Bottom = Top + int(Call.Viewport[3] > 0.f ? uint32_t(Call.Viewport[3] * ScaleY) : Whole.height);
+			Rect.rect.offset = {std::max(Left, 0), std::max(Top, 0)};
+			Rect.rect.extent.width = uint32_t(std::max(std::min(Right, int(ActiveExtent.width)) - Rect.rect.offset.x, 0));
+			Rect.rect.extent.height = uint32_t(std::max(std::min(Bottom, int(ActiveExtent.height)) - Rect.rect.offset.y, 0));
 			Rect.baseArrayLayer = 0;
 			Rect.layerCount = 1;
-			vkCmdClearAttachments(CommandBuffer, 1, &Attachment, 1, &Rect);
+			if (Rect.rect.extent.width && Rect.rect.extent.height)
+				vkCmdClearAttachments(CommandBuffer, 1, &Attachment, 1, &Rect);
 			if (Call.OcclusionQuery >= 0 && ActiveQuery == Call.OcclusionQuery)
 			{
 				vkCmdEndQuery(CommandBuffer, OcclusionPool, ActiveQuery);
@@ -2014,16 +2028,18 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 		}
 		else
 		{
-			Viewport.width = float(TargetExtent.width);
-			Viewport.height = float(TargetExtent.height);
+			Viewport.width = float(Whole.width);
+			Viewport.height = float(Whole.height);
 		}
+		Viewport.x -= OriginX;
+		Viewport.y -= OriginY;
 		Viewport.minDepth = 0.f;
 		Viewport.maxDepth = 1.f;
 		vkCmdSetViewport(CommandBuffer, 0, 1, &Viewport);
 		VkRect2D Scissor{};
 		Scissor.extent = TargetExtent;
 		vkCmdSetScissor(CommandBuffer, 0, 1, &Scissor);
-		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, ReadsScene(Call.ShaderType) ? SceneSnapshot : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101,
+		VkDescriptorSet Descriptor = GetDescriptor(Call.Texture, ReadsScene(Call.ShaderType) ? (Hits ? nullptr : SceneSnapshot) : Call.Texture2, Call.MaskTexture, Call.LightmapTexture, Call.SpecularTexture, Call.SelfIlluminationTexture, Call.SpecularMaskTexture, Call.OpacityTexture, Call.ShaderType != 1 && Call.ShaderType != 2 && Call.ShaderType != 100 && Call.ShaderType != 101,
 			Call.ReflectionCubeTexture, Call.CombinerTexture);
 		vkCmdBindDescriptorSets(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &Descriptor, 0, nullptr);
 		float Constants[32] = {Call.Tint[0], Call.Tint[1], Call.Tint[2], Call.Tint[3], Call.AlphaTest ? Call.AlphaRef : -1.f, Call.Texture ? 1.f : 0.f,
@@ -2050,6 +2066,8 @@ bool FVulkanContext::RecordDrawCalls(const std::vector<FVulkanDrawCall>& Calls, 
 			ActiveQuery = -1;
 		}
 	}
+	if (Hits)
+		SetHit(-1);
 	return true;
 }
 
@@ -2154,30 +2172,30 @@ const FVulkanTexture* FVulkanContext::CreateRenderTarget(int Width, int Height)
 	return Result;
 }
 
-bool FVulkanContext::RecordTargetPass(const FTargetPass& Pass, FTargetGeometry& Geometry)
+bool FVulkanContext::RecordTargetPass(const FVulkanTexture* Target, const FVulkanFrame& TargetFrame, FTargetGeometry& Geometry)
 {
-	ActiveExtent = {uint32_t(Pass.Target->Width), uint32_t(Pass.Target->Height)};
-	if (!UploadFrameBuffer(Geometry.Vertices, Pass.Frame.Vertices.size() * sizeof(FVulkanVertex),
-		VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, Pass.Frame.Vertices.data()) ||
-		!UploadFrameBuffer(Geometry.Indices, Pass.Frame.Indices.size() * sizeof(uint32_t),
-			VK_BUFFER_USAGE_INDEX_BUFFER_BIT, Pass.Frame.Indices.data()))
+	ActiveExtent = {uint32_t(Target->Width), uint32_t(Target->Height)};
+	if (!UploadFrameBuffer(Geometry.Vertices, TargetFrame.Vertices.size() * sizeof(FVulkanVertex),
+		VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, TargetFrame.Vertices.data()) ||
+		!UploadFrameBuffer(Geometry.Indices, TargetFrame.Indices.size() * sizeof(uint32_t),
+			VK_BUFFER_USAGE_INDEX_BUFFER_BIT, TargetFrame.Indices.data()))
 		return false;
-	const VkBuffer VertexBuffer = Pass.Frame.Vertices.empty() ? VK_NULL_HANDLE : Geometry.Vertices.Buffer;
-	const VkBuffer IndexBuffer = Pass.Frame.Indices.empty() ? VK_NULL_HANDLE : Geometry.Indices.Buffer;
+	const VkBuffer VertexBuffer = TargetFrame.Vertices.empty() ? VK_NULL_HANDLE : Geometry.Vertices.Buffer;
+	const VkBuffer IndexBuffer = TargetFrame.Indices.empty() ? VK_NULL_HANDLE : Geometry.Indices.Buffer;
 	VkClearValue ClearValues[2]{};
-	memcpy(ClearValues[0].color.float32, Pass.Frame.ClearColor, sizeof(Pass.Frame.ClearColor));
+	memcpy(ClearValues[0].color.float32, TargetFrame.ClearColor, sizeof(TargetFrame.ClearColor));
 	ClearValues[1].depthStencil.depth = 1.f;
 	ClearValues[1].depthStencil.stencil = 0;
 	VkRenderPassBeginInfo RenderPassInfo{};
 	RenderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
 	RenderPassInfo.renderPass = RenderPass;
-	RenderPassInfo.framebuffer = Pass.Target->Framebuffer;
+	RenderPassInfo.framebuffer = Target->Framebuffer;
 	RenderPassInfo.renderArea.extent = ActiveExtent;
 	RenderPassInfo.clearValueCount = 2;
 	RenderPassInfo.pClearValues = ClearValues;
 	vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
-	ActiveTarget = Pass.Target;
-	if (!RecordDrawCalls(Pass.Frame.DrawCalls, PASS_Direct, VertexBuffer, IndexBuffer))
+	ActiveTarget = Target;
+	if (!RecordDrawCalls(TargetFrame.DrawCalls, PASS_Direct, VertexBuffer, IndexBuffer))
 		return false;
 	vkCmdEndRenderPass(CommandBuffer);
 	ActiveTarget = nullptr;
@@ -2189,13 +2207,121 @@ bool FVulkanContext::RecordTargetPass(const FTargetPass& Pass, FTargetGeometry& 
 	Barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 	Barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 	Barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	Barrier.image = Pass.Target->Image;
+	Barrier.image = Target->Image;
 	Barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 	Barrier.subresourceRange.levelCount = 1;
 	Barrier.subresourceRange.layerCount = 1;
 	vkCmdPipelineBarrier(CommandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
 		0, 0, nullptr, 0, nullptr, 1, &Barrier);
-	const_cast<FVulkanTexture*>(Pass.Target)->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	const_cast<FVulkanTexture*>(Target)->Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	return true;
+}
+
+bool FVulkanContext::RecordTargetPasses()
+{
+	if (TargetGeometryBuffers.size() < TargetPasses.size())
+		TargetGeometryBuffers.resize(TargetPasses.size());
+	for (size_t Index = 0; Index < TargetPasses.size(); ++Index)
+		if (!RecordTargetPass(TargetPasses[Index].Target, TargetPasses[Index].Frame, TargetGeometryBuffers[Index]))
+			return false;
+	return true;
+}
+
+// Ends the query of the object drawn so far and starts the one of this, -1 for none.
+void FVulkanContext::SetHit(int Hit)
+{
+	if (Hit == OpenHit)
+		return;
+	if (OpenHit >= 0)
+		vkCmdEndQuery(CommandBuffer, HitPool, uint32_t(HitQueries.size()) - 1);
+	OpenHit = Hit;
+	if (Hit < 0)
+		return;
+	vkCmdBeginQuery(CommandBuffer, HitPool, uint32_t(HitQueries.size()), 0);
+	HitQueries.push_back(Hit);
+}
+
+bool FVulkanContext::FindVisibleHits(const FVulkanFrame& InFrame, int X, int Y, int Width, int Height, std::vector<uint8_t>& Visible)
+{
+	Visible.clear();
+	if (Device == VK_NULL_HANDLE || Width <= 0 || Height <= 0)
+	{
+		Error = "Nothing to look for hits in";
+		return false;
+	}
+	uint32_t Rows = 0;
+	int Last = -1;
+	for (const FVulkanDrawCall& Call : InFrame.DrawCalls)
+	{
+		const int Hit = Call.ColorWriteEnable ? Call.Hit : -1;
+		Rows += Hit >= 0 && Hit != Last;
+		Last = Hit;
+	}
+	if (!Rows)
+		return true;
+	if (!HitTarget || HitTarget->Width != Width || HitTarget->Height != Height)
+	{
+		if (HitTarget)
+			ReleaseTexture(HitTarget);
+		HitTarget = CreateRenderTarget(Width, Height);
+	}
+	if (!Check(vkWaitForFences(Device, 1, &FrameFence, VK_TRUE, UINT64_MAX), "vkWaitForFences hits"))
+		return false;
+	vkDestroyQueryPool(Device, HitPool, nullptr);
+	HitPool = VK_NULL_HANDLE;
+	VkQueryPoolCreateInfo PoolInfo{};
+	PoolInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+	PoolInfo.queryType = VK_QUERY_TYPE_OCCLUSION;
+	PoolInfo.queryCount = Rows;
+	if (!Check(vkCreateQueryPool(Device, &PoolInfo, nullptr, &HitPool), "vkCreateQueryPool hits"))
+		return false;
+	VkCommandBufferBeginInfo BeginInfo{};
+	BeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+	BeginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+	if (!Check(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), "vkBeginCommandBuffer hits"))
+		return false;
+	ResetPendingQueries();
+	vkCmdResetQueryPool(CommandBuffer, HitPool, 0, Rows);
+	if (!UploadTextures())
+		return false;
+	Frame = &InFrame;
+	// Textures drawn for this frame are shown by it.
+	if (!RecordTargetPasses())
+		return false;
+	HitOrigin[0] = X;
+	HitOrigin[1] = Y;
+	HitQueries.clear();
+	FindingHits = true;
+	const bool Recorded = RecordTargetPass(HitTarget, InFrame, HitGeometry);
+	FindingHits = false;
+	Frame = nullptr;
+	ActiveExtent = Extent;
+	if (!Recorded || !Check(vkEndCommandBuffer(CommandBuffer), "vkEndCommandBuffer hits") ||
+		!Check(vkResetFences(Device, 1, &FrameFence), "vkResetFences hits"))
+		return false;
+	VkSubmitInfo SubmitInfo{};
+	SubmitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+	SubmitInfo.commandBufferCount = 1;
+	SubmitInfo.pCommandBuffers = &CommandBuffer;
+	if (!Check(vkQueueSubmit(Queue, 1, &SubmitInfo, FrameFence), "vkQueueSubmit hits"))
+		return false;
+	++GraphicsSubmitCount;
+	for (const FTargetPass& Pass : TargetPasses)
+		ReleaseFrame(Pass.Frame);
+	TargetPasses.clear();
+	std::vector<uint64_t> Pixels(HitQueries.size());
+	if (!Pixels.empty() && !Check(vkGetQueryPoolResults(Device, HitPool, 0, uint32_t(Pixels.size()), Pixels.size() * sizeof(Pixels[0]), Pixels.data(), sizeof(Pixels[0]),
+		VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT), "vkGetQueryPoolResults hits"))
+		return false;
+	for (size_t Index = 0; Index < Pixels.size(); ++Index)
+	{
+		const int Hit = HitQueries[Index];
+		if (!Pixels[Index])
+			continue;
+		if (size_t(Hit) >= Visible.size())
+			Visible.resize(Hit + 1);
+		Visible[Hit] = 1;
+	}
 	return true;
 }
 
@@ -2394,11 +2520,8 @@ bool FVulkanContext::Present(const FVulkanFrame* InFrame)
 	if (!UploadTextures())
 		return false;
 	const FVulkanFrame* DefaultFrame = InFrame;
-	if (TargetGeometryBuffers.size() < TargetPasses.size())
-		TargetGeometryBuffers.resize(TargetPasses.size());
-	for (size_t Index = 0; Index < TargetPasses.size(); ++Index)
-		if (!RecordTargetPass(TargetPasses[Index], TargetGeometryBuffers[Index]))
-			return false;
+	if (!RecordTargetPasses())
+		return false;
 	ActiveExtent = Extent;
 	VkBuffer VertexBuffer = VK_NULL_HANDLE;
 	VkBuffer IndexBuffer = VK_NULL_HANDLE;

@@ -796,6 +796,21 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 	GLuint Program = PrimitiveProgram;
 	glUseProgram(Program);
 	glBindVertexArray(VertexArray);
+	// One query for each row of draw calls that show the same object.
+	std::vector<std::pair<int, GLuint>> HitQueries;
+	const auto SetHit = [&](int Hit)
+	{
+		const int Current = HitQueries.empty() ? -1 : HitQueries.back().first;
+		if (Hit == Current)
+			return;
+		if (Current >= 0)
+			glEndQuery(GL_ANY_SAMPLES_PASSED);
+		HitQueries.emplace_back(Hit, 0);
+		if (Hit < 0)
+			return;
+		glGenQueries(1, &HitQueries.back().second);
+		glBeginQuery(GL_ANY_SAMPLES_PASSED, HitQueries.back().second);
+	};
 	int ActiveQuery = -1;
 	const auto StartQuery = [&](int Query)
 	{
@@ -812,10 +827,11 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 		glEndQuery(GL_ANY_SAMPLES_PASSED);
 		ActiveQuery = -1;
 	};
-	const std::vector<FOpenGLDrawCall> Sorted = Pass == PASS_All ? SceneFirst(Frame.DrawCalls) : std::vector<FOpenGLDrawCall>();
-	for (const FOpenGLDrawCall& Call : Pass == PASS_All ? Sorted : Frame.DrawCalls)
+	const bool Everything = Pass == PASS_All || Pass == PASS_Hits;
+	const std::vector<FOpenGLDrawCall> Sorted = Everything ? SceneFirst(Frame.DrawCalls) : std::vector<FOpenGLDrawCall>();
+	for (const FOpenGLDrawCall& Call : Everything ? Sorted : Frame.DrawCalls)
 	{
-		if (Pass != PASS_All && (Call.Layer == 0) != (Pass != PASS_Overlay))
+		if (!Everything && (Call.Layer == 0) != (Pass != PASS_Overlay))
 			continue;
 		if (Pass == PASS_Depth)
 		{
@@ -824,9 +840,11 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 			if (!Call.DepthWrite && !Marks)
 				continue;
 		}
+		else if (Pass == PASS_Hits)
+			SetHit(Call.ColorWriteEnable ? Call.Hit : -1);
 		else if (ReadsScene(Call.ShaderType) && !CaptureScene(Call.ShaderType, Width, Height, Pass == PASS_Scene && Multisampled.Framebuffer))
 			return false;
-		if (Pass != PASS_Depth && ActiveQuery < 0 && (Call.OcclusionQueryStart >= 0 || Call.OcclusionQuery >= 0))
+		if (Pass != PASS_Depth && Pass != PASS_Hits && ActiveQuery < 0 && (Call.OcclusionQueryStart >= 0 || Call.OcclusionQuery >= 0))
 			StartQuery(Call.OcclusionQueryStart >= 0 ? Call.OcclusionQueryStart : Call.OcclusionQuery);
 		int Viewport[4] = {0, 0, Width, Height};
 		if (Call.Viewport[2] > 0.f && Call.Viewport[3] > 0.f)
@@ -836,6 +854,16 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 				Viewport[Axis] = int(std::lround(Call.Viewport[Axis] * AxisScale));
 				Viewport[Axis + 2] = int(std::lround((Call.Viewport[Axis] + Call.Viewport[Axis + 2]) * AxisScale)) - Viewport[Axis];
 			}
+		if (Pass == PASS_Hits)
+		{
+			if (Call.Viewport[2] <= 0.f || Call.Viewport[3] <= 0.f)
+			{
+				Viewport[2] = Main.Width;
+				Viewport[3] = Main.Height;
+			}
+			Viewport[0] -= HitOrigin[0];
+			Viewport[1] -= HitOrigin[1];
+		}
 		if (Call.ClearDepth || Call.ClearStencil)
 		{
 			glEnable(GL_SCISSOR_TEST);
@@ -866,7 +894,7 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 				glViewport(Viewport[0], Viewport[1], Viewport[2], Viewport[3]);
 			}
 			if (!DepthOnly)
-				SetMaterial(Call, Pass != PASS_Depth, Width, Height, ScaleX);
+				SetMaterial(Call, Pass != PASS_Depth && Pass != PASS_Hits, Width, Height, ScaleX);
 			const GLenum Mode = Call.Topology ? GL_LINES : GL_TRIANGLES;
 			if (Call.IndexCount)
 			{
@@ -888,7 +916,44 @@ bool FOpenGLContext::DrawFrame(const FOpenGLFrame& Frame, EPass Pass, int Width,
 	}
 	if (ActiveQuery >= 0)
 		EndQuery();
+	if (Pass != PASS_Hits)
+		return true;
+	SetHit(-1);
+	for (const auto& [Hit, Query] : HitQueries)
+	{
+		GLuint Seen = 0;
+		if (Query)
+			glGetQueryObjectuiv(Query, GL_QUERY_RESULT, &Seen);
+		glDeleteQueries(1, &Query);
+		if (!Seen)
+			continue;
+		if (size_t(Hit) >= VisibleHits->size())
+			VisibleHits->resize(Hit + 1);
+		(*VisibleHits)[Hit] = 1;
+	}
 	return true;
+}
+
+bool FOpenGLContext::FindVisibleHits(const FOpenGLFrame& Frame, int X, int Y, int Width, int Height, std::vector<uint8_t>& Visible)
+{
+	Visible.clear();
+	if (!Context || Width <= 0 || Height <= 0)
+		return Fail("Nothing to look for hits in");
+	if ((Hits.Width != Width || Hits.Height != Height) && !CreateFramebuffer(Hits, Width, Height, GL_RGBA8, true))
+	{
+		DestroyFramebuffer(Hits);
+		return Fail("Incomplete framebuffer");
+	}
+	UploadTextures();
+	UploadGeometry(Frame);
+	BeginPass(Hits.Framebuffer, Frame.ClearColor);
+	OcclusionRendered = false;
+	HitOrigin[0] = X;
+	HitOrigin[1] = Y;
+	VisibleHits = &Visible;
+	const bool Result = DrawFrame(Frame, PASS_Hits, Width, Height);
+	VisibleHits = nullptr;
+	return Result;
 }
 
 bool FOpenGLContext::RenderToTexture(const FOpenGLTexture* Target, const FOpenGLFrame& Frame)
@@ -1168,7 +1233,7 @@ void FOpenGLContext::Shutdown()
 		for (auto* List : {&Textures, &Released[0], &Released[1]})
 			for (const auto& Texture : *List)
 				DestroyTexture(*Texture);
-		for (FOpenGLFramebuffer* Buffer : {&Main, &Multisampled, &Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
+		for (FOpenGLFramebuffer* Buffer : {&Main, &Hits, &Multisampled, &Scene, &Resolved, &Upscaled, &SceneDepth, &OcclusionDistance, &Occluded})
 			DestroyFramebuffer(*Buffer);
 		glDeleteTextures(1, &Snapshot);
 		glDeleteTextures(1, &WhiteCube);

@@ -96,6 +96,8 @@ public:
 	// The texture stays alive until the next frame is done, frames under construction may use it.
 	void ReleaseTexture(const FOpenGLTexture* Texture);
 	bool RenderToTexture(const FOpenGLTexture* Target, const FOpenGLFrame& Frame);
+	// Tells which of the hits (FOpenGLDrawCall::Hit) can be seen in this part of the window.
+	bool FindVisibleHits(const FOpenGLFrame& Frame, int X, int Y, int Width, int Height, std::vector<uint8_t>& Visible);
 	// The small copy of the last picture that SE_Levels was drawn over, four bytes for each pixel.
 	const std::vector<uint8_t>& GetSceneSamples() const { return SceneSamples; }
 	bool BeginOcclusionQuery(uint32_t Query);
@@ -103,7 +105,7 @@ public:
 
 private:
 	enum { NUM_TEXTURES = 10, NUM_QUERIES = 4096 };
-	enum EPass { PASS_All, PASS_Scene, PASS_Overlay, PASS_Depth };
+	enum EPass { PASS_All, PASS_Scene, PASS_Overlay, PASS_Depth, PASS_Hits };
 	enum EQueryState : uint8_t { QUERY_Idle, QUERY_Recorded, QUERY_Issued };
 
 	struct FQuery
@@ -227,6 +229,9 @@ private:
 	// then through Resolved (smaller than the window) and Upscaled (not sharpened yet) as far as they are needed.
 	// Multisampled is drawn to before the first of them that there is.
 	FOpenGLFramebuffer Main;
+	FOpenGLFramebuffer Hits;		// What is drawn at the cursor.
+	int HitOrigin[2] = {};
+	std::vector<uint8_t>* VisibleHits = nullptr;
 	FOpenGLFramebuffer Multisampled;
 	FOpenGLFramebuffer Scene;
 	FOpenGLFramebuffer Resolved;

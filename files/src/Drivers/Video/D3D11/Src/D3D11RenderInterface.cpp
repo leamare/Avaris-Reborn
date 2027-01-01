@@ -67,12 +67,8 @@ FD3D11RenderInterface::FD3D11RenderInterface(UD3D11RenderDevice* InDevice)
 void FD3D11RenderInterface::Locked(UViewport* InViewport, BYTE* InHitData, INT* InHitSize)
 {
 	Viewport = InViewport;
-	HitData = InHitData;
-	HitSize = InHitSize;
-	Hits.clear();
-	OpenHits.clear();
-	PoppedHits.clear();
-	if (HitData)
+	Hits.Begin(InHitData, InHitSize);
+	if (Hits.IsActive())
 		Pending = false;
 	DefaultTarget = FViewportRenderTarget(InViewport);
 	if (!Pending && HasDefaultFrame)
@@ -92,49 +88,13 @@ void FD3D11RenderInterface::Locked(UViewport* InViewport, BYTE* InHitData, INT* 
 // A frame that looks for hits is not shown.
 void FD3D11RenderInterface::Unlocked()
 {
-	if (!HitData)
+	if (!Hits.IsActive())
 		return;
 	std::vector<uint8_t> Visible;
-	if (!Device->GetContext()->FindVisibleHits(Frame, Viewport->HitX, Viewport->HitY, Viewport->HitXL, Viewport->HitYL, Visible))
+	if (!Device->GetContext()->FindVisibleHits(Frame, Viewport->OffsetX + Viewport->HitX, Viewport->OffsetY + Viewport->HitY, Viewport->HitXL, Viewport->HitYL, Visible))
 		GLog->Logf(TEXT("Direct3D 11 hit test failed: %s"), appFromAnsi(Device->GetContext()->GetError()));
-	INT Count = 0;
-	for (INT Index = PoppedHits.size() - 1; Index >= 0; --Index)
-	{
-		const FHit& Hit = Hits[PoppedHits[Index]];
-		if (!Hit.Forced && (PoppedHits[Index] >= (INT)Visible.size() || !Visible[PoppedHits[Index]]))
-			continue;
-		if ((INT)Hit.Data.size() <= *HitSize)
-		{
-			Count = Hit.Data.size();
-			appMemcpy(HitData, Hit.Data.data(), Count);
-		}
-		break;
-	}
-	*HitSize = Count;
-	HitData = nullptr;
-	HitSize = nullptr;
+	Hits.Finish(Visible);
 	DiscardFrame();
-}
-
-void FD3D11RenderInterface::PushHit(const BYTE* Data, INT Count)
-{
-	FHit Hit;
-	if (!OpenHits.empty())
-		Hit.Data = Hits[OpenHits.back()].Data;
-	Hit.Start = Hit.Data.size();
-	Hit.Data.insert(Hit.Data.end(), Data, Data + Count);
-	OpenHits.push_back(Hits.size());
-	Hits.push_back(std::move(Hit));
-}
-
-void FD3D11RenderInterface::PopHit(INT Count, UBOOL Force)
-{
-	check(!OpenHits.empty());
-	FHit& Hit = Hits[OpenHits.back()];
-	check(Hit.Data.size() - Hit.Start == Count);
-	Hit.Forced = Force != 0;
-	PoppedHits.push_back(OpenHits.back());
-	OpenHits.pop_back();
 }
 
 void FD3D11RenderInterface::BeginFrame()
@@ -169,7 +129,7 @@ void FD3D11RenderInterface::DrawLargeFrame()
 {
 	const size_t Limit = 64 * 1024 * 1024;
 	FD3D11Context* Context = Device ? Device->GetContext() : nullptr;
-	if (Frame.Vertices.size() * sizeof(FD3D11Vertex) < Limit || HitData || CurrentTarget || ActiveOcclusionFirst >= 0 || !Context || !Context->CanDrawInParts())
+	if (Frame.Vertices.size() * sizeof(FD3D11Vertex) < Limit || Hits.IsActive() || CurrentTarget || ActiveOcclusionFirst >= 0 || !Context || !Context->CanDrawInParts())
 		return;
 	if (!Context->Render(Frame, false))
 		GLog->Logf(TEXT("Direct3D 11 large frame failed: %s"), appFromAnsi(Context->GetError()));
@@ -3054,8 +3014,8 @@ void FD3D11RenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Firs
 		}
 	ReadStreams(Transform, FirstVertex);
 	FD3D11DrawCall Call;
-	if (!CurrentTarget && !OpenHits.empty())
-		Call.Hit = OpenHits.back();
+	if (!CurrentTarget)
+		Call.Hit = Hits.GetCurrent();
 	Call.Texture = Material.Texture;
 	Call.Texture2 = (Material.MaterialFlags & DMF_ParticleSubdivisionBlend) ? Material.Texture : Material.Texture2;
 	Call.MaskTexture = Material.MaskTexture;

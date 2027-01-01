@@ -117,6 +117,11 @@ FRenderInterface* UOpenGLRenderDevice::Lock(UViewport* Viewport, BYTE* HitData, 
 	return &RenderInterface;
 }
 
+void UOpenGLRenderDevice::Unlock(FRenderInterface*)
+{
+	RenderInterface.Unlocked();
+}
+
 void UOpenGLRenderDevice::Present(UViewport* Viewport)
 {
 	if (!Viewport || !OpenGLContext)

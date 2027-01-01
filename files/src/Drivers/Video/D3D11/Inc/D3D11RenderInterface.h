@@ -3,6 +3,7 @@
 #pragma once
 
 #include "NullRenderDevice.h"
+#include "HitStack.h"
 #include "TextureUpscale.h"
 #include "D3D11Frame.h"
 #include <list>
@@ -26,8 +27,8 @@ public:
 	// There is a frame that was not shown yet.
 	bool HasPendingFrame() const { return Pending; }
 	void DrawLargeFrame();
-	void PushHit(const BYTE* Data, INT Count);
-	void PopHit(INT Count, UBOOL Force);
+	void PushHit(const BYTE* Data, INT Count) { Hits.Push(Data, Count); }
+	void PopHit(INT Count, UBOOL Force) { Hits.Pop(Count, Force); }
 
 	void PushState();
 	void PopState();
@@ -293,18 +294,7 @@ private:
 	bool DecodedVerticesValid = false;
 	uint64_t DecodedStreamRebuilds = 0;
 
-	// What the draw calls between a push and its pop belong to. The last one popped of those that can be seen counts.
-	struct FHit
-	{
-		std::vector<BYTE> Data;		// Of itself and all it is in.
-		size_t Start = 0;			// Of its own part.
-		bool Forced = false;
-	};
-	std::vector<FHit> Hits;
-	std::vector<INT> OpenHits;
-	std::vector<INT> PoppedHits;
-	BYTE* HitData = nullptr;
-	INT* HitSize = nullptr;
+	FHitStack Hits;
 
 	UD3D11RenderDevice* Device;
 	UViewport* Viewport = nullptr;

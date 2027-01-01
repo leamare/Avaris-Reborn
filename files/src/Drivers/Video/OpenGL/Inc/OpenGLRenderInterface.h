@@ -3,6 +3,7 @@
 #pragma once
 
 #include "NullRenderDevice.h"
+#include "HitStack.h"
 #include "TextureUpscale.h"
 #include "OpenGLFrame.h"
 #include <list>
@@ -21,7 +22,9 @@ public:
 	explicit FOpenGLRenderInterface(UOpenGLRenderDevice* InDevice);
 
 	void Locked(UViewport* InViewport, BYTE* InHitData, INT* InHitSize);
-	void Unlocked() {}
+	void Unlocked();
+	void PushHit(const BYTE* Data, INT Count) { Hits.Push(Data, Count); }
+	void PopHit(INT Count, UBOOL Force) { Hits.Pop(Count, Force); }
 	const FOpenGLFrame& GetFrame() { Pending = false; return Frame; }
 
 	void PushState();
@@ -287,6 +290,8 @@ private:
 	size_t DecodedStreamBytes = 0;
 	bool DecodedVerticesValid = false;
 	uint64_t DecodedStreamRebuilds = 0;
+
+	FHitStack Hits;
 
 	UOpenGLRenderDevice* Device;
 	UViewport* Viewport = nullptr;

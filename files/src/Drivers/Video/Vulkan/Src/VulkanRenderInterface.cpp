@@ -61,9 +61,12 @@ FVulkanRenderInterface::FVulkanRenderInterface(UVulkanRenderDevice* InDevice)
 {
 }
 
-void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
+void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE* InHitData, INT* InHitSize)
 {
 	Viewport = InViewport;
+	Hits.Begin(InHitData, InHitSize);
+	if (Hits.IsActive())
+		Pending = false;
 	if (Device)
 		Device->GetContext()->BeginTargetBatch();
 	DefaultTarget = FViewportRenderTarget(InViewport);
@@ -81,6 +84,18 @@ void FVulkanRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
 		RenderTrace::BeginFrame("Vulkan", InViewport ? InViewport->FrameCount : 0);
 	}
 	ResetViewport();
+}
+
+// A frame that looks for hits is not shown.
+void FVulkanRenderInterface::Unlocked()
+{
+	if (!Hits.IsActive())
+		return;
+	std::vector<uint8_t> Visible;
+	if (!Device->GetContext()->FindVisibleHits(Frame, Viewport->OffsetX + Viewport->HitX, Viewport->OffsetY + Viewport->HitY, Viewport->HitXL, Viewport->HitYL, Visible))
+		GLog->Logf(TEXT("Vulkan hit test failed: %s"), appFromAnsi(Device->GetContext()->GetError()));
+	Hits.Finish(Visible);
+	DiscardFrame();
 }
 
 void FVulkanRenderInterface::BeginFrame()
@@ -2986,6 +3001,8 @@ void FVulkanRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 		}
 	ReadStreams(Transform, FirstVertex);
 	FVulkanDrawCall Call;
+	if (!CurrentTarget)
+		Call.Hit = Hits.GetCurrent();
 	Call.Texture = Material.Texture;
 	Call.Texture2 = (Material.MaterialFlags & VMF_ParticleSubdivisionBlend) ? Material.Texture : Material.Texture2;
 	Call.MaskTexture = Material.MaskTexture;

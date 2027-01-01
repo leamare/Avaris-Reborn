@@ -62,9 +62,12 @@ FOpenGLRenderInterface::FOpenGLRenderInterface(UOpenGLRenderDevice* InDevice)
 {
 }
 
-void FOpenGLRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
+void FOpenGLRenderInterface::Locked(UViewport* InViewport, BYTE* InHitData, INT* InHitSize)
 {
 	Viewport = InViewport;
+	Hits.Begin(InHitData, InHitSize);
+	if (Hits.IsActive())
+		Pending = false;
 	DefaultTarget = FViewportRenderTarget(InViewport);
 	if (!Pending && HasDefaultFrame)
 	{
@@ -78,6 +81,18 @@ void FOpenGLRenderInterface::Locked(UViewport* InViewport, BYTE*, INT*)
 		RenderTrace::BeginFrame("OpenGL ES", InViewport ? InViewport->FrameCount : 0);
 	}
 	ResetViewport();
+}
+
+// A frame that looks for hits is not shown.
+void FOpenGLRenderInterface::Unlocked()
+{
+	if (!Hits.IsActive())
+		return;
+	std::vector<uint8_t> Visible;
+	if (!Device->GetContext()->FindVisibleHits(Frame, Viewport->OffsetX + Viewport->HitX, Viewport->OffsetY + Viewport->HitY, Viewport->HitXL, Viewport->HitYL, Visible))
+		GLog->Logf(TEXT("OpenGL ES hit test failed: %s"), appFromAnsi(Device->GetContext()->GetError()));
+	Hits.Finish(Visible);
+	DiscardFrame();
 }
 
 void FOpenGLRenderInterface::BeginFrame()
@@ -2966,6 +2981,8 @@ void FOpenGLRenderInterface::DrawPrimitive(EPrimitiveType PrimitiveType, INT Fir
 	FMatrix Transform = State.Local * State.Camera * State.Projection;
 	ReadStreams(Transform, FirstVertex);
 	FOpenGLDrawCall Call;
+	if (!CurrentTarget)
+		Call.Hit = Hits.GetCurrent();
 	Call.Texture = Material.Texture;
 	Call.Texture2 = (Material.MaterialFlags & OMF_ParticleSubdivisionBlend) ? Material.Texture : Material.Texture2;
 	Call.MaskTexture = Material.MaskTexture;

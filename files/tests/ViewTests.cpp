@@ -4,8 +4,10 @@
 #include "FConfigCacheIni.h"
 #include "Messages.h"
 #include "SystemFiles.h"
+#include "HitStack.h"
 
 #include <stdio.h>
+#include <string>
 #include <unistd.h>
 
 extern "C" { TCHAR GPackage[] = TEXT("ViewTests"); }
@@ -270,6 +272,42 @@ static void TestHits()
 	Expect(!Witness.Name.Len(), "half a stack is none");
 }
 
+// What a renderer answers: 0 is around 1 and 2, 2 is around 3, and 4 stands alone.
+static void TestHitStack()
+{
+	const auto Answer = [](std::vector<uint8_t> Visible, UBOOL ForceAlone = 0, INT Room = 16)
+	{
+		FHitStack Stack;
+		BYTE Data[16] = {};
+		INT Size = Room;
+		Stack.Begin(Data, &Size);
+		const auto Push = [&Stack](BYTE Name) { Stack.Push(&Name, 1); };
+		Push('a');
+		Push('b');
+		Stack.Pop(1, 0);
+		Push('c');
+		Push('d');
+		Expect(Stack.GetCurrent() == 3, "the innermost is drawn");
+		Stack.Pop(1, 0);
+		Stack.Pop(1, 0);
+		Stack.Pop(1, 0);
+		Push('e');
+		Stack.Pop(1, ForceAlone);
+		Expect(Stack.GetCurrent() == -1, "nothing is left");
+		Stack.Finish(Visible);
+		Expect(!Stack.IsActive(), "the answer ends the search");
+		return std::string((char*)Data, Size);
+	};
+	Expect(Answer({}) == "", "nothing seen");
+	Expect(Answer({1}) == "a", "only what is around the others");
+	Expect(Answer({1, 1}) == "ab", "what is inside goes before what is around it");
+	Expect(Answer({1, 1, 1}) == "ac", "the later one goes before the earlier one");
+	Expect(Answer({1, 1, 0, 1}) == "acd", "with all it is in");
+	Expect(Answer({1, 1, 1, 1, 1}) == "e", "the last one");
+	Expect(Answer({1}, 1) == "e", "seen or not");
+	Expect(Answer({1, 1, 0, 1}, 0, 2) == "", "no room");
+}
+
 int main()
 {
 	static FSystemFileManager Files;
@@ -286,6 +324,7 @@ int main()
 	TestClientCommands();
 	TestSplitScreen();
 	TestHits();
+	TestHitStack();
 	printf("ViewTests: %i failures\n", Failures);
 	fflush(NULL);
 	_exit(Failures ? 1 : 0);

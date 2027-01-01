@@ -136,6 +136,11 @@ FRenderInterface* UVulkanRenderDevice::Lock(UViewport* Viewport, BYTE* HitData, 
 	return &RenderInterface;
 }
 
+void UVulkanRenderDevice::Unlock(FRenderInterface*)
+{
+	RenderInterface.Unlocked();
+}
+
 void UVulkanRenderDevice::Present(UViewport* Viewport)
 {
 	if (!Viewport || !VulkanContext)

@@ -170,6 +170,7 @@ struct FOpenGLDrawCall
 	uint32_t ClearStencilValue = 0;
 	int OcclusionQuery = -1;
 	int OcclusionQueryStart = -1;
+	int Hit = -1;		// What it shows of the objects the cursor is looking for.
 	int StencilTest = 0;
 	GLenum StencilCompare = GL_ALWAYS;
 	GLenum StencilFail = GL_KEEP;

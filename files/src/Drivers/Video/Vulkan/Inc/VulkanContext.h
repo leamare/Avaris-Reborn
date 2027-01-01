@@ -197,6 +197,7 @@ struct FVulkanDrawCall
 	uint32_t ClearStencilValue = 0;
 	int OcclusionQuery = -1;
 	int OcclusionQueryStart = -1;
+	int Hit = -1;		// What it shows of the objects the cursor is looking for.
 	int StencilTest = 0;
 	VkCompareOp StencilCompare = VK_COMPARE_OP_ALWAYS;
 	VkStencilOp StencilFail = VK_STENCIL_OP_KEEP;
@@ -259,6 +260,8 @@ public:
 	}
 	uint64_t GetGraphicsSubmitCount() const { return GraphicsSubmitCount; }
 	bool RenderToTexture(const FVulkanTexture* Target, const FVulkanFrame& Frame);
+	// Tells which of the hits (FVulkanDrawCall::Hit) can be seen in this part of the window.
+	bool FindVisibleHits(const FVulkanFrame& Frame, int X, int Y, int Width, int Height, std::vector<uint8_t>& Visible);
 	bool SetAntiAliasingMode(int Mode);
 	int GetAntiAliasingMode() const { return SceneSettings.AntiAliasing; }
 	bool SetSceneSettings(const FVulkanSceneSettings& Settings);
@@ -353,7 +356,9 @@ private:
 		FVulkanGeometryBuffer Vertices;
 		FVulkanGeometryBuffer Indices;
 	};
-	bool RecordTargetPass(const FTargetPass& Pass, FTargetGeometry& Geometry);
+	bool RecordTargetPass(const FVulkanTexture* Target, const FVulkanFrame& TargetFrame, FTargetGeometry& Geometry);
+	bool RecordTargetPasses();
+	void SetHit(int Hit);
 	bool UploadTextures();
 	bool CreateBuffer(VkDeviceSize Size, VkBufferUsageFlags Usage, VkBuffer& Buffer, VkDeviceMemory& Memory, const void* Data);
 	bool UploadFrameBuffer(FVulkanGeometryBuffer& Target, VkDeviceSize Size, VkBufferUsageFlags Usage, const void* Data);
@@ -436,6 +441,14 @@ private:
 	EPass ActivePass = PASS_Direct;
 	std::deque<FTargetPass> TargetPasses;
 	bool TargetBatchActive = false;
+	// While looking for hits: one query for each row of draw calls that show the same object.
+	bool FindingHits = false;
+	const FVulkanTexture* HitTarget = nullptr;	// What is drawn at the cursor.
+	FTargetGeometry HitGeometry;
+	int HitOrigin[2] = {};
+	VkQueryPool HitPool = VK_NULL_HANDLE;
+	std::vector<int> HitQueries;
+	int OpenHit = -1;
 	uint64_t GraphicsSubmitCount = 0;
 	VkBuffer ReadbackBuffer = VK_NULL_HANDLE;
 	VkDeviceMemory ReadbackMemory = VK_NULL_HANDLE;

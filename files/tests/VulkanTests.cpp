@@ -2442,6 +2442,49 @@ int main()
 		}
 	}
 
+	// What lies under the cursor: 0 everywhere, 1 before it on the left, 2 behind them, 3 on the right after the depth was
+	// cleared there, 4 without color.
+	{
+		const float White[4] = {1.f, 1.f, 1.f, 1.f};
+		const float Width = Context.GetWidth(), Height = Context.GetHeight();
+		FVulkanFrame Looking;
+		const auto Add = [&](int Hit, float Depth, float Left, float Right)
+		{
+			AddDepthTriangle(Looking, Depth, White);
+			FVulkanDrawCall& Call = Looking.DrawCalls.back();
+			Call.Hit = Hit;
+			Call.Viewport[0] = Left;
+			Call.Viewport[2] = Right - Left;
+			Call.Viewport[3] = Height;
+		};
+		Add(0, 0.5f, 0.f, Width);
+		Looking.DrawCalls.back().Viewport[2] = Looking.DrawCalls.back().Viewport[3] = 0.f;
+		Add(1, 0.25f, 0.f, Width / 2);
+		Add(2, 0.75f, 0.f, Width);
+		FVulkanDrawCall Clear;
+		Clear.ClearDepth = 1;
+		Clear.ClearDepthValue = 1.f;
+		Clear.Viewport[0] = Clear.Viewport[2] = Width / 2;
+		Clear.Viewport[3] = Height;
+		Looking.DrawCalls.push_back(Clear);
+		Add(3, 0.9f, 0.f, Width);
+		Add(4, 0.1f, 0.f, Width);
+		Looking.DrawCalls.back().ColorWriteEnable = 0;
+		const int Places[][2] = {{int(Width) / 4, int(Height) / 2}, {int(Width) - 2, int(Height) - 2}, {-20, -20}};
+		const std::vector<uint8_t> Expected[] = {{1, 1}, {1, 0, 0, 1}, {}};
+		for (int Place = 0; Place < 3; ++Place)
+		{
+			std::vector<uint8_t> Visible;
+			if (Context.FindVisibleHits(Looking, Places[Place][0], Places[Place][1], 2, 2, Visible) && Visible == Expected[Place])
+				continue;
+			fprintf(stderr, "Hits at %d,%d:", Places[Place][0], Places[Place][1]);
+			for (uint8_t Seen : Visible)
+				fprintf(stderr, " %d", Seen);
+			fprintf(stderr, " error=%s\n", Context.GetError());
+			return 1;
+		}
+	}
+
 	const FVulkanTexture* BatchedA = Context.CreateRenderTarget(64, 64);
 	const FVulkanTexture* BatchedB = Context.CreateRenderTarget(64, 64);
 	Context.BeginTargetBatch();
