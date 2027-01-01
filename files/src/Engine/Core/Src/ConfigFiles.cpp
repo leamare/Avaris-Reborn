@@ -480,9 +480,10 @@ void FConfigCacheIni::SetFloat(const TCHAR* Section, const TCHAR* Key, FLOAT Val
 	SetString(Section, Key, *FString::Printf(TEXT("%f"), Value), Filename);
 }
 
+// Not in the language of the player, it can change before this is read again.
 void FConfigCacheIni::SetBool(const TCHAR* Section, const TCHAR* Key, UBOOL Value, const TCHAR* Filename)
 {
-	SetString(Section, Key, Value ? GTrue : GFalse, Filename);
+	SetString(Section, Key, Value ? TEXT("True") : TEXT("False"), Filename);
 }
 
 void FConfigCacheIni::SetArray(const TCHAR* Section, const TCHAR* Key, const TArray<FString>& Values, const TCHAR* Filename)

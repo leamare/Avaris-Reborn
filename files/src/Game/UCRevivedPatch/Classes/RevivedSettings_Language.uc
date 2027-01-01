@@ -14,6 +14,7 @@ struct NativeName
 var() moTextOption		txt_Texts;
 var() moTextOption		txt_Voices;
 var() moCheckbox		chk_Subtitles;
+var() moCheckbox		chk_MapNames;
 var() array<NativeName>	Names;
 var() localized string	RussianName;	// in letters that the current language has
 
@@ -22,6 +23,7 @@ function InitOptions()
 	pnl_Options.AddItem( txt_Texts );
 	pnl_Options.AddItem( txt_Voices );
 	pnl_Options.AddItem( chk_Subtitles );
+	pnl_Options.AddItem( chk_MapNames );
 
 	AddLanguages(txt_Texts, "LANGUAGES");
 	AddLanguages(txt_Voices, "VOICES");
@@ -66,6 +68,7 @@ function ShowSettings()
 		txt_Texts.SetItem("int", true, true, true);
 		txt_Voices.SetItem("auto", true, true, true);
 		chk_Subtitles.SetValue(true, true);
+		chk_MapNames.SetValue(true, true);
 		return;
 	}
 	ShowValue(txt_Texts, PlayerOwner().ConsoleCommand("LANGUAGE"));
@@ -74,6 +77,7 @@ function ShowSettings()
 	else
 		ShowValue(txt_Voices, GetEngineSetting(AUDIO, "VoiceLanguage"));
 	chk_Subtitles.SetValue(CurrentProfile.GetCinematicCaptions(), true);
+	chk_MapNames.SetValue(bool(PlayerOwner().ConsoleCommand("MAPNAMES")), true);
 }
 
 function SaveSettings( optional bool bNoWrite )
@@ -85,6 +89,7 @@ function SaveSettings( optional bool bNoWrite )
 		Voices = "";
 	SetEngineSetting(AUDIO, "VoiceLanguage", Voices);
 	PlayerOwner().ConsoleCommand("savedisplay");
+	PlayerOwner().ConsoleCommand("MAPNAMES" @ chk_MapNames.IsChecked());
 	CurrentProfile.SetCinematicCaptions(chk_Subtitles.IsChecked());
 	Super.SaveSettings(bNoWrite);
 
@@ -101,6 +106,7 @@ event Free()
 	txt_Texts = None;
 	txt_Voices = None;
 	chk_Subtitles = None;
+	chk_MapNames = None;
 
 	Super.Free();
 }
@@ -117,7 +123,7 @@ defaultproperties
 
 	Begin Object Class=ItemSelectionPanel Name=MainOptionPanel
 		WinWidth=0.640625
-		WinHeight=0.25
+		WinHeight=0.33
 		WinLeft=0.071875
 		WinTop=0.257708
 		ItemSpacing=14
@@ -172,4 +178,20 @@ defaultproperties
 		ComponentJustification=TXTA_Center
 	End Object
 	chk_Subtitles=SubtitlesCheckbox
+
+	Begin Object Class=moCheckbox Name=MapNamesCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=3
+		Caption="TRANSLATE MAP NAMES"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="OFF: THE MAPS KEEP THEIR ENGLISH NAMES"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_MapNames=MapNamesCheckbox
 }

@@ -304,6 +304,8 @@ VoicesOption.Hint="SPRACHE DES ANSAGERS, DER CHARAKTERE UND DER FILME"
 VoicesOption.Items[0]=(Item="WIE DIE TEXTE")
 SubtitlesCheckbox.Caption="UNTERTITEL IN FILMEN"
 SubtitlesCheckbox.Hint="ZEIGT, WAS IN DEN FILMEN DER STORY GESPROCHEN WIRD"
+MapNamesCheckbox.Caption="KARTENNAMEN ÜBERSETZEN"
+MapNamesCheckbox.Hint="AUS: DIE KARTEN BEHALTEN IHRE ENGLISCHEN NAMEN"
 
 [RevivedSettings_Main]
 ProfileButton.Caption="PROFIL"

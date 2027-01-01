@@ -304,6 +304,8 @@ VoicesOption.Hint="IDIOMA DEL LOCUTOR, LOS PERSONAJES Y LAS PELÍCULAS"
 VoicesOption.Items[0]=(Item="COMO LOS TEXTOS")
 SubtitlesCheckbox.Caption="SUBTÍTULOS"
 SubtitlesCheckbox.Hint="MUESTRA LO QUE SE DICE EN LAS PELÍCULAS DE LA HISTORIA"
+MapNamesCheckbox.Caption="TRADUCIR NOMBRES DE MAPAS"
+MapNamesCheckbox.Hint="NO: LOS MAPAS CONSERVAN SU NOMBRE EN INGLÉS"
 
 [RevivedSettings_Main]
 ProfileButton.Caption="PERFIL"

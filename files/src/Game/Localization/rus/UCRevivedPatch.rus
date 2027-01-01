@@ -304,6 +304,8 @@ VoicesOption.Hint="Язык комментатора, персонажей и р
 VoicesOption.Items[0]=(Item="Как у текста")
 SubtitlesCheckbox.Caption="Субтитры в роликах"
 SubtitlesCheckbox.Hint="Показывать речь в сюжетных роликах"
+MapNamesCheckbox.Caption="Переводить названия карт"
+MapNamesCheckbox.Hint="Если выключить, названия карт останутся английскими"
 
 [RevivedSettings_Main]
 ProfileButton.Caption="Профиль"

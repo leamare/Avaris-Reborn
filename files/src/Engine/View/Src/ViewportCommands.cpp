@@ -103,6 +103,22 @@ static UBOOL UseLanguage(UViewport*, const TCHAR* Text, FOutputDevice& Ar)
 	return 1;
 }
 
+// MAPNAMES tells if the names of maps are translated, MAPNAMES True or False changes it.
+static UBOOL TranslateMapNames(UViewport*, const TCHAR* Text, FOutputDevice& Ar)
+{
+	const FString Wanted = ParseToken(Text, 0);
+	if (Wanted.Len())
+	{
+		// The scripts of the game write it in the language of the player.
+		GConfig->SetBool(TEXT("Engine.Engine"), TEXT("TranslateMapNames"), Wanted == TEXT("True") || Wanted == GTrue);
+		GConfig->Flush(0);
+	}
+	UBOOL Translated = 1;
+	GConfig->GetBool(TEXT("Engine.Engine"), TEXT("TranslateMapNames"), Translated);
+	Ar.Log(Translated ? TEXT("True") : TEXT("False"));
+	return 1;
+}
+
 static UBOOL GetPing(UViewport*, const TCHAR*, FOutputDevice& Ar)
 {
 	Ar.Log(TEXT("0"));
@@ -413,6 +429,7 @@ static const FViewportCommand Commands[] =
 	{ TEXT("LANGUAGES"),		GetLanguages },
 	{ TEXT("VOICES"),			GetVoices },
 	{ TEXT("LANGUAGE"),			UseLanguage },
+	{ TEXT("MAPNAMES"),			TranslateMapNames },
 	{ TEXT("GETPING"),			GetPing },
 	{ TEXT("INJECT"),			Inject },
 	{ TEXT("NETSPEED"),			NetSpeed },

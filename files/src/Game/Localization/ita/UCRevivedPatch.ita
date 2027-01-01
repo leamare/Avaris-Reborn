@@ -304,6 +304,8 @@ VoicesOption.Hint="LINGUA DI ANNUNCIATORE, PERSONAGGI E FILMATI"
 VoicesOption.Items[0]=(Item="COME I TESTI")
 SubtitlesCheckbox.Caption="SOTTOTITOLI FILMATI"
 SubtitlesCheckbox.Hint="MOSTRA I DIALOGHI NEI FILMATI DELLA STORIA"
+MapNamesCheckbox.Caption="TRADUCI I NOMI DELLE MAPPE"
+MapNamesCheckbox.Hint="NO: LE MAPPE MANTENGONO IL NOME INGLESE"
 
 [RevivedSettings_Main]
 ProfileButton.Caption="PROFILO"

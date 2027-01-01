@@ -147,6 +147,19 @@ namespace
             Put((std::string(UObject::GetLocalizationFolder()) + "Game.fra"), "[General]\nHello=Bonjour\n");
         Expect(!std::strcmp(LocalizeGeneral(TEXT("Hello"), TEXT("Game")), "Bonjour"), "a text of the language was not found");
         Expect(!std::strcmp(LocalizeGeneral(TEXT("Only"), TEXT("Game")), "Only English"), "a text without translation was not found in English");
+
+        // The names of maps can stay in English while the rest is translated.
+        const std::string Texts = UObject::GetLocalizationFolder();
+        Put((Folder + "DM-Fury.int"), "[LevelInfo0]\nTitle=Fury\n[LevelSummary]\nTitle=Fury\n[ZoneInfo0]\nLocationName=Hall\n");
+        Put((Texts + "DM-Fury.fra"), "[LevelInfo0]\nTitle=Furie\n[LevelSummary]\nTitle=Furie\n[ZoneInfo0]\nLocationName=Salle\n");
+        Put((Texts + "DM-Deck_16.fra"), "[LevelSummary]\nTitle=Pont\n");
+        const auto Shows = [](const TCHAR* Section, const TCHAR* Key, const TCHAR* Map, const char* Wanted) { return !std::strcmp(Localize(Section, Key, Map), Wanted); };
+        Expect(Shows(TEXT("LevelSummary"), TEXT("Title"), TEXT("DM-Fury"), "Furie") && Shows(TEXT("LevelInfo0"), TEXT("Title"), TEXT("DM-Fury"), "Furie"), "the name of a map is not translated");
+        GConfig->SetBool(TEXT("Engine.Engine"), TEXT("TranslateMapNames"), 0);
+        Expect(Shows(TEXT("LevelSummary"), TEXT("Title"), TEXT("DM-Fury"), "Fury") && Shows(TEXT("LevelInfo0"), TEXT("Title"), TEXT("DM-Fury"), "Fury"), "the name of a map is translated against the wish");
+        Expect(Shows(TEXT("LevelSummary"), TEXT("Title"), TEXT("DM-Deck_16"), "Deck 16"), "a map without an English name has none");
+        Expect(Shows(TEXT("ZoneInfo0"), TEXT("LocationName"), TEXT("DM-Fury"), "Salle") && Shows(TEXT("General"), TEXT("Hello"), TEXT("Game"), "Bonjour"), "more than the names of maps stays in English");
+        GConfig->SetBool(TEXT("Engine.Engine"), TEXT("TranslateMapNames"), 1);
         UObject::SetLanguage(TEXT("int"));
     }
 }

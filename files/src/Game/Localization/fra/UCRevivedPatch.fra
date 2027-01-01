@@ -304,6 +304,8 @@ VoicesOption.Hint="LANGUE DU COMMENTATEUR, DES PERSONNAGES ET DES FILMS"
 VoicesOption.Items[0]=(Item="COMME LES TEXTES")
 SubtitlesCheckbox.Caption="SOUS-TITRES DES FILMS"
 SubtitlesCheckbox.Hint="MONTRE CE QUI EST DIT DANS LES FILMS DE L'HISTOIRE"
+MapNamesCheckbox.Caption="TRADUIRE LES NOMS DES CARTES"
+MapNamesCheckbox.Hint="NON : LES CARTES GARDENT LEUR NOM ANGLAIS"
 
 [RevivedSettings_Main]
 ProfileButton.Caption="PROFIL"
