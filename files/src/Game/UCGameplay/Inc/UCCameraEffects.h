@@ -29,6 +29,7 @@ public:
 	BYTE		AlwaysOnAlphaRef GCC_PACK(4), DefaultAlphaRef;
 
 	UUCScreenDOF() {}
+	void PostRender(UViewport* Viewport, FRenderInterface* RI);
 };
 
 class UCGAMEPLAY_API UUCScreenMotionBlur : public UCameraEffect

@@ -41,6 +41,14 @@ vec3 Glow(vec3 Scene, vec2 ViewToScene, float Aspect, float Height)
     Marked *= 0.1155;
     return Scene + Bright * Options4.y * Options4.w + Marked * Options4.z;
 }
+// The picture with a quarter of the lines and columns of a screen with 480 lines, a little softer.
+vec3 Blurred(vec2 ViewToScene, float Aspect, float Height)
+{
+    float Level = max(log2(Height / 120.0), 0.0);
+    vec2 Offset = vec2(Aspect, 1.0) / 120.0 * ViewToScene * 0.25;
+    return 0.25 * (SceneCopy(TextureUV + Offset, Level).rgb + SceneCopy(TextureUV - Offset, Level).rgb +
+        SceneCopy(TextureUV + vec2(Offset.x, -Offset.y), Level).rgb + SceneCopy(TextureUV + vec2(-Offset.x, Offset.y), Level).rgb);
+}
 vec3 ScreenEffect(int Effect)
 {
     vec3 Scene = SceneCopy(TextureUV, 0.0).rgb;
@@ -60,5 +68,7 @@ vec3 ScreenEffect(int Effect)
     if (Effect == 105)
         return SceneCopy(TextureUV, 0.0).rgb * Options4.x + SceneCopy(TextureUV2, 0.0).rgb * Options4.y +
             SceneCopy(TextureUV3, 0.0).rgb * Options4.z + SceneCopy(TextureUV5, 0.0).rgb * Options4.w;
+    if (Effect == 107)
+        return mix(Scene, Blurred(ScenePixel / ViewPixel, Aspect, 1.0 / abs(ViewPixel.y)) * Options4.xyz, VertexColor.a * Options4.w);
     return pow(clamp((Scene - Options4.x) * Options4.y, 0.0, 1.0), vec3(Options4.z));
 }

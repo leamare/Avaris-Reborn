@@ -5,7 +5,7 @@
 class RevivedSettings_Graphics extends RevivedSettings_PageBase;
 
 var() moTextOption		txt_RenderScale, txt_Upscaling, txt_AntiAliasing;
-var() moCheckbox		chk_Glow, chk_Contrast;
+var() moCheckbox		chk_Glow, chk_Contrast, chk_Focus;
 var() GUILabelButton	btn_Textures, btn_Detail;
 
 var localized string	TemporalUpscalingText, TemporalUpscalingHint;
@@ -31,6 +31,7 @@ function InitOptions()
 	{
 		pnl_Options.AddItem( chk_Glow );
 		pnl_Options.AddItem( chk_Contrast );
+		pnl_Options.AddItem( chk_Focus );
 	}
 	pnl_Options.AddItem( btn_Textures );
 	pnl_Options.AddItem( btn_Detail );
@@ -55,6 +56,7 @@ function ShowSettings()
 		ShowValue(txt_AntiAliasing, 1);
 		chk_Glow.SetValue(true, true);
 		chk_Contrast.SetValue(true, true);
+		chk_Focus.SetValue(true, true);
 		return;
 	}
 
@@ -66,6 +68,7 @@ function ShowSettings()
 		ShowValue(txt_AntiAliasing, GetEngineSetting(RENDERER, "AntiAliasing"));
 	chk_Glow.SetValue(int(GetEngineSetting(RENDERER, "Glow")) != 0, true);
 	chk_Contrast.SetValue(int(GetEngineSetting(RENDERER, "SceneContrast")) != 0, true);
+	chk_Focus.SetValue(int(GetEngineSetting(RENDERER, "DepthOfField")) != 0, true);
 }
 
 function SaveSettings( optional bool bNoWrite )
@@ -80,6 +83,7 @@ function SaveSettings( optional bool bNoWrite )
 	{
 		SetEngineSetting(RENDERER, "Glow", int(chk_Glow.IsChecked()));
 		SetEngineSetting(RENDERER, "SceneContrast", int(chk_Contrast.IsChecked()));
+		SetEngineSetting(RENDERER, "DepthOfField", int(chk_Focus.IsChecked()));
 	}
 	PlayerOwner().ConsoleCommand("savedisplay");
 
@@ -104,6 +108,7 @@ event Free()
 	txt_AntiAliasing = None;
 	chk_Glow = None;
 	chk_Contrast = None;
+	chk_Focus = None;
 	btn_Textures = None;
 	btn_Detail = None;
 
@@ -219,13 +224,29 @@ defaultproperties
 	End Object
 	chk_Contrast=ContrastCheckbox
 
+	Begin Object Class=moCheckbox Name=FocusCheckbox
+		WinLeft=49
+		WinTop=141
+		WinWidth=370
+		WinHeight=0.045833
+		TabOrder=5
+		Caption="DEPTH OF FIELD"
+		LabelStyleName="Sui24pt_C8C8C8FF"
+		Hint="SOFTENS WHAT IS FAR AWAY"
+		OnChange=ValueChange
+		bPropagateState=false
+		CaptionWidth=0.9
+		ComponentJustification=TXTA_Center
+	End Object
+	chk_Focus=FocusCheckbox
+
 	Begin Object Class=GUILabelButton Name=TexturesButton
 		WinLeft=49
 		WinTop=141
 		Caption="TEXTURES"
 		Hint="SHARPNESS OF TEXTURES, MENUS AND HUD"
 		OnClick=ButtonClick
-		TabOrder=5
+		TabOrder=6
 	End Object
 	btn_Textures=TexturesButton
 
@@ -235,7 +256,7 @@ defaultproperties
 		Caption="DETAIL"
 		Hint="CONFIGURE WORLD, LIGHTS AND EFFECTS"
 		OnClick=ButtonClick
-		TabOrder=6
+		TabOrder=7
 	End Object
 	btn_Detail=DetailButton
 }

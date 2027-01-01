@@ -32,6 +32,7 @@ class VULKANDRV_API UVulkanRenderDevice : public UNullRenderDevice
 	// Effects over the whole view: light around what is bright, and the brightness fitted to the screen.
 	BYTE Glow;
 	BYTE SceneContrast;
+	BYTE DepthOfField;
 	INT LevelOfAnisotropy;
 	void ApplyTextureSettings();
 	UBOOL ApplySceneSettings();

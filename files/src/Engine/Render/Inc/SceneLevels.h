@@ -3,7 +3,7 @@
 #define AVARIS_SCENELEVELS_H
 
 // Over the current view. bSpareMarked: not over what has SPARED_BY_EFFECTS in the stencil.
-ENGINE_API UBOOL DrawScreenEffect(FRenderInterface* RI, const FScreenEffect& Effect, UBOOL bSpareMarked = 0);
+ENGINE_API UBOOL DrawScreenEffect(FRenderInterface* RI, const FScreenEffect& Effect, UBOOL bSpareMarked = 0, const FScreenLayer* Layers = NULL, INT NumLayers = 1);
 
 // Stretches the brightness of the scene over that of the screen, slowly, like an eye that gets used to a place.
 class ENGINE_API FSceneLevels

@@ -290,7 +290,7 @@ void main()
         OutputColor = Base;
         return;
     }
-    if (SkinShader >= 102 && SkinShader <= 106)
+    if (SkinShader >= 102 && SkinShader <= 107)
     {
         OutputColor = vec4(ScreenEffect(SkinShader), 1.0);
         return;

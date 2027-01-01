@@ -1645,7 +1645,8 @@ FMatrix FOpenGLRenderInterface::SceneFromView()
 
 UBOOL FOpenGLRenderInterface::SetScreenEffect(const FScreenEffect& Effect)
 {
-	if (CurrentTarget || (Device && ((Effect.Kind == SE_Glow && !Device->Glow) || (Effect.Kind == SE_Levels && !Device->SceneContrast))))
+	if (CurrentTarget || (Device && ((Effect.Kind == SE_Glow && !Device->Glow) || (Effect.Kind == SE_Levels && !Device->SceneContrast)
+		|| (Effect.Kind == SE_Blurred && !Device->DepthOfField))))
 		return 0;
 	const FLOAT Time = Viewport ? Viewport->GetMaterialTime() : 0.f;
 	Material = FMaterialState();
@@ -1686,6 +1687,9 @@ UBOOL FOpenGLRenderInterface::SetScreenEffect(const FScreenEffect& Effect)
 		}
 		return 1;
 	}
+	case SE_Blurred:
+		Material.ZTest = 1;
+		return 1;
 	default:
 		return 1;
 	}

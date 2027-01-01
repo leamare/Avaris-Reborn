@@ -23,13 +23,14 @@ void UOpenGLRenderDevice::StaticConstructor()
 	new(GetClass(),TEXT("SurfaceDetail"),RF_Public)UByteProperty(CPP_PROPERTY(SurfaceDetail),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("Glow"),RF_Public)UByteProperty(CPP_PROPERTY(Glow),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("SceneContrast"),RF_Public)UByteProperty(CPP_PROPERTY(SceneContrast),TEXT("Options"),CPF_Config);
+	new(GetClass(),TEXT("DepthOfField"),RF_Public)UByteProperty(CPP_PROPERTY(DepthOfField),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("LevelOfAnisotropy"),RF_Public)UIntProperty(CPP_PROPERTY(LevelOfAnisotropy),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("DefaultTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DefaultTexMipBias),TEXT("Options"),CPF_Config);
 	new(GetClass(),TEXT("DetailTexMipBias"),RF_Public)UFloatProperty(CPP_PROPERTY(DetailTexMipBias),TEXT("Options"),CPF_Config);
 	HighDetailActors = SuperHighDetailActors = DetailTextures = 1;
 	AntiAliasing = AA_FXAA;
 	AmbientOcclusion = 1;
-	Glow = SceneContrast = 1;
+	Glow = SceneContrast = DepthOfField = 1;
 	RenderScale = 100;
 	Upscaling = 1;
 	LevelOfAnisotropy = 1;

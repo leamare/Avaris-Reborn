@@ -8,12 +8,16 @@ struct FScreenVertex
 	FLOAT U, V;
 };
 
-// A strip of two triangles over the view.
+// Two triangles over the view for each layer.
 class FScreenQuad : public FVertexStream
 {
 public:
+	const FScreenLayer* const Layers;
+	const INT NumLayers;
+
+	FScreenQuad(const FScreenLayer* InLayers, INT InNumLayers) : Layers(InLayers), NumLayers(InNumLayers) {}
 	INT GetRevision() { return 1; }
-	INT GetSize() { return 4 * sizeof(FScreenVertex); }
+	INT GetSize() { return NumLayers * 6 * sizeof(FScreenVertex); }
 	INT GetStride() { return sizeof(FScreenVertex); }
 	INT GetComponents(FVertexComponent* Components)
 	{
@@ -28,11 +32,14 @@ public:
 	void GetStreamData(void* Data)
 	{
 		FScreenVertex* Vertices = (FScreenVertex*)Data;
-		for (INT Index = 0; Index < 4; ++Index)
+		static const INT Corners[6] = { 0, 1, 2, 2, 1, 3 };
+		for (INT Index = 0; Index < NumLayers * 6; ++Index)
 		{
-			const FLOAT U = Index & 1, V = Index >> 1;
-			Vertices[Index].Position = FVector(U * 2.f - 1.f, 1.f - V * 2.f, 0.f);
-			Vertices[Index].Color = FColor(255, 255, 255, 255);
+			const FScreenLayer& Layer = Layers[Index / 6];
+			const INT Corner = Corners[Index % 6];
+			const FLOAT U = Corner & 1, V = Corner >> 1;
+			Vertices[Index].Position = FVector(U * 2.f - 1.f, 1.f - V * 2.f, Layer.Depth);
+			Vertices[Index].Color = FColor(255, 255, 255, (BYTE)appRound(Clamp(Layer.Amount, 0.f, 1.f) * 255.f));
 			Vertices[Index].U = U;
 			Vertices[Index].V = V;
 		}
@@ -40,13 +47,14 @@ public:
 	void GetRawStreamData(void** Data, INT FirstVertex) { *Data = NULL; }
 };
 
-UBOOL DrawScreenEffect(FRenderInterface* RI, const FScreenEffect& Effect, UBOOL bSpareMarked)
+UBOOL DrawScreenEffect(FRenderInterface* RI, const FScreenEffect& Effect, UBOOL bSpareMarked, const FScreenLayer* Layers, INT NumLayers)
 {
+	static const FScreenLayer Whole = { 0.f, 1.f };
 	RI->PushState();
 	const UBOOL bDraw = RI->SetScreenEffect(Effect);
 	if (bDraw)
 	{
-		FScreenQuad Quad;
+		FScreenQuad Quad(Layers ? Layers : &Whole, Layers ? NumLayers : 1);
 		RI->SetTransform(TT_LocalToWorld, FMatrix::Identity);
 		RI->SetTransform(TT_WorldToCamera, FMatrix::Identity);
 		RI->SetTransform(TT_CameraToScreen, FMatrix::Identity);
@@ -56,7 +64,7 @@ UBOOL DrawScreenEffect(FRenderInterface* RI, const FScreenEffect& Effect, UBOOL 
 			RI->SetStencilOp(CF_NotEqual, SPARED_BY_EFFECTS, 0xff, SO_Keep, SO_Keep, SO_Keep, 0xff);
 		const INT First = RI->SetDynamicStream(VS_FixedFunction, &Quad);
 		RI->SetIndexBuffer(NULL, 0);
-		RI->DrawPrimitive(PT_TriangleStrip, First, 2);
+		RI->DrawPrimitive(PT_TriangleList, First, Quad.NumLayers * 2);
 		if (bSpareMarked)
 			RI->ResetStencilOp();
 	}

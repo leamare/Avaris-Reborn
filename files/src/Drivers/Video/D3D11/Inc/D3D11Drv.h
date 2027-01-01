@@ -33,6 +33,7 @@ class D3D11DRV_API UD3D11RenderDevice : public UNullRenderDevice
 	// Effects over the whole view: light around what is bright, and the brightness fitted to the screen.
 	BYTE Glow;
 	BYTE SceneContrast;
+	BYTE DepthOfField;
 	INT LevelOfAnisotropy;
 	void ApplyTextureSettings();
 	UBOOL ApplySceneSettings();

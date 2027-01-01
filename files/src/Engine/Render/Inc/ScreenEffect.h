@@ -15,8 +15,18 @@ enum EScreenEffect
 	// The picture moved by the four texture modifiers in Textures, X to W: how much of each.
 	SE_Blur,
 	// Stretches the brightness: X becomes black, 1 / Y above it white, Z is the exponent between them.
-	SE_Levels
+	SE_Levels,
+	// Out of focus, by the alpha of the vertices times W. Drawn in layers with a test of the depth, see FScreenLayer.
+	SE_Blurred
 };
+
+// One of several rectangles over the view. What is in front of it stays as it is, behind it the effect shows by Amount, until
+// the next layer. Depth is that of the depth buffer, and the layers start with the nearest one.
+struct FScreenLayer
+{
+	float Depth, Amount;
+};
+const int MAX_SCREEN_LAYERS = 12;
 
 struct FScreenEffect
 {
@@ -32,13 +42,13 @@ const int FIRST_SCREEN_EFFECT = 101;
 
 inline bool IsScreenEffect(int ShaderType)
 {
-	return ShaderType > FIRST_SCREEN_EFFECT && ShaderType <= FIRST_SCREEN_EFFECT + SE_Levels;
+	return ShaderType > FIRST_SCREEN_EFFECT && ShaderType <= FIRST_SCREEN_EFFECT + SE_Blurred;
 }
 
 // These read smaller copies of the picture too.
 inline bool NeedsSceneMips(int ShaderType)
 {
-	return ShaderType == FIRST_SCREEN_EFFECT + SE_Glow || ShaderType == FIRST_SCREEN_EFFECT + SE_Levels;
+	return ShaderType == FIRST_SCREEN_EFFECT + SE_Glow || ShaderType == FIRST_SCREEN_EFFECT + SE_Levels || ShaderType == FIRST_SCREEN_EFFECT + SE_Blurred;
 }
 
 // The picture is measured with a copy of it that is smaller than this.

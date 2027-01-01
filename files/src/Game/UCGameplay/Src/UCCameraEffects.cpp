@@ -289,8 +289,72 @@ void UUCScreenBlur::PostRender(UViewport* Viewport, FRenderInterface* RI)
 }
 
 // =====================================================================================================================
-//  Depth of field in cut scenes
+//  Depth of field
 // =====================================================================================================================
+
+// What the depth buffer has for a place so far in front of the camera.
+static FLOAT DepthFromDistance(FLOAT Distance)
+{
+	return Clamp(FAR_CLIPPING_PLANE / (FAR_CLIPPING_PLANE - NEAR_CLIPPING_PLANE) * (1.f - NEAR_CLIPPING_PLANE / Max(Distance, NEAR_CLIPPING_PLANE)), 0.f, 1.f);
+}
+
+// In a match everything far away is a little out of focus: from StartZ on, more and more up to the end of the view.
+static INT LayersFromDepth(FScreenLayer* Layers, FLOAT Start)
+{
+	const INT Count = MAX_SCREEN_LAYERS - 4;
+	for (INT Index = 0; Index < Count; ++Index)
+		Layers[Index] = { Start + (1.f - Start) * Index / Count, (Index + 0.5f) / Count };
+	return Count;
+}
+
+// In a scene there is a middle that is sharp. In front of Near and behind Far nothing is.
+static INT LayersAroundFocus(FScreenLayer* Layers, FLOAT Near, FLOAT Far)
+{
+	// Never closer than that, the whole range moves away from the camera.
+	const FLOAT Nearest = NEAR_CLIPPING_PLANE + 40.f;
+	const FLOAT Moved = Max(Nearest - Near, 0.f);
+	const FLOAT First = DepthFromDistance(Near + Moved), Last = Max(DepthFromDistance(Far + Moved), First + 0.00001f);
+	const INT Count = MAX_SCREEN_LAYERS - 2;
+	Layers[0] = { 0.f, 1.f };
+	for (INT Index = 0; Index < Count; ++Index)
+	{
+		const FLOAT Part = (Index + 0.5f) / Count * 2.f - 1.f;
+		Layers[Index + 1] = { First + (Last - First) * Index / Count, Part * Part };
+	}
+	Layers[Count + 1] = { Min(Last, 1.f), 1.f };
+	return Count + 2;
+}
+
+void UUCScreenDOF::PostRender(UViewport* Viewport, FRenderInterface* RI)
+{
+	FScreenLayer Layers[MAX_SCREEN_LAYERS];
+	INT NumLayers;
+	FLOAT Amount = ModulateBlurColor.A;
+	if (FocusType == FOCUS_Depth)
+	{
+		NumLayers = LayersFromDepth(Layers, Clamp(StartZ, 0.f, 0.999f));
+		Amount = AbsoluteBlurAlpha;
+	}
+	else if (FocusType == FOCUS_Distance || (FocusType == FOCUS_Actor && FocusActor))
+	{
+		FLOAT Distance = FocusDistance;
+		if (FocusType == FOCUS_Actor)
+			Distance = (FocusActor->Location - Viewport->Actor->Location) | Viewport->Actor->Rotation.Vector();
+		const FLOAT Front = Distance - FocusRadius;
+		NumLayers = Front > 0.f || FocusType == FOCUS_Actor ? LayersAroundFocus(Layers, Front, Distance + FocusRadius)
+			: LayersAroundFocus(Layers, 100.f, Distance + FocusRadius - Front + 100.f);
+	}
+	else
+		return;
+
+	FScreenEffect Effect(SE_Blurred);
+	Effect.X = ModulateBlurColor.R / 255.f;
+	Effect.Y = ModulateBlurColor.G / 255.f;
+	Effect.Z = ModulateBlurColor.B / 255.f;
+	Effect.W = Amount / 255.f * Alpha;
+	if (Effect.W > 0.f)
+		DrawScreenEffect(RI, Effect, bUseStencilMask, Layers, NumLayers);
+}
 
 // How far in front of the camera a place is, measured along the view.
 static FLOAT DepthInView(const FVector& Place, AActor* Camera)
