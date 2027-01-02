@@ -1,5 +1,6 @@
 // Small and large pictures of meshes. They are drawn into textures, by themselves and with a light of their own.
 #include "AssetPictures.h"
+#include "CanvasTiles.h"
 #include "EditorTools.h"
 #include "GuiDrawing.h"
 #include "RenderFilter.h"
@@ -206,12 +207,48 @@ FSphere FindBounds(AActor* Actor)
 	unguard;
 }
 
+// From one edge of the picture to the other.
+void DrawSheet(FAuxRenderTarget* Target, FRenderInterface* RI, UMaterial* Material)
+{
+	const INT Size = Target->GetWidth();
+	FCanvasUtil Sheet(Target, RI);
+	Sheet.SetSize(Size, Size);
+	Sheet.DrawTile(0.f, 0.f, Size, Size, 0.f, 0.f, Material->MaterialUSize(), Material->MaterialVSize(), 0.5f, Material, FColor(255, 255, 255));
+	Sheet.Flush();
+}
+
+// Without a mesh.
+UBOOL DrawFlat(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, FColor Background)
+{
+	guard(DrawFlatPicture);
+	FRenderInterface* const RI = Window->RI;
+	RI->PushState();
+	const UBOOL bReady = RI->SetRenderTarget(Target);
+	if (bReady)
+	{
+		RI->Clear(1, Background, 1, 1.f, 1, 0);
+		RI->SetViewport(0, 0, Target->GetWidth(), Target->GetHeight());
+		if (Look.Backdrop)
+			DrawSheet(Target, RI, Look.Backdrop);
+		if (Look.Skin)
+			DrawSheet(Target, RI, Look.Skin);
+		RI->ResetViewport();
+	}
+	RI->PopState();
+	RI->ResetRenderTarget();
+	return bReady;
+	unguard;
+}
+
 UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, FColor Background, std::vector<FBoneLabel>* Labels = NULL)
 {
 	guard(DrawMeshPicture);
 	FRenderInterface* const RI = Window->RI;
 	const INT Size = Target->GetWidth();
 	FModel Model(Look.Mesh);
+	if (Look.Skin)
+		for (INT Index = 0; Index < 64; ++Index)	// More parts than any mesh has.
+			Model.Actor->Skins.AddItem(Look.Skin);
 	FSphere Bounds;
 	if (Model.Actor->DrawType == DT_StaticMesh)
 		Bounds = Model.Actor->StaticMesh->GetRenderBoundingSphere(Model.Actor);
@@ -245,6 +282,11 @@ UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, F
 	{
 		RI->Clear(1, Background, 1, 1.f, 1, 0);
 		RI->SetViewport(0, 0, Size, Size);
+		if (Look.Backdrop)
+		{
+			DrawSheet(Target, RI, Look.Backdrop);
+			RI->Clear(0, Background, 1, 1.f, 0, 0);
+		}
 		const FStudioView View(Window, Size, Place, Look.Turn, Angle, Look);
 		FStudioLight Light(RI, Look.Turn, !Look.bWire);
 		FActorSceneNode Scene(Window, Target, Model.Actor, Window->Actor, Place, Look.Turn, Angle);
@@ -367,8 +409,17 @@ void FAssetPictures::Draw(USDLViewport* Window)
 		bWaiting = 1;			// It is seen in the next frame.
 	}
 	Labels.clear();
-	if (bLarge)
+	if (bLarge && LargeLook.Mesh)
 		::Draw(Window, Large.get(), LargeLook, FColor(20, 27, 27), &Labels);
+	else if (bLarge)
+		DrawFlat(Window, Large.get(), LargeLook, FColor(20, 27, 27));
+	NumPasses = 0;
+	if (bLarge && LargeLook.Skin)
+	{
+		Window->RI->PushState();
+		Window->RI->SetMaterial(LargeLook.Skin, NULL, NULL, &NumPasses);
+		Window->RI->PopState();
+	}
 	bLarge = 0;
 	++Frame;
 	unguard;

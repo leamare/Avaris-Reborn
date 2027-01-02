@@ -134,6 +134,7 @@ void FEditorWindow::ShowToolbar()
 		Show(ICON_Mountain, "Terrain", TEXT("EDITOR TERRAIN"));
 		Show(ICON_Movie, "Matinee", TEXT("EDITOR MATINEE"));
 		Show(ICON_Sparkles, "Particles", TEXT("EDITOR PARTICLES"));
+		Show(ICON_Brush, "Materials", TEXT("EDITOR MATERIAL"));
 		Show(ICON_Wall, "Build Geometry", TEXT("MAP REBUILD"));
 		Show(ICON_Bulb, "Build Lighting", TEXT("LIGHT APPLY"));
 		Show(ICON_Route, "Build Paths", TEXT("PATHS DEFINE"));

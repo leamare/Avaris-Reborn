@@ -85,6 +85,12 @@ void FAssetWindow::SaveSettings() const
 void FAssetWindow::Open(const TCHAR* Name)
 {
 	bOpen = bRefresh = 1;
+	if (!appStricmp(Name, TEXT("NEWMATERIAL")))
+	{
+		WantedPage = PAGE_Textures;
+		NewTexture();
+		return;
+	}
 	const UBOOL bMesh = !appStricmp(Name, TEXT("NEWMESH")), bPrefab = !appStricmp(Name, TEXT("NEWPREFAB"));
 	if (bMesh || bPrefab)
 	{
@@ -549,8 +555,10 @@ void FAssetWindow::ShowTile(FObjectPage& Objects, UObject* Object, FLOAT Size)
 			Draw->AddText(ImVec2(Corner.x + 3.f, Corner.y + 2.f), IM_COL32(255, 205, 90, 255), Kind == KIND_Shaders ? "S" : Kind == KIND_Combiners ? "C" : Kind == KIND_FinalBlends ? "F" : "M");
 		ImGui::RenderTextEllipsis(Draw, ImVec2(Corner.x, Corner.y + Size + Style.FramePadding.y * 0.5f), ImVec2(End.x, End.y), End.x, Object->GetName(), NULL, NULL);
 	}
-	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !Object->IsA(UMaterial::StaticClass()))
+	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
 	{
+		if (UMaterial* const Material = Cast<UMaterial>(Object))
+			Later([this, Material] { OpenMaterial(Material); });
 		if (Object->IsA(UStaticMesh::StaticClass()))
 			RunFor(Object, TEXT("STATICMESH ADD NAME=%s SNAP=1"));
 		else if (&Objects == &Pages[PAGE_Prefabs])

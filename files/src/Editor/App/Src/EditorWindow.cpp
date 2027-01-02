@@ -68,6 +68,15 @@ void FEditorWindow::Open()
 	Terrains.ShowProperties = [this] { ShowActorProperties(); };
 	Scenes.Later = Scripts.Later;
 	Scenes.Run = [this](const TCHAR* Command) { Run(Command); };
+	Materials.Later = Scripts.Later;
+	Materials.NewMaterial = [this] { Assets.Open(TEXT("NEWMATERIAL")); };
+	Materials.ShowAsset = [this](UMaterial* Material)
+	{
+		GUnrealEd->CurrentMaterial = Material;
+		WantedFocus = TEXT("Assets");
+		Assets.Open(TEXT("TEXTURES"));
+	};
+	Assets.OpenMaterial = [this](UMaterial* Material) { Materials.Open(Material); };
 	Particles.Later = Scripts.Later;
 	Particles.OpenScript = [this](const FString& Path)
 	{
@@ -196,8 +205,20 @@ void FEditorWindow::ReadEvents()
 	guard(FEditorWindow::ReadEvents);
 	MotionX = MotionY = 0.f;
 	INT Width = 0, Height = 0;
-	for (SDL_Event Event; SDL_PollEvent(&Event); )
+	// Two frames after a click it is known whether a text field took it. Until then the keys wait: in a slow frame
+	// what is typed would be taken for shortcuts otherwise.
+	FramesSinceClick = Min(FramesSinceClick + 1, 100);
+	for (SDL_Event Event; ; )
 	{
+		SDL_PumpEvents();
+		if (SDL_PeepEvents(&Event, 1, SDL_PEEKEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) != 1)
+			break;
+		if (FramesSinceClick < 2 && (Event.type == SDL_EVENT_KEY_DOWN || Event.type == SDL_EVENT_KEY_UP || Event.type == SDL_EVENT_TEXT_INPUT))
+			break;
+		if (!SDL_PollEvent(&Event))
+			break;
+		if (Event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+			FramesSinceClick = 0;
 		FramesToDraw = 4;
 		LastEvent = appSeconds();
 		switch (Event.type)
@@ -253,7 +274,7 @@ UBOOL FEditorWindow::IsIdle()
 		FramesToDraw = Max(FramesToDraw, 3);
 	SDL_FlushEvent(SDL_EVENT_POLL_SENTINEL);		// A mark that SDL leaves for itself. It would count as news.
 	// Hints appear a while after the pointer has stopped.
-	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || Scenes.IsPlaying() || Particles.IsPlaying() || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
+	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || Scenes.IsPlaying() || Particles.IsPlaying() || Materials.IsPlaying() || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
 		return 0;
 	for (const FMapView& MapView : Views)
 		if (MapView.bVisible && (MapView.View->IsRealtime() || MapView.View->DirtyViewport))
@@ -305,6 +326,15 @@ void FEditorWindow::ShowLayout()
 	unguard;
 }
 
+// The window that is made next comes to the front if it was asked for.
+void FEditorWindow::FocusNext(const TCHAR* Title)
+{
+	if (WantedFocus != Title)
+		return;
+	ImGui::SetNextWindowFocus();
+	WantedFocus = TEXT("");
+}
+
 void FEditorWindow::Draw()
 {
 	guard(FEditorWindow::Draw);
@@ -313,6 +343,7 @@ void FEditorWindow::Draw()
 	if (Host->Lock())
 	{
 		Assets.Pictures.Draw(Host);
+		Materials.Draw(Host);
 		Host->RI->Clear(1, FColor(9, 14, 14), 1, 1.f, 1, 0);
 		Host->Unlock();
 	}
@@ -421,14 +452,18 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	ShowViews();
 	ShowLog();
 	ShowProperties();
+	FocusNext(TEXT("Scripts"));
 	Scripts.Show();
+	FocusNext(TEXT("Debugger"));
 	Debugger.Show();
+	FocusNext(TEXT("Assets"));
 	Assets.Show();
 	MapWindows.Show();
 	Shapes.Show();
 	Terrains.Show();
 	Scenes.Show();
 	Particles.Show();
+	Materials.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

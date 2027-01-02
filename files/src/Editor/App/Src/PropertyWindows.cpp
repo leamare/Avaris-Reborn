@@ -176,11 +176,7 @@ void FEditorWindow::ShowPreferences()
 	guard(FEditorWindow::ShowPreferences);
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 52.f, ImGui::GetFontSize() * 36.f), ImGuiCond_FirstUseEver);
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
-	if (WantedFocus == TEXT("Advanced Options"))
-	{
-		ImGui::SetNextWindowFocus();
-		WantedFocus = TEXT("");
-	}
+	FocusNext(TEXT("Advanced Options"));
 	bool bStays = true;
 	if (ImGui::Begin("Advanced Options", &bStays))
 	{

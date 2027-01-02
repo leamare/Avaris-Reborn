@@ -78,6 +78,8 @@ void FAssetWindow::NewTexture()
 		Objects.Group = Question.Group;
 		Objects.bReveal = 1;
 		Choose(Material, 0);
+		if (!Material->IsA(UBitmapMaterial::StaticClass()))
+			OpenMaterial(Material);
 		return TEXT("");
 	});
 	Question.ShowMore = [this]
@@ -336,6 +338,8 @@ void FAssetWindow::ForEachTexture(UPackage* Package, const TCHAR* Step, std::fun
 void FAssetWindow::ShowTextureTools(UMaterial* Material)
 {
 	guard(FAssetWindow::ShowTextureTools);
+	if (ImGui::MenuItem("Edit Its Parts"))
+		Later([this, Material] { OpenMaterial(Material); });
 	if (ImGui::MenuItem("Put on the Selected Surfaces"))
 		Later([Material]
 		{

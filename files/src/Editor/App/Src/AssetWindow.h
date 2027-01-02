@@ -24,10 +24,11 @@ public:
 	// What it asks of the window of the editor.
 	std::function<void(std::function<void()> Task)>	Later;
 	std::function<void(UClass* Class)>				ShowDefaults, EditScript, NewClass;
+	std::function<void(UMaterial* Material)>		OpenMaterial;
 
 	void LoadSettings();
 	void SaveSettings() const;
-	void Open(const TCHAR* Page);			// The one that was open last if the name is empty. NEWMESH and NEWPREFAB take what is selected.
+	void Open(const TCHAR* Page);			// The one that was open last if the name is empty. NEWMESH and NEWPREFAB take what is selected, NEWMATERIAL asks for a name.
 	UObject* GetPrefab() const				{ return Pages[PAGE_Prefabs].Chosen; }
 	void Show();
 	void Refresh()							{ bRefresh = 1; }	// Something was loaded, made or deleted.

@@ -11,6 +11,7 @@
 #include "FileDialog.h"
 #include "MapWindows.h"
 #include "MatineeWindow.h"
+#include "MaterialWindow.h"
 #include "ParticleWindow.h"
 #include "PropertyPanel.h"
 #include "SDLDrv.h"
@@ -78,6 +79,7 @@ private:
 	const struct FMenuTable*	ContextMenu = NULL;
 	FLOAT			MotionX = 0.f, MotionY = 0.f;	// Of the mouse since the last frame, in pixels.
 	INT				FramesToDraw = 0;				// The interface needs some to come to rest.
+	INT				FramesSinceClick = 100;
 	INT				TypingFrames = 0;				// The field for commands gets the focus back then. Until that, keys are text as well.
 	DOUBLE			LastEvent = 0.0;
 	INT				SeenLines = 0;
@@ -145,6 +147,7 @@ private:
 	UBOOL HasProperties() const		{ return bShowActorProperties || bShowLevelProperties || !ObjectWindows.empty(); }
 	ImGuiID MakePropertiesPlace(ImGuiID Root);
 	void ShowProperties();
+	void FocusNext(const TCHAR* Title);
 	void ShowPreferences();
 	void ShowSettingsTree(const TCHAR* Parent, INT Depth);
 	void ShowClassDefaults(UClass* Class);
@@ -163,6 +166,7 @@ private:
 	FTerrainWindow	Terrains;
 	FMatineeWindow	Scenes;
 	FParticleWindow	Particles;
+	FMaterialWindow	Materials;
 
 	// LogPanel.cpp.
 	void ShowLog();

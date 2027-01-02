@@ -12,7 +12,9 @@
 // How a mesh is looked at.
 struct FMeshLook
 {
-	UObject*	Mesh = NULL;					// A UStaticMesh or a UMesh.
+	UObject*	Mesh = NULL;					// A UStaticMesh or a UMesh. Without one the skin fills the picture.
+	UMaterial*	Skin = NULL;					// Instead of its own ones.
+	UMaterial*	Backdrop = NULL;
 	FRotator	Turn = FRotator(-3000, 24000, 0);	// Of the camera around it.
 	FLOAT		Distance = 1.f;					// 1 shows all of it.
 	FVector		Aside = FVector(0, 0, 0);		// The middle of the picture from the middle of the mesh, in parts of its size.
@@ -43,6 +45,8 @@ public:
 
 	const std::vector<FBoneLabel>& GetLabels() const	{ return Labels; }	// Of the last large picture.
 
+	INT GetPasses() const					{ return NumPasses; }	// That the skin of the last large picture takes.
+
 	void Forget(UObject* Mesh);				// It has changed.
 	UBOOL IsBusy() const					{ return bWaiting; }
 
@@ -64,5 +68,5 @@ private:
 	FMeshLook								LargeLook;
 	std::vector<FBoneLabel>					Labels;
 	UBOOL									bLarge = 0, bWaiting = 0;
-	INT										Frame = 0, NumFlushes = 0;
+	INT										Frame = 0, NumFlushes = 0, NumPasses = 0;
 };
