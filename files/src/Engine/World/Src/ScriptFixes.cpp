@@ -683,6 +683,26 @@ struct FFixes : public UObject
 		}
 	}
 
+	// The game writes an underscore for every space of a name. A bot keeps its spaces, as its portrait is looked up by them.
+	FIX(KeepBotName)
+	{
+		UObject* const Other = Local<UObject*>(Stack, TEXT("Other"));
+		const FString Wanted = Local<FString>(Stack, TEXT("S")).Left(20);
+		RunOld(Stack, Result);
+		if (!Other || Other->IsA(APlayerController::StaticClass()))
+			return;
+		UObject* const Info = Variable<UObject*>(Other, TEXT("PlayerReplicationInfo"));
+		if (!Info)
+			return;
+		FString Underscored = Wanted;
+		for (TCHAR* Letter = (TCHAR*)*Underscored; *Letter; ++Letter)
+			if (*Letter == ' ')
+				*Letter = '_';
+		FString& Name = Variable<FString>(Info, TEXT("PlayerName"));
+		if (Name == Underscored)
+			Name = Wanted;
+	}
+
 	#undef FIX
 };
 
@@ -744,6 +764,7 @@ static const FScriptFix Fixes[] =
 
 	FIX("UCMenu.Arena_PanelMain.LoadGameTypes", LoadGameTypes),
 	FIX("Engine.PlayerProfile.ValidGameIndex", ValidGameIndex),
+	FIX("UnrealGame.DeathMatch.ChangeName", KeepBotName),
 	FIX("GUI.GUIController.SetMutatorList", OpenModMutators),
 	FIX("GUI.GUIController.InitializeController", InitializeController),
 	FIX("GUI.GUIController.SetProfilePlayerName", NamePlayer),
