@@ -104,14 +104,27 @@ void FAssetWindow::ShowClasses()
 		Ask(TEXT("Save Package"), TEXT("Save"), 0, NULL, [Package]() -> FString { return SaveScriptPackage(Package) ? TEXT("") : TEXT("It could not be written, the log tells why"); });
 		Question.Text = FString::Printf(TEXT("Write all classes of %s to the folder System?"), Package->GetName());
 	}
-	if (AssetButton(ICON_FileCode, "Write the Scripts of the Package as Files...", Package != NULL))
+	if (AssetButton(ICON_FileCode, "Write Scripts as Files..."))
+		ImGui::OpenPopup("scripts");
+	if (ImGui::BeginPopup("scripts"))
 	{
-		Ask(TEXT("Export Scripts"), TEXT("Export"), 0, NULL, [Package]() -> FString
+		const auto Export = [this](const FString& Command, const FString& Text)
 		{
-			GUnrealEd->Exec(*FString::Printf(TEXT("CLASS SPEW PACKAGE=%s"), Package->GetName()), *GLog);
-			return TEXT("");
-		});
-		Question.Text = FString::Printf(TEXT("Write the scripts of all classes of %s to ../%s/Classes? Files that are there already are replaced."), Package->GetName(), Package->GetName());
+			Ask(TEXT("Export Scripts"), TEXT("Export"), 0, NULL, [Command]() -> FString
+			{
+				GUnrealEd->Exec(*Command, *GLog);
+				return TEXT("");
+			});
+			Question.Text = Text + TEXT(" Files that are there already are replaced.");
+		};
+		if (ImGui::MenuItem(Package ? *(FString(TEXT("Of ")) + Package->GetName() + TEXT("...")) : "Of the Package...", NULL, false, Package != NULL))
+			Export(FString::Printf(TEXT("CLASS SPEW PACKAGE=%s"), Package->GetName()),
+				FString::Printf(TEXT("Write the scripts of all classes of %s to ../%s/Classes?"), Package->GetName(), Package->GetName()));
+		if (ImGui::MenuItem("Of the Changed Classes..."))
+			Export(TEXT("CLASS SPEW"), TEXT("Write the scripts of all changed classes to the Classes folders of their packages?"));
+		if (ImGui::MenuItem("Of All Loaded Classes..."))
+			Export(TEXT("CLASS SPEW ALL"), TEXT("Write the scripts of all loaded classes to the Classes folders of their packages?"));
+		ImGui::EndPopup();
 	}
 	ImGui::SameLine(0.f, Em);
 	if (AssetButton(ICON_Code, "Edit Script", Class != NULL))
