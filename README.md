@@ -29,20 +29,25 @@ Improvements compared to 2021 leak
 - Reconstruction of video playback between matches and special effects during gameplay
 - Fixed buffer overflow issue in netcode
 - Improved fonts and UI rendering and open font for non-latin glyphs
+- Added re-generation of weapon icons in vector form (better quality and shape representation)
+- Added language selection settings, added new languages
+- Added subtitles for videos
+- OpenSpy support
+- SDL based custom Editor (like UnrealEd)
 
-Tested and should be fully working
-- Launcher-installer and image unpacking
-- Single player campaign and progression
-- FSR texture filters, upscaling
-- Vulkan renderer
+## Why and How
 
-What should work, but currently not tested (list to be updated)
-- Network play (tested on local machine with two game clients)
-- OpenSpy compatible master servers
-- Dedicated server
-- UnrealEd patches
-- Windows build
-- Android/Mac/Web builds
+I think Unreal Championship 2 is a very important game in the Unreal series, showing the development of both gameplay and visual language of the game, being a precursor to what eventually would become Unreal Tournament III and Gears of War. While the game itself was technically available on Xbox (and then through compatibility program) it wasn't exactly available on PC, wasn't available for modding and was pretty much lost to time.
+
+The leaked source code essentially allowed to build the game for any platform, but it was incomplete and required adjustments to make it work. The original goal of the project was to make a set of patches to improve the original game and make it build for modern platforms. For the history preservation and also for my own amusement, as I am fascinated with what the UT2005 essentially turned out to be and how many things eventually affected the future of the series and Epic's games as a whole.
+
+The process was simple and straight forward enough: use LLM to figure out the internal structure, write my own renderer driver and port everything to SDL3, then debug it until it performs like the original. Eventually it was clear that there are many other improvements to be made. And also I wanted to make this project available like a "recompilation", being compatible with the original assets and requiring only them.
+
+While Tim Sweeney mentioned that they wanted to make UE1/2/3 open source, he also mentioned that it was using a lot of 3rd party dependencies and also required restructuring. So to make the project publicly available, I had to replace all non-Epic components with open alternatives first and make them compatible, which was done pretty much the same way. Then all Epic's components were also replaced with alternatives, based on open projects, though it's hard to say it's exactly the same and required a lot of adjustments and testing in the process.
+
+The end result can't be exactly called an open source UE2X, but it's certainly compatible with UC2 specifically and gives a new life to the original game. It still requires you to bring your own Xbox disc image for assets, and thus the game code itself is untouched. But the updated engine has a set of new features, compatible with a modernized renderer and UI, implemented as a mod.
+
+There is also a UT2005 mutator/mod, which reshuffles some models and elements around to give you a feel of how the game would play and look if it was a classic UT title. It doesn't replace the melee attacks with Impact Hammer and it also doesn't change damage numbers, but it brings some of the series staples back (without any custom models unfortunately) and unlocks weapon slots.
 
 ## NOTICE
 
@@ -61,14 +66,16 @@ To install and play the game you still need a legally obtained image of the orig
   - [K-Adam/UT2004](https://github.com/K-Adam/UT2004) - UT2004 source port. Reference for SDL3 port, OpenAL, OpenGL ES, build scripts for other platforms. It still uses original UT2004 code under the hood though. While UT2004 source was more "blessed", I would still try to avoid using these parts.
   - [GloriousEggroll/OpenUT2k4](https://github.com/GloriousEggroll/OpenUT2k4) - Reimplementation of UT2004 on Unreal Engine 5.8. Was used as a reference for UnrealScript and netcode reimplementations.
   - [dpjudas/SurrealEngine](https://github.com/dpjudas/surrealengine) - Some bits of rendering, UnrealScript
+  - [TheCherno/Hazel](https://github.com/TheCherno/Hazel) - Used as a case study in implementing game engine UI (the actual code used in the project is from my private repo experiment, but I was studying Hazel for my own implementation and Cherno's game engine series)
 - This project is AI assisted. While I'm using it to study rendering and internals of the game engine, the main purpose is to connect all the different pieces together and turn it into a coherent package.
   - In particular, the models used were local Qwen 4 35B A3B Q4_K_XL and Kimi 3.2 Flash.
   - Primary usage in this project comes down to:
-    - build scripts and patch generation
+    - build scripts and patch generation (migrating from MSVS and adding support for other platforms)
     - automated debugging and rendering tests
     - codebases research and finding suitable components for replacements and implementation
     - related topics research
     - documentation for personal research
+    - recreating behavior of some engine components based on observed in-game behavior (parts of Core/Engine/Network) or interface (UnrealEd)
 
 ## Build
 
