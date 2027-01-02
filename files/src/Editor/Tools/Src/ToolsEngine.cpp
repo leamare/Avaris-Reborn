@@ -55,6 +55,7 @@ void UUnrealEdEngine::EdCallback(DWORD Code, UBOOL Send, DWORD Number)
 			GTools.Drag = FDrag();
 			GTools.Pivot = FPivot();
 			ForgetCorners();
+			CheckTerrain();
 			if (Audio)
 				Audio->NotifyLevelChange();
 			RedrawLevel(Level);
@@ -126,6 +127,7 @@ void UUnrealEdEngine::SetMode(INT NewMode)
 			brushclipDeleteMarkers();
 		else if (Mode == EM_Polygon)
 			polygonDeleteMarkers();
+		ForgetTerrain(NewMode);
 	}
 	Mode = NewMode;
 	GTools.Drag = FDrag();
@@ -151,6 +153,7 @@ UBOOL UUnrealEdEngine::Exec(const TCHAR* Command, FOutputDevice& Ar)
 		{ TEXT("PIVOT"),	&UUnrealEdEngine::ExecPivot },
 		{ TEXT("MODE"),		&UUnrealEdEngine::ExecMode },
 		{ TEXT("CAMERA"),	&UUnrealEdEngine::ExecCamera },
+		{ TEXT("TERRAIN"),	&UUnrealEdEngine::ExecTerrain },
 	};
 	for (const FGroup& Group : Groups)
 	{

@@ -35,7 +35,8 @@ enum EDragKind
 	DRAG_None,
 	DRAG_View,						// The camera, or the selected actors with Ctrl or Shift.
 	DRAG_Box,						// Selects what is inside. Not tied to the grid.
-	DRAG_Measure					// Shows a distance.
+	DRAG_Measure,					// Shows a distance.
+	DRAG_Paint						// On a terrain, under the pointer.
 };
 
 struct FDrag
@@ -92,7 +93,7 @@ class UNREALED_API UUnrealEdEngine : public UEditorEngine
 	void Click(UViewport* View, DWORD Buttons, FLOAT X, FLOAT Y);					// A button goes down.
 	void MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT DY);
 	void UnClick(UViewport* View, DWORD Buttons, INT X, INT Y);					// The last one goes up.
-	void MousePosition(UViewport* View, DWORD Buttons, FLOAT X, FLOAT Y)			{}
+	void MousePosition(UViewport* View, DWORD Buttons, FLOAT X, FLOAT Y);			// Without a drag.
 	void MouseWheel(UViewport* View, DWORD Buttons, INT Delta);					// 120 for one step.
 
 	// Selection.
@@ -131,6 +132,7 @@ class UNREALED_API UUnrealEdEngine : public UEditorEngine
 	UBOOL ExecPivot(const TCHAR* Command, FOutputDevice& Ar);
 	UBOOL ExecMode(const TCHAR* Command, FOutputDevice& Ar);
 	UBOOL ExecCamera(const TCHAR* Command, FOutputDevice& Ar);
+	UBOOL ExecTerrain(const TCHAR* Command, FOutputDevice& Ar);
 
 	void CopySelected();
 	// The new actors lie that far beside the old ones and are selected instead of them.

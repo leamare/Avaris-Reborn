@@ -23,3 +23,13 @@ void DrawMode(UUnrealEdEngine* Editor, UViewport* View, FCameraSceneNode& Scene,
 void MakePolygonBrush(UUnrealEdEngine* Editor, FLOAT Depth);
 
 // After the polygons of a brush have changed.
+
+// The mode for terrains, in TerrainWork.cpp. Most of its brushes paint under the pointer, the others go by its motion.
+UBOOL BeginTerrainPaint(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, FLOAT X, FLOAT Y);	// 0 if it is no painting.
+void PaintTerrain(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons);
+void EndTerrainPaint(UUnrealEdEngine* Editor);
+void DragOnTerrain(UUnrealEdEngine* Editor, DWORD Buttons, FLOAT DX, FLOAT DY);
+UBOOL EndTerrainStroke();			// 0 if there was none.
+UBOOL ClickOnTerrain(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, AActor* Actor);
+void CheckTerrain();				// After a change of the map.
+void ForgetTerrain(INT Mode);		// After a change of the mode.

@@ -14,6 +14,7 @@
 #include "SDLDrv.h"
 #include "ScriptWindow.h"
 #include "ShapeWindow.h"
+#include "TerrainWindow.h"
 #include "imgui.h"
 
 // A view of the map in a panel of its own.
@@ -157,6 +158,7 @@ private:
 	FAssetWindow	Assets;
 	FMapWindows		MapWindows;
 	FShapeWindow	Shapes;
+	FTerrainWindow	Terrains;
 
 	// LogPanel.cpp.
 	void ShowLog();

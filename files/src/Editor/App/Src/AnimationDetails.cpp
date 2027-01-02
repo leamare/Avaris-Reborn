@@ -920,7 +920,7 @@ void FAssetWindow::ShowSkeletalMesh(USkeletalMesh* Mesh)
 			bPlaying = 0;
 		}
 	}
-	if (ImGui::BeginTabBar("##mesh"))
+	if (ImGui::BeginTabBar("##mesh", ImGuiTabBarFlags_DrawSelectedOverline))
 	{
 		static const struct { const char* Name; void (FAssetWindow::*Page)(USkeletalMesh*); } Tabs[] =
 		{

@@ -139,6 +139,8 @@ void UUnrealEdEngine::Click(UViewport* View, DWORD Buttons, FLOAT X, FLOAT Y)
 			Drag.End = Drag.Start;
 		}
 	}
+	if (Drag.Kind == DRAG_View && BeginTerrainPaint(this, View, Buttons, X, Y))
+		Drag.Kind = DRAG_Paint;
 	unguard;
 }
 
@@ -157,6 +159,12 @@ void UUnrealEdEngine::MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT
 		Drag.End = GetFlatPlace(View, Drag.ScreenEndX, Drag.ScreenEndY);
 		if (Drag.Kind == DRAG_Measure)
 			Constraints.Snap(Drag.End, GTools.Pivot.GridBase);
+		return;
+	}
+
+	if (Drag.Kind == DRAG_Paint)
+	{
+		PaintTerrain(this, View, Buttons);
 		return;
 	}
 
@@ -264,7 +272,9 @@ void UUnrealEdEngine::UnClick(UViewport* View, DWORD Buttons, INT X, INT Y)
 	View->DirtyViewport = 1;
 	if (Drag.Kind == DRAG_None || !View->Actor)
 		return;
-	if (EndModeDrag(this))
+	if (Drag.Kind == DRAG_Paint)
+		EndTerrainPaint(this);
+	else if (EndModeDrag(this))
 		EdCallback(EDC_ActorPropertiesChange, 0, 0);
 	else if (GTools.bMoving)
 	{

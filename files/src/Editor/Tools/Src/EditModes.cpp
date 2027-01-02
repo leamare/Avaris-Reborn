@@ -510,6 +510,11 @@ UBOOL DragInMode(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, FLOAT 
 {
 	guard(DragInMode);
 	const INT Mode = Editor->Mode;
+	if (Mode == EM_TerrainEdit && (Buttons & MOUSE_Ctrl))
+	{
+		DragOnTerrain(Editor, Buttons, DX, DY);
+		return 1;
+	}
 	if (Mode != EM_ActorRotate && Mode != EM_ActorSnapScale && Mode != EM_TexturePan && Mode != EM_TextureRotate && Mode != EM_VertexEdit && Mode != EM_FaceDrag)
 		return 0;
 	if (!(Buttons & MOUSE_Ctrl))
@@ -584,6 +589,8 @@ UBOOL DragInMode(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, FLOAT 
 UBOOL EndModeDrag(UUnrealEdEngine* Editor)
 {
 	guard(EndModeDrag);
+	if (EndTerrainStroke())
+		return 1;
 	if (!ModeDrag.bActive)
 		return 0;
 	switch (Editor->Mode)
@@ -695,6 +702,8 @@ UBOOL ClickInMode(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, const
 			return 1;
 		case EM_FaceDrag:
 			return Corner && !bRight;
+		case EM_TerrainEdit:
+			return ClickOnTerrain(Editor, View, Buttons, Actor);
 		default:
 			return 0;
 	}

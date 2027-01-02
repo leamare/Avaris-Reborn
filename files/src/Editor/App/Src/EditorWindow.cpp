@@ -64,6 +64,8 @@ void FEditorWindow::Open()
 	};
 	MapWindows.Later = Scripts.Later;
 	Shapes.Later = Scripts.Later;
+	Terrains.Later = Scripts.Later;
+	Terrains.ShowProperties = [this] { ShowActorProperties(); };
 	MapWindows.Run = [this](const TCHAR* Command) { Run(Command); };
 	MapWindows.Init();
 	LoadSettings();
@@ -410,6 +412,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	Assets.Show();
 	MapWindows.Show();
 	Shapes.Show();
+	Terrains.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

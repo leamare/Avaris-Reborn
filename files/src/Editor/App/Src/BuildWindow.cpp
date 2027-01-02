@@ -245,7 +245,7 @@ void FMapWindows::ShowNumbers()
 void FMapWindows::ShowBuild()
 {
 	guard(FMapWindows::ShowBuild);
-	if (Begin(WINDOW_Build, "Build Options", 28.f, 42.f) && ImGui::BeginTabBar("##pages"))
+	if (Begin(WINDOW_Build, "Build Options", 28.f, 42.f) && ImGui::BeginTabBar("##pages", ImGuiTabBarFlags_DrawSelectedOverline))
 	{
 		if (ImGui::BeginTabItem("Options"))
 		{

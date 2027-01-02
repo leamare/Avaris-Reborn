@@ -63,6 +63,8 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 		bMaximizedView = !bMaximizedView;
 	else if (ParseCommand(&Command, TEXT("SHAPES")))
 		Shapes.Open();
+	else if (ParseCommand(&Command, TEXT("TERRAIN")))
+		Terrains.Open();
 	else if (ParseCommand(&Command, TEXT("SHAPE")))
 		BuildShape(Command);
 	else if (ParseCommand(&Command, TEXT("PROPERTIES")))

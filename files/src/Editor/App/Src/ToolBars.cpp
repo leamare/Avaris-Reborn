@@ -131,6 +131,7 @@ void FEditorWindow::ShowToolbar()
 		Show(ICON_Code, "Scripts", TEXT("EDITOR SCRIPTS"));
 		Show(ICON_Debug, "Debugger", TEXT("EDITOR DEBUGGER"));
 		Show(ICON_Polygon, "Shape Editor", TEXT("EDITOR SHAPES"));
+		Show(ICON_Mountain, "Terrain", TEXT("EDITOR TERRAIN"));
 		Show(ICON_Wall, "Build Geometry", TEXT("MAP REBUILD"));
 		Show(ICON_Bulb, "Build Lighting", TEXT("LIGHT APPLY"));
 		Show(ICON_Route, "Build Paths", TEXT("PATHS DEFINE"));
@@ -217,6 +218,7 @@ static const FToolButton ModeButtons[] =
 	{ ICON_Polygon,			"Draw a Polygon: Ctrl and right click puts its corners",						TEXT("MODE POLYGON"),		EM_Polygon },
 	{ ICON_Hand,			"Pan Textures: Ctrl with left is U, right is V, both the size",					TEXT("MODE TEXTUREPAN"),	EM_TexturePan },
 	{ ICON_RotateSquare,	"Rotate Textures: Ctrl and drag",												TEXT("MODE TEXTUREROTATE"),	EM_TextureRotate },
+	{ ICON_Mountain,		"Edit Terrains: Ctrl and drag uses the brush of the window Terrain",			TEXT("MODE TERRAINEDIT"),	EM_TerrainEdit },
 };
 
 static const FToolButton ClipButtons[] =

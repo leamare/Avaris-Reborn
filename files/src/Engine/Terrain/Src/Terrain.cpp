@@ -273,7 +273,7 @@ void ATerrainInfo::Update(FLOAT Time, INT StartX, INT StartY, INT EndX, INT EndY
 			if (Sector->OffsetX > EndX || Sector->OffsetX + Sector->QuadsX < StartX || Sector->OffsetY > EndY || Sector->OffsetY + Sector->QuadsY < StartY)
 				continue;
 			Sector->UpdateVertices();
-			if (bUpdateLighting)
+			if (bUpdateLighting && Sector->LightInfos.Num())	// Else no light was built, and it would only get black.
 				Sector->StaticLight(1);
 			Sector->GenerateTriangles();
 			UpdateDecorations(Index);

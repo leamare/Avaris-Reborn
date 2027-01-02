@@ -796,7 +796,7 @@ void FAssetWindow::Show()
 	if (ImGui::Begin("Assets", &bStays, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
 	{
 		bVisible = 1;
-		if (ImGui::BeginTabBar("##pages"))
+		if (ImGui::BeginTabBar("##pages", ImGuiTabBarFlags_DrawSelectedOverline))
 		{
 			static const char* const Labels[] = { ICON_Textures "  Textures", ICON_StaticMeshes "  Static Meshes", ICON_Animations "  Animations", ICON_Prefabs "  Prefabs",
 				ICON_Classes "  Classes", ICON_Groups "  Groups", ICON_Sounds "  Sounds", ICON_Music "  Music" };

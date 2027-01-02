@@ -251,10 +251,15 @@ void FTerrainBrush::MouseMove(FLOAT MouseX, FLOAT MouseY)
 	unguard;
 }
 
+void FTerrainBrush::StartSelection()
+{
+	SelectionStart = SelectionEnd = GTerrainTools.PointingAt;
+}
+
 void FTerrainBrush::MouseButtonDown(UViewport* Viewport)
 {
 	if (ID == TB_Select && Viewport->Input->KeyDown(IK_Ctrl) && Viewport->Input->KeyDown(IK_LeftMouse))
-		SelectionStart = SelectionEnd = GTerrainTools.PointingAt;
+		StartSelection();
 }
 
 FBox FTerrainBrush::GetRect() const
@@ -330,7 +335,7 @@ void FTerrainTools::FindActorsToAlign()
 {
 	guard(FTerrainTools::FindActorsToAlign);
 	StandingActors.Empty();
-	if (!CurrentTerrain->SelectedVertices.Num())
+	if (!bMoveActors || !CurrentTerrain->SelectedVertices.Num())
 		return;
 	FBox Changed(0);
 	for (INT Index = 0; Index < CurrentTerrain->SelectedVertices.Num(); ++Index)

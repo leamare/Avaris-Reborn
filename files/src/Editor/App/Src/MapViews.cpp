@@ -160,6 +160,8 @@ void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL b
 			MapView.WaitingX = MapView.WaitingY = 0.f;
 		}
 	}
+	if (bHovered && !MapView.Buttons && (MotionX || MotionY))
+		GUnrealEd->MousePosition(View, GetModifiers(), X, Y);
 	if (bHovered && !MapView.Buttons && IO.MouseWheel)
 		GUnrealEd->MouseWheel(View, GetModifiers(), appRound(IO.MouseWheel * 120.f));
 

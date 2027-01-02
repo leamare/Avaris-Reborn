@@ -836,7 +836,7 @@ void FDebugPanel::Show()
 			ShowCalls();
 		ImGui::EndChild();
 		ImGui::SameLine();
-		if (ImGui::BeginChild("##values") && ImGui::BeginTabBar("##tabs"))
+		if (ImGui::BeginChild("##values") && ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_DrawSelectedOverline))
 		{
 			if (ImGui::BeginTabItem("Variables"))
 			{

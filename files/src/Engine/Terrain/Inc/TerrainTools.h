@@ -56,6 +56,7 @@ public:
 
 	void Execute(UBOOL bAdd);			// on the selected vertices
 	void MouseMove(FLOAT MouseX, FLOAT MouseY);
+	void StartSelection();				// at the vertex under the mouse, until MouseMove
 	void MouseButtonDown(UViewport* Viewport);
 	void MouseButtonUp(UViewport* Viewport)		{}
 	FBox GetRect() const;

@@ -710,11 +710,13 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/Tools/Src/Selection.cpp
     src/Editor/Tools/Src/ShapeTools.cpp
     src/Editor/Tools/Src/SurfaceTools.cpp
+    src/Editor/Tools/Src/TerrainWork.cpp
     src/Editor/Tools/Src/ToolsEngine.cpp
     src/Editor/Tools/Src/ViewCamera.cpp
     src/Editor/Tools/Src/ViewDrawing.cpp
     src/Editor/Tools/Src/ViewGrid.cpp)
   target_include_directories(UnrealEd PUBLIC src/Editor/Tools/Inc src/Debugger/Inc Original/Editor/Src)
+  target_include_directories(UnrealEd SYSTEM PRIVATE src/ThirdParty/stb)
   target_compile_definitions(UnrealEd PRIVATE GPackage=GPackageUnrealEd ThisPackage=UnrealEd)
   target_link_libraries(UnrealEd PRIVATE avaris_build_flags PUBLIC Editor Engine)
   set_target_properties(UnrealEd PROPERTIES PREFIX "")
@@ -753,6 +755,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/SplashWindow.cpp
     src/Editor/App/Src/ShapeWindow.cpp
     src/Editor/App/Src/SurfaceWindow.cpp
+    src/Editor/App/Src/TerrainWindow.cpp
     src/Editor/App/Src/TextEditor.cpp
     src/Editor/App/Src/Theme.cpp
     src/Editor/App/Src/ToolBars.cpp

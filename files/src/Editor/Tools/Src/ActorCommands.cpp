@@ -636,6 +636,7 @@ UBOOL UUnrealEdEngine::ExecMode(const TCHAR* Command, FOutputDevice& Ar)
 		{ TEXT("VERTEXEDIT"),	EM_VertexEdit },
 		{ TEXT("FACEDRAG"),		EM_FaceDrag },
 		{ TEXT("POLYGON"),		EM_Polygon },
+		{ TEXT("TERRAINEDIT"),	EM_TerrainEdit },
 	};
 	for (const auto& Entry : Modes)
 		if (ParseCommand(&Command, Entry.Word))
