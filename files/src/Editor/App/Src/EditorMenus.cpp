@@ -153,7 +153,7 @@ static const FMenuEntry BuildEntries[] =
 	MENU_ITEM("Geometry", "MAP REBUILD", 0),
 	MENU_ITEM("BSP", "BSP REBUILD", 0),
 	MENU_ITEM("Lighting", "LIGHT APPLY", 0),
-	MENU_ITEM("Changed Lighting", "LIGHT APPLY CHANGED=1", 0),
+	MENU_ITEM("Changed Lighting", "LIGHT APPLY CHANGED=1", ImGuiKey_F9),
 	MENU_ITEM("Paths", "PATHS DEFINE", 0),
 	MENU_LINE,
 	MENU_ITEM("Build All", "EDITOR BUILDALL", ImGuiKey_F8),

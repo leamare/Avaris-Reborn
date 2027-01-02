@@ -79,8 +79,26 @@ void UUnrealEdEngine::NoteSelectionChange(ULevel* InLevel)
 		ResetPivot();
 	else if (Count == 1)
 		SetPivot(GetFirstSelected()->Location, 0, 0, 0);
+	LockViews();
 	EdCallback(EDC_SelChange, 0, 0);
 	EdCallback(EDC_RedrawAllViewports, 0, 0);
+	unguard;
+}
+
+// The cameras that are locked go to the one actor that is selected.
+void UUnrealEdEngine::LockViews()
+{
+	guard(UUnrealEdEngine::LockViews);
+	AActor* const Actor = CountSelected() == 1 ? GetFirstSelected() : NULL;
+	for (INT Index = 0; Client && Index < Client->Viewports.Num(); ++Index)
+	{
+		UViewport* const View = Client->Viewports(Index);
+		if (!View->Actor || View->IsOrtho())
+			continue;
+		View->LockedActor = NULL;
+		if (Actor && !Actor->IsBrush())
+			View->LockOnActor(Actor);
+	}
 	unguard;
 }
 

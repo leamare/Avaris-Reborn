@@ -1,5 +1,6 @@
 // The right side of the window for assets: a large picture, the variables, and what can be done with an object.
 #include <algorithm>
+#include <memory>
 
 #include "AssetWindow.h"
 #include "EditorIcons.h"
@@ -143,6 +144,87 @@ void FAssetWindow::MeshFromSelection()
 		return TEXT("");
 	});
 	Question.Text = TEXT("It is made of the brushes, static meshes and other meshes that are selected. Its middle is the pivot.");
+	unguard;
+}
+
+void FAssetWindow::CollectForMap()
+{
+	guard(FAssetWindow::CollectForMap);
+	struct FSource
+	{
+		const UPackage*	Package;
+		INT				Count;
+		bool			bTake;
+	};
+	struct FChoice
+	{
+		bool					bMaterials = true, bMeshes = true, bGroups = true, bUse = true, bStale = true;
+		char					MaterialPackage[64] = "", MeshPackage[64] = "";
+		std::vector<UObject*>	Assets;
+		std::vector<FSource>	Sources;
+	};
+	const auto Choice = std::make_shared<FChoice>();
+	FString Map = GetFileName(GetMapPath());
+	if (!Map.Len())
+		Map = TEXT("MyMap");
+	appStrncpy(Choice->MaterialPackage, *(Map + TEXT("-Textures")), ARRAY_COUNT(Choice->MaterialPackage));
+	appStrncpy(Choice->MeshPackage, *(Map + TEXT("-Meshes")), ARRAY_COUNT(Choice->MeshPackage));
+	Ask(TEXT("Collect What the Map Uses"), TEXT("Collect"), 0, NULL, [this, Choice]() -> FString
+	{
+		FCollection Options;
+		Options.MaterialPackage = Choice->bMaterials ? Choice->MaterialPackage : TEXT("");
+		Options.MeshPackage = Choice->bMeshes ? Choice->MeshPackage : TEXT("");
+		Options.bGroups = Choice->bGroups;
+		Options.bUse = Choice->bUse;
+		if ((Choice->bMaterials && !IsName(Choice->MaterialPackage)) || (Choice->bMeshes && !IsName(Choice->MeshPackage)))
+			return TEXT("Names are letters, digits, _, - and +");
+		std::vector<UObject*> Taken;
+		for (UObject* const Asset : Choice->Assets)
+			for (const FSource& Source : Choice->Sources)
+				if (Source.bTake && Source.Package == GetAssetPackage(Asset))
+					Taken.push_back(Asset);
+		if (!CollectAssets(Taken, Options))
+			return TEXT("There is nothing to collect");
+		bRefresh = 1;
+		return TEXT("");
+	});
+	Question.Text = TEXT("Copies of what the map needs go into packages of its own. These still have to be saved. With \"Use the copies\" the steps for Undo are lost.");
+	Question.ShowMore = [Choice]
+	{
+		const FLOAT Em = ImGui::GetFontSize();
+		const auto Kind = [&](const char* Label, bool& bOn, char (&Package)[64])
+		{
+			Choice->bStale |= ImGui::Checkbox(Label, &bOn);
+			ImGui::SameLine(Em * 10.f);
+			ImGui::SetNextItemWidth(Em * 18.f);
+			ImGui::BeginDisabled(!bOn);
+			ImGui::InputText(*(FString(TEXT("##")) + Label), Package, sizeof(Package));
+			ImGui::EndDisabled();
+		};
+		Kind("Materials", Choice->bMaterials, Choice->MaterialPackage);
+		Kind("Static Meshes", Choice->bMeshes, Choice->MeshPackage);
+		if (Choice->bStale)
+		{
+			Choice->bStale = false;
+			Choice->Assets = FindForeignAssets(Choice->bMaterials, Choice->bMeshes);
+			Choice->Sources.clear();
+			for (const UObject* const Asset : Choice->Assets)
+			{
+				const UPackage* const Package = GetAssetPackage(Asset);
+				const auto Same = std::find_if(Choice->Sources.begin(), Choice->Sources.end(), [&](const FSource& Source) { return Source.Package == Package; });
+				if (Same != Choice->Sources.end())
+					++Same->Count;
+				else		// Everybody has these.
+					Choice->Sources.push_back({ Package, 1, appStricmp(Package->GetName(), TEXT("Engine")) && appStricmp(Package->GetName(), TEXT("Editor")) });
+			}
+		}
+		ImGui::Checkbox("A group for each package they come from", &Choice->bGroups);
+		ImGui::Checkbox("Use the copies in the map", &Choice->bUse);
+		if (ImGui::BeginChild("##from", ImVec2(Em * 28.f, Em * 12.f), ImGuiChildFlags_Borders))
+			for (FSource& Source : Choice->Sources)
+				ImGui::Checkbox(*FString::Printf(TEXT("%s (%i)###%s"), Source.Package->GetName(), Source.Count, Source.Package->GetName()), &Source.bTake);
+		ImGui::EndChild();
+	};
 	unguard;
 }
 

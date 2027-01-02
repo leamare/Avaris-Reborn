@@ -356,6 +356,14 @@ void FAssetWindow::ShowSounds()
 		bLoop = !bLoop;
 	if (AssetButton(ICON_Copy, "Copy the Name", ChosenCue.Len() > 0))
 		ImGui::SetClipboardText(*ChosenCue);
+	if (AssetButton(ICON_Save, "Save It as a WAV File...", ChosenCue.Len() > 0))
+		AskFile(TEXT("Export Sound"), *(FString(TEXT("../")) + ChosenCue.Mid(ChosenCue.InStr(TEXT(".")) + 1) + TEXT(".wav")), TEXT("wav"), 1, 0, [Cue = ChosenCue](const TArray<FString>& Paths)
+		{
+			if (GetAudio() && GetAudio()->SaveSoundCue(FName(*Cue), *Paths(0)))
+				debugf(TEXT("Exported %s"), *Paths(0));
+			else
+				debugf(NAME_Error, TEXT("%s was not written"), *Paths(0));
+		});
 	const AActor* const Actor = GUnrealEd->GetFirstSelected();
 	if (AssetButton(ICON_Pin, "Use It as the Sound Around the Selected Actors", ChosenCue.Len() > 0 && Actor))
 		Later([Cue = ChosenCue]

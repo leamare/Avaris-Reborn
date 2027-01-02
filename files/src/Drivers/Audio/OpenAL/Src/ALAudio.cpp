@@ -759,31 +759,49 @@ TArray<FString> UALAudioSubsystem::GetSoundCues(const TCHAR* Bank)
 	return Names;
 }
 
-FLOAT UALAudioSubsystem::GetSoundCueDuration(FName SoundCue)
+// If a sound has several voices, this is the first one.
+UBOOL UALAudioSubsystem::DecodeCue(FName SoundCue, FXactMusic& Effect)
 {
 	FString BankName;
 	FString CueName;
 	FString Requested = *SoundCue;
 	if (SoundCue == NAME_None || !Requested.Split(TEXT("."), &BankName, NULL))
-		return 0.f;
+		return 0;
 	Requested.Split(TEXT("."), NULL, &CueName, 1);
 	FCueBank* CueBank = GetBank(TCHAR_TO_ANSI(*BankName));
 	if (!CueBank)
-		return 0.f;
+		return 0;
 	const std::string Friendly = TCHAR_TO_ANSI(*(BankName + TEXT("\\") + CueName));
 	const auto Cue = std::find_if(CueBank->Cues.begin(), CueBank->Cues.end(), [&](const FXactCue& Candidate) { return Candidate.Name == Friendly; });
 	if (Cue == CueBank->Cues.end())
-		return 0.f;
+		return 0;
 	const int WaveIndex = Cue->WaveChoices.empty() ? Cue->Wave : Cue->WaveChoices.front().Wave;
 	const std::string& WaveBankName = Cue->WaveChoices.empty() ? Cue->WaveBankName : Cue->WaveChoices.front().WaveBankName;
 	FCueBank* WaveBank = WaveBankName.empty() || WaveBankName == TCHAR_TO_ANSI(*BankName)
 		? CueBank
 		: GetBank(WaveBankName);
 	if (!WaveBank || WaveIndex < 0 || WaveIndex >= int(WaveBank->Waves.Waves.size()))
-		return 0.f;
-	FXactMusic Effect;
+		return 0;
 	std::string Error;
-	if (!DecodeXactEffect(WaveBank->Waves, WaveIndex, Effect, Error) || Effect.Channels <= 0 || Effect.SampleRate <= 0)
-		return 0.f;
-	return FLOAT(Effect.Samples.size() / Effect.Channels) / Effect.SampleRate;
+	return DecodeXactEffect(WaveBank->Waves, WaveIndex, Effect, Error) && Effect.Channels > 0 && Effect.SampleRate > 0;
+}
+
+FLOAT UALAudioSubsystem::GetSoundCueDuration(FName SoundCue)
+{
+	FXactMusic Effect;
+	return DecodeCue(SoundCue, Effect) ? FLOAT(Effect.Samples.size() / Effect.Channels) / Effect.SampleRate : 0.f;
+}
+
+UBOOL UALAudioSubsystem::SaveSoundCue(FName SoundCue, const TCHAR* Path)
+{
+	FXactMusic Effect;
+	if (!DecodeCue(SoundCue, Effect))
+		return 0;
+	const DWORD Bytes = DWORD(Effect.Samples.size() * sizeof(int16_t)), Frame = Effect.Channels * sizeof(int16_t);
+	const DWORD Header[] = { 0x46464952, 36 + Bytes, 0x45564157, 0x20746d66, 16, 1u | Effect.Channels << 16, (DWORD)Effect.SampleRate,
+		Effect.SampleRate * Frame, Frame | 16u << 16, 0x61746164, Bytes };		// "RIFF", "WAVE", "fmt ", "data".
+	TArray<BYTE> File(sizeof(Header) + Bytes);
+	appMemcpy(&File(0), Header, sizeof(Header));
+	appMemcpy(&File(sizeof(Header)), Effect.Samples.data(), Bytes);
+	return appSaveArrayToFile(File, Path);
 }

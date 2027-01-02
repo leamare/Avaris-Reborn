@@ -24,6 +24,7 @@ class ENGINE_API UAudioSubsystem : public USubsystem
 	virtual void StopSoundCues(AActor* Actor)														{}
 	virtual FLOAT GetSoundCueDuration(FName Cue)		{ return 1.5f; }
 	virtual TArray<FString> GetSoundCues(const TCHAR* Bank)	{ return TArray<FString>(); }	// All that the bank has, without its name.
+	virtual UBOOL SaveSoundCue(FName Cue, const TCHAR* Path)	{ return 0; }			// As a WAV file.
 	virtual FLOAT GetSoundCueRadius(FName Cue)			{ return 2500.f; }		// A server without sound sends it this far.
 
 	// The shape of the mouth (EViseme) for a voice that the actor plays, some seconds ahead, and how loud it is, from 0 to 1.

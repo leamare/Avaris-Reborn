@@ -194,6 +194,21 @@ void UUnrealEdEngine::MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT
 	// Not over the back.
 	if (Motion.Turn.Pitch)
 		Camera->Rotation.Pitch = Clamp(((Camera->Rotation.Pitch + 32768) & 65535) - 32768, -16384, 16384);
+	if (!View->IsOrtho() && View->bLockOnSelectedActors && View->LockedActor && View->LockedActor == GetFirstSelected())
+	{
+		AActor* const Actor = View->LockedActor;
+		if (!Drag.bTakesActor)
+		{
+			Trans->Begin(TEXT("Move Actors"));
+			Actor->Modify();
+			Drag.bTakesActor = 1;
+		}
+		Actor->Location = Camera->Location;
+		Actor->Rotation = Camera->Rotation;
+		Actor->bLightChanged = 1;
+		Actor->PostEditMove();
+		EdCallback(EDC_RedrawAllViewports, 0, 0);
+	}
 	unguard;
 }
 
@@ -274,7 +289,14 @@ void UUnrealEdEngine::UnClick(UViewport* View, DWORD Buttons, INT X, INT Y)
 	View->DirtyViewport = 1;
 	if (Drag.Kind == DRAG_None || !View->Actor)
 		return;
-	if (Drag.Kind == DRAG_Paint)
+	if (Drag.bTakesActor)
+	{
+		Trans->End();
+		SetPivot(View->Actor->Location, 0, 0, 0);
+		SetChanged(1);
+		EdCallback(EDC_ActorPropertiesChange, 0, 0);
+	}
+	else if (Drag.Kind == DRAG_Paint)
 		EndTerrainPaint(this);
 	else if (EndModeDrag(this))
 		EdCallback(EDC_ActorPropertiesChange, 0, 0);

@@ -52,6 +52,7 @@ void FEditorWindow::Open()
 	Debugger.ComeForward = [this] { SDL_RaiseWindow(Host->Window); };
 	Assets.Later = Scripts.Later;
 	Assets.ShowDefaults = Scripts.ShowDefaults;
+	Assets.GetMapPath = [this] { return MapPath; };
 	Assets.EditScript = [this](UClass* Class)
 	{
 		Later([this, Class] { Scripts.Open(Class); });

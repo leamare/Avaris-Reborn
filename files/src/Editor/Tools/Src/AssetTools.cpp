@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <map>
 #include <set>
 #include <string>
 
@@ -424,6 +425,120 @@ std::vector<UObject*> FindUsedAssets(UClass* Class, DWORD UsedBy)
 		if (Found.count(Object))
 			Result.push_back(Object);
 	return Result;
+	unguard;
+}
+
+std::vector<UObject*> FindForeignAssets(UBOOL bMaterials, UBOOL bMeshes)
+{
+	guard(FindForeignAssets);
+	class FParts : public FArchive
+	{
+	public:
+		std::vector<UObject*>	Found;
+		std::set<UObject*>		Known;
+		void Add(UObject* Object)
+		{
+			if (Object && Known.insert(Object).second)
+				Found.push_back(Object);
+		}
+		FArchive& operator<<(UObject*& Object)
+		{
+			if (Object && Object->IsA(UMaterial::StaticClass()))
+				Add(Object);
+			return *this;
+		}
+	};
+	FParts Parts;
+	if (bMeshes)
+		for (UObject* const Mesh : FindUsedAssets(UStaticMesh::StaticClass()))
+			Parts.Add(Mesh);
+	if (bMaterials)
+	{
+		// A mesh can only have other materials if it is a copy as well.
+		for (UObject* const Material : FindUsedAssets(UMaterial::StaticClass(), bMeshes ? USED_All : USED_All & ~USED_StaticMeshes))
+			Parts.Add(Material);
+		for (size_t Index = 0; Index < Parts.Found.size(); ++Index)
+			Parts.Found[Index]->Serialize(Parts);
+	}
+	const UObject* const Map = GUnrealEd->Level->GetOuter();
+	std::vector<UObject*> Result;
+	for (UObject* const Object : Parts.Found)
+		if (IsReal(Object) && GetAssetPackage(Object) != Map && GetAssetPackage(Object) != UObject::GetTransientPackage())
+			Result.push_back(Object);
+	return Result;
+	unguard;
+}
+
+INT CollectAssets(const std::vector<UObject*>& Assets, const FCollection& Options)
+{
+	guard(CollectAssets);
+	class FExchange : public FArchive
+	{
+	public:
+		std::map<UObject*, UObject*>	Copies;
+		INT								Count = 0;
+		FArchive& operator<<(UObject*& Object)
+		{
+			const auto Found = Copies.find(Object);
+			if (Found != Copies.end())
+			{
+				Object = Found->second;
+				++Count;
+			}
+			return *this;
+		}
+	};
+	FExchange Exchange;
+	GWarn->BeginSlowTask(TEXT("Collecting what the map uses"), 1);
+	for (size_t Index = 0; Index < Assets.size(); ++Index)
+	{
+		UObject* const Asset = Assets[Index];
+		GWarn->StatusUpdatef((INT)Index, (INT)Assets.size(), TEXT("Collecting what the map uses"));
+		const FString& Package = Asset->IsA(UStaticMesh::StaticClass()) ? Options.MeshPackage : Options.MaterialPackage;
+		const UPackage* const From = GetAssetPackage(Asset);
+		if (!Package.Len() || !appStricmp(*Package, From->GetName()))
+			continue;
+		const FString Group = Options.bGroups ? FString(From->GetName()) : GetAssetGroup(Asset);
+		UPackage* const Place = MakePlace(*Package, *Group);
+		LoadRest(GetAssetPackage(Place));
+		FString Name = Asset->GetName();
+		for (INT Number = 2; UObject::StaticFindObject(NULL, Place, *Name); ++Number)
+			Name = FString::Printf(TEXT("%s_%i"), Asset->GetName(), Number);
+		if (UObject* const Copy = DuplicateAsset(Asset, *Package, *Group, *Name))
+			Exchange.Copies[Asset] = Copy;
+	}
+	for (const auto& Pair : Exchange.Copies)
+	{
+		Pair.second->Serialize(Exchange);
+		Pair.second->PostEditChange();
+	}
+	if (Options.bUse && !Exchange.Copies.empty())
+	{
+		GUnrealEd->Trans->Reset(TEXT("the map got copies of its assets"));
+		UObject* const Map = GUnrealEd->Level->GetOuter();
+		for (FObjectIterator It; It; ++It)
+		{
+			if (!It->IsIn(Map) || It->IsPendingKill())
+				continue;
+			const INT Before = Exchange.Count;
+			It->Serialize(Exchange);
+			if (Exchange.Count == Before)
+				continue;
+			if (AActor* const Actor = Cast<AActor>(*It))
+			{
+				Actor->ClearRenderData();
+				if (!Actor->bDeleteMe)
+					Actor->PostEditChange();
+			}
+			else if (UModel* const Model = Cast<UModel>(*It))
+				Model->ClearRenderData(GUnrealEd->GRenDev);
+		}
+		GUnrealEd->SetChanged(1);
+		GUnrealEd->EdCallback(EDC_RedrawAllViewports, 0, 0);
+	}
+	GWarn->EndSlowTask();
+	debugf(TEXT("Collected %i assets, %i places have the copies now"), (INT)Exchange.Copies.size(), Options.bUse ? Exchange.Count : 0);
+	return (INT)Exchange.Copies.size();
 	unguard;
 }
 

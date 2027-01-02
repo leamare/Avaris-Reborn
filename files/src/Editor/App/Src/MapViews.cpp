@@ -48,7 +48,7 @@ static const struct FViewFlag
 	{ SHOW_ActorInfo,			"Actor Info",			ImGuiKey_None },
 	{ SHOW_Brush,				"Builder Brush",		ImGuiKey_B },
 	{ SHOW_MovingBrushes,		"Moving Brushes",		ImGuiKey_None },
-	{ SHOW_Volumes,				"Volumes",				ImGuiKey_None },
+	{ SHOW_Volumes,				"Volumes",				ImGuiKey_O },
 	{ SHOW_BSP,					"BSP",					ImGuiKey_None },
 	{ SHOW_StaticMeshes,		"Static Meshes",		ImGuiKey_W },
 	{ SHOW_Terrain,				"Terrain",				ImGuiKey_T },
@@ -57,11 +57,11 @@ static const struct FViewFlag
 	{ SHOW_Projectors,			"Projectors",			ImGuiKey_None },
 	{ SHOW_Coronas,				"Coronas",				ImGuiKey_None },
 	{ SHOW_Backdrop,			"Sky",					ImGuiKey_K },
-	{ SHOW_DistanceFog,			"Distance Fog",			ImGuiKey_None },
+	{ SHOW_DistanceFog,			"Distance Fog",			ImGuiKey_F },
 	{ SHOW_Paths,				"Paths",				ImGuiKey_None },
-	{ SHOW_EventLines,			"Event Lines",			ImGuiKey_None },
+	{ SHOW_EventLines,			"Event Lines",			ImGuiKey_E },
 	{ (DWORD)SHOW_Collision,			"Collision",			ImGuiKey_None },
-	{ SHOW_SelectionHighlight,	"Selection Highlight",	ImGuiKey_None },
+	{ SHOW_SelectionHighlight,	"Selection Highlight",	ImGuiKey_S },
 	{ SHOW_Coords,				"Axes",					ImGuiKey_None },
 	{ SHOW_Frame,				"World Bounds",			ImGuiKey_None },
 };
@@ -325,6 +325,19 @@ void FEditorWindow::ShowViewBar(FMapView& MapView)
 		for (const FViewFlag& Flag : ViewFlags)
 			if (ImGui::MenuItem(Flag.Name, Flag.Key != ImGuiKey_None ? ImGui::GetKeyName(Flag.Key) : NULL, (View->Actor->ShowFlags & Flag.Flag) != 0))
 				View->Actor->ShowFlags ^= Flag.Flag;
+		ImGui::Separator();
+		if (ImGui::MenuItem("Large Corners", NULL, View->bShowLargeVertices != 0))
+			View->bShowLargeVertices = !View->bShowLargeVertices;
+		ImGui::SetItemTooltip("Of the selected brushes");
+		if (!View->IsOrtho())
+		{
+			if (ImGui::MenuItem("Lock to the Selected Actor", NULL, View->bLockOnSelectedActors != 0))
+			{
+				View->bLockOnSelectedActors = !View->bLockOnSelectedActors;
+				Later([] { GUnrealEd->LockViews(); });
+			}
+			ImGui::SetItemTooltip("The camera goes where the actor is, and the actor goes and turns with the camera");
+		}
 		ImGui::PopItemFlag();
 		ImGui::Separator();
 		if (ImGui::MenuItem("As Usual"))

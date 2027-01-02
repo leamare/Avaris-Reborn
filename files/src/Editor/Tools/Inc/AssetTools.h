@@ -47,6 +47,16 @@ enum EUsedBy
 };
 // The assets of this class that the open map shows.
 UNREALED_API std::vector<UObject*> FindUsedAssets(UClass* Class, DWORD UsedBy = USED_All);
+// What the map needs of other packages, with the parts of materials and the materials of meshes.
+UNREALED_API std::vector<UObject*> FindForeignAssets(UBOOL bMaterials, UBOOL bMeshes);
+// Puts copies of them into packages of its own. Gives how many there are.
+struct FCollection
+{
+	FString		MaterialPackage, MeshPackage;
+	UBOOL		bGroups = 1;			// A group for each package they come from, instead of their own groups.
+	UBOOL		bUse = 1;				// The map gets the copies.
+};
+UNREALED_API INT CollectAssets(const std::vector<UObject*>& Assets, const FCollection& Options);
 UNREALED_API void RemoveFromSurfaces(UMaterial* Material);
 
 // Puts something where the mouse lets go of it in a view: a material on a surface or a mesh, a class, a static mesh or

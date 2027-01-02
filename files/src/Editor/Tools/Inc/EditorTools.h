@@ -43,6 +43,7 @@ struct FDrag
 {
 	EDragKind	Kind = DRAG_None;
 	UBOOL		bMoved = 0;			// Otherwise it is a click.
+	UBOOL		bTakesActor = 0;	// The camera is locked to one.
 	FVector		Start = FVector(0, 0, 0), End = FVector(0, 0, 0);
 	FLOAT		ScreenStartX = 0.f, ScreenStartY = 0.f, ScreenEndX = 0.f, ScreenEndY = 0.f;
 	UViewport*	View = NULL;
@@ -101,6 +102,7 @@ class UNREALED_API UUnrealEdEngine : public UEditorEngine
 	void SelectBSPSurf(ULevel* InLevel, INT Surface, UBOOL bSelect = 1, UBOOL bNotify = 1);
 	void SelectNone(ULevel* InLevel, UBOOL bNotify, UBOOL bSurfaces = 1);
 	void NoteSelectionChange(ULevel* InLevel);
+	void LockViews();
 	INT CountSelected() const;
 	AActor* GetFirstSelected() const;
 

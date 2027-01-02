@@ -112,7 +112,9 @@ class ALAUDIO_API UALAudioSubsystem : public UAudioSubsystem
 	void StopSoundCue(AActor* SrcActor, FName SoundCue);
 	void StopSoundCues(AActor* SrcActor);
 	TArray<FString> GetSoundCues(const TCHAR* Bank);
+	UBOOL DecodeCue(FName SoundCue, struct FXactMusic& Sound);
 	FLOAT GetSoundCueDuration(FName SoundCue);
+	UBOOL SaveSoundCue(FName SoundCue, const TCHAR* Path);
 	FLOAT GetSoundCueRadius(FName SoundCue);
 	INT GetSoundCueViseme(AActor* SrcActor, FName SoundCue, FLOAT Ahead, FLOAT& Loudness);
 	void NotifyPauseChange(UBOOL bNowPaused);

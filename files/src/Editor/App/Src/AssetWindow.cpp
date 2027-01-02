@@ -365,6 +365,8 @@ void FAssetWindow::ShowObjectBar(FObjectPage& Objects)
 		SavePackage(Objects, Package);
 	if (AssetButton(ICON_Plus, "Import..."))
 		Import(Objects);
+	if (Kind <= PAGE_StaticMeshes && AssetButton(ICON_Prefabs, "Collect What the Map Uses..."))
+		CollectForMap();
 	ImGui::SameLine(0.f, ImGui::GetFontSize());
 	if (AssetButton(ICON_Left, "Previous Group"))
 		StepGroup(Objects, -1);
@@ -701,7 +703,7 @@ void FAssetWindow::Ask(const TCHAR* Title, const TCHAR* Button, DWORD Fields, UO
 	unguard;
 }
 
-static UBOOL IsName(const char* Text)
+UBOOL IsName(const char* Text)
 {
 	for (const char* Place = Text; *Place; ++Place)
 		if (!((*Place >= 'a' && *Place <= 'z') || (*Place >= 'A' && *Place <= 'Z') || (*Place >= '0' && *Place <= '9') || *Place == '_' || *Place == '-' || *Place == '+'))

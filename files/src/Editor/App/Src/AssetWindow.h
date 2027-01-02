@@ -13,6 +13,8 @@
 #include "PropertyPanel.h"
 #include "imgui.h"
 
+UBOOL IsName(const char* Text);			// Can be one in a package.
+
 class FAssetWindow
 {
 public:
@@ -24,6 +26,7 @@ public:
 	// What it asks of the window of the editor.
 	std::function<void(std::function<void()> Task)>	Later;
 	std::function<void(UClass* Class)>				ShowDefaults, EditScript, NewClass;
+	std::function<FString()>	GetMapPath;			// Empty for a new one.
 	std::function<void(UMaterial* Material)>		OpenMaterial;
 
 	void LoadSettings();
@@ -164,6 +167,7 @@ private:
 	void NewTexture();
 	void MeshFromSelection();
 	void PrefabFromSelection();
+	void CollectForMap();
 	void DeleteObject(UObject* Object);
 	void ReplaceObject(UObject* Object);
 	void ForEachTexture(UPackage* Package, const TCHAR* Step, std::function<void(UTexture* Texture)> Task);
