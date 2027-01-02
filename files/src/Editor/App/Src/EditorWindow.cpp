@@ -478,6 +478,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	Particles.Show();
 	Materials.Show();
 	ShowFileWindows();
+	ShowHelp();
 	UpdateTitle();
 	ImGui::Render();
 	TypingFrames = Max(TypingFrames - 1, 0);

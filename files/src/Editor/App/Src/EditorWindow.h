@@ -95,6 +95,7 @@ private:
 
 	// Windows with variables.
 	UBOOL			bShowActorProperties = 0, bShowLevelProperties = 0, bShowPreferences = 0;
+	UBOOL			bShowHelp = 0;
 	FEditedObjects	SelectedActors, LevelObjects, Settings;
 	FPropertyPanel	ActorPanel, LevelPanel, SettingsPanel;
 	FPreferencesInfo	SettingsEntry;
@@ -114,6 +115,7 @@ private:
 	// MainMenu.cpp.
 	void ShowMenuBar();
 	void ShowFileWindows();
+	void ShowHelp();
 	void HandleShortcut(ImGuiKeyChord Keys);
 	SDL_Process* PlayMap(const TArray<FString>& Options = TArray<FString>());	// Gives the running game.
 	void Run(const TCHAR* Command)			{ Later([this, Text = FString(Command)] { Execute(*Text); }); }

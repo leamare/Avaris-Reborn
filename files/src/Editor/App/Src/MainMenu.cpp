@@ -662,6 +662,12 @@ void FEditorWindow::ShowMenuBar()
 		Command = *Shape;
 	Show("Build", GBuildMenu, Nothing, Nothing);
 	Show("Tools", GToolsMenu, Nothing, Nothing);
+	if (ImGui::BeginMenu("Help"))
+	{
+		if (ImGui::MenuItem("Editor and Mods"))
+			bShowHelp = 1;
+		ImGui::EndMenu();
+	}
 	ImGui::EndMainMenuBar();
 	if (Command)
 		Run(Command);
