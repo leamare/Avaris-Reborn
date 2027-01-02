@@ -2221,8 +2221,9 @@ bool FVulkanContext::RecordTargetPasses()
 {
 	if (TargetGeometryBuffers.size() < TargetPasses.size())
 		TargetGeometryBuffers.resize(TargetPasses.size());
-	for (size_t Index = 0; Index < TargetPasses.size(); ++Index)
-		if (!RecordTargetPass(TargetPasses[Index].Target, TargetPasses[Index].Frame, TargetGeometryBuffers[Index]))
+	size_t Index = 0;
+	for (const FTargetPass& Pass : TargetPasses)
+		if (!RecordTargetPass(Pass.Target, Pass.Frame, TargetGeometryBuffers[Index++]))
 			return false;
 	return true;
 }

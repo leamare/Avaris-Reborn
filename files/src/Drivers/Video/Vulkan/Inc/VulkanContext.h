@@ -1,5 +1,8 @@
 #pragma once
 
+#include <list>
+#include <iterator>
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -253,9 +256,16 @@ public:
 	const FVulkanTexture* CreateRenderTarget(int Width, int Height);
 	void BeginTargetBatch()
 	{
-		for (const FTargetPass& Pass : TargetPasses)
-			ReleaseFrame(Pass.Frame);
-		TargetPasses.clear();
+		// A frame may be locked several times before it is shown, so what is queued stays. Of the passes
+		// for one target only the last counts, which also bounds the queue when nothing is shown.
+		for (auto Pass = TargetPasses.begin(); Pass != TargetPasses.end();)
+			if (std::any_of(std::next(Pass), TargetPasses.end(), [&](const FTargetPass& Later) { return Later.Target == Pass->Target; }))
+			{
+				ReleaseFrame(Pass->Frame);
+				Pass = TargetPasses.erase(Pass);
+			}
+			else
+				++Pass;
 		TargetBatchActive = true;
 	}
 	uint64_t GetGraphicsSubmitCount() const { return GraphicsSubmitCount; }
@@ -439,7 +449,7 @@ private:
 	std::vector<uint8_t> SceneSamples;
 	uint32_t ActiveImageIndex = 0;
 	EPass ActivePass = PASS_Direct;
-	std::deque<FTargetPass> TargetPasses;
+	std::list<FTargetPass> TargetPasses;
 	bool TargetBatchActive = false;
 	// While looking for hits: one query for each row of draw calls that show the same object.
 	bool FindingHits = false;
