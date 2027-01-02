@@ -199,6 +199,16 @@ void FAssetWindow::List(FObjectPage& Objects)
 		Row.Path = File.Path;
 		Objects.Packages.push_back(Row);
 	}
+	// What is not loaded has groups too. A changed package counts as it is in memory.
+	for (FPackageRow& Row : Objects.Packages)
+	{
+		if (!Row.Path.Len() || (Row.Package && Row.Package->bDirty))
+			continue;
+		for (const FString& Group : FindFileGroups(*Row.Path, Objects.Class))
+			if (std::find(Row.Groups.begin(), Row.Groups.end(), Group) == Row.Groups.end())
+				Row.Groups.push_back(Group);
+		std::sort(Row.Groups.begin(), Row.Groups.end(), [](const FString& A, const FString& B) { return appStricmp(*A, *B) < 0; });
+	}
 	std::stable_sort(Objects.Packages.begin(), Objects.Packages.end(), [](const FPackageRow& A, const FPackageRow& B) { return appStricmp(*A.Name, *B.Name) < 0; });
 
 	// Others may be gone by now.
@@ -495,13 +505,18 @@ void FAssetWindow::ShowPackages(FObjectPage& Objects)
 		if (bOpened)
 		{
 			for (const FString& Group : Row.Groups)
-				if (ImGui::Selectable(*Group, bHere && Objects.Group == Group))
+			{
+				// A leaf of the tree, so its name starts further right than that of the package.
+				ImGui::TreeNodeEx(*Group, ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth
+					| (bHere && Objects.Group == Group ? ImGuiTreeNodeFlags_Selected : 0));
+				if (ImGui::IsItemClicked())
 				{
 					Objects.Shown = SHOWN_Package;
 					Objects.Package = Row.Name;
 					Objects.Group = Group;
 					bRefresh = 1;
 				}
+			}
 			ImGui::TreePop();
 		}
 		ImGui::PopID();

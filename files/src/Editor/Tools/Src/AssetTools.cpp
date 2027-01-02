@@ -3,6 +3,7 @@
 #include "Sorting.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <set>
@@ -30,6 +31,101 @@ UPackage* MakePlace(const TCHAR* Package, const TCHAR* Group)
 	return Place;
 }
 
+// Reads the tables of a package and none of its objects, so no linker stays behind.
+class FTableReader : public FArchive
+{
+public:
+	FArchive* const File;
+	TArray<FName> Names;
+
+	explicit FTableReader(FArchive* InFile) : File(InFile) { ArIsLoading = ArIsPersistent = 1; }
+	~FTableReader() { delete File; }
+	void Serialize(void* Data, INT Length) { File->Serialize(Data, Length); }
+	void Seek(INT Position) { File->Seek(Position); }
+	INT TotalSize() { return File->TotalSize(); }
+	FArchive& operator<<(FName& Name)
+	{
+		INT Index = 0;
+		*File << AR_INDEX(Index);
+		Name = Index >= 0 && Index < Names.Num() ? Names(Index) : FName(NAME_None);
+		return *this;
+	}
+	void SetVersions(INT Version, INT Licensee)
+	{
+		ArVer = Version;
+		ArLicenseeVer = Licensee;
+		File->SetVer(Version);
+		File->SetLicenseeVer(Licensee);
+	}
+	// Every entry takes some bytes, so a damaged file cannot ask for more than it has.
+	UBOOL Holds(INT Count, INT Offset) { return Count >= 0 && Offset >= 0 && Offset <= TotalSize() && Count <= TotalSize() - Offset; }
+};
+
+std::vector<FString> ReadGroups(const TCHAR* Path, UClass* Class)
+{
+	std::vector<FString> Result;
+	FArchive* const File = GFileManager->CreateFileReader(Path);
+	if (!File)
+		return Result;
+	FTableReader Reader(File);
+	FPackageFileSummary Summary;
+	Reader << Summary;
+	if (Summary.Tag != PACKAGE_FILE_TAG || !Reader.Holds(Summary.NameCount, Summary.NameOffset) ||
+		!Reader.Holds(Summary.ImportCount, Summary.ImportOffset) || !Reader.Holds(Summary.ExportCount, Summary.ExportOffset))
+		return Result;
+	Reader.SetVersions(Summary.GetFileVersion(), Summary.GetFileVersionLicensee());
+	Reader.Seek(Summary.NameOffset);
+	for (INT Index = 0; Index < Summary.NameCount; ++Index)
+	{
+		FNameEntry Entry;
+		Reader << Entry;
+		Reader.Names.AddItem(FName(Entry.GetName()));
+	}
+	TArray<FObjectImport> Imports;
+	Reader.Seek(Summary.ImportOffset);
+	for (INT Index = 0; Index < Summary.ImportCount; ++Index)
+		Reader << *new(Imports) FObjectImport;
+	TArray<FObjectExport> Exports;
+	Reader.Seek(Summary.ExportOffset);
+	for (INT Index = 0; Index < Summary.ExportCount; ++Index)
+		Reader << *new(Exports) FObjectExport;
+	for (INT Index = 0; Index < Exports.Num(); ++Index)
+	{
+		const INT Kind = -Exports(Index).ClassIndex - 1;
+		if (Kind < 0 || Kind >= Imports.Num())
+			continue;
+		UClass* const Found = FindObject<UClass>(ANY_PACKAGE, *Imports(Kind).ObjectName);
+		if (!Found || !Found->IsChildOf(Class))
+			continue;
+		FString Group;
+		INT Outer = Exports(Index).PackageIndex;
+		for (INT Depth = 0; Outer > 0 && Outer <= Exports.Num() && Depth < 16; ++Depth, Outer = Exports(Outer - 1).PackageIndex)
+			Group = Group.Len() ? FString(*Exports(Outer - 1).ObjectName) + TEXT(".") + Group : FString(*Exports(Outer - 1).ObjectName);
+		if (Group.Len() && std::find(Result.begin(), Result.end(), Group) == Result.end())
+			Result.push_back(Group);
+	}
+	return Result;
+}
+
+}
+
+std::vector<FString> FindFileGroups(const TCHAR* Path, UClass* Class)
+{
+	guard(FindFileGroups);
+	// Asked again after every change, so a file is read once until it is written.
+	struct FKnown
+	{
+		std::filesystem::file_time_type Written;
+		std::vector<FString> Groups;
+	};
+	static std::map<std::pair<std::string, UClass*>, FKnown> Known;
+	std::error_code Failed;
+	const auto Written = std::filesystem::last_write_time(Path, Failed);
+	const auto Place = Known.try_emplace(std::make_pair(std::string(Path), Class));
+	if (Place.second || Failed || Place.first->second.Written != Written)
+		Place.first->second = { Written, ReadGroups(Path, Class) };
+	return Place.first->second.Groups;
+	unguard;
 }
 
 /*-----------------------------------------------------------------------------

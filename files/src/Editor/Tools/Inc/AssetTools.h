@@ -16,6 +16,8 @@ UNREALED_API std::vector<FAssetFile> FindAssetFiles(const TCHAR* Extension);
 // All of a class that is loaded, by package, group and name.
 UNREALED_API std::vector<UObject*> FindAssets(UClass* Class);
 UNREALED_API UPackage* GetAssetPackage(const UObject* Asset);
+// The groups that hold something of this class, read from the tables of the file. Nothing is loaded.
+UNREALED_API std::vector<FString> FindFileGroups(const TCHAR* Path, UClass* Class);
 UNREALED_API FString GetAssetGroup(const UObject* Asset);			// Empty if it is in none.
 
 // Gives NULL if the file cannot be read.
