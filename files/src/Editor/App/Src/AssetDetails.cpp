@@ -692,7 +692,9 @@ void FAssetWindow::ShowBigPicture(FObjectPage& Objects, FLOAT Height)
 		const ImGuiIO& IO = ImGui::GetIO();
 		if (ImGui::IsItemActive())
 		{
-			if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
+			if (ImGui::IsMouseDown(ImGuiMouseButton_Middle) || (IO.KeyCtrl && ImGui::IsMouseDown(ImGuiMouseButton_Left)))
+				Look.Turn.Roll += appRound(IO.MouseDelta.x * 120.f);
+			else if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
 			{
 				Look.Turn.Yaw += appRound(IO.MouseDelta.x * 120.f);
 				Look.Turn.Pitch = Clamp(Look.Turn.Pitch - appRound(IO.MouseDelta.y * 120.f), -16000, 16000);
@@ -709,6 +711,7 @@ void FAssetWindow::ShowBigPicture(FObjectPage& Objects, FLOAT Height)
 		{
 			Look.Distance = 1.f;
 			Look.Aside = FVector(0, 0, 0);
+			Look.Turn.Roll = 0;
 		}
 		Look.Mesh = Object;
 		const FLOAT Size = appFloor(Min(Width, Height));
@@ -727,7 +730,7 @@ void FAssetWindow::ShowBigPicture(FObjectPage& Objects, FLOAT Height)
 			Draw->AddText(NULL, Letters, Place, IM_COL32(255, 230, 140, 255), *Label.Name);
 		}
 		if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && !ImGui::IsItemActive())
-			ImGui::SetTooltip("Left button turns, right button moves, wheel zooms, double click shows all of it");
+			ImGui::SetTooltip("Left button turns, middle button or Ctrl and left tilts, right button moves,\nwheel zooms, double click sets it upright and shows all of it");
 	}
 	else
 		Draw->AddText(NULL, Height * 0.4f, ImVec2(Corner.x + Width / 2.f - Height * 0.2f, Corner.y + Height * 0.3f), ImGui::GetColorU32(ImGuiCol_TextDisabled), ICON_Prefabs);
