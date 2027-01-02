@@ -652,6 +652,37 @@ struct FFixes : public UObject
 		RunOld(Stack, Result);
 	}
 
+	// The fourth field of a mutator is the unlock that it needs. A mutator of a mod that names none is open, not the first unlock.
+	FIX(OpenModMutators)
+	{
+		RunOld(Stack, Result);
+		UClass* const Mutator = FindObject<UClass>(NULL, TEXT("Engine.Mutator"));
+		UArrayProperty* const List = FindField<UArrayProperty>(GetClass(), TEXT("Mutators"));
+		UStructProperty* const Record = List ? Cast<UStructProperty>(List->Inner) : NULL;
+		if (!Mutator || !Record)
+			return;
+		TArray<FRegistryObjectInfo> Entries;
+		UObject::GetRegistryObjects(Entries, UClass::StaticClass(), Mutator, 0);
+		FArray& Mutators = Variable<FArray>(this, TEXT("Mutators"));
+		for (INT Index = 0; Index < Entries.Num(); ++Index)
+		{
+			FString Rest = Entries(Index).Description;
+			for (INT Field = 0; Field < 3; ++Field)
+			{
+				const INT End = Rest.InStr(TEXT("|"));
+				Rest = End < 0 ? FString() : Rest.Mid(End + 1);
+			}
+			if (Rest.Len())
+				continue;
+			for (INT Which = 0; Which < Mutators.Num(); ++Which)
+			{
+				void* const Element = (BYTE*)Mutators.GetData() + Which * List->Inner->ElementSize;
+				if (!appStricmp(*Variable<FString>(Record->Struct, Element, TEXT("ClassName")), *Entries(Index).Object))
+					Variable<INT>(Record->Struct, Element, TEXT("UnlockIndex")) = -1;
+			}
+		}
+	}
+
 	#undef FIX
 };
 
@@ -713,6 +744,7 @@ static const FScriptFix Fixes[] =
 
 	FIX("UCMenu.Arena_PanelMain.LoadGameTypes", LoadGameTypes),
 	FIX("Engine.PlayerProfile.ValidGameIndex", ValidGameIndex),
+	FIX("GUI.GUIController.SetMutatorList", OpenModMutators),
 	FIX("GUI.GUIController.InitializeController", InitializeController),
 	FIX("GUI.GUIController.SetProfilePlayerName", NamePlayer),
 	FIX("UCMenu.UC2Arena_Character.InternalOnReopened", CharacterReopened),
