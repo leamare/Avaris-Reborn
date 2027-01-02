@@ -205,6 +205,9 @@ enum ERuntimeUCFlags
 	RUC_ArrayLengthSet		= 0x01,		// The variable of an assignment is the length of an array.
 };
 
+// Gives the address of an element beyond a fixed array that a script reads, or NULL.
+CORE_API extern BYTE* (*GArrayOverflow)(UProperty* Property, INT Index);
+
 /*-----------------------------------------------------------------------------
 	The machine.
 -----------------------------------------------------------------------------*/

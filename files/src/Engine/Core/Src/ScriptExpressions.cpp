@@ -122,6 +122,8 @@ SCRIPT_CODE(EX_StructMember, StructMember)
 	CopyPlace(Result);
 }
 
+CORE_API BYTE* (*GArrayOverflow)(UProperty* Property, INT Index) = NULL;
+
 SCRIPT_CODE(EX_ArrayElement, ArrayElement)
 {
 	INT Index = 0;
@@ -132,6 +134,17 @@ SCRIPT_CODE(EX_ArrayElement, ArrayElement)
 	if (!GProperty || !GPropAddr)
 		return;
 	const INT Count = GProperty->ArrayDim;
+	if (Index >= Count && GArrayOverflow)
+	{
+		// Some fixed arrays have further elements elsewhere.
+		if (BYTE* const Further = GArrayOverflow(GProperty, Index))
+		{
+			GPropAddr = Further;
+			if (Result)
+				GProperty->CopySingleValue(Result, GPropAddr);
+			return;
+		}
+	}
 	if (Index < 0 || Index >= Count)
 	{
 		Stack.Logf(NAME_Error, TEXT("Accessed array '%s' out of bounds (%i/%i)"), GProperty->GetName(), Index, Count);

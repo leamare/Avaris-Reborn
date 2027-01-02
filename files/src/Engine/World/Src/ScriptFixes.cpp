@@ -88,6 +88,69 @@ static void CallSuper(UObject* Object, FFrame& Stack)
 }
 
 /*-----------------------------------------------------------------------------
+	Game modes of mods. A mod names one in its translation file:
+	Object=(Class=Class,MetaClass=Engine.GameInfo,Name=Package.Class,Description="PREFIX|Name|Hint|Picture")
+	They have the numbers after those of the game, in the arrays of CharacterInformation and in the menu.
+-----------------------------------------------------------------------------*/
+
+struct FModGameType
+{
+	FString ClassName, Prefix, Name, Hint, Picture;
+};
+enum { GameTypesOfGame = 6 };
+
+static const TArray<FModGameType>& ModGameTypes()
+{
+	static TArray<FModGameType> Types;
+	static UBOOL bRead = 0;
+	UClass* const GameInfo = bRead ? NULL : FindObject<UClass>(NULL, TEXT("Engine.GameInfo"));
+	if (GameInfo)
+	{
+		bRead = 1;
+		TArray<FRegistryObjectInfo> Entries;
+		UObject::GetRegistryObjects(Entries, UClass::StaticClass(), GameInfo, 0);
+		for (INT Index = 0; Index < Entries.Num(); ++Index)
+		{
+			FModGameType& Type = *new(Types) FModGameType;
+			Type.ClassName = Entries(Index).Object;
+			FString Rest = Entries(Index).Description;
+			FString* const Parts[] = { &Type.Prefix, &Type.Name, &Type.Hint, &Type.Picture };
+			for (INT Part = 0; Part < ARRAY_COUNT(Parts); ++Part)
+			{
+				const INT End = Rest.InStr(TEXT("|"));
+				*Parts[Part] = End < 0 ? Rest : Rest.Left(End);
+				Rest = End < 0 ? FString() : Rest.Mid(End + 1);
+			}
+			if (!Type.Name.Len())
+				Type.Name = Type.ClassName;
+		}
+	}
+	return Types;
+}
+
+static BYTE* ModGameTypeElement(UProperty* Property, INT Index)
+{
+	if (appStrnicmp(Property->GetName(), TEXT("GameType"), 8) || appStricmp(Property->GetOuter()->GetName(), TEXT("CharacterInformation")))
+		return NULL;
+	const TArray<FModGameType>& Types = ModGameTypes();
+	if (Index - GameTypesOfGame >= Types.Num())
+		return NULL;
+	const FModGameType& Type = Types(Index - GameTypesOfGame);
+	const FString* Value = NULL;
+	if (!appStricmp(Property->GetName(), TEXT("GameTypeClassName")))
+		Value = &Type.ClassName;
+	else if (!appStricmp(Property->GetName(), TEXT("GameTypePrefix")))
+		Value = &Type.Prefix;
+	else if (!appStricmp(Property->GetName(), TEXT("GameTypeName")))
+		Value = &Type.Name;
+	else if (!appStricmp(Property->GetName(), TEXT("GameTypeHint")))
+		Value = &Type.Hint;
+	else if (!appStricmp(Property->GetName(), TEXT("GameTypeIconMaterialName")))
+		Value = &Type.Picture;
+	return (BYTE*)Value;
+}
+
+/*-----------------------------------------------------------------------------
 	The handlers. They are functions of the object like those of script.
 -----------------------------------------------------------------------------*/
 
@@ -543,6 +606,52 @@ struct FFixes : public UObject
 		OnCanClose.FunctionName = NAME_None;
 		Call(this, TEXT("CloseMenu"), (BITFIELD)1);
 	}
+	FIX(LoadGameTypes)
+	{
+		RunOld(Stack, Result);
+		UObject* const List = Variable<UObject*>(this, TEXT("li_Games"));
+		UFunction* const Add = List ? List->FindFunction(TEXT("Add")) : NULL;
+		const TArray<FModGameType>& Types = ModGameTypes();
+		for (INT Index = 0; Add && Index < Types.Num(); ++Index)
+		{
+			struct { FString Item; UObject* Object; FString Extra; } Parms;
+			check(Add->ParmsSize <= (INT)sizeof(Parms));
+			Parms.Item = Types(Index).Name;
+			Parms.Object = NULL;
+			Parms.Extra = FString::Printf(TEXT("%i"), GameTypesOfGame + Index);
+			List->ProcessEvent(Add, &Parms);
+		}
+	}
+
+	// The profile has rules for the modes of the game. Those of a mod are added when they are first asked for.
+	FIX(ValidGameIndex)
+	{
+		const INT Index = *(INT*)Stack.Locals;
+		const TArray<FModGameType>& Types = ModGameTypes();
+		if (Index >= GameTypesOfGame && Index - GameTypesOfGame < Types.Num())
+		{
+			UPlayerProfile* const Profiles[] = { (UPlayerProfile*)(UObject*)this, (UPlayerProfile*)GetClass()->GetDefaultObject() };
+			for (INT Which = 0; Which < ARRAY_COUNT(Profiles); ++Which)
+			{
+				TArray<FGameConfiguration>& Rules = Profiles[Which]->GameRules;
+				while (Rules.Num() >= GameTypesOfGame && Rules.Num() <= Index)
+				{
+					// Like DeathMatch, but with the limits that the mode itself starts with.
+					FGameConfiguration Added = Rules(1);
+					const FString& ClassName = Types(Rules.Num() - GameTypesOfGame).ClassName;
+					if (UClass* const Mode = UObject::StaticLoadClass(UObject::StaticClass(), NULL, *ClassName, NULL, LOAD_NoWarn | LOAD_Quiet, NULL))
+					{
+						UObject* const Defaults = Mode->GetDefaultObject();
+						Added.GoalScore = Variable<INT>(Defaults, TEXT("GoalScore"));
+						Added.TimeLimit = Variable<INT>(Defaults, TEXT("TimeLimit"));
+					}
+					Rules.AddItem(Added);
+				}
+			}
+		}
+		RunOld(Stack, Result);
+	}
+
 	#undef FIX
 };
 
@@ -602,6 +711,8 @@ static const FScriptFix Fixes[] =
 	FIX_NEW("UCMutators.MutRadioactive.Reset", ResetRadioactive),
 	FIX_NEW("UCMutators.WeaponMasterReplicationInfo.Reset", ResetWeaponMaster),
 
+	FIX("UCMenu.Arena_PanelMain.LoadGameTypes", LoadGameTypes),
+	FIX("Engine.PlayerProfile.ValidGameIndex", ValidGameIndex),
 	FIX("GUI.GUIController.InitializeController", InitializeController),
 	FIX("GUI.GUIController.SetProfilePlayerName", NamePlayer),
 	FIX("UCMenu.UC2Arena_Character.InternalOnReopened", CharacterReopened),
@@ -656,6 +767,7 @@ void ApplyScriptFixes()
 {
 	guard(ApplyScriptFixes);
 	WaitForFlag(0.1f);
+	GArrayOverflow = &ModGameTypeElement;
 	for (const FScriptFix& Fix : Fixes)
 		ApplyScriptFix(Fix);
 	unguard;
