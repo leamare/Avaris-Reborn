@@ -459,26 +459,23 @@ void FEditorWindow::ShowView(FMapView& MapView)
 		}
 		bViewHasKeys |= Index == LastView;
 	}
-	// Panels that lie under it would hide what the engine draws under all of them.
-	const ImGuiDockNode* const Node = ImGui::GetCurrentWindow()->DockNode;
-	const UBOOL bFloats = !bMaximizedView && !(Node && ImGui::DockNodeGetRootNode(const_cast<ImGuiDockNode*>(Node))->ID == MainPlace);
 	if (bShown && Size.x >= 8.f && Size.y >= 8.f)
 	{
-		// The picture of the engine lies under this panel.
 		MapView.bVisible = 1;
 		View->OffsetX = Max(appFloor(Corner.x * Scale.x), 0);
 		View->OffsetY = Max(appFloor(Corner.y * Scale.y), 0);
 		View->SizeX = Min(appFloor(Size.x * Scale.x), Host->SizeX - View->OffsetX);
 		View->SizeY = Min(appFloor(Size.y * Scale.y), Host->SizeY - View->OffsetY);
 
-		if (!bFloats)
-			MapView.Picture.reset();
-		else
+		if (!MapView.Picture || MapView.Picture->GetWidth() != View->SizeX || MapView.Picture->GetHeight() != View->SizeY)
 		{
-			if (!MapView.Picture || MapView.Picture->GetWidth() != View->SizeX || MapView.Picture->GetHeight() != View->SizeY)
-				MapView.Picture = std::make_unique<FAuxRenderTarget>(View->SizeX, View->SizeY, TEXF_RGBA8);
-			ImGui::GetWindowDrawList()->AddImage(GuiPicture(MapView.Picture.get()), Corner, ImVec2(Corner.x + Size.x, Corner.y + Size.y));
+			MapView.Picture = std::make_unique<FAuxRenderTarget>(View->SizeX, View->SizeY, TEXF_RGBA8);
+			View->DirtyViewport = 1;
 		}
+		ImGui::GetWindowDrawList()->AddImage(GuiPicture(MapView.Picture.get()), Corner, ImVec2(Corner.x + Size.x, Corner.y + Size.y));
+		const ImGuiIO& IO = ImGui::GetIO();
+		if (ImGui::IsWindowHovered() && (IO.MouseDelta.x || IO.MouseDelta.y || IO.MouseWheel || IO.MouseWheelH))
+			View->DirtyViewport = 1;
 
 		// The buttons come first, the pointer belongs to them.
 		ImGui::SetCursorScreenPos(ImVec2(Corner.x + 6.f, Corner.y + 6.f));

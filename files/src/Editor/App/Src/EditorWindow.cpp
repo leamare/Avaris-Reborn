@@ -232,6 +232,9 @@ void FEditorWindow::ReadEvents()
 			FramesSinceClick = 0;
 		FramesToDraw = 4;
 		LastEvent = appSeconds();
+		// The pointer and its wheel alone change nothing, over a view they are seen to by the view itself.
+		if (!(Event.type == SDL_EVENT_MOUSE_WHEEL || (Event.type == SDL_EVENT_MOUSE_MOTION && !Event.motion.state && !Captured)))
+			ViewFrames = 4;
 		switch (Event.type)
 		{
 			case SDL_EVENT_QUIT:
@@ -354,15 +357,14 @@ void FEditorWindow::Draw()
 		DrawBackground();
 		Host->Unlock();
 	}
+	const UBOOL bChanged = ViewFrames > 0 || Scenes.IsPlaying() || Particles.IsPlaying()
+		|| ViewLines != GEditorLog.Count || ViewFlushes != URenderDevice::NumFlushes;
+	ViewFrames = Max(ViewFrames - 1, 0);
+	ViewLines = GEditorLog.Count;
+	ViewFlushes = URenderDevice::NumFlushes;
 	for (FMapView& MapView : Views)
-		if (MapView.bVisible && MapView.Picture)
+		if (MapView.bVisible && MapView.Picture && (bChanged || MapView.View->IsRealtime() || MapView.View->DirtyViewport))
 			DrawPicture(MapView);
-	for (FMapView& MapView : Views)
-		if (MapView.bVisible && !MapView.Picture)
-		{
-			GUnrealEd->DrawView(MapView.View);
-			MapView.View->PendingFrame = 0;
-		}
 	DrawGui(Host, ImGui::GetDrawData());
 	if (Host->PendingFrame)
 		Host->Present();
@@ -379,6 +381,7 @@ void FEditorWindow::RunTasks()
 	GEditorMessages.Progress = [this](const TCHAR* Task, FLOAT Done) { ShowProgress(Task, Done); };
 	std::vector<std::function<void()>> Waiting;
 	Waiting.swap(Tasks);
+	ViewFrames = 4;
 	for (const auto& Task : Waiting)
 		Task();
 	GEditorMessages.Progress = nullptr;

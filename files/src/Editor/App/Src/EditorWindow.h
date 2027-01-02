@@ -30,7 +30,7 @@ struct FMapView
 	DWORD			DoubleClick = 0;
 	FLOAT			WaitingX = 0.f, WaitingY = 0.f;	// Motion that is still too short to tell a drag from a click.
 	UBOOL			bDragging = 0;
-	// A view that floats over the panels is drawn into this first. Else its picture lies under all of them.
+	// The view is drawn into this, and again only when it may have changed: a large level takes long.
 	std::unique_ptr<FAuxRenderTarget>	Picture;
 };
 
@@ -84,6 +84,8 @@ private:
 	FLOAT			MotionX = 0.f, MotionY = 0.f;	// Of the mouse since the last frame, in pixels.
 	INT				FramesToDraw = 0;				// The interface needs some to come to rest.
 	INT				FramesSinceClick = 100;
+	INT				ViewFrames = 4;					// In which all views are drawn again.
+	INT				ViewLines = 0, ViewFlushes = 0;	// Of the log and of the renderer when that was last looked at.
 	INT				TypingFrames = 0;				// The field for commands gets the focus back then. Until that, keys are text as well.
 	DOUBLE			LastEvent = 0.0;
 	INT				SeenLines = 0;
