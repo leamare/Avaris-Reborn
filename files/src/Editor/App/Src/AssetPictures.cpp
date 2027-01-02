@@ -28,9 +28,9 @@ public:
 	ECullMode GetCullMode() override					{ return RI->GetCullMode(); }
 	void SetGlobalColor(FColor Color) override			{ RI->SetGlobalColor(Color); }
 	UBOOL IsDefaultRenderTarget() override				{ return 0; }
-	void EnableLighting(UBOOL, UBOOL, UBOOL, FBaseTexture*, UBOOL, const FSphere&) override
+	void EnableLighting(UBOOL UseDynamic, UBOOL UseStatic, UBOOL, FBaseTexture*, UBOOL, const FSphere&) override
 	{
-		if (!bLit)
+		if (!bLit || (UseStatic && !UseDynamic))		// The second is for lines, they have their own colors.
 		{
 			RI->EnableLighting(0, 1);
 			return;
@@ -102,14 +102,17 @@ public:
 	FStudioView(UViewport* InView, INT Size, const FVector& Location, const FRotator& Rotation, FLOAT Angle, const FMeshLook& Look)
 	:	View(*InView), Viewer(*InView->Actor)
 	,	OldLocation(Viewer.Location), OldRotation(Viewer.Rotation), OldFlags(Viewer.ShowFlags), OldMode(Viewer.RendMap), OldAngle(Viewer.FovAngle)
-	,	OldSizeX(View.SizeX), OldSizeY(View.SizeY)
+	,	OldSizeX(View.SizeX), OldSizeY(View.SizeY), OldBounds(View.bShowBounds), OldNormals(View.bShowNormals), OldHide(View.bHideSkin)
 	{
 		Viewer.Location = Location;
 		Viewer.Rotation = Rotation;
-		Viewer.ShowFlags = SHOW_Actors | SHOW_StaticMeshes;
+		Viewer.ShowFlags = SHOW_Actors | SHOW_StaticMeshes | (Look.bCollision && Cast<USkeletalMesh>(Look.Mesh) ? SHOW_Collision : 0);
 		Viewer.RendMap = Look.bWire ? REN_Wire : REN_MeshView;
 		Viewer.FovAngle = Angle;
 		View.SizeX = View.SizeY = Size;
+		View.bShowBounds = Look.bBounds;
+		View.bShowNormals = Look.bInfluences;
+		View.bHideSkin = Look.bHideSkin;
 	}
 	~FStudioView()
 	{
@@ -120,6 +123,9 @@ public:
 		Viewer.FovAngle = OldAngle;
 		View.SizeX = OldSizeX;
 		View.SizeY = OldSizeY;
+		View.bShowBounds = OldBounds;
+		View.bShowNormals = OldNormals;
+		View.bHideSkin = OldHide;
 	}
 
 private:
@@ -131,6 +137,7 @@ private:
 	const INT			OldMode;
 	const FLOAT			OldAngle;
 	const INT			OldSizeX, OldSizeY;
+	const UBOOL			OldBounds, OldNormals, OldHide;
 };
 
 // In the corners of the walls of a model.
@@ -199,7 +206,7 @@ FSphere FindBounds(AActor* Actor)
 	unguard;
 }
 
-UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, FColor Background)
+UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, FColor Background, std::vector<FBoneLabel>* Labels = NULL)
 {
 	guard(DrawMeshPicture);
 	FRenderInterface* const RI = Window->RI;
@@ -212,6 +219,15 @@ UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, F
 	{
 		Bounds = FindBounds(Model.Actor);
 		UMeshInstance* const Instance = Model.Actor->Mesh->MeshGetInstance(Model.Actor);
+		USkeletalMeshInstance* const Skeletal = Cast<USkeletalMeshInstance>(Instance);
+		if (Skeletal)
+		{
+			if (Look.Set)
+				Skeletal->SetSkelAnim(Look.Set, NULL);
+			Skeletal->ForcedLodModel = Look.Lod;
+			Skeletal->bForceRefpose = Look.bRefPose;
+			Skeletal->bForceRawOffset = Look.bRawPlace;
+		}
 		if (Instance && Look.Animation != NAME_None)
 			Instance->AnimForcePose(Look.Animation, Look.Time, 0.f, 0);
 	}
@@ -251,6 +267,14 @@ UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, F
 			RI->SetTransform(TT_CameraToScreen, Scene.CameraToScreen);
 			DrawBones(Skeleton, Model.Actor, RI);
 		}
+		USkeletalMesh* const Named = Labels && Look.bBoneNames ? Cast<USkeletalMesh>(Model.Actor->Mesh) : NULL;
+		if (USkeletalMeshInstance* const Instance = Named ? Cast<USkeletalMeshInstance>(Named->MeshGetInstance(Model.Actor)) : NULL)
+			for (INT Bone = 0; Bone < Named->RefSkeleton.Num(); ++Bone)
+			{
+				const FPlane Screen = Scene.Project(Instance->GetBoneCoords(Bone).Origin);
+				if (Screen.W > 0.f)
+					Labels->push_back({ Named->RefSkeleton(Bone).Name, ImVec2(0.5f + Screen.X * 0.5f, 0.5f - Screen.Y * 0.5f) });
+			}
 		RI->ResetViewport();
 	}
 	RI->PopState();
@@ -342,8 +366,9 @@ void FAssetPictures::Draw(USDLViewport* Window)
 		Picture->bReady = 1;
 		bWaiting = 1;			// It is seen in the next frame.
 	}
+	Labels.clear();
 	if (bLarge)
-		::Draw(Window, Large.get(), LargeLook, FColor(20, 27, 27));
+		::Draw(Window, Large.get(), LargeLook, FColor(20, 27, 27), &Labels);
 	bLarge = 0;
 	++Frame;
 	unguard;

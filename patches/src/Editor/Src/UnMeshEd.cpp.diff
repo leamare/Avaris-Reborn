@@ -1,5 +1,5 @@
 diff --git a/src/Editor/Src/UnMeshEd.cpp b/src/Editor/Src/UnMeshEd.cpp
-index 66660ea7e856aed568214c1eddef0a4d04b07adf..6d13adfa475b3f5986b422136269e0624f2e96e2 100644
+index 66660ea7e856aed568214c1eddef0a4d04b07adf..7224cb399ae3cd1cffeaeaf98a37e255451e364d 100644
 --- a/src/Editor/Src/UnMeshEd.cpp
 +++ b/src/Editor/Src/UnMeshEd.cpp
 @@ -7,7 +7,6 @@
@@ -10,6 +10,24 @@ index 66660ea7e856aed568214c1eddef0a4d04b07adf..6d13adfa475b3f5986b422136269e062
  
  /*-----------------------------------------------------------------------------
  	Data types for importing James' creature meshes.+
+@@ -635,7 +634,7 @@ void GetInterKeyError( AnalogTrack& Track, const INT Key, TrackDiffs& Dev)
+ 
+ 	if( Track.KeyPos.Num() == Track.KeyQuat.Num() )
+ 	{
+-		FVector LerpedPos = ( Track.KeyPos(Key-1)*Alpha + Track.KeyPos(Key+1)*(1.f-Alpha) );
++		FVector LerpedPos = ( Track.KeyPos(Key-1)*(1.f-Alpha) + Track.KeyPos(Key+1)*Alpha );
+ 		FLOAT PosError = (LerpedPos - Track.KeyPos(Key)).Size();				
+ 		Dev.PosErr(Key) = PosError;
+ 	}
+@@ -855,7 +854,7 @@ void UEditorEngine::movementCompress( UMeshAnimation* Anim, INT MoveIndex, INT K
+ 	// Scale bone errors according depending on max bone size.
+ 	// Arbitrary scaler. 20/BoneMax seems reasonable; in compression, a higher PosFactor will result in
+ 	// more accurate bone _offsets_, lower will conserve more accurate _angles_.
+-	FLOAT PosFactor = 10.0f / BoneMax;
++	FLOAT PosFactor = BoneMax > 0.f ? 10.0f / BoneMax : 0.f;	// No track has positions after the first compression.
+ 	
+ 	// Stats keeping
+ 	INT TotalQuatKeys = 0;
 @@ -1180,12 +1179,14 @@ void ConvertToType( UMeshAnimation* Anim, INT MoveIndex, INT AnimCompressMethod
  		return;
  

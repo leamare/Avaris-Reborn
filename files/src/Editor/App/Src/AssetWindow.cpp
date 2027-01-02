@@ -63,6 +63,8 @@ void FAssetWindow::LoadSettings()
 	WantedPage = Page;
 	GConfig->GetFloat(Section, TEXT("AssetSize"), TileSize);
 	TileSize = Clamp(TileSize, 32.f, 512.f);
+	GConfig->GetFloat(Section, TEXT("AssetTreeWidth"), TreeWidth);
+	GConfig->GetFloat(Section, TEXT("AssetDetailsWidth"), DetailsWidth);
 	GConfig->GetBool(Section, TEXT("AssetList"), bList);
 	GConfig->GetBool(Section, TEXT("ApplyOnClick"), bApplyOnClick);
 }
@@ -74,6 +76,8 @@ void FAssetWindow::SaveSettings() const
 	GConfig->SetBool(Section, TEXT("ShowAssets"), bOpen);
 	GConfig->SetInt(Section, TEXT("AssetPage"), Page);
 	GConfig->SetFloat(Section, TEXT("AssetSize"), TileSize);
+	GConfig->SetFloat(Section, TEXT("AssetTreeWidth"), TreeWidth);
+	GConfig->SetFloat(Section, TEXT("AssetDetailsWidth"), DetailsWidth);
 	GConfig->SetBool(Section, TEXT("AssetList"), bList);
 	GConfig->SetBool(Section, TEXT("ApplyOnClick"), bApplyOnClick);
 }

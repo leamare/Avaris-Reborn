@@ -499,6 +499,10 @@ void FSkeletonPicture::Normals()
 	TArray<FAnimMeshVertex> Vertices;
 	Vertices.AddZeroed(Model.SmoothStreamWedges);
 	Instance->SkinVertices(Instance->CurrentLODLevel, Vertices.GetData());
+	FBox Bounds(0);
+	for (INT Index = 0; Index < Vertices.Num(); ++Index)
+		Bounds += Vertices(Index).Position;
+	const FLOAT Length = Bounds.GetExtent().Size() * 0.03f;		// To be seen on meshes of any size.
 	RI->SetTransform(TT_LocalToWorld, ToWorld);
 	FLineBatcher Lines(RI);
 	const FAnimMeshVertex* Vertex = Vertices.GetData();
@@ -512,7 +516,7 @@ void FSkeletonPicture::Normals()
 		const INT Num = SkinInfluences(*Word);
 		Word += Num + 2;
 		const FVector Position = Vertex->Position, Normal = Vertex->Normal;
-		Lines.DrawLine(Position, Position + Normal.SafeNormal() * 0.35f, FColor(Colors[Min(Num, 5) - 1]));
+		Lines.DrawLine(Position, Position + Normal.SafeNormal() * Length, FColor(Colors[Min(Num, 5) - 1]));
 	}
 }
 

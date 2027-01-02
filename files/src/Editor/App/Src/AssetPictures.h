@@ -17,8 +17,18 @@ struct FMeshLook
 	FLOAT		Distance = 1.f;					// 1 shows all of it.
 	FVector		Aside = FVector(0, 0, 0);		// The middle of the picture from the middle of the mesh, in parts of its size.
 	UBOOL		bWire = 0, bCollision = 0, bBones = 0;
+	UBOOL		bBoneNames = 0, bBounds = 0, bInfluences = 0, bRefPose = 0, bRawPlace = 0, bHideSkin = 0;	// With a skeleton.
+	INT			Lod = 0;						// Of the models for distances, from 1. 0 takes the one that fits.
+	UMeshAnimation*	Set = NULL;					// That the animation is from. NULL is the one of the mesh.
 	FName		Animation = NAME_None;
 	FLOAT		Time = 0.f;						// From 0 to 1.
+};
+
+// The name of a bone, from 0 to 1 in the picture.
+struct FBoneLabel
+{
+	FName		Name;
+	ImVec2		Place;
 };
 
 class FAssetPictures
@@ -30,6 +40,8 @@ public:
 	ImTextureID GetSmall(UObject* Mesh);
 	// It is there in the same frame, with this many dots on each side. Only one for each frame.
 	ImTextureID GetLarge(const FMeshLook& Look, FLOAT Size);
+
+	const std::vector<FBoneLabel>& GetLabels() const	{ return Labels; }	// Of the last large picture.
 
 	void Forget(UObject* Mesh);				// It has changed.
 	UBOOL IsBusy() const					{ return bWaiting; }
@@ -50,6 +62,7 @@ private:
 	std::map<UObject*, FSmall*>				ByMesh;
 	std::unique_ptr<FAuxRenderTarget>		Large;
 	FMeshLook								LargeLook;
+	std::vector<FBoneLabel>					Labels;
 	UBOOL									bLarge = 0, bWaiting = 0;
 	INT										Frame = 0, NumFlushes = 0;
 };

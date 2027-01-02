@@ -208,9 +208,12 @@ void USkeletalMesh::ConvertMeshToStrips()
 			if (!Section.TotalFaces)
 				continue;
 			FRawIndexBuffer Strip;
-			Strip.Indices.SetData(&Model.GPUIndexBuffer.Indices(Section.FirstIndex), Section.TotalFaces * 3 * sizeof(_WORD));
+			for (INT Index = 0; Index < Section.TotalFaces * 3; ++Index)
+				Strip.Indices.AddItem(Model.GPUIndexBuffer.Indices(Section.FirstIndex + Index));
 			Section.TotalFaces = Strip.Stripify(0, 1);
 			Section.FirstIndex = All.Num();
+			if (!Section.TotalFaces)			// None of them had an area.
+				continue;
 			Section.MinIndex = Section.MaxIndex = Strip.Indices(0);
 			for (INT Index = 0; Index < Strip.Indices.Num(); ++Index)
 			{

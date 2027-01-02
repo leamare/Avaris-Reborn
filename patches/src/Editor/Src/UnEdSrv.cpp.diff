@@ -1,5 +1,5 @@
 diff --git a/src/Editor/Src/UnEdSrv.cpp b/src/Editor/Src/UnEdSrv.cpp
-index 2950e3144969e982c58ed2c8e393c87be17b0215..9cb469623d9bfa1c78482671ab5ae320ff000841 100644
+index e1b4d42bb4f8ed03dc0d01d2e56ea18c71ca1e72..52d336fe99ccd48a155ade766218d4c45d69beec 100644
 --- a/src/Editor/Src/UnEdSrv.cpp
 +++ b/src/Editor/Src/UnEdSrv.cpp
 @@ -7,7 +7,8 @@
@@ -153,3 +153,108 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..9cb469623d9bfa1c78482671ab5ae320
  				if( appStrchr(*Teleporter.URL,'//') )
  					External++;
  				else
+@@ -5097,10 +5091,10 @@ UBOOL UEditorEngine::Exec_Anim( const TCHAR* Str, FOutputDevice& Ar )
+ 
+ 		if( Parse( Str,TEXT("FILE="),TempFname,256 ) )
+ 		{	
+-			appStrupr(TempFname); //Convert to upper case.
++			const FString UpperFname = FString(TempFname).Caps();
+ 
+ 			// .PSA part of TempFname ?
+-			if( appStrstr(TempFname,TEXT(".PSK") ) )
++			if( appStrstr(*UpperFname,TEXT(".PSK") ) )
+ 			{
+ 				GWarn->BeginSlowTask( TEXT("Importing Skeletal Mesh File"), 1);
+ 				Trans->Begin( TEXT("Anim Import") );
+@@ -5118,18 +5112,25 @@ UBOOL UEditorEngine::Exec_Anim( const TCHAR* Str, FOutputDevice& Ar )
+ 				FName NewMeshName(TEXT("_NewMesh"));
+ 				Parse( Str, TEXT("NAME="), NewMeshName );				
+ 			
+-				NewMesh = (USkeletalMesh*) UObject::StaticFindObject( USkeletalMesh::StaticClass(), ANY_PACKAGE, *NewMeshName);
++				NewMesh = (USkeletalMesh*) UObject::StaticFindObject( USkeletalMesh::StaticClass(), Pkg, *NewMeshName);
+ 
+-				// Existing mesh ? Delete it first!
++				// The new mesh takes the place of an old one in this package, for everybody who has it. What was
++				// worked out for the old one has to go.
+ 				if( NewMesh )
+ 				{
+-					USkeletalMeshInstance* MInst = (USkeletalMeshInstance*) NewMesh->MeshGetInstance(NULL);				
+-					if( MInst)
+-					{					
+-						MInst->SetStatus(MINST_DeleteMe);
+-						delete (MInst);
++					TArray<UMeshInstance*> Instances;
++					for( TObjectIterator<UMeshInstance> It; It; ++It )
++						if( It->GetMesh() == NewMesh )
++							Instances.AddItem( *It );
++					for( TObjectIterator<AActor> It; It; ++It )
++						if( It->MeshInstance && Instances.FindItemIndex( It->MeshInstance ) != INDEX_NONE )
++							It->MeshInstance = NULL;
++					for( INT i=0; i<Instances.Num(); i++ )
++					{
++						Instances(i)->SetActor( NULL );
++						Instances(i)->SetStatus( MINST_DeleteMe );
++						delete Instances(i);
+ 					}
+-					delete( NewMesh );
+ 					Pkg->bDirty = 1;
+ 				}
+ 				
+@@ -5153,7 +5154,7 @@ UBOOL UEditorEngine::Exec_Anim( const TCHAR* Str, FOutputDevice& Ar )
+ 				}
+ 				
+ 				// Point NewMesh to the mesh name from the PSK....
+-				NewMesh = (USkeletalMesh*) UObject::StaticFindObject( USkeletalMesh::StaticClass(), ANY_PACKAGE, *NewMeshName);
++				NewMesh = (USkeletalMesh*) UObject::StaticFindObject( USkeletalMesh::StaticClass(), Pkg, *NewMeshName);
+ 				
+ 				// Scale..
+ 				FVector Scale(1.f,1.f,1.f);				
+@@ -5178,7 +5179,7 @@ UBOOL UEditorEngine::Exec_Anim( const TCHAR* Str, FOutputDevice& Ar )
+ 				GWarn->EndSlowTask();
+ 			}
+ 			else
+-			if( appStrstr(TempFname,TEXT(".PSA") ) )
++			if( appStrstr(*UpperFname,TEXT(".PSA") ) )
+ 			{
+ 				GWarn->BeginSlowTask( TEXT("Importing Animation File"), 1);
+ 				Trans->Begin( TEXT("Anim Import") );
+@@ -5208,12 +5209,19 @@ UBOOL UEditorEngine::Exec_Anim( const TCHAR* Str, FOutputDevice& Ar )
+ 				
+ 				appStrcpy( TempNewName,*NewAnimName);
+ 				
+-				NewAnim = (UMeshAnimation*) UObject::StaticFindObject( UMeshAnimation::StaticClass(), ANY_PACKAGE, *NewAnimName);
+-
+-				TArray<USkeletalMesh*> DependentMeshes;
++				NewAnim = (UMeshAnimation*) UObject::StaticFindObject( UMeshAnimation::StaticClass(), Pkg, *NewAnimName);
+ 
+-				// Existing Anim object ? Delete it first - but take care of meshes that had it as their default animation.
++				// The new set takes the place of an old one in this package, for all meshes that have it. Those that
++				// play it look for its sequences again.
+ 				if( NewAnim )
++				{
++					for( TObjectIterator<USkeletalMeshInstance> It; It; ++It )
++						for( INT i=0; i<It->AnimLinkups.Num(); i++ )
++							if( It->AnimLinkups(i).Anim == NewAnim )
++							{
++								It->ClearSkelAnims();
++								break;
++							}
+ 					Pkg->bDirty = 1;
+ 				}
+ 				
+@@ -5221,14 +5229,7 @@ UBOOL UEditorEngine::Exec_Anim( const TCHAR* Str, FOutputDevice& Ar )
+ 				animationImport( TempNewName, Pkg, TempFname, Unmirror, CompDefault );
+ 
+ 				// Find it again by name once generated.
+-				NewAnim = (UMeshAnimation*) UObject::StaticFindObject( UMeshAnimation::StaticClass(), ANY_PACKAGE, *NewAnimName);
+-								
+-				// Link back any meshes that depended on the animation object just replaced.
+-				if( NewAnim )
+-				{
+-					for( INT i=0; i<DependentMeshes.Num(); i++ )
+-						DependentMeshes(i)->DefaultAnim = NewAnim;
+-				}
++				NewAnim = (UMeshAnimation*) UObject::StaticFindObject( UMeshAnimation::StaticClass(), Pkg, *NewAnimName);
+ 								
+ 				//
+ 				if( NewAnim && NewAnim->DigestHelper )

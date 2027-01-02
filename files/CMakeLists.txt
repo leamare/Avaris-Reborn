@@ -699,6 +699,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
   # The new one: what works on the map, and the program with the windows.
   add_library(UnrealEd SHARED
     src/Editor/Tools/Src/ActorCommands.cpp
+    src/Editor/Tools/Src/AnimationTools.cpp
     src/Editor/Tools/Src/AssetTools.cpp
     src/Editor/Tools/Src/Clicks.cpp
     src/Editor/Tools/Src/EditModes.cpp
@@ -726,6 +727,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
   target_link_libraries(avaris_imgui PUBLIC SDL3::SDL3)
 
   add_executable(AvarisEditor
+    src/Editor/App/Src/AnimationDetails.cpp
     src/Editor/App/Src/AssetDetails.cpp
     src/Editor/App/Src/AssetLists.cpp
     src/Editor/App/Src/AssetPictures.cpp

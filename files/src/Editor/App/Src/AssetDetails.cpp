@@ -4,6 +4,7 @@
 #include "AssetWindow.h"
 #include "EditorIcons.h"
 #include "GuiDrawing.h"
+#include "imgui_internal.h"
 
 static const TCHAR* const ImageFiles = TEXT("tga;pcx;bmp;dds");
 
@@ -185,7 +186,10 @@ void FAssetWindow::Import(FObjectPage& Objects)
 				const FString Place = FString::Printf(TEXT("FILE=\"%s\" NAME=\"%s\" PACKAGE=\"%s\"%s"), *Paths(Index), Question.Name, Question.Package,
 					Question.Group[0] ? *FString::Printf(TEXT(" GROUP=\"%s\""), Question.Group) : TEXT(""));
 				static const TCHAR* const Words[] = { TEXT("TEXTURE"), TEXT("STATICMESH"), TEXT("NEWANIM"), TEXT("PREFAB") };
-				GUnrealEd->Exec(*(FString(Words[Kind]) + TEXT(" IMPORT ") + Place + (Kind == PAGE_Textures ? FString::Printf(TEXT(" MIPS=%i MASKED=%i"), bMips, bMasked) : FString(TEXT("")))), *GLog);
+				GUnrealEd->Exec(*(FString(Words[Kind]) + TEXT(" IMPORT ") + Place + (Kind == PAGE_Textures ? FString::Printf(TEXT(" MIPS=%i MASKED=%i"), bMips, bMasked) : Kind != PAGE_Animations ? FString(TEXT(""))
+					: FString::Printf(TEXT(" BROWSER=1 COMP=%f"), KeysToKeep) + (bMayaAxes ? TEXT(" YAW=-64 PITCH=0 ROLL=64") : TEXT("")))), *GLog);
+				if (Kind == PAGE_Animations)
+					ShownMesh = NULL;
 				UObject* Made = UObject::StaticFindObject(Kind == PAGE_Animations ? UObject::StaticClass() : Objects.Class, NULL, *GetPlace());
 				if (!Made)				// Some importers do not know of groups.
 					Made = UObject::StaticFindObject(UObject::StaticClass(), NULL, *(FString(Question.Package) + TEXT(".") + FString(Question.Name)));
@@ -202,6 +206,11 @@ void FAssetWindow::Import(FObjectPage& Objects)
 			}
 			if (!Done)
 				return TEXT("It cannot be read, the log tells why");
+			if (UMeshAnimation* const Set = Cast<UMeshAnimation>(Last))		// To be tried with the mesh that is shown.
+			{
+				Look.Set = Set;
+				Look.Animation = NAME_None;
+			}
 			Objects.Shown = SHOWN_Package;
 			Objects.Package = Question.Package;
 			Objects.Group = Question.Group;
@@ -223,6 +232,14 @@ void FAssetWindow::Import(FObjectPage& Objects)
 				ImGui::Checkbox("Masked: the first color is a hole", &bHoles);
 				bMips = bSizes;
 				bMasked = bHoles;
+			};
+		if (Kind == PAGE_Animations)
+			Question.ShowMore = [this]
+			{
+				bool bTurned = bMayaAxes != 0;
+				ImGui::Checkbox("Meshes are from Maya, turn them", &bTurned);
+				bMayaAxes = bTurned;
+				ImGui::SliderFloat("Part of the keys to keep", &KeysToKeep, 0.01f, 1.f, "%.2f");
 			};
 	});
 	unguard;
@@ -611,6 +628,18 @@ void FAssetWindow::ShowBigPicture(FObjectPage& Objects, FLOAT Height)
 		const FLOAT Size = appFloor(Min(Width, Height));
 		const ImVec2 From(appFloor(Corner.x + (Width - Size) / 2.f), appFloor(Corner.y + (Height - Size) / 2.f));
 		Draw->AddImage(Pictures.GetLarge(Look, Size), From, ImVec2(From.x + Size, From.y + Size));
+		// Those that would cover others are left out until the picture is large enough.
+		std::vector<ImRect> Taken;
+		const FLOAT Letters = ImGui::GetFontSize() * 0.8f;
+		for (const FBoneLabel& Label : Pictures.GetLabels())
+		{
+			const ImVec2 Place(From.x + Label.Place.x * Size, From.y + Label.Place.y * Size), Extent = ImGui::CalcTextSize(*Label.Name);
+			const ImRect Area(Place, ImVec2(Place.x + Extent.x * 0.8f, Place.y + Extent.y * 0.8f));
+			if (std::any_of(Taken.begin(), Taken.end(), [&](const ImRect& Other) { return Other.Overlaps(Area); }))
+				continue;
+			Taken.push_back(Area);
+			Draw->AddText(NULL, Letters, Place, IM_COL32(255, 230, 140, 255), *Label.Name);
+		}
 		if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && !ImGui::IsItemActive())
 			ImGui::SetTooltip("Left button turns, right button moves, wheel zooms, double click shows all of it");
 	}
@@ -629,21 +658,30 @@ void FAssetWindow::ShowDetails(FObjectPage& Objects)
 		ImGui::TextDisabled("Nothing is chosen");
 		return;
 	}
-	ShowBigPicture(Objects, Min(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y * 0.5f));
+	ShowBigPicture(Objects, Min(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y * (Object->IsA(USkeletalMesh::StaticClass()) ? 0.42f : 0.5f)));
 	if (Object->IsA(UPrimitive::StaticClass()))
 	{
-		bool bWire = Look.bWire != 0, bSolid = Look.bCollision != 0, bBones = Look.bBones != 0;
+		bool bWire = Look.bWire != 0, bSolid = Look.bCollision != 0;
 		ImGui::Checkbox("Wires", &bWire);
 		ImGui::SameLine();
 		if (Object->IsA(UStaticMesh::StaticClass()))
 			ImGui::Checkbox("Collision", &bSolid);
 		else if (Object->IsA(USkeletalMesh::StaticClass()))
-			ImGui::Checkbox("Bones", &bBones);
+		{
+			if (ImGui::Button("Show " ICON_Down))
+				ImGui::OpenPopup("look");
+		}
 		else
 			ImGui::NewLine();
 		Look.bWire = bWire;
 		Look.bCollision = bSolid;
-		Look.bBones = bBones;
+		if (ImGui::BeginPopup("look"))
+		{
+			ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
+			ShowSkeletalLook();
+			ImGui::PopItemFlag();
+			ImGui::EndPopup();
+		}
 	}
 	ImGui::TextUnformatted(Object->GetPathName());
 	ImGui::TextDisabled("%s  %s", Object->GetClass()->GetName(), *DescribeAsset(Object));
@@ -670,6 +708,11 @@ void FAssetWindow::ShowDetails(FObjectPage& Objects)
 			Later([Object] { AddPrefab(Object, GUnrealEd->ClickLocation); });
 	}
 	ImGui::NewLine();
+	if (USkeletalMesh* const Mesh = Cast<USkeletalMesh>(Object))
+	{
+		ShowSkeletalMesh(Mesh);
+		return;
+	}
 	if (UMesh* const Mesh = Cast<UMesh>(Object))
 		ShowAnimations(Mesh);
 	if (Edited.Objects.Num() != 1 || Edited.Objects(0) != Object)

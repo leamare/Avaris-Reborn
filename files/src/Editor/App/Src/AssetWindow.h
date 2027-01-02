@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "AnimationTools.h"
 #include "AssetPictures.h"
 #include "AssetTools.h"
 #include "FileDialog.h"
@@ -73,6 +74,17 @@ private:
 	// How meshes are looked at.
 	FMeshLook		Look;
 	UBOOL			bPlaying = 0;
+
+	// Meshes with a skeleton. What is not in the mesh itself is read when another one is shown.
+	UBOOL			bLoopSequence = 1, bMoveLevel = 0, bMovesLevel = 0;
+	char			SequenceFilter[64] = "";
+	INT				ChosenEvent = INDEX_NONE;
+	FLOAT			KeysToKeep = 1.f;
+	UBOOL			bShortNumbers = 0, bReplaceSequences = 1, bMayaAxes = 0;
+	USkeletalMesh*	ShownMesh = NULL;
+	FName			ShownName = NAME_None;
+	std::vector<FLodPlan>		Plans;
+	std::vector<FMeshSocket>	Sockets;
 	FString			NoteText;
 
 	// Classes.
@@ -155,6 +167,18 @@ private:
 	void ReplaceObject(UObject* Object);
 	void ForEachTexture(UPackage* Package, const TCHAR* Step, std::function<void(UTexture* Texture)> Task);
 	void RunFor(UObject* Object, const FString& Command);
+
+	// AnimationDetails.cpp.
+	void ShowSkeletalMesh(USkeletalMesh* Mesh);
+	void ShowSkeletalLook();
+	void ShowSequences(USkeletalMesh* Mesh);
+	void ShowAnimationSets(USkeletalMesh* Mesh);
+	void ShowSequence(UMeshAnimation* Set);
+	void ShowSkeletalMeshSettings(USkeletalMesh* Mesh);
+	void ShowLodModels(USkeletalMesh* Mesh);
+	void ShowSkeleton(USkeletalMesh* Mesh);
+	void ImportSequences(USkeletalMesh* Mesh, UMeshAnimation* Set);
+	void MoveLevelActors(UBOOL bMove);
 
 	// AssetLists.cpp.
 	void ShowClasses();
