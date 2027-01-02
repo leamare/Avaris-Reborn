@@ -361,12 +361,28 @@ void FEditorWindow::ShowContextMenu()
 		ImGui::PopFont();
 		ImGui::Separator();
 	}
-	if (UClass* const Class = GUnrealEd->CurrentClass)
+	if (ContextMenu == &GSurfaceMenu)
 	{
-		if (ImGui::MenuItem(*FString::Printf(TEXT("Add %s Here"), Class->GetName())))
-			Own = FString::Printf(TEXT("ACTOR ADD CLASS=%s"), Class->GetName());
+		const INT Count = SumUpSurfaces().Count;
+		if (ImGui::MenuItem(*FString::Printf(TEXT("Surface Properties (%i selected)"), Count), ImGui::GetKeyChordName(ImGuiKey_F5)))
+			Command = TEXT("EDITOR SURFACES");
 		ImGui::Separator();
 	}
+	// What is chosen in the window of the assets.
+	UClass* const Class = GUnrealEd->CurrentClass;
+	UStaticMesh* const Mesh = GUnrealEd->CurrentStaticMesh;
+	UObject* const Prefab = Assets.GetPrefab();
+	if (Class && ImGui::MenuItem(*FString::Printf(TEXT("Add %s Here"), Class->GetName())))
+		Own = FString::Printf(TEXT("ACTOR ADD CLASS=%s"), Class->GetName());
+	if (ContextMenu != &GActorMenu)
+	{
+		if (Mesh && ImGui::MenuItem(*FString::Printf(TEXT("Add Static Mesh %s Here"), Mesh->GetName())))
+			Later([Mesh] { AddStaticMesh(Mesh, GUnrealEd->ClickLocation, GUnrealEd->ClickPlane); });
+		if (Prefab && ImGui::MenuItem(*FString::Printf(TEXT("Add Prefab %s Here"), Prefab->GetName())))
+			Later([Prefab] { AddPrefab(Prefab, GUnrealEd->ClickLocation); });
+	}
+	if (Class || ContextMenu != &GActorMenu)
+		ImGui::Separator();
 	if (ContextMenu == &GActorMenu && First && ImGui::MenuItem(*FString::Printf(TEXT("Make %s Current"), First->GetClass()->GetName())))
 		Own = FString::Printf(TEXT("SETCURRENTCLASS CLASS=%s"), First->GetClass()->GetName());
 	if (const TCHAR* const Chosen = ShowMenu(*ContextMenu))

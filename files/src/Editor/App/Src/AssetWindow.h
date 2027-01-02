@@ -26,7 +26,8 @@ public:
 
 	void LoadSettings();
 	void SaveSettings() const;
-	void Open(const TCHAR* Page);			// The one that was open last if the name is empty.
+	void Open(const TCHAR* Page);			// The one that was open last if the name is empty. NEWMESH and NEWPREFAB take what is selected.
+	UObject* GetPrefab() const				{ return Pages[PAGE_Prefabs].Chosen; }
 	void Show();
 	void Refresh()							{ bRefresh = 1; }	// Something was loaded, made or deleted.
 	UBOOL IsBusy() const					{ return bVisible && (Pictures.IsBusy() || bPlaying || bRefresh); }

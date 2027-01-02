@@ -43,6 +43,7 @@ void UUnrealEdEngine::SelectBSPSurf(ULevel* InLevel, INT Surface, UBOOL bSelect,
 	{
 		InLevel->Model->ModifySurf(Surface, 0);
 		Flags ^= PF_Selected;
+		InLevel->Model->ClearRenderData(GRenDev);
 	}
 	if (bNotify)
 		NoteSelectionChange(InLevel);

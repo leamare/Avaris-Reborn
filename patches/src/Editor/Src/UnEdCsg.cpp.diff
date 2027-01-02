@@ -1,10 +1,18 @@
-diff --git a/Avaris-UC2004/Editor/Src/UnEdCsg.cpp b/src/Editor/Src/UnEdCsg.cpp
-similarity index 84%
-rename from Avaris-UC2004/Editor/Src/UnEdCsg.cpp
-rename to src/Editor/Src/UnEdCsg.cpp
-index dc939ce006da5cac78bf75e65454c5c7c8a782e5..b6c71bb5a549f5f4a81286a919481ddadc77e6d1 100644
---- a/Avaris-UC2004/Editor/Src/UnEdCsg.cpp
+diff --git a/src/Editor/Src/UnEdCsg.cpp b/src/Editor/Src/UnEdCsg.cpp
+index 85f2453a110c7067d54978b3ef0385daebf27fd8..2a1aa97571718da27b468b1d84b57c9bcbe1e114 100644
+--- a/src/Editor/Src/UnEdCsg.cpp
 +++ b/src/Editor/Src/UnEdCsg.cpp
+@@ -13,8 +13,8 @@
+ // Globals:
+ //!!wastes 128K, fixed size
+ //
+-BYTE GFlags1 [MAXWORD+1]; // For fast polygon selection
+-BYTE GFlags2 [MAXWORD+1];
++BYTE GFlags1 [1 << 20]; // For fast polygon selection
++BYTE GFlags2 [1 << 20];
+ 
+ extern ENGINE_API FRebuildTools GRebuildTools;
+ 
 @@ -254,6 +254,70 @@ static void EnlistLeaves( UModel* Model, TArray<INT>& iFronts, TArray<INT>& iBac
  	unguard;
  }
@@ -211,3 +219,85 @@ index dc939ce006da5cac78bf75e65454c5c7c8a782e5..b6c71bb5a549f5f4a81286a919481dda
  /*---------------------------------------------------------------------------------------
  	Flag setting and searching
  ---------------------------------------------------------------------------------------*/
+@@ -684,49 +856,38 @@ void UEditorEngine::polySelectAll(UModel *Model)
+ void UEditorEngine::polySelectMatchingGroups( UModel* Model )
+ {
+ 	guard(UEditorEngine::polySelectMatchingGroups);
+-
+-	return;	// Temp fix until this can be rewritten (crashes a lot)
+-
+-	appMemzero( GFlags1, sizeof(GFlags1) );
++	TArray<FName> Groups;
+ 	for( INT i=0; i<Model->Surfs.Num(); i++ )
+-	{
+-		FBspSurf *Surf = &Model->Surfs(i);
+-		if( Surf->PolyFlags&PF_Selected )
+-		{
+-			FPoly Poly; polyFindMaster(Model,i,Poly);
+-			GFlags1[Poly.Actor->Group.GetIndex()]=1;
+-		}
+-	}
++		if( (Model->Surfs(i).PolyFlags & PF_Selected) && Model->Surfs(i).Actor )
++			Groups.AddUniqueItem( Model->Surfs(i).Actor->Group );
+ 	for( INT i=0; i<Model->Surfs.Num(); i++ )
++		if( Model->Surfs(i).Actor && Groups.FindItemIndex(Model->Surfs(i).Actor->Group)!=INDEX_NONE )
++			SelectBSPSurf( Level, i, 1, 0 );
+ 	NoteSelectionChange( Level );
+ 	unguard;
+ }
+ 
++// Surfaces of the same brushes that carry the same item name.
+ void UEditorEngine::polySelectMatchingItems(UModel *Model)
+ {
+ 	guard(UEditorEngine::polySelectMatchingItems);
+-
+-	appMemzero(GFlags1,sizeof(GFlags1));
+-	appMemzero(GFlags2,sizeof(GFlags2));
+-
++	TArray<FName> Items;
++	TArray<AActor*> Brushes;
+ 	for( INT i=0; i<Model->Surfs.Num(); i++ )
+ 	{
+-		FBspSurf *Surf = &Model->Surfs(i);
+-		if( Surf->Actor )
+-		{
+-			if( Surf->PolyFlags & PF_Selected )
+-				GFlags2[Surf->Actor->Brush->GetIndex()]=1;
+-		}
+-		if( Surf->PolyFlags&PF_Selected )
++		FPoly Poly;
++		if( (Model->Surfs(i).PolyFlags & PF_Selected) && polyFindMaster(Model,i,Poly) )
+ 		{
+-			FPoly Poly; polyFindMaster(Model,i,Poly);
+-			GFlags1[Poly.ItemName.GetIndex()]=1;
++			Items.AddUniqueItem( Poly.ItemName );
++			Brushes.AddUniqueItem( Model->Surfs(i).Actor );
+ 		}
+ 	}
+ 	for( INT i=0; i<Model->Surfs.Num(); i++ )
+ 	{
++		FPoly Poly;
++		if( Brushes.FindItemIndex(Model->Surfs(i).Actor)!=INDEX_NONE && polyFindMaster(Model,i,Poly) && Items.FindItemIndex(Poly.ItemName)!=INDEX_NONE )
++			SelectBSPSurf( Level, i, 1, 0 );
+ 	}
+-	Model->ClearRenderData(GRenDev);
+ 	NoteSelectionChange( Level );
+ 	unguard;
+ }
+@@ -896,8 +1057,15 @@ void UEditorEngine::polySelectMatchingBrush(UModel *Model)
+ };
+ 
+ void UEditorEngine::polySelectMatchingTexture(UModel *Model)
+-	{
++{
+ 	guard(UEditorEngine::polySelectMatchingTexture);
++	TArray<UMaterial*> Materials;
++	for( INT i=0; i<Model->Surfs.Num(); i++ )
++		if( Model->Surfs(i).PolyFlags & PF_Selected )
++			Materials.AddUniqueItem( Model->Surfs(i).Material );
++	for( INT i=0; i<Model->Surfs.Num(); i++ )
++		if( Materials.FindItemIndex(Model->Surfs(i).Material)!=INDEX_NONE )
++			SelectBSPSurf( Level, i, 1, 0 );
+ 	NoteSelectionChange( Level );
+ 	unguard;
+ }

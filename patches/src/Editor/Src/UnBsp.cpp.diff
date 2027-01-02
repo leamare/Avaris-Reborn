@@ -1,0 +1,24 @@
+diff --git a/Avaris-UC2004/Editor/Src/UnBsp.cpp b/src/Editor/Src/UnBsp.cpp
+similarity index 96%
+rename from Avaris-UC2004/Editor/Src/UnBsp.cpp
+rename to src/Editor/Src/UnBsp.cpp
+index b69407891c5ba9496cba9e358e44e665da8665ec..4206a6d037605cd4b9cdb8819491b7ae71950a5e 100644
+--- a/Avaris-UC2004/Editor/Src/UnBsp.cpp
++++ b/src/Editor/Src/UnBsp.cpp
+@@ -2009,8 +2009,6 @@ void CalcBspNodeStats (UModel *Model, INT iNode, FBspStats *Stats,
+ 	FBspNode* Node = &Model->Nodes(iNode);
+ 	INT       i;
+ 	//
+-	Stats->DepthCount++;
+-	//
+ 	if (Depth > Stats->MaxDepth) Stats->MaxDepth = Depth;
+ 	//
+ 	// Process front and back:
+@@ -2020,6 +2018,7 @@ void CalcBspNodeStats (UModel *Model, INT iNode, FBspStats *Stats,
+ 		if ((Depth>0)&&(IsFront==1))      Stats->FrontLeaves++;
+ 		else if ((Depth>0)&&(IsFront==0)) Stats->BackLeaves++;
+ 		Stats->Leaves++;
++		Stats->DepthCount += Depth;
+ 		}
+ 	else if (Node->iBack==INDEX_NONE) // Has front but no back
+ 		{

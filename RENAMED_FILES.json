@@ -124,12 +124,12 @@
     "to": "src/Editor/Src/UStripSourceCommandlet.cpp"
   },
   {
-    "from": "Avaris-UC2004/Editor/Src/UnBsp.cpp",
-    "to": "src/Editor/Src/UnBsp.cpp"
-  },
-  {
     "from": "Avaris-UC2004/Editor/Src/UnEdCnst.cpp",
     "to": "src/Editor/Src/UnEdCnst.cpp"
+  },
+  {
+    "from": "Avaris-UC2004/Editor/Src/UnEdCsg.cpp",
+    "to": "src/Editor/Src/UnEdCsg.cpp"
   },
   {
     "from": "Avaris-UC2004/Editor/Src/UnEdExp.cpp",

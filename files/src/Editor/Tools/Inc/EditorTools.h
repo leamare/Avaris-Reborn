@@ -133,7 +133,9 @@ class UNREALED_API UUnrealEdEngine : public UEditorEngine
 	UBOOL ExecCamera(const TCHAR* Command, FOutputDevice& Ar);
 
 	void CopySelected();
-	void Paste(UBOOL bDuplicate);
+	// The new actors lie that far beside the old ones and are selected instead of them.
+	void Paste(const TCHAR* StepName, const FVector& Aside);
+	void DuplicateSelected(const TCHAR* StepName, const FVector& Aside);
 	void DeleteSelected();
 };
 #pragma pack(pop)

@@ -50,3 +50,11 @@ UBOOL VARARGS FEditorMessages::StatusUpdatef(INT Numerator, INT Denominator, con
 	}
 	return 1;
 }
+
+void FEditorMessages::MapCheck_Add(INT Type, void* Actor, const TCHAR* Message)
+{
+	FProblem& Problem = *new(Problems) FProblem;
+	Problem.Type = Type;
+	Problem.Actor = Actor ? ((AActor*)Actor)->GetFName() : FName(NAME_None);
+	Problem.Text = Message;
+}

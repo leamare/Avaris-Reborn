@@ -9,6 +9,7 @@
 #include "DebugPanel.h"
 #include "EditorTools.h"
 #include "FileDialog.h"
+#include "MapWindows.h"
 #include "PropertyPanel.h"
 #include "SDLDrv.h"
 #include "ScriptWindow.h"
@@ -53,9 +54,9 @@ public:
 
 private:
 	// What the file dialog is open for.
-	enum EFileTask { FILE_None, FILE_OpenMap, FILE_SaveMap };
+	enum EFileTask { FILE_None, FILE_OpenMap, FILE_SaveMap, FILE_ImportMap, FILE_ExportMap, FILE_OpenBrush, FILE_SaveBrush, FILE_ImportBrush, FILE_ExportBrush, NUM_FILE_TASKS };
 	// What waits until the changes are saved or given up.
-	enum EAfterSaving { AFTER_Nothing, AFTER_New, AFTER_Open, AFTER_Load, AFTER_Exit };
+	enum EAfterSaving { AFTER_Nothing, AFTER_New, AFTER_Open, AFTER_Load, AFTER_Import, AFTER_Exit };
 
 	USDLViewport*	Host = NULL;			// Owns the window of the system. The views are parts of it.
 	FMapView		Views[NUM_VIEWS];
@@ -66,6 +67,7 @@ private:
 	UBOOL			bShowLog = 1, bResetLayout = 0;
 	FFileDialog		FileDialog;
 	EFileTask		FileTask = FILE_None;
+	FString			FilePaths[NUM_FILE_TASKS];		// The last one of each kind.
 	EAfterSaving	AfterSaving = AFTER_Nothing;
 	UBOOL			bAskSaving = 0;
 	const struct FMenuTable*	WantedMenu = NULL;	// Of the right mouse button.
@@ -110,6 +112,9 @@ private:
 	void SaveMap(UBOOL bAskName);
 	void SaveMapTo(const TCHAR* Path);
 	void SetMapPath(const TCHAR* Path);
+	void AskFile(EFileTask Task);
+	void UseFile(EFileTask Task, const FString& Path);
+	void ImportMap(const FString& Path, UBOOL bAdd);
 
 	// ToolBars.cpp.
 	DWORD			SpecialFlags = 0;				// For the next special brush.
@@ -149,6 +154,7 @@ private:
 	UBOOL RunWithoutMap(const std::function<UBOOL()>& Task);
 
 	FAssetWindow	Assets;
+	FMapWindows		MapWindows;
 
 	// LogPanel.cpp.
 	void ShowLog();

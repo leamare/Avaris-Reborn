@@ -81,6 +81,16 @@ void FAssetWindow::SaveSettings() const
 void FAssetWindow::Open(const TCHAR* Name)
 {
 	bOpen = bRefresh = 1;
+	const UBOOL bMesh = !appStricmp(Name, TEXT("NEWMESH")), bPrefab = !appStricmp(Name, TEXT("NEWPREFAB"));
+	if (bMesh || bPrefab)
+	{
+		WantedPage = bMesh ? PAGE_StaticMeshes : PAGE_Prefabs;
+		if (bMesh)
+			MeshFromSelection();
+		else
+			PrefabFromSelection();
+		return;
+	}
 	for (INT Index = 0; Index < NUM_PAGES; ++Index)
 		if (!appStricmp(Name, PageNames[Index]))
 			WantedPage = Index;

@@ -1,5 +1,5 @@
 // Commands that change the selected actors, for the menus and the log.
-#include "EditorTools.h"
+#include "MapTools.h"
 
 namespace
 {
@@ -224,13 +224,12 @@ void UUnrealEdEngine::CopySelected()
 	unguard;
 }
 
-// The new ones lie a bit beside the old ones and are selected instead of them.
-void UUnrealEdEngine::Paste(UBOOL bDuplicate)
+void UUnrealEdEngine::Paste(const TCHAR* StepName, const FVector& Aside)
 {
 	guard(UUnrealEdEngine::Paste);
 	const FString Text = appClipboardPaste();
 	{
-		const FStep Step(bDuplicate ? TEXT("Duplicate Actors") : TEXT("Paste Actors"));
+		const FStep Step(StepName);
 		SelectNone(Level, 0);
 		Level->Modify();
 		Level->RememberActors();
@@ -240,8 +239,6 @@ void UUnrealEdEngine::Paste(UBOOL bDuplicate)
 		delete Factory;
 		GCache.Flush();
 		Level->ReconcileActors();
-
-		const FVector Aside = bDuplicate ? FVector(Constraints.GridSize.X, Constraints.GridSize.Y, 0) : FVector(32, 32, 32);
 		ForEachActor(Level, [&](AActor* Actor)
 		{
 			Actor->Location += Aside;
@@ -251,6 +248,77 @@ void UUnrealEdEngine::Paste(UBOOL bDuplicate)
 	ResetSound();
 	NoteSelectionChange(Level);
 	EdCallback(EDC_RefreshEditor, 0, ERefreshEditor_ActorBrowser | ERefreshEditor_GroupBrowser);
+	unguard;
+}
+
+// What the user has copied stays there.
+void UUnrealEdEngine::DuplicateSelected(const TCHAR* StepName, const FVector& Aside)
+{
+	guard(UUnrealEdEngine::DuplicateSelected);
+	const FString Kept = appClipboardPaste();
+	CopySelected();
+	Paste(StepName, Aside);
+	appClipboardCopy(*Kept);
+	unguard;
+}
+
+void DuplicateInSteps(INT Count, const FVector& Move, const FRotator& Turn, const FVector& Scale)
+{
+	guard(DuplicateInSteps);
+	const TCHAR* const Name = TEXT("Array of Actors");
+	ULevel* const Level = GUnrealEd->Level;
+	TArray<AActor*> Copies;
+	{
+		const FStep Step(Name);
+		for (INT Index = 0; Index < Count; ++Index)
+		{
+			GUnrealEd->DuplicateSelected(Name, Move);
+			ForEachActor(Level, [&](AActor* Actor)
+			{
+				Actor->Rotation += Turn;
+				Actor->DrawScale3D *= Scale;
+				Actor->PostEditChange();
+				Actor->PostEditMove();
+				Copies.AddItem(Actor);
+			});
+		}
+		for (INT Index = 0; Index < Copies.Num(); ++Index)
+			GUnrealEd->SelectActor(Level, Copies(Index), 1, 0);
+	}
+	GUnrealEd->NoteSelectionChange(Level);
+	unguard;
+}
+
+void ScaleLights(FLOAT Value, UBOOL bPercent)
+{
+	guard(ScaleLights);
+	const FStep Step(TEXT("Scale Lights"));
+	ForEachActor(GUnrealEd->Level, [&](AActor* Actor)
+	{
+		if (Actor->LightType == LT_None)
+			return;
+		Actor->Modify();
+		Actor->LightBrightness = Max(Actor->LightBrightness + (bPercent ? Actor->LightBrightness * Value / 100.f : Value), 0.f);
+		Actor->bLightChanged = 1;
+		Actor->PostEditChange();
+	});
+	unguard;
+}
+
+void RestartParticles()
+{
+	guard(RestartParticles);
+	ForEachActor(GUnrealEd->Level, [](AActor* Actor)
+	{
+		AEmitter* const Emitter = Cast<AEmitter>(Actor);
+		for (INT Index = 0; Emitter && Index < Emitter->Emitters.Num(); ++Index)
+			if (UParticleEmitter* const Part = Emitter->Emitters(Index))
+			{
+				Part->ActiveParticles = Part->ParticleIndex = 0;
+				Part->PostEditChange();
+			}
+	});
+	GUnrealEd->EdCallback(EDC_RedrawAllViewports, 0, 0);
 	unguard;
 }
 
@@ -265,7 +333,29 @@ UBOOL UUnrealEdEngine::ExecEdit(const TCHAR* Command, FOutputDevice& Ar)
 		DeleteSelected();
 	}
 	else if (ParseCommand(&Command, TEXT("PASTE")))
-		Paste(0);
+	{
+		// Without a place a bit beside the old ones, so that both can be seen.
+		FString To;
+		Parse(Command, TEXT("TO="), To);
+		const UBOOL bHere = To == TEXT("HERE");
+		if (!bHere && To != TEXT("ORIGIN"))
+			Paste(TEXT("Paste Actors"), To.Len() ? FVector(0, 0, 0) : FVector(32, 32, 32));
+		else
+		{
+			const FStep Step(TEXT("Paste Actors"));
+			const FVector Place = bHere ? ClickLocation : FVector(0, 0, 0);
+			Paste(TEXT("Paste Actors"), FVector(0, 0, 0));
+			FBox Box(0);
+			ForEachActor(Level, [&](AActor* Actor) { Box += Actor->Location; });
+			if (Box.IsValid())
+				ForEachActor(Level, [&](AActor* Actor)
+				{
+					Actor->Location += Place - Box.GetCenter();
+					Actor->PostEditMove();
+				});
+			NoteSelectionChange(Level);
+		}
+	}
 	else
 		return 0;
 	return 1;
@@ -292,13 +382,7 @@ UBOOL UUnrealEdEngine::ExecActor(const TCHAR* Command, FOutputDevice& Ar)
 	else if (ParseCommand(&Command, TEXT("DELETE")))
 		DeleteSelected();
 	else if (ParseCommand(&Command, TEXT("DUPLICATE")))
-	{
-		// What the user has copied stays there.
-		const FString Kept = appClipboardPaste();
-		CopySelected();
-		Paste(1);
-		appClipboardCopy(*Kept);
-	}
+		DuplicateSelected(TEXT("Duplicate Actors"), FVector(Constraints.GridSize.X, Constraints.GridSize.Y, 0));
 	else if (ParseCommand(&Command, TEXT("MIRROR")))
 	{
 		FVector Factors(1, 1, 1);
@@ -378,16 +462,36 @@ UBOOL UUnrealEdEngine::ExecActor(const TCHAR* Command, FOutputDevice& Ar)
 		ForEachActor(Level, [](AActor* Actor) { Actor->PostEditChange(); });
 	else if (ParseCommand(&Command, TEXT("TOGGLE")))
 	{
-		UBOOL (*Flip)(AActor*) = NULL;
-		if (ParseCommand(&Command, TEXT("LOCKMOVEMENT")))
-			Flip = [](AActor* Actor) { return (UBOOL)(Actor->bLockLocation = !Actor->bLockLocation); };
-		if (!Flip)
+		const UBOOL bLock = ParseCommand(&Command, TEXT("LOCKMOVEMENT"));
+		if (!bLock && !ParseCommand(&Command, TEXT("AUTOALIGNTERRAIN")))
 			return 0;
-		const FStep Step(TEXT("Lock Movement"));
+		const FStep Step(bLock ? TEXT("Lock Movement") : TEXT("Align to Terrain"));
 		ForEachActor(Level, [&](AActor* Actor)
 		{
 			Actor->Modify();
-			Flip(Actor);
+			if (bLock)
+				Actor->bLockLocation = !Actor->bLockLocation;
+			else
+				Actor->bAutoAlignToTerrain = !Actor->bAutoAlignToTerrain;
+		});
+	}
+	else if (ParseCommand(&Command, TEXT("ROTATERANGE")))
+	{
+		// Each one by another angle between two limits.
+		FRotator Low(0, 0, 0), High(0, 0, 0);
+		Parse(Command, TEXT("PITCHMIN="), Low.Pitch);
+		Parse(Command, TEXT("PITCHMAX="), High.Pitch);
+		Parse(Command, TEXT("YAWMIN="), Low.Yaw);
+		Parse(Command, TEXT("YAWMAX="), High.Yaw);
+		Parse(Command, TEXT("ROLLMIN="), Low.Roll);
+		Parse(Command, TEXT("ROLLMAX="), High.Roll);
+		const auto Between = [](INT From, INT To) { return From + appRound(appFrand() * (To - From)); };
+		const FStep Step(TEXT("Rotate Actors"));
+		ForEachActor(Level, [&](AActor* Actor)
+		{
+			Actor->Modify();
+			Actor->Rotation += FRotator(Between(Low.Pitch, High.Pitch), Between(Low.Yaw, High.Yaw), Between(Low.Roll, High.Roll));
+			Actor->PostEditMove();
 		});
 	}
 	else if (ParseCommand(&Command, TEXT("SELECT")))

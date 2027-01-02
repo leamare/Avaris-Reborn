@@ -31,8 +31,32 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 	else if (ParseCommand(&Command, TEXT("SAVEAS")))
 		SaveMap(1);
 	else if (ParseCommand(&Command, TEXT("BUILDALL")))
-		for (const TCHAR* const Step : { TEXT("MAP REBUILD"), TEXT("BSP REBUILD"), TEXT("LIGHT APPLY"), TEXT("PATHS DEFINE") })
-			Execute(Step);
+		MapWindows.BuildAll();
+	else if (ParseCommand(&Command, TEXT("IMPORT")))
+		AskFile(ParseCommand(&Command, TEXT("BRUSH")) ? FILE_ImportBrush : FILE_ImportMap);
+	else if (ParseCommand(&Command, TEXT("EXPORT")))
+		AskFile(ParseCommand(&Command, TEXT("BRUSH")) ? FILE_ExportBrush : FILE_ExportMap);
+	else if (ParseCommand(&Command, TEXT("OPENBRUSH")))
+		AskFile(FILE_OpenBrush);
+	else if (ParseCommand(&Command, TEXT("SAVEBRUSH")))
+		AskFile(FILE_SaveBrush);
+	else if (ParseCommand(&Command, TEXT("RESTARTPARTICLES")))
+		RestartParticles();
+	else if (ParseCommand(&Command, TEXT("RESETSURFACES")))
+		ResetSurfaces();
+	else if (ParseCommand(&Command, TEXT("ALIGNSURFACES")))
+	{
+		static const struct { const TCHAR* Name; ESurfaceAlign Kind; } Kinds[] =
+		{
+			{ TEXT("DEFAULT"), SURFACE_Default }, { TEXT("PLANAR"), SURFACE_Planar }, { TEXT("WALLS"), SURFACE_Walls },
+			{ TEXT("FLOOR"), SURFACE_Floor }, { TEXT("BOX"), SURFACE_Box }, { TEXT("FACE"), SURFACE_Face },
+		};
+		for (const auto& Entry : Kinds)
+			if (ParseCommand(&Command, Entry.Name))
+				AlignSurfaces(Entry.Kind);
+	}
+	else if (MapWindows.Open(Command))
+		return;
 	else if (ParseCommand(&Command, TEXT("PLAY")))
 		SDL_DestroyProcess(PlayMap());
 	else if (ParseCommand(&Command, TEXT("MAXIMIZE")))
@@ -180,7 +204,7 @@ void FEditorWindow::Execute(const TCHAR* Command)
 	}
 	Rest = Command;
 	// Much of what these do is not noted by the objects.
-	static const TCHAR* const Changing[] = { TEXT("BRUSH"), TEXT("BSP"), TEXT("LIGHT"), TEXT("PATHS"), TEXT("POLY"), TEXT("MAP REBUILD"), TEXT("MAP SENDTO"), TEXT("MAP SETBRUSH"), TEXT("MAP BRUSH") };
+	static const TCHAR* const Changing[] = { TEXT("BRUSH"), TEXT("BSP"), TEXT("LIGHT"), TEXT("PATHS"), TEXT("POLY"), TEXT("MAP REBUILD"), TEXT("MAP SENDTO"), TEXT("MAP SETBRUSH"), TEXT("MAP BRUSH"), TEXT("MAP SCALE"), TEXT("FLUID") };
 	UBOOL bChanges = 0;
 	FString Step;
 	if (ParseCommand(&Rest, TEXT("TRANSACTION")))
@@ -288,8 +312,7 @@ void FEditorWindow::SaveMap(UBOOL bAskName)
 		SaveMapTo(*MapPath);
 		return;
 	}
-	FileTask = FILE_SaveMap;
-	FileDialog.Open(TEXT("Save Map"), MapPath.Len() ? *MapPath : TEXT("../Maps/Untitled.unr"), TEXT("unr"), 1);
+	AskFile(FILE_SaveMap);
 }
 
 // Does something that replaces the map, as soon as its changes may go.
@@ -320,8 +343,12 @@ void FEditorWindow::Continue()
 			SetMapPath(TEXT(""));
 			break;
 		case AFTER_Open:
-			FileTask = FILE_OpenMap;
-			FileDialog.Open(TEXT("Open Map"), MapPath.Len() ? *MapPath : TEXT("../Maps/"), TEXT("unr"), 0);
+			AskFile(FILE_OpenMap);
+			break;
+		case AFTER_Import:
+			GUnrealEd->Exec(*FString::Printf(TEXT("MAP IMPORT FILE=\"%s\""), *WaitingPath), *GLog);
+			SetMapPath(TEXT(""));
+			GUnrealEd->SetChanged(1);
 			break;
 		case AFTER_Load:
 			LoadMap(*WaitingPath);
@@ -335,6 +362,86 @@ void FEditorWindow::Continue()
 		default:
 			break;
 	}
+	unguard;
+}
+
+void FEditorWindow::AskFile(EFileTask Task)
+{
+	static const struct { const TCHAR* Title; const TCHAR* Start; const TCHAR* Extensions; UBOOL bSave; } Kinds[NUM_FILE_TASKS] =
+	{
+		{},
+		{ TEXT("Open Map"),		TEXT("../Maps/"),				TEXT("unr"), 0 },
+		{ TEXT("Save Map"),		TEXT("../Maps/Untitled.unr"),	TEXT("unr"), 1 },
+		{ TEXT("Import Map"),	TEXT("../Maps/"),				TEXT("t3d"), 0 },
+		{ TEXT("Export Map"),	TEXT("../Maps/Untitled.t3d"),	TEXT("t3d;stl;obj"), 1 },
+		{ TEXT("Open Brush"),	TEXT("../Maps/"),				TEXT("u3d"), 0 },
+		{ TEXT("Save Brush"),	TEXT("../Maps/Untitled.u3d"),	TEXT("u3d"), 1 },
+		{ TEXT("Import Brush"),	TEXT("../Maps/"),				TEXT("t3d;dxf;asc;ase"), 0 },
+		{ TEXT("Export Brush"),	TEXT("../Maps/Brush.t3d"),		TEXT("t3d;obj"), 1 },
+	};
+	FileTask = Task;
+	const FString& Path = Task == FILE_OpenMap || Task == FILE_SaveMap ? MapPath : FilePaths[Task];
+	FileDialog.Open(Kinds[Task].Title, Path.Len() ? *Path : Kinds[Task].Start, Kinds[Task].Extensions, Kinds[Task].bSave);
+}
+
+void FEditorWindow::UseFile(EFileTask Task, const FString& Path)
+{
+	guard(FEditorWindow::UseFile);
+	FilePaths[Task] = Path;
+	const auto Write = [&](const TCHAR* Command)
+	{
+		GUnrealEd->Exec(*FString::Printf(TEXT("%s FILE=\"%s\""), Command, *Path), *GLog);
+		if (GFileManager->FileSize(*Path) > 0)
+			debugf(TEXT("Wrote %s"), *Path);
+		else
+			debugf(NAME_Error, TEXT("%s was not written"), *Path);
+	};
+	switch (Task)
+	{
+		case FILE_OpenMap:
+			LoadMap(*Path);
+			break;
+		case FILE_SaveMap:
+			SaveMapTo(*Path);
+			break;
+		case FILE_ImportMap:
+			MapWindows.AskMapImport(*Path, [this, Path](UBOOL bAdd) { ImportMap(Path, bAdd); });
+			break;
+		case FILE_ExportMap:
+			GUnrealEd->Exec(TEXT("BRUSHCLIP DELETE"));
+			GUnrealEd->Exec(TEXT("POLYGON DELETE"));
+			Write(TEXT("MAP EXPORT"));
+			break;
+		case FILE_OpenBrush:
+			GUnrealEd->Exec(*FString::Printf(TEXT("BRUSH LOAD FILE=\"%s\""), *Path), *GLog);
+			GUnrealEd->RedrawLevel(GUnrealEd->Level);
+			break;
+		case FILE_SaveBrush:
+			Write(TEXT("BRUSH SAVE"));
+			break;
+		case FILE_ImportBrush:
+			MapWindows.AskBrushImport(*Path);
+			break;
+		case FILE_ExportBrush:
+			Write(TEXT("BRUSH EXPORT"));
+			break;
+		default:
+			break;
+	}
+	unguard;
+}
+
+void FEditorWindow::ImportMap(const FString& Path, UBOOL bAdd)
+{
+	guard(FEditorWindow::ImportMap);
+	if (bAdd)
+	{
+		GUnrealEd->Exec(*FString::Printf(TEXT("MAP IMPORTADD FILE=\"%s\""), *Path), *GLog);
+		GUnrealEd->SetChanged(1);
+		return;
+	}
+	WaitingPath = Path;
+	Begin(AFTER_Import);
 	unguard;
 }
 
@@ -399,10 +506,8 @@ void FEditorWindow::ShowFileWindows()
 	FileTask = FILE_None;
 	if (Result == FFileDialog::Cancelled)
 		AfterSaving = AFTER_Nothing;
-	else if (Task == FILE_OpenMap)
-		Later([this, Path] { LoadMap(*Path); });
 	else
-		Later([this, Path] { SaveMapTo(*Path); });
+		Later([this, Task, Path] { UseFile(Task, Path); });
 	unguard;
 }
 
@@ -490,6 +595,7 @@ void FEditorWindow::ShowMenuBar()
 	if (Shape.Len())
 		Command = *Shape;
 	Show("Build", GBuildMenu, Nothing, Nothing);
+	Show("Tools", GToolsMenu, Nothing, Nothing);
 	ImGui::EndMainMenuBar();
 	if (Command)
 		Run(Command);

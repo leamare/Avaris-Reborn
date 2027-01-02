@@ -873,7 +873,7 @@ void AddPrefab(UObject* Prefab, FVector Place)
 	const FKeepClipboard Keep;
 	appClipboardCopy(*CastChecked<UPrefab>(Prefab)->T3DText);
 	GUnrealEd->Trans->Begin(TEXT("Add Prefab"));
-	GUnrealEd->Paste(0);
+	GUnrealEd->Paste(TEXT("Add Prefab"), FVector(0, 0, 0));
 	FBox Box(0);
 	ULevel* const Level = GUnrealEd->Level;
 	for (INT Index = 0; Index < Level->Actors.Num(); ++Index)

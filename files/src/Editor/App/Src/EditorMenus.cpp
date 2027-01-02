@@ -66,11 +66,16 @@ static const FMenuEntry FileEntries[] =
 	MENU_LINE,
 	MENU_ITEM("Save", "EDITOR SAVE", CTRL | ImGuiKey_S),
 	MENU_ITEM("Save As...", "EDITOR SAVEAS", CTRL | SHIFT | ImGuiKey_S),
+	MENU_LINE,
+	MENU_ITEM("Import...", "EDITOR IMPORT MAP", 0),
+	MENU_ITEM("Export...", "EDITOR EXPORT MAP", 0),
 };
 MENU_TABLE(GFileMenu, FileEntries);
 
 static const FMenuEntry EditEntries[] =
 {
+	MENU_ITEM("Search for Actors...", "EDITOR SEARCH", CTRL | ImGuiKey_F),
+	MENU_LINE,
 	MENU_ITEM("Cut", "EDIT CUT", CTRL | ImGuiKey_X),
 	MENU_ITEM("Copy", "EDIT COPY", CTRL | ImGuiKey_C),
 	MENU_ITEM("Paste", "EDIT PASTE", CTRL | ImGuiKey_V),
@@ -92,6 +97,7 @@ MENU_TABLE(GEditMenu, EditEntries);
 static const FMenuEntry ViewEntries[] =
 {
 	MENU_ITEM("Actor Properties", "EDITOR PROPERTIES", ImGuiKey_F4),
+	MENU_ITEM("Surface Properties", "EDITOR SURFACES", ImGuiKey_F5),
 	MENU_ITEM("Level Properties", "EDITOR LEVELPROPERTIES", ImGuiKey_F6),
 	MENU_ITEM("Advanced Options", "EDITOR OPTIONS", ImGuiKey_F7),
 	MENU_LINE,
@@ -110,7 +116,22 @@ MENU_TABLE(GViewMenu, ViewEntries);
 
 static const FMenuEntry BrushEntries[] =
 {
-	MENU_ITEM("Reset", "BRUSH RESET", 0),
+	MENU_BEGIN("Clip"),
+		MENU_ITEM("Clip", "BRUSHCLIP", 0),
+		MENU_ITEM("Split", "BRUSHCLIP SPLIT", 0),
+		MENU_ITEM("Flip the Plane", "BRUSHCLIP FLIP", 0),
+		MENU_ITEM("Delete the Markers", "BRUSHCLIP DELETE", 0),
+	MENU_END,
+	MENU_BEGIN("Reset"),
+		MENU_ITEM("Builder Brush", "BRUSH RESET", 0),
+		MENU_LINE,
+		MENU_ITEM("Move to the Origin", "ACTOR RESET LOCATION", 0),
+		MENU_ITEM("Pivot", "ACTOR RESET PIVOT", 0),
+		MENU_ITEM("Rotation", "ACTOR RESET ROTATION", 0),
+		MENU_ITEM("Scaling", "ACTOR RESET SCALE", 0),
+		MENU_ITEM("All", "ACTOR RESET ALL", 0),
+	MENU_END,
+	MENU_ITEM("Scale...", "EDITOR SCALEBRUSH", 0),
 	MENU_LINE,
 	MENU_ITEM("Add", "BRUSH ADD", CTRL | ImGuiKey_A),
 	MENU_ITEM("Subtract", "BRUSH SUBTRACT", CTRL | ImGuiKey_U),
@@ -118,6 +139,12 @@ static const FMenuEntry BrushEntries[] =
 	MENU_ITEM("Deintersect", "BRUSH FROM DEINTERSECTION", CTRL | ImGuiKey_D),
 	MENU_LINE,
 	MENU_ITEM("Add Mover", "BRUSH ADDMOVER", 0),
+	MENU_ITEM("Add Antiportal", "BRUSH ADDANTIPORTAL", 0),
+	MENU_LINE,
+	MENU_ITEM("Open Brush...", "EDITOR OPENBRUSH", CTRL | ImGuiKey_B),
+	MENU_ITEM("Save Brush As...", "EDITOR SAVEBRUSH", 0),
+	MENU_ITEM("Import...", "EDITOR IMPORT BRUSH", 0),
+	MENU_ITEM("Export...", "EDITOR EXPORT BRUSH", 0),
 };
 MENU_TABLE(GBrushMenu, BrushEntries);
 
@@ -126,13 +153,29 @@ static const FMenuEntry BuildEntries[] =
 	MENU_ITEM("Geometry", "MAP REBUILD", 0),
 	MENU_ITEM("BSP", "BSP REBUILD", 0),
 	MENU_ITEM("Lighting", "LIGHT APPLY", 0),
+	MENU_ITEM("Changed Lighting", "LIGHT APPLY CHANGED=1", 0),
 	MENU_ITEM("Paths", "PATHS DEFINE", 0),
 	MENU_LINE,
 	MENU_ITEM("Build All", "EDITOR BUILDALL", ImGuiKey_F8),
+	MENU_ITEM("Build Options...", "EDITOR BUILDOPTIONS", 0),
 	MENU_LINE,
 	MENU_ITEM("Play the Map", "EDITOR PLAY", CTRL | ImGuiKey_P),
 };
 MENU_TABLE(GBuildMenu, BuildEntries);
+
+static const FMenuEntry ToolsEntries[] =
+{
+	MENU_ITEM("Check the Map for Errors", "MAP CHECK", 0),
+	MENU_ITEM("Review Paths", "PATHS REVIEW", 0),
+	MENU_LINE,
+	MENU_ITEM("Array...", "EDITOR ARRAY", 0),
+	MENU_ITEM("Rotate Actors...", "EDITOR ROTATEACTORS", 0),
+	MENU_ITEM("Scale Map...", "EDITOR SCALEMAP", 0),
+	MENU_ITEM("Scale Lights...", "EDITOR SCALELIGHTS", 0),
+	MENU_LINE,
+	MENU_ITEM("Restart the Selected Emitters", "EDITOR RESTARTPARTICLES", 0),
+};
+MENU_TABLE(GToolsMenu, ToolsEntries);
 
 static const FMenuEntry ActorEntries[] =
 {
@@ -190,6 +233,14 @@ static const FMenuEntry ActorEntries[] =
 	MENU_BEGIN("Align"),
 		MENU_ITEM("Snap to the Floor", "ACTOR ALIGN SNAPTOFLOOR ALIGN=0", 0),
 		MENU_ITEM("Align to the Floor", "ACTOR ALIGN SNAPTOFLOOR ALIGN=1", 0),
+		MENU_ITEM("Align to the Grid", "ACTOR ALIGN", 0),
+		MENU_ITEM("Move to the Camera", "ACTOR SET LOCROTFROMCAMERA", 0),
+	MENU_END,
+	MENU_BEGIN("Convert"),
+		MENU_ITEM("Static Mesh to the Builder Brush", "STATICMESH TO BRUSH", 0),
+		MENU_ITEM("To a New Static Mesh...", "EDITOR ASSETS NEWMESH", 0),
+		MENU_ITEM("To a New Prefab...", "EDITOR ASSETS NEWPREFAB", 0),
+		MENU_ITEM("Save the Brush as Collision of the Static Mesh", "STATICMESH SAVEBRUSHASCOLLISION", 0),
 	MENU_END,
 	MENU_BEGIN("Select"),
 		MENU_ITEM("All of This Class", "ACTOR SELECT MATCHINGCLASS", 0),
@@ -212,6 +263,7 @@ static const FMenuEntry ActorEntries[] =
 	MENU_LINE,
 	MENU_ITEM("Align Cameras", "CAMERA ALIGN", 0),
 	MENU_ITEM("Toggle Lock Movement", "ACTOR TOGGLE LOCKMOVEMENT", 0),
+	MENU_ITEM("Toggle Moving With the Terrain", "ACTOR TOGGLE AUTOALIGNTERRAIN", 0),
 };
 MENU_TABLE(GActorMenu, ActorEntries);
 
@@ -234,8 +286,20 @@ static const FMenuEntry SurfaceEntries[] =
 		MENU_ITEM("64", "POLY EXTRUDE DEPTH=64", 0),
 		MENU_ITEM("128", "POLY EXTRUDE DEPTH=128", 0),
 		MENU_ITEM("256", "POLY EXTRUDE DEPTH=256", 0),
+		MENU_ITEM("Other...", "EDITOR EXTRUDE", 0),
 	MENU_END,
+	MENU_ITEM("Bevel...", "EDITOR BEVEL", 0),
+	MENU_LINE,
 	MENU_ITEM("Apply the Current Material", "POLY SETTEXTURE", 0),
+	MENU_ITEM("Reset the Textures", "EDITOR RESETSURFACES", 0),
+	MENU_BEGIN("Align the Textures"),
+		MENU_ITEM("Default", "EDITOR ALIGNSURFACES DEFAULT", 0),
+		MENU_ITEM("Planar", "EDITOR ALIGNSURFACES PLANAR", 0),
+		MENU_ITEM("Planar, Walls", "EDITOR ALIGNSURFACES WALLS", 0),
+		MENU_ITEM("Planar, Floor", "EDITOR ALIGNSURFACES FLOOR", 0),
+		MENU_ITEM("Box", "EDITOR ALIGNSURFACES BOX", 0),
+		MENU_ITEM("Face", "EDITOR ALIGNSURFACES FACE", 0),
+	MENU_END,
 	MENU_LINE,
 	GRID_MENU,
 	PIVOT_MENU,
@@ -297,7 +361,7 @@ static const FMenuEntry OtherEntries[] =
 	MENU_ITEM("", "SELECT NONE", SHIFT | ImGuiKey_Z),
 };
 static MENU_TABLE(OtherKeys, OtherEntries);
-static const FMenuTable* const KeyTables[] = { &GFileMenu, &GEditMenu, &GViewMenu, &GBrushMenu, &GBuildMenu, &GActorMenu, &OtherKeys };
+static const FMenuTable* const KeyTables[] = { &GFileMenu, &GEditMenu, &GViewMenu, &GBrushMenu, &GBuildMenu, &GToolsMenu, &GActorMenu, &OtherKeys };
 
 const TCHAR* FindShortcut(ImGuiKeyChord Keys)
 {

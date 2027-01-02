@@ -110,10 +110,12 @@ void FEditorWindow::ShowToolbar()
 		const UBOOL bRedo = GUnrealEd->Trans->CanRedo(&Step);
 		if (bRedo)
 			Redo += TEXT(" ") + Step;
+		Show(ICON_Find, "Search for Actors", TEXT("EDITOR SEARCH"));
 		Show(ICON_Undo, *(Undo + TEXT("###undo")), TEXT("TRANSACTION UNDO"), bUndo);
 		Show(ICON_Redo, *(Redo + TEXT("###redo")), TEXT("TRANSACTION REDO"), bRedo);
 		ShowGap();
 		Show(ICON_Properties, "Actor Properties", TEXT("EDITOR PROPERTIES"));
+		Show(ICON_Surface, "Surface Properties", TEXT("EDITOR SURFACES"));
 		Show(ICON_Table, "Level Properties", TEXT("EDITOR LEVELPROPERTIES"));
 		Show(ICON_Settings, "Advanced Options", TEXT("EDITOR OPTIONS"));
 		ShowGap();
@@ -131,7 +133,9 @@ void FEditorWindow::ShowToolbar()
 		Show(ICON_Wall, "Build Geometry", TEXT("MAP REBUILD"));
 		Show(ICON_Bulb, "Build Lighting", TEXT("LIGHT APPLY"));
 		Show(ICON_Route, "Build Paths", TEXT("PATHS DEFINE"));
-		Show(ICON_Hammer, "Build All", TEXT("EDITOR BUILDALL"));
+		Show(ICON_Hammer, "Build All\nRight click: its options", TEXT("EDITOR BUILDALL"));
+		if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
+			Command = TEXT("EDITOR BUILDOPTIONS");
 		ShowGap();
 		Show(ICON_PlayFilled, "Play the Map", TEXT("EDITOR PLAY"));
 		ShowGap();

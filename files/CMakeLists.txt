@@ -706,6 +706,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/Tools/Src/PropertyEdit.cpp
     src/Editor/Tools/Src/ScriptTools.cpp
     src/Editor/Tools/Src/Selection.cpp
+    src/Editor/Tools/Src/SurfaceTools.cpp
     src/Editor/Tools/Src/ToolsEngine.cpp
     src/Editor/Tools/Src/ViewCamera.cpp
     src/Editor/Tools/Src/ViewDrawing.cpp
@@ -736,14 +737,17 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/EditorWindow.cpp
     src/Editor/App/Src/FileDialog.cpp
     src/Editor/App/Src/GuiDrawing.cpp
+    src/Editor/App/Src/BuildWindow.cpp
     src/Editor/App/Src/LogPanel.cpp
     src/Editor/App/Src/MainMenu.cpp
     src/Editor/App/Src/MapViews.cpp
+    src/Editor/App/Src/MapWindows.cpp
     src/Editor/App/Src/PropertyPanel.cpp
     src/Editor/App/Src/PropertyWindows.cpp
     src/Editor/App/Src/ScriptLanguage.cpp
     src/Editor/App/Src/ScriptWindow.cpp
     src/Editor/App/Src/SplashWindow.cpp
+    src/Editor/App/Src/SurfaceWindow.cpp
     src/Editor/App/Src/TextEditor.cpp
     src/Editor/App/Src/Theme.cpp
     src/Editor/App/Src/ToolBars.cpp

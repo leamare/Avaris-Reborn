@@ -39,6 +39,11 @@ void UUnrealEdEngine::EdCallback(DWORD Code, UBOOL Send, DWORD Number)
 	guard(UUnrealEdEngine::EdCallback);
 	switch (Code)
 	{
+		case EDC_SelPolyChange:
+			if (Level && Level->Model)
+				Level->Model->ClearRenderData(GRenDev);
+			RedrawLevel(Level);
+			break;
 		case EDC_RedrawAllViewports:
 			RedrawLevel(Level);
 			break;

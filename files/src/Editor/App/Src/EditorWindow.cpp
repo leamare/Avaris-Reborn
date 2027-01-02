@@ -62,6 +62,9 @@ void FEditorWindow::Open()
 		WantedFocus = TEXT("Scripts");
 		Scripts.NewClass(Parent);
 	};
+	MapWindows.Later = Scripts.Later;
+	MapWindows.Run = [this](const TCHAR* Command) { Run(Command); };
+	MapWindows.Init();
 	LoadSettings();
 	OpenViews();
 	UpdateTitle();
@@ -72,6 +75,7 @@ void FEditorWindow::Open()
 void FEditorWindow::Close()
 {
 	guard(FEditorWindow::Close);
+	MapWindows.Close();
 	SaveSettings();
 	GTools.Shell = NULL;
 	ImGui_ImplSDL3_Shutdown();
@@ -403,6 +407,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	Scripts.Show();
 	Debugger.Show();
 	Assets.Show();
+	MapWindows.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

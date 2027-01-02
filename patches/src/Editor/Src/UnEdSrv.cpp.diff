@@ -1,5 +1,5 @@
 diff --git a/src/Editor/Src/UnEdSrv.cpp b/src/Editor/Src/UnEdSrv.cpp
-index 2950e3144969e982c58ed2c8e393c87be17b0215..1531399f3bdf03764969ae91099d691979c7461a 100644
+index 2950e3144969e982c58ed2c8e393c87be17b0215..9cb469623d9bfa1c78482671ab5ae320ff000841 100644
 --- a/src/Editor/Src/UnEdSrv.cpp
 +++ b/src/Editor/Src/UnEdSrv.cpp
 @@ -7,7 +7,8 @@
@@ -30,6 +30,15 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..1531399f3bdf03764969ae91099d6919
  		}
  		else Ar.Logf( NAME_ExecWarning, TEXT("Missing file or name") );
  		return 1;
+@@ -2195,7 +2196,7 @@ UBOOL UEditorEngine::Exec_Brush( const TCHAR* Str, FOutputDevice& Ar )
+ 			GBrush->Linked = 0;
+ 			ImportObject<UPolys>( GEditor->Level, GBrush->Polys->GetOuter(), GBrush->Polys->GetName(), 0, TempFname );
+ 			if( Flags )
+-				for( Word2=0; Word2<TempModel->Polys->Element.Num(); Word2++ )
++				for( Word2=0; Word2<GBrush->Polys->Element.Num(); Word2++ )
+ 					GBrush->Polys->Element(Word2).PolyFlags |= Flags;
+ 			for( INT i=0; i<GBrush->Polys->Element.Num(); i++ )
+ 				GBrush->Polys->Element(i).iLink = i;
 @@ -2260,52 +2261,46 @@ UBOOL UEditorEngine::Exec_Paths( const TCHAR* Str, FOutputDevice& Ar )
  
  	if (ParseCommand(&Str,TEXT("BUILD")))
@@ -97,7 +106,35 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..1531399f3bdf03764969ae91099d6919
  			Level->ReconcileActors();
  			//GTerrainTools.Init();
  			ResetSound();
-@@ -4460,9 +4456,6 @@ UBOOL UEditorEngine::Exec_Camera( const TCHAR* Str, FOutputDevice& Ar )
+@@ -3236,6 +3232,7 @@ UBOOL UEditorEngine::Exec_Poly( const TCHAR* Str, FOutputDevice& Ar )
+ 
+ 		EdCallback( EDC_RedrawAllViewports, 0, 0 );
+ 		Trans->End();
++		return 1;
+ 	}
+ 	else if( ParseCommand(&Str,TEXT("BEVEL")) )	// POLY BEVEL DEPTH=<value> BEVEL=<value>
+ 	{
+@@ -3345,6 +3342,7 @@ UBOOL UEditorEngine::Exec_Poly( const TCHAR* Str, FOutputDevice& Ar )
+ 
+ 		EdCallback( EDC_RedrawAllViewports, 0, 0 );
+ 		Trans->End();
++		return 1;
+ 	}
+ 	else if( ParseCommand(&Str,TEXT("SETTEXTURE")) )
+ 	{
+@@ -3367,9 +3365,8 @@ UBOOL UEditorEngine::Exec_Poly( const TCHAR* Str, FOutputDevice& Ar )
+ 	{
+ 		Trans->Begin( TEXT("Poly Set") );
+ 		Level->Model->ModifySelectedSurfs( 1 );
+-		DWORD Ptr;
+-		if( !Parse(Str,TEXT("TEXTURE="),Ptr) )   Ptr = 0;
+-		UTexture *Texture = (UTexture*)Ptr;
++		UMaterial* Texture = NULL;
++		ParseObject<UMaterial>( Str, TEXT("TEXTURE="), Texture, ANY_PACKAGE );
+ 		if( Texture )
+ 		{
+ 			for( INT x = 0 ; x < Level->Model->Surfs.Num() ; ++x )
+@@ -4460,9 +4457,6 @@ UBOOL UEditorEngine::Exec_Camera( const TCHAR* Str, FOutputDevice& Ar )
  
  			case REN_MeshView:
  			case REN_Animation:
@@ -107,7 +144,7 @@ index 2950e3144969e982c58ed2c8e393c87be17b0215..1531399f3bdf03764969ae91099d6919
  			{
  				if( !Temp )
  				{
-@@ -4659,7 +4652,7 @@ UBOOL UEditorEngine::Exec_Level( const TCHAR* Str, FOutputDevice& Ar )
+@@ -4659,7 +4653,7 @@ UBOOL UEditorEngine::Exec_Level( const TCHAR* Str, FOutputDevice& Ar )
  			if( Cast<ATeleporter>(Level->Actors(i)) )
  			{
  				ATeleporter& Teleporter = *(ATeleporter *)Level->Actors(i);
