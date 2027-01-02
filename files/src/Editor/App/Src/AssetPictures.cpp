@@ -1,6 +1,7 @@
 // Small and large pictures of meshes. They are drawn into textures, by themselves and with a light of their own.
 #include "AssetPictures.h"
 #include "CanvasTiles.h"
+#include "CharacterAssets.h"
 #include "EditorTools.h"
 #include "GuiDrawing.h"
 #include "RenderFilter.h"
@@ -263,7 +264,25 @@ UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, F
 	guard(DrawMeshPicture);
 	FRenderInterface* const RI = Window->RI;
 	const INT Size = Target->GetWidth();
-	FModel Model(Look.Mesh);
+	// A character is a body, and a head that takes its bones.
+	FCharacterLook Character;
+	const UBOOL bCharacter = GetCharacterLook(Look.Mesh, Character);
+	if (!bCharacter && Look.Mesh->IsA(UClass::StaticClass()))
+		return 0;
+	FModel Model(bCharacter ? (UObject*)Character.Body : Look.Mesh);
+	std::unique_ptr<FModel> Head;
+	if (bCharacter)
+		for (INT Index = 0; Index < Character.BodySkins.Num(); ++Index)
+			Model.Actor->Skins.AddItem(Character.BodySkins(Index));
+	if (bCharacter && Character.Head)
+	{
+		Head = std::make_unique<FModel>(Character.Head);
+		Head->Actor->Owner = Model.Actor;
+		Head->Actor->bAnimByOwner = 1;
+		if (Character.HeadSkin)
+			for (INT Index = 0; Index < 64; ++Index)
+				Head->Actor->Skins.AddItem(Character.HeadSkin);
+	}
 	if (Look.Skin)
 		for (INT Index = 0; Index < 64; ++Index)	// More parts than any mesh has.
 			Model.Actor->Skins.AddItem(Look.Skin);
@@ -294,6 +313,8 @@ UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, F
 	// Near and far walls of the view are made for things of the size of a house at most.
 	const FLOAT Radius = Max<FLOAT>(Bounds.W, 1.f), Scale = Clamp(64.f / Radius, 0.001f, 50.f);
 	Model.Actor->SetDrawScale(Scale);
+	if (Head)
+		Head->Actor->SetDrawScale(Scale);
 	const FLOAT Angle = 30.f;
 	const FCoords Axes = GMath.UnitCoords / Look.Turn;
 	const FVector Middle = ((const FVector&)Bounds + Look.Aside * Radius) * Scale;
@@ -314,6 +335,11 @@ UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, F
 		FStudioLight Light(RI, Look.Turn, !Look.bWire);
 		FActorSceneNode Scene(Window, Target, Model.Actor, Window->Actor, Place, Look.Turn, Angle);
 		Scene.Render(&Light);
+		if (Head)
+		{
+			FActorSceneNode HeadScene(Window, Target, Head->Actor, Window->Actor, Place, Look.Turn, Angle);
+			HeadScene.Render(&Light);
+		}
 		const UModel* const Solid = Look.bCollision && Model.Actor->StaticMesh ? Model.Actor->StaticMesh->CollisionModel : NULL;
 		if (Solid)
 		{

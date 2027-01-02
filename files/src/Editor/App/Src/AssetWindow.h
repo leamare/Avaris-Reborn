@@ -41,7 +41,7 @@ public:
 	static UObject* TakeDropped();
 
 private:
-	enum EShown { SHOWN_Package, SHOWN_All, SHOWN_Map, SHOWN_Recent };
+	enum EShown { SHOWN_Package, SHOWN_All, SHOWN_Map, SHOWN_Recent, SHOWN_Characters };
 
 	struct FPackageRow
 	{

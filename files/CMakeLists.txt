@@ -739,6 +739,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/AssetDetails.cpp
     src/Editor/App/Src/AssetLists.cpp
     src/Editor/App/Src/AssetPictures.cpp
+    src/Editor/App/Src/CharacterAssets.cpp
     src/Editor/App/Src/AssetWindow.cpp
     src/Editor/App/Src/DebugPanel.cpp
     src/Editor/App/Src/EditorLog.cpp

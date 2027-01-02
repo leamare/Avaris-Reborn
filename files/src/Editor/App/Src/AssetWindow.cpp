@@ -1,5 +1,6 @@
 // The window with what maps are made of: its pages, the packages and the lists of objects.
 #include "AssetWindow.h"
+#include "CharacterAssets.h"
 
 #include <algorithm>
 
@@ -212,7 +213,7 @@ void FAssetWindow::List(FObjectPage& Objects)
 	std::stable_sort(Objects.Packages.begin(), Objects.Packages.end(), [](const FPackageRow& A, const FPackageRow& B) { return appStricmp(*A.Name, *B.Name) < 0; });
 
 	// Others may be gone by now.
-	const auto IsThere = [&](UObject* Object) { return std::find(Objects.All.begin(), Objects.All.end(), Object) != Objects.All.end(); };
+	const auto IsThere = [&](UObject* Object) { return Object->IsA(UClass::StaticClass()) || std::find(Objects.All.begin(), Objects.All.end(), Object) != Objects.All.end(); };
 	if (Objects.Chosen && !IsThere(Objects.Chosen))
 		Objects.Chosen = NULL;
 	Objects.Recent.erase(std::remove_if(Objects.Recent.begin(), Objects.Recent.end(), [&](UObject* Object) { return !IsThere(Object); }), Objects.Recent.end());
@@ -222,6 +223,8 @@ void FAssetWindow::List(FObjectPage& Objects)
 		Listed = FindUsedAssets(Objects.Class, UsedBy);
 	else if (Objects.Shown == SHOWN_Recent)
 		Listed = Objects.Recent;
+	else if (Objects.Shown == SHOWN_Characters)
+		Listed = FindCharacters();
 	else
 		for (UObject* const Object : Objects.All)
 			if (Objects.Shown == SHOWN_All || (!appStricmp(GetAssetPackage(Object)->GetName(), *Objects.Package)
@@ -456,6 +459,8 @@ void FAssetWindow::ShowPackages(FObjectPage& Objects)
 	Source(ICON_Cube "  In the Map", SHOWN_Map);
 	Source(ICON_List "  All Loaded", SHOWN_All);
 	Source(ICON_Undo "  Recent", SHOWN_Recent);
+	if (&Objects == &Pages[PAGE_Animations])
+		Source(ICON_Cube "  Characters", SHOWN_Characters);
 	ImGui::Separator();
 	for (const FPackageRow& Row : Objects.Packages)
 	{
@@ -529,10 +534,14 @@ void FAssetWindow::ShowTile(FObjectPage& Objects, UObject* Object, FLOAT Size)
 	guard(FAssetWindow::ShowTile);
 	ImGui::PushID(Object);
 	const bool bChosen = Objects.Chosen == Object;
+	// All characters start alike, which would be all that fits under a tile.
+	const TCHAR* Title = Object->GetName();
+	if (Object->IsA(UClass::StaticClass()) && !appStrnicmp(Title, TEXT("UCPawn_"), 7))
+		Title += 7;
 	const ImGuiStyle& Style = ImGui::GetStyle();
 	if (bList)
 	{
-		if (ImGui::Selectable(Object->GetName(), bChosen, ImGuiSelectableFlags_AllowDoubleClick))
+		if (ImGui::Selectable(Title, bChosen, ImGuiSelectableFlags_AllowDoubleClick))
 			Choose(Object, bApplyOnClick);
 		ImGui::SameLine(ImGui::GetFontSize() * 18.f);
 		ImGui::TextDisabled("%s  %s", Object->GetClass()->GetName(), *DescribeAsset(Object));
@@ -558,7 +567,7 @@ void FAssetWindow::ShowTile(FObjectPage& Objects, UObject* Object, FLOAT Size)
 			Width = Size * Min(U / V, 1.f);
 			Height = Size * Min(V / U, 1.f);
 		}
-		else if (Object->IsA(UPrimitive::StaticClass()))
+		else if (Object->IsA(UPrimitive::StaticClass()) || Object->IsA(UClass::StaticClass()))
 			Picture = Pictures.GetSmall(Object);
 		if (Picture)
 		{
@@ -570,7 +579,7 @@ void FAssetWindow::ShowTile(FObjectPage& Objects, UObject* Object, FLOAT Size)
 		const DWORD Kind = &Objects == &Pages[PAGE_Textures] ? GetKind(Object) : KIND_Textures;
 		if (Kind != KIND_Textures && Size >= 64.f)
 			Draw->AddText(ImVec2(Corner.x + 3.f, Corner.y + 2.f), IM_COL32(255, 205, 90, 255), Kind == KIND_Shaders ? "S" : Kind == KIND_Combiners ? "C" : Kind == KIND_FinalBlends ? "F" : "M");
-		ImGui::RenderTextEllipsis(Draw, ImVec2(Corner.x, Corner.y + Size + Style.FramePadding.y * 0.5f), ImVec2(End.x, End.y), End.x, Object->GetName(), NULL, NULL);
+		ImGui::RenderTextEllipsis(Draw, ImVec2(Corner.x, Corner.y + Size + Style.FramePadding.y * 0.5f), ImVec2(End.x, End.y), End.x, Title, NULL, NULL);
 	}
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
 	{

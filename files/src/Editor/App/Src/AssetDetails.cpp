@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "AssetWindow.h"
+#include "CharacterAssets.h"
 #include "EditorIcons.h"
 #include "GuiDrawing.h"
 #include "imgui_internal.h"
@@ -547,6 +548,12 @@ void FAssetWindow::ShowMeshTools(UStaticMesh* Mesh)
 void FAssetWindow::ShowTools(FObjectPage& Objects, UObject* Object)
 {
 	guard(FAssetWindow::ShowTools);
+	if (Object->IsA(UClass::StaticClass()))		// A character, which is no asset of its own.
+	{
+		if (ImGui::MenuItem("Copy the Name"))
+			ImGui::SetClipboardText(Object->GetPathName());
+		return;
+	}
 	if (UMaterial* const Material = Cast<UMaterial>(Object))
 		ShowTextureTools(Material);
 	else if (UStaticMesh* const Mesh = Cast<UStaticMesh>(Object))
@@ -687,7 +694,7 @@ void FAssetWindow::ShowBigPicture(FObjectPage& Objects, FLOAT Height)
 					Draw->AddRectFilled(ImVec2(From.x + Column * Square, From.y + Row * Square), ImVec2(Min(From.x + (Column + 1) * Square, To.x), Min(From.y + (Row + 1) * Square, To.y)), IM_COL32(255, 255, 255, 18));
 		Draw->AddImage(GuiPicture(Material), From, To);
 	}
-	else if (Object->IsA(UPrimitive::StaticClass()))
+	else if (Object->IsA(UPrimitive::StaticClass()) || Object->IsA(UClass::StaticClass()))
 	{
 		const ImGuiIO& IO = ImGui::GetIO();
 		if (ImGui::IsItemActive())
@@ -747,19 +754,22 @@ void FAssetWindow::ShowDetails(FObjectPage& Objects)
 		ImGui::TextDisabled("Nothing is chosen");
 		return;
 	}
-	if (USkeletalMesh* const Mesh = Cast<USkeletalMesh>(Object))
-		FollowMesh(Mesh);
-	ShowBigPicture(Objects, Min(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y * (Object->IsA(USkeletalMesh::StaticClass()) ? 0.42f : 0.5f)));
-	if (Object->IsA(USkeletalMesh::StaticClass()))
+	// The movements of a character are those of its body.
+	FCharacterLook Character;
+	USkeletalMesh* const Posed = Cast<USkeletalMesh>(GetCharacterLook(Object, Character) ? (UObject*)Character.Body : Object);
+	if (Posed)
+		FollowMesh(Posed);
+	ShowBigPicture(Objects, Min(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y * (Posed ? 0.42f : 0.5f)));
+	if (Posed)
 		ShowPlayback();
-	if (Object->IsA(UPrimitive::StaticClass()))
+	if (Posed || Object->IsA(UPrimitive::StaticClass()))
 	{
 		bool bWire = Look.bWire != 0, bSolid = Look.bCollision != 0;
 		ImGui::Checkbox("Wires", &bWire);
 		ImGui::SameLine();
 		if (Object->IsA(UStaticMesh::StaticClass()))
 			ImGui::Checkbox("Collision", &bSolid);
-		else if (Object->IsA(USkeletalMesh::StaticClass()))
+		else if (Posed)
 		{
 			if (ImGui::Button("Show " ICON_Down))
 				ImGui::OpenPopup("look");
@@ -801,9 +811,9 @@ void FAssetWindow::ShowDetails(FObjectPage& Objects)
 			Later([Object] { AddPrefab(Object, GUnrealEd->ClickLocation); });
 	}
 	ImGui::NewLine();
-	if (USkeletalMesh* const Mesh = Cast<USkeletalMesh>(Object))
+	if (Posed)
 	{
-		ShowSkeletalMesh(Mesh);
+		ShowSkeletalMesh(Posed);
 		return;
 	}
 	if (UMesh* const Mesh = Cast<UMesh>(Object))
