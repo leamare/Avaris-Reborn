@@ -13,6 +13,7 @@
 #include "PropertyPanel.h"
 #include "SDLDrv.h"
 #include "ScriptWindow.h"
+#include "ShapeWindow.h"
 #include "imgui.h"
 
 // A view of the map in a panel of its own.
@@ -155,6 +156,7 @@ private:
 
 	FAssetWindow	Assets;
 	FMapWindows		MapWindows;
+	FShapeWindow	Shapes;
 
 	// LogPanel.cpp.
 	void ShowLog();

@@ -168,6 +168,7 @@ static const FMenuEntry ToolsEntries[] =
 	MENU_ITEM("Check the Map for Errors", "MAP CHECK", 0),
 	MENU_ITEM("Review Paths", "PATHS REVIEW", 0),
 	MENU_LINE,
+	MENU_ITEM("Shape Editor", "EDITOR SHAPES", 0),
 	MENU_ITEM("Array...", "EDITOR ARRAY", 0),
 	MENU_ITEM("Rotate Actors...", "EDITOR ROTATEACTORS", 0),
 	MENU_ITEM("Scale Map...", "EDITOR SCALEMAP", 0),

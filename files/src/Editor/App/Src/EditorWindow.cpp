@@ -63,6 +63,7 @@ void FEditorWindow::Open()
 		Scripts.NewClass(Parent);
 	};
 	MapWindows.Later = Scripts.Later;
+	Shapes.Later = Scripts.Later;
 	MapWindows.Run = [this](const TCHAR* Command) { Run(Command); };
 	MapWindows.Init();
 	LoadSettings();
@@ -408,6 +409,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	Debugger.Show();
 	Assets.Show();
 	MapWindows.Show();
+	Shapes.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

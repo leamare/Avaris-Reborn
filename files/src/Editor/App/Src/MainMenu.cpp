@@ -61,6 +61,8 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 		SDL_DestroyProcess(PlayMap());
 	else if (ParseCommand(&Command, TEXT("MAXIMIZE")))
 		bMaximizedView = !bMaximizedView;
+	else if (ParseCommand(&Command, TEXT("SHAPES")))
+		Shapes.Open();
 	else if (ParseCommand(&Command, TEXT("SHAPE")))
 		BuildShape(Command);
 	else if (ParseCommand(&Command, TEXT("PROPERTIES")))
@@ -605,7 +607,7 @@ void FEditorWindow::ShowMenuBar()
 // The keys come from the events themselves. ImGui can spread a short press over two frames and lose Ctrl in between.
 void FEditorWindow::HandleShortcut(ImGuiKeyChord Keys)
 {
-	if (!Captured && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && (Debugger.Key(Keys) || Scripts.Key(Keys)))
+	if (!Captured && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && (Debugger.Key(Keys) || Scripts.Key(Keys) || Shapes.Key(Keys)))
 		return;
 	const INT Key = Keys & ~ImGuiMod_Mask_;
 	const UBOOL bTyping = (ImGui::GetIO().WantTextInput || TypingFrames > 0) && !(Key >= ImGuiKey_F1 && Key <= ImGuiKey_F12);

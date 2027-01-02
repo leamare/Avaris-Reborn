@@ -23,4 +23,3 @@ void DrawMode(UUnrealEdEngine* Editor, UViewport* View, FCameraSceneNode& Scene,
 void MakePolygonBrush(UUnrealEdEngine* Editor, FLOAT Depth);
 
 // After the polygons of a brush have changed.
-void RefreshBrush(ABrush* Brush);

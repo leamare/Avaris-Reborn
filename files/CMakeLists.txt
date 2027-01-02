@@ -704,9 +704,11 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/Tools/Src/Clicks.cpp
     src/Editor/Tools/Src/EditModes.cpp
     src/Editor/Tools/Src/Movement.cpp
+    src/Editor/Tools/Src/Outlines.cpp
     src/Editor/Tools/Src/PropertyEdit.cpp
     src/Editor/Tools/Src/ScriptTools.cpp
     src/Editor/Tools/Src/Selection.cpp
+    src/Editor/Tools/Src/ShapeTools.cpp
     src/Editor/Tools/Src/SurfaceTools.cpp
     src/Editor/Tools/Src/ToolsEngine.cpp
     src/Editor/Tools/Src/ViewCamera.cpp
@@ -749,6 +751,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/ScriptLanguage.cpp
     src/Editor/App/Src/ScriptWindow.cpp
     src/Editor/App/Src/SplashWindow.cpp
+    src/Editor/App/Src/ShapeWindow.cpp
     src/Editor/App/Src/SurfaceWindow.cpp
     src/Editor/App/Src/TextEditor.cpp
     src/Editor/App/Src/Theme.cpp
