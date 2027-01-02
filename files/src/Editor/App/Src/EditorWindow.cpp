@@ -66,6 +66,8 @@ void FEditorWindow::Open()
 	Shapes.Later = Scripts.Later;
 	Terrains.Later = Scripts.Later;
 	Terrains.ShowProperties = [this] { ShowActorProperties(); };
+	Scenes.Later = Scripts.Later;
+	Scenes.Run = [this](const TCHAR* Command) { Run(Command); };
 	MapWindows.Run = [this](const TCHAR* Command) { Run(Command); };
 	MapWindows.Init();
 	LoadSettings();
@@ -163,6 +165,9 @@ void FEditorWindow::EditorEvent(DWORD Code, DWORD Number)
 		case EDC_RtClickWindow: case EDC_RtClickWindowCanAdd:
 			WantedMenu = &GBackdropMenu;
 			break;
+		case EDC_RtClickMatScene:
+			WantedMenu = &GWayMenu;
+			break;
 		case EDC_LoadMap:
 			Begin(AFTER_Open);
 			break;
@@ -241,7 +246,7 @@ UBOOL FEditorWindow::IsIdle()
 		FramesToDraw = Max(FramesToDraw, 3);
 	SDL_FlushEvent(SDL_EVENT_POLL_SENTINEL);		// A mark that SDL leaves for itself. It would count as news.
 	// Hints appear a while after the pointer has stopped.
-	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
+	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || Scenes.IsPlaying() || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
 		return 0;
 	for (const FMapView& MapView : Views)
 		if (MapView.bVisible && (MapView.View->IsRealtime() || MapView.View->DirtyViewport))
@@ -296,6 +301,7 @@ void FEditorWindow::ShowLayout()
 void FEditorWindow::Draw()
 {
 	guard(FEditorWindow::Draw);
+	Scenes.Draw();
 	if (Host->Lock())
 	{
 		Assets.Pictures.Draw(Host);
@@ -413,6 +419,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	MapWindows.Show();
 	Shapes.Show();
 	Terrains.Show();
+	Scenes.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

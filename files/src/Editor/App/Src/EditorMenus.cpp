@@ -170,6 +170,7 @@ static const FMenuEntry ToolsEntries[] =
 	MENU_LINE,
 	MENU_ITEM("Shape Editor", "EDITOR SHAPES", 0),
 	MENU_ITEM("Terrain", "EDITOR TERRAIN", 0),
+	MENU_ITEM("Matinee", "EDITOR MATINEE", 0),
 	MENU_ITEM("Array...", "EDITOR ARRAY", 0),
 	MENU_ITEM("Rotate Actors...", "EDITOR ROTATEACTORS", 0),
 	MENU_ITEM("Scale Map...", "EDITOR SCALEMAP", 0),
@@ -319,6 +320,16 @@ static const FMenuEntry BackdropEntries[] =
 	MENU_ITEM("Level Properties", "EDITOR LEVELPROPERTIES", 0),
 };
 MENU_TABLE(GBackdropMenu, BackdropEntries);
+
+// On the way of a camera.
+static const FMenuEntry WayEntries[] =
+{
+	MENU_ITEM("Add Interpolation Point Here", "MATINEE SPLIT", 0),
+	MENU_ITEM("Select the Point It Goes To", "MATINEE SELECTPOINT", 0),
+	MENU_LINE,
+	MENU_ITEM("Matinee", "EDITOR MATINEE", 0),
+};
+MENU_TABLE(GWayMenu, WayEntries);
 
 const TCHAR* ShowMenu(const FMenuTable& Menu)
 {

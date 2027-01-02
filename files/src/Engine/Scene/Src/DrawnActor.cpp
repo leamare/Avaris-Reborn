@@ -210,7 +210,7 @@ void FDynamicActor::Render(FLevelSceneNode* SceneNode, FLightList* Lights, FProj
 	const DWORD ShowFlags = Viewport->Actor->ShowFlags;
 	if (Actor->DrawType == DT_AntiPortal && Actor->AntiPortal && (GIsEditor ? !(ShowFlags & SHOW_PlayerCtrl) : ShowFlags & SHOW_Volumes))
 		RenderAntiPortal(SceneNode, RI);
-	if (GIsEditor)
+	if (GIsEditor && Viewport->Actor->RendMap != REN_MatineePreview)
 		Actor->RenderEditorInfo(SceneNode, RI, this);
 	if (ShowFlags & SHOW_ActorRadii)
 		RenderSizes(SceneNode, RI);
@@ -248,7 +248,7 @@ void FDynamicActor::RenderShape(FLevelSceneNode* SceneNode, FLightList* Lights, 
 	else if (Actor->DrawType == DT_Brush && Actor->Brush && Actor->IsA(ABrush::StaticClass()))
 		Actor->Brush->Render(this, SceneNode, RI);
 
-	if (GIsEditor && bHasPicture && Actor->Texture)
+	if (GIsEditor && bHasPicture && Actor->Texture && SceneNode->Viewport->Actor->RendMap != REN_MatineePreview)
 		DrawActorSprite(Actor, SceneNode, RI);
 }
 

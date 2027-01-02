@@ -45,6 +45,7 @@ void UUnrealEdEngine::EdCallback(DWORD Code, UBOOL Send, DWORD Number)
 			RedrawLevel(Level);
 			break;
 		case EDC_RedrawAllViewports:
+			NoteSceneChange();
 			RedrawLevel(Level);
 			break;
 		case EDC_RedrawCurrentViewport:
@@ -56,6 +57,7 @@ void UUnrealEdEngine::EdCallback(DWORD Code, UBOOL Send, DWORD Number)
 			GTools.Pivot = FPivot();
 			ForgetCorners();
 			CheckTerrain();
+			CheckScene();
 			if (Audio)
 				Audio->NotifyLevelChange();
 			RedrawLevel(Level);
@@ -154,6 +156,7 @@ UBOOL UUnrealEdEngine::Exec(const TCHAR* Command, FOutputDevice& Ar)
 		{ TEXT("MODE"),		&UUnrealEdEngine::ExecMode },
 		{ TEXT("CAMERA"),	&UUnrealEdEngine::ExecCamera },
 		{ TEXT("TERRAIN"),	&UUnrealEdEngine::ExecTerrain },
+		{ TEXT("MATINEE"),	&UUnrealEdEngine::ExecMatinee },
 	};
 	for (const FGroup& Group : Groups)
 	{

@@ -33,3 +33,13 @@ UBOOL EndTerrainStroke();			// 0 if there was none.
 UBOOL ClickOnTerrain(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, AActor* Actor);
 void CheckTerrain();				// After a change of the map.
 void ForgetTerrain(INT Mode);		// After a change of the mode.
+
+// Filmed scenes, in MatineeWork.cpp. They are there in every mode, while their window is open.
+void DrawSceneMarks(UViewport* View, FCameraSceneNode& Scene, FRenderInterface* RI);
+UBOOL ClickOnHandle(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, INT X, INT Y);
+UBOOL ClickOnWay(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, INT X, INT Y);
+UBOOL DragHandle(UUnrealEdEngine* Editor, const FVector& Delta);	// 0 if none is chosen.
+UBOOL EndHandleDrag(UUnrealEdEngine* Editor);
+void ForgetHandle();
+void CheckScene();					// After a change of the map.
+void NoteSceneChange();

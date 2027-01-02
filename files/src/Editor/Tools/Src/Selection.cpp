@@ -56,6 +56,7 @@ void UUnrealEdEngine::SelectNone(ULevel* InLevel, UBOOL bNotify, UBOOL bSurfaces
 	if (GTools.bSelectionLocked)
 		return;
 	ForgetCorners();
+	ForgetHandle();
 	// The brushes that these modes are for stay selected while markers and other things are clicked on.
 	const UBOOL bKeepBrushes = Mode == EM_BrushClip || Mode == EM_FaceDrag;
 	for (INT Index = 0; Index < InLevel->Actors.Num(); ++Index)

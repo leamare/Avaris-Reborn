@@ -181,6 +181,8 @@ void UUnrealEdEngine::MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT
 	const FMotion Motion = View->IsOrtho() ? GetFlatMotion(View, Buttons, DX, DY, bActors)
 		: bActors ? GetActorMotion(View, Buttons, DX, DY, Speed, ViewCorrected3DDrag)
 		: GetCameraMotion(View, Buttons, DX, DY, Speed);
+	if (bActors && DragHandle(this, Motion.Move))
+		return;
 	if (bActors)
 	{
 		NoteActorMovement(Level);

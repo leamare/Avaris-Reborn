@@ -25,7 +25,7 @@ struct FMenuTable
 	INT					Count;
 };
 
-extern const FMenuTable GFileMenu, GEditMenu, GViewMenu, GBrushMenu, GBuildMenu, GToolsMenu, GActorMenu, GSurfaceMenu, GBackdropMenu;
+extern const FMenuTable GFileMenu, GEditMenu, GViewMenu, GBrushMenu, GBuildMenu, GToolsMenu, GActorMenu, GSurfaceMenu, GBackdropMenu, GWayMenu;
 
 // Shows the entries in an open menu and returns the command of the one that was chosen, or NULL.
 const TCHAR* ShowMenu(const FMenuTable& Menu);

@@ -589,7 +589,7 @@ UBOOL DragInMode(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, FLOAT 
 UBOOL EndModeDrag(UUnrealEdEngine* Editor)
 {
 	guard(EndModeDrag);
-	if (EndTerrainStroke())
+	if (EndTerrainStroke() || EndHandleDrag(Editor))
 		return 1;
 	if (!ModeDrag.bActive)
 		return 0;

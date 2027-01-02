@@ -59,7 +59,9 @@ public:
 			bHandled = 1;
 			return;
 		}
-		if (Hit.IsA(TEXT("HBspSurf")))
+		if (Hit.IsA(TEXT("HBspSurf")) && ClickOnWay(Editor, Cause.Viewport, Cause.Buttons, appRound(Cause.MouseX), appRound(Cause.MouseY)))
+			;
+		else if (Hit.IsA(TEXT("HBspSurf")))
 			ClickSurface(Cause, ((const HBspSurf&)Hit).iSurf);
 		else if (AActor* const Actor = Hit.IsA(TEXT("HBrushVertex")) ? ((const HBrushVertex&)Hit).Brush : const_cast<HHitProxy&>(Hit).GetActor())
 			ClickActor(Cause, Actor, Hit);
@@ -147,7 +149,7 @@ public:
 
 	void ClickNothing(const FHitCause& Cause)
 	{
-		if (ClickInMode(Editor, Cause.Viewport, Cause.Buttons, NULL))
+		if (ClickInMode(Editor, Cause.Viewport, Cause.Buttons, NULL) || ClickOnWay(Editor, Cause.Viewport, Cause.Buttons, appRound(Cause.MouseX), appRound(Cause.MouseY)))
 			return;
 		if (Cause.Buttons & MOUSE_Right)
 			Editor->EdCallback(Editor->CurrentClass ? EDC_RtClickWindowCanAdd : EDC_RtClickWindow, 0, 0);
@@ -188,6 +190,12 @@ void ClickInView(UUnrealEdEngine* Editor, UViewport* View, DWORD Buttons, INT X,
 	}
 	if (!(Buttons & (MOUSE_Left | MOUSE_Right)))
 		return;
+
+	if (ClickOnHandle(Editor, View, Buttons, X, Y))
+	{
+		View->DirtyViewport = 1;
+		return;
+	}
 
 	FMapClicks Clicks(Editor);
 	FindHits(Editor, View, X, Y, Clicks, Buttons);

@@ -117,6 +117,7 @@ void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
 			if (Camera->ShowFlags & SHOW_Paths)
 				DrawPaths(Level, RI);
 			DrawMode(this, View, Scene, RI);
+			DrawSceneMarks(View, Scene, RI);
 			if (GTools.Pivot.bShown && (bFlat || (Camera->ShowFlags & SHOW_SelectionHighlight)))
 				DrawPivot(View, Scene, RI, C_BrushWire);
 			const FDrag& Drag = GTools.Drag;

@@ -57,6 +57,7 @@ void ASceneManager::PreparePath()
 	}
 	if (GIsEditor)
 		SetSceneStartTime();
+	++GMatineeTools.Revision;
 
 	unguard;
 }

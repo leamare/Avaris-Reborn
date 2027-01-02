@@ -190,6 +190,14 @@ void Pose(const FPlayer& Player, FLOAT ScenePct, FLOAT TotalTime)
 
 }
 
+void CinematicPreview::Stop(ULevel* Level)
+{
+	guard(CinematicPreview::Stop);
+	if (Shown)
+		Clear(Level);
+	unguard;
+}
+
 void CinematicPreview::Update(ASceneManager* Scene, FLOAT ScenePct)
 {
 	guard(CinematicPreview::Update);

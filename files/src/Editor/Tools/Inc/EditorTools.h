@@ -133,6 +133,7 @@ class UNREALED_API UUnrealEdEngine : public UEditorEngine
 	UBOOL ExecMode(const TCHAR* Command, FOutputDevice& Ar);
 	UBOOL ExecCamera(const TCHAR* Command, FOutputDevice& Ar);
 	UBOOL ExecTerrain(const TCHAR* Command, FOutputDevice& Ar);
+	UBOOL ExecMatinee(const TCHAR* Command, FOutputDevice& Ar);
 
 	void CopySelected();
 	// The new actors lie that far beside the old ones and are selected instead of them.

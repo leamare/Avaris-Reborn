@@ -10,6 +10,7 @@
 #include "EditorTools.h"
 #include "FileDialog.h"
 #include "MapWindows.h"
+#include "MatineeWindow.h"
 #include "PropertyPanel.h"
 #include "SDLDrv.h"
 #include "ScriptWindow.h"
@@ -159,6 +160,7 @@ private:
 	FMapWindows		MapWindows;
 	FShapeWindow	Shapes;
 	FTerrainWindow	Terrains;
+	FMatineeWindow	Scenes;
 
 	// LogPanel.cpp.
 	void ShowLog();

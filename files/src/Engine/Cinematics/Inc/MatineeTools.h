@@ -35,6 +35,7 @@ public:
 
 	// The ways of the chosen scene are to follow a change.
 	void RefreshPaths();
+	INT			Revision;						// Goes up when the ways of a scene are worked out again.
 
 private:
 	ASceneManager*	Scene;

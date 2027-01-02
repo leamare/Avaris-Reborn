@@ -5,6 +5,7 @@
 namespace CinematicPreview
 {
 
-void Update(ASceneManager* Scene, FLOAT ScenePct);
+ENGINE_API void Update(ASceneManager* Scene, FLOAT ScenePct);
+ENGINE_API void Stop(ULevel* Level);		// The pawns are themselves again.
 
 }

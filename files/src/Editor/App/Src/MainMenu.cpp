@@ -65,6 +65,8 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 		Shapes.Open();
 	else if (ParseCommand(&Command, TEXT("TERRAIN")))
 		Terrains.Open();
+	else if (ParseCommand(&Command, TEXT("MATINEE")))
+		Scenes.Open();
 	else if (ParseCommand(&Command, TEXT("SHAPE")))
 		BuildShape(Command);
 	else if (ParseCommand(&Command, TEXT("PROPERTIES")))

@@ -124,7 +124,7 @@ UBOOL FLevelSceneNode::FilterActor(AActor* Actor, UBOOL DrawAttached)
 			return 0;
 		if (!(ShowFlags & SHOW_MovingBrushes) && Actor->IsMovingBrush())
 			return 0;
-		if (Actor->IsHiddenEd())
+		if (Actor->IsHiddenEd() || (Viewer->RendMap == REN_MatineePreview && Actor->bHidden && !Actor->bCorona))
 			return 0;
 	}
 	else if (Actor->bCorona)
