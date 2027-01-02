@@ -425,17 +425,43 @@ void FAssetWindow::ShowSequence(UMeshAnimation* Set)
 	unguard;
 }
 
-void FAssetWindow::ShowSequences(USkeletalMesh* Mesh)
+// A sequence whose keys never change is a pose, there is nothing to play.
+static UBOOL IsPose(UMeshAnimation* Set, INT Index)
 {
-	guard(FAssetWindow::ShowSequences);
-	ShowAnimationSets(Mesh);
+	const FMeshAnimSeq& Sequence = Set->AnimSeqs(Index);
+	MotionChunk* const Move = Set->GetMovement(Sequence.Name);
+	if (!Move)
+		return 1;
+	const INT Tracks = Max(Move->BoneTracks.Num(), Move->AnimTracks.Num());
+	for (INT Track = 0; Track < Tracks; ++Track)
+	{
+		FQuat First, Turn;
+		FVector Start, Place;
+		Move->GetKey(Track, 0.f, FVector(0, 0, 0), First, Start);
+		for (INT Frame = 1; Frame < Sequence.NumFrames; ++Frame)
+		{
+			Move->GetKey(Track, Frame, FVector(0, 0, 0), Turn, Place);
+			if (Abs(First.X - Turn.X) + Abs(First.Y - Turn.Y) + Abs(First.Z - Turn.Z) + Abs(First.W - Turn.W) > 0.001f || (Start - Place).Size() > 0.01f)
+				return 0;
+		}
+	}
+	return 1;
+}
+
+// Right under the picture, where it is seen in a small window too.
+void FAssetWindow::ShowPlayback()
+{
+	guard(FAssetWindow::ShowPlayback);
 	UMeshAnimation* const Set = Look.Set;
 	if (!Set)
 		return;
 	const FLOAT Em = ImGui::GetFontSize();
 	const INT Current = Set->FindSequence(Look.Animation);
 	const FLOAT Frames = Current != INDEX_NONE ? Max(Set->AnimSeqs(Current).NumFrames, 1) : 1.f, Rate = Current != INDEX_NONE ? Max(Set->AnimSeqs(Current).Rate, 0.01f) : 1.f;
-	ImGui::BeginDisabled(Current == INDEX_NONE);
+	const UBOOL bPose = Current != INDEX_NONE && IsPose(Set, Current);
+	if (bPose)
+		bPlaying = 0;
+	ImGui::BeginDisabled(Current == INDEX_NONE || bPose);
 	if (ImGui::Button(bPlaying ? ICON_Pause : ICON_Play))
 	{
 		if (!bPlaying && !bLoopSequence && Look.Time >= 0.999f)
@@ -466,7 +492,7 @@ void FAssetWindow::ShowSequences(USkeletalMesh* Mesh)
 		bMoveLevel = !bMoveLevel;
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(-1.f);
-	if (ImGui::SliderFloat("##time", &Frame, 0.f, Frames, *FString::Printf(TEXT("%%.1f of %.0f, %.0f per second"), Frames, Rate)) || bStep)
+	if (ImGui::SliderFloat("##time", &Frame, 0.f, Frames, bPose ? "A pose, nothing moves" : *FString::Printf(TEXT("%%.1f of %.0f, %.0f per second"), Frames, Rate)) || bStep)
 	{
 		Look.Time = Clamp(Frame / Frames, 0.f, 0.9999f);
 		bPlaying = 0;
@@ -481,6 +507,17 @@ void FAssetWindow::ShowSequences(USkeletalMesh* Mesh)
 		}
 	}
 	ImGui::EndDisabled();
+	unguard;
+}
+
+void FAssetWindow::ShowSequences(USkeletalMesh* Mesh)
+{
+	guard(FAssetWindow::ShowSequences);
+	ShowAnimationSets(Mesh);
+	UMeshAnimation* const Set = Look.Set;
+	if (!Set)
+		return;
+	const FLOAT Em = ImGui::GetFontSize();
 
 	ImGui::SetNextItemWidth(-1.f);
 	ImGui::InputTextWithHint("##find", *FString::Printf(TEXT("Find one of %i sequences"), Set->AnimSeqs.Num()), SequenceFilter, sizeof(SequenceFilter));
@@ -515,7 +552,7 @@ void FAssetWindow::ShowSequences(USkeletalMesh* Mesh)
 					if (Look.Animation != Name || ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
 					{
 						Look.Time = 0.f;
-						bPlaying = 1;
+						bPlaying = !IsPose(Set, Index);
 						ChosenEvent = INDEX_NONE;
 					}
 					Look.Animation = Name;
@@ -893,9 +930,10 @@ void FAssetWindow::ShowSkeletalLook()
 	}
 }
 
-void FAssetWindow::ShowSkeletalMesh(USkeletalMesh* Mesh)
+// Before the picture is asked for, which takes the set along.
+void FAssetWindow::FollowMesh(USkeletalMesh* Mesh)
 {
-	guard(FAssetWindow::ShowSkeletalMesh);
+	guard(FAssetWindow::FollowMesh);
 	if (ShownMesh != Mesh || ShownName != Mesh->GetFName())
 	{
 		if (ShownMesh && ShownMesh != Mesh)
@@ -908,6 +946,12 @@ void FAssetWindow::ShowSkeletalMesh(USkeletalMesh* Mesh)
 		Sockets = ReadSockets(Mesh);
 		Look.Lod = Min(Look.Lod, Mesh->LODModels.Num());
 	}
+	unguard;
+}
+
+void FAssetWindow::ShowSkeletalMesh(USkeletalMesh* Mesh)
+{
+	guard(FAssetWindow::ShowSkeletalMesh);
 	const FMeshAnimSeq* const Playing = bPlaying && Look.Set ? Look.Set->GetAnimSeq(Look.Animation) : NULL;
 	if (Playing)
 	{

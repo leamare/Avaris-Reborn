@@ -744,7 +744,11 @@ void FAssetWindow::ShowDetails(FObjectPage& Objects)
 		ImGui::TextDisabled("Nothing is chosen");
 		return;
 	}
+	if (USkeletalMesh* const Mesh = Cast<USkeletalMesh>(Object))
+		FollowMesh(Mesh);
 	ShowBigPicture(Objects, Min(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y * (Object->IsA(USkeletalMesh::StaticClass()) ? 0.42f : 0.5f)));
+	if (Object->IsA(USkeletalMesh::StaticClass()))
+		ShowPlayback();
 	if (Object->IsA(UPrimitive::StaticClass()))
 	{
 		bool bWire = Look.bWire != 0, bSolid = Look.bCollision != 0;

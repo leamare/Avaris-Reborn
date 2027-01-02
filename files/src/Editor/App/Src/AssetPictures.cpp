@@ -207,6 +207,24 @@ FSphere FindBounds(AActor* Actor)
 	unguard;
 }
 
+// The middle of the surface as it is posed now.
+void CentreOnPose(AActor* Actor, USkeletalMeshInstance* Instance, FSphere& Bounds)
+{
+	USkeletalMesh* const Mesh = CastChecked<USkeletalMesh>(Actor->Mesh);
+	INT Count = Mesh->LODModels.Num() ? Mesh->LODModels(0).SmoothStreamWedges : 0;
+	if (!Count)
+		return;
+	TArray<FVector> Points;
+	Points.AddZeroed(Count);
+	Instance->GetMeshVerts(Actor, &Points(0), sizeof(FVector), Count);
+	const FMatrix ToWorld = Instance->MeshToWorld();
+	FBox Box(0);
+	for (INT Index = 0; Index < Count; ++Index)
+		Box += ToWorld.TransformFVector(Points(Index));
+	const FVector Middle = Box.GetCenter();
+	Bounds = FSphere(Middle, Bounds.W);
+}
+
 // From one edge of the picture to the other.
 void DrawSheet(FAuxRenderTarget* Target, FRenderInterface* RI, UMaterial* Material)
 {
@@ -266,7 +284,12 @@ UBOOL Draw(UViewport* Window, FAuxRenderTarget* Target, const FMeshLook& Look, F
 			Skeletal->bForceRawOffset = Look.bRawPlace;
 		}
 		if (Instance && Look.Animation != NAME_None)
+		{
+			// A movement can stand far from where the mesh does. Its start is looked at, so that the view does not follow it.
+			if (Skeletal && Instance->AnimForcePose(Look.Animation, 0.f, 0.f, 0))
+				CentreOnPose(Model.Actor, Skeletal, Bounds);
 			Instance->AnimForcePose(Look.Animation, Look.Time, 0.f, 0);
+		}
 	}
 	// Near and far walls of the view are made for things of the size of a house at most.
 	const FLOAT Radius = Max<FLOAT>(Bounds.W, 1.f), Scale = Clamp(64.f / Radius, 0.001f, 50.f);

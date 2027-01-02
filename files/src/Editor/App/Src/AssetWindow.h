@@ -176,6 +176,8 @@ private:
 	// AnimationDetails.cpp.
 	void ShowSkeletalMesh(USkeletalMesh* Mesh);
 	void ShowSkeletalLook();
+	void ShowPlayback();
+	void FollowMesh(USkeletalMesh* Mesh);
 	void ShowSequences(USkeletalMesh* Mesh);
 	void ShowAnimationSets(USkeletalMesh* Mesh);
 	void ShowSequence(UMeshAnimation* Set);
