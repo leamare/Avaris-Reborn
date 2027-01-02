@@ -641,7 +641,8 @@ void FEditorWindow::ShowMenuBar()
 		if (ImGui::MenuItem("Modern Camera Controls (WASD)", NULL, bModernControls != 0))
 			bModernControls = !bModernControls;
 		ImGui::SetItemTooltip("While the right button is held in a 3D view: W A S D fly, Space goes up, Ctrl down, Shift is faster.\n"
-			"These keys do nothing else meanwhile. Actors are moved with Ctrl+Alt (and Shift) and the right button.");
+			"These keys do nothing else meanwhile. \n"
+			"Ctrl drags with the right button (actors, terrain painting, the rotate, scale, texture, vertex and face modes) need Ctrl+Alt instead.");
 		if (const TCHAR* const Chosen = ShowMenu(GViewMenu))
 			Command = Chosen;
 		ImGui::EndMenu();
