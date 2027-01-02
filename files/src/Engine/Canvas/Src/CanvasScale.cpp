@@ -81,6 +81,20 @@ void FCanvasUtil::SetSide(INT NewSide)
 	Side = NewSide;
 }
 
+FLOAT FCanvasUtil::GetSideBar() const
+{
+	return bScaledCanvas && VirtualScale > 0.f ? Max(VirtualOffsetX / VirtualScale, 0.f) : 0.f;
+}
+
+void FCanvasUtil::Shift(FLOAT X)
+{
+	if (!bScaledCanvas || X == 0.f)
+		return;
+	Flush();
+	SetCanvasToScreen(FTranslationMatrix(FVector(X, 0.f, 0.f)) * CanvasToScreen);
+	VirtualOffsetX += X * VirtualScale;
+}
+
 FHudSide::FHudSide(UCanvas* Canvas, INT Side)
 	: Util(Canvas ? Canvas->GetCanvasUtil() : NULL)
 	, Before(HUD_Middle)

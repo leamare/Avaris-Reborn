@@ -391,9 +391,19 @@ final function DrawMarker( Canvas C, int Player )
 	DrawImage(C, Markers[Player], Choices[Player].MarkerX, Choices[Player].MarkerY, Size * 1.1, Size * 1.1);
 }
 
+// The width of one bar beside the 4:3 canvas in a wider window, in units of the canvas.
+final function float GetSideBar()
+{
+	local string Width, Height;
+
+	if ( !Divide(Controller.GetCurrentRes(), "x", Width, Height) || int(Height) <= 0 )
+		return 0;
+	return FMax(0, (float(Width) * 480 / int(Height) - 640) * 0.5);
+}
+
 final function DrawPicture( Canvas C, int Player, PlayerPlace Place )
 {
-	local float X, Y, XL, YL, Out;
+	local float X, Y, XL, YL, Out, Bar;
 	local bool bRight;
 	local Material Picture;
 
@@ -402,7 +412,8 @@ final function DrawPicture( Canvas C, int Player, PlayerPlace Place )
 	YL = PICTURE_HEIGHT * PictureScale();
 	// In from the side and out to it.
 	Out = 1.0 - Appeared(0.3, 0.15);
-	X = Place.X + (bRight ? 640 - Place.X : -Place.X - XL) * Out;
+	Bar = GetSideBar();
+	X = Place.X + (bRight ? 640 + Bar - Place.X : -Place.X - XL - Bar) * Out;
 	Y = Place.Y;
 
 	C.DrawColor = FullColor;

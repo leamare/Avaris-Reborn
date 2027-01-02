@@ -58,6 +58,10 @@ public:
 	void EndScaledCanvas(UCanvas* Canvas);
 	// Moves what follows to the left or right end of a window that is wider than the canvas, see FHudSide.
 	void SetSide(INT NewSide);
+	// The width of one bar beside the canvas, in units of the canvas.
+	FLOAT GetSideBar() const;
+	// Moves what follows sideways, until it is moved back.
+	void Shift(FLOAT X);
 	// Turns and scales what follows around the middle of the canvas.
 	void SetTransform(const UCanvas* Canvas, const FVector& Scale, const FRotator& Rotation);
 

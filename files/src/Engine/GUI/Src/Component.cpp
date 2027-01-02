@@ -253,10 +253,52 @@ void UGUIComponent::Prepare(UCanvas* Canvas, UBOOL bIsPage)
 	unguardobj;
 }
 
+// Menus slide things just past the edges of the 4:3 canvas, which a wider window still shows. What is on its way there
+// is drawn further out, so that it leaves the window. Its place and its timing stay as they are.
+class FSlideOffWindow
+{
+public:
+	FSlideOffWindow(const UGUIComponent* Component, UCanvas* Canvas, UBOOL bMoving)
+		: Util(NULL), Shifted(0.f)
+	{
+		if (bActive || !Canvas || !Component->Controller)
+			return;
+		const FLOAT Width = Component->ActualWidth(), Left = Component->ActualLeft();
+		const FLOAT Before = -Left, After = Left + Width - Component->Controller->ResX;
+		const FLOAT Outside = Max(Before, After);
+		if (Width <= 0.f || Outside <= 0.f || (!bMoving && Outside < Width))
+			return;
+		Util = Canvas->GetCanvasUtil();
+		if (!Util)
+			return;
+		Shifted = (Before > After ? -1.f : 1.f) * Util->GetSideBar() * Min(Outside / Width, 1.f);
+		Util->Shift(Shifted);
+		bActive = 1;
+	}
+	~FSlideOffWindow()
+	{
+		if (Shifted != 0.f)
+		{
+			Util->Shift(-Shifted);
+			bActive = 0;
+		}
+		else if (Util)
+			bActive = 0;
+	}
+
+private:
+	FCanvasUtil*	Util;
+	FLOAT			Shifted;
+	// Only the outermost one moves, the parts of it go along.
+	static UBOOL	bActive;
+};
+UBOOL FSlideOffWindow::bActive = 0;
+
 void UGUIComponent::Render(UCanvas* Canvas)
 {
 	guard(UGUIComponent::Render);
 	FKeepCanvas Keep(this, Canvas);
+	const FSlideOffWindow Slide(this, Canvas, MotionFrame.Num() > 0);
 	if (!DELEGATE_IS_SET(OnDraw) || !delegateOnDraw(Canvas))
 		Paint(Canvas);
 	if (DELEGATE_IS_SET(OnRender))

@@ -2,6 +2,7 @@
 //
 // Each function gets a handler in C++ that does what is missing before or after the old code, or keeps it from running.
 #include "ScriptFixes.h"
+#include "../../GUI/Inc/GUI.h"
 
 /*-----------------------------------------------------------------------------
 	Variables and functions that only script knows.
@@ -703,6 +704,15 @@ struct FFixes : public UObject
 			Name = Wanted;
 	}
 
+	// The number of players is placed by where the text was drawn last, which is off the panel while it slides in.
+	FIX(PlaceMaxPlayers)
+	{
+		UObject* const Text = Variable<UObject*>(this, TEXT("lb_Text"));
+		if (Text)
+			static_cast<UGUIComponent*>(Text)->UpdateBounds();
+		RunOld(Stack, Result);
+	}
+
 	#undef FIX
 };
 
@@ -765,6 +775,7 @@ static const FScriptFix Fixes[] =
 	FIX("UCMenu.Arena_PanelMain.LoadGameTypes", LoadGameTypes),
 	FIX("Engine.PlayerProfile.ValidGameIndex", ValidGameIndex),
 	FIX("UnrealGame.DeathMatch.ChangeName", KeepBotName),
+	FIX("UCMenu.DescriptionPanel.PreDrawMaxPlayers", PlaceMaxPlayers),
 	FIX("GUI.GUIController.SetMutatorList", OpenModMutators),
 	FIX("GUI.GUIController.InitializeController", InitializeController),
 	FIX("GUI.GUIController.SetProfilePlayerName", NamePlayer),
