@@ -1013,6 +1013,16 @@ event InitComponent( GUIController InController, GUIComponent InOwner )
 	NoPicture = Material(DynamicLoadObject("T_Portrait.Portrait_Char_Null_LG", class'Material'));
 	Super.InitComponent(InController, InOwner);
 
+	// Characters of mods get cells below the others.
+	for ( i = class'RevivedCharacters'.const.FIRST_CHARACTER + class'RevivedCharacters'.const.ADDED_COUNT;
+		class'RevivedCharacters'.static.IsAdded(i); i++ )
+	{
+		if ( FindCell(i, false) >= 0 )
+			continue;
+		Cells.Length = Cells.Length + 1;
+		Cells[Cells.Length - 1].Character = i;
+	}
+
 	NameStyle = Controller.GetStyle("Sui28pt_C8C8C8FF");
 	TextStyle = Controller.GetStyle("Sui18pt_C8C8C8FF");
 	btn_Info.Setup(XC_White);

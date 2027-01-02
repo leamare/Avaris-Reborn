@@ -16,14 +16,71 @@ struct AddedCharacter
 	var int		MaxHealth, Agility;
 	var byte	RaceWeapon, MeleeWeapon;
 	var byte	Combos[7];
+	var string	Icon, Portrait, Hint, Bio;	// Only those of mods name these here.
 };
 
 var const AddedCharacter	Characters[ADDED_COUNT];
 var localized string		Hints[ADDED_COUNT], Bios[ADDED_COUNT];
+var array<AddedCharacter>	All;		// The added ones, then those of mods.
+
+// A mod names a character in its translation file:
+// Object=(Class=Class,MetaClass=UCGameplay.UCPawn,Name=Package.Class,
+//   Description="Name|Health|Agility|RaceWeapon|MeleeWeapon|seven combos with commas|Icon|Portrait|Hint|Bio")
+static final function ReadAll()
+{
+	local array<string> Classes, Descriptions;
+	local AddedCharacter Added;
+	local string Rest, Combos;
+	local int i, j;
+
+	if ( default.All.Length > 0 )
+		return;
+	for ( i = 0; i < ADDED_COUNT; i++ )
+		default.All[i] = default.Characters[i];
+	class'Object'.static.GetRegistryObjects("UCGameplay.UCPawn", Classes, Descriptions);
+	for ( i = 0; i < Classes.Length; i++ )
+	{
+		Rest = Descriptions[i];
+		Added.ClassName = Classes[i];
+		Added.Name = Cut(Rest, "|");
+		Added.MaxHealth = int(Cut(Rest, "|"));
+		Added.Agility = int(Cut(Rest, "|"));
+		Added.RaceWeapon = int(Cut(Rest, "|"));
+		Added.MeleeWeapon = int(Cut(Rest, "|"));
+		Combos = Cut(Rest, "|");
+		for ( j = 0; j < ArrayCount(Added.Combos); j++ )
+			Added.Combos[j] = int(Cut(Combos, ","));
+		Added.Icon = Cut(Rest, "|");
+		Added.Portrait = Cut(Rest, "|");
+		Added.Hint = Cut(Rest, "|");
+		Added.Bio = Rest;
+		if ( Added.Name != "" )
+			default.All[default.All.Length] = Added;
+	}
+}
+
+// Takes the text before the mark off the front.
+static final function string Cut( out string Rest, string Mark )
+{
+	local string Part;
+	local int i;
+
+	i = InStr(Rest, Mark);
+	if ( i < 0 )
+	{
+		Part = Rest;
+		Rest = "";
+		return Part;
+	}
+	Part = Left(Rest, i);
+	Rest = Mid(Rest, i + 1);
+	return Part;
+}
 
 static final function bool IsAdded( int CharacterIndex )
 {
-	return CharacterIndex >= FIRST_CHARACTER && CharacterIndex < FIRST_CHARACTER + ADDED_COUNT;
+	ReadAll();
+	return CharacterIndex >= FIRST_CHARACTER && CharacterIndex < FIRST_CHARACTER + default.All.Length;
 }
 
 static final function int GetCharacterIndex( string CharNameOrClass, optional bool bNoVariants, optional bool bCheckBots )
@@ -34,8 +91,9 @@ static final function int GetCharacterIndex( string CharNameOrClass, optional bo
 	if ( InStr(CharNameOrClass, ".") == -1 && InStr(CharNameOrClass, "-") != -1 )
 		CharNameOrClass = Left(CharNameOrClass, InStr(CharNameOrClass, "-"));
 
-	for ( i = 0; i < ADDED_COUNT; i++ )
-		if ( CharNameOrClass ~= default.Characters[i].ClassName || CharNameOrClass ~= default.Characters[i].Name )
+	ReadAll();
+	for ( i = 0; i < default.All.Length; i++ )
+		if ( CharNameOrClass ~= default.All[i].ClassName || CharNameOrClass ~= default.All[i].Name )
 			return FIRST_CHARACTER + i;
 
 	return -1;
@@ -44,14 +102,14 @@ static final function int GetCharacterIndex( string CharNameOrClass, optional bo
 static final function string GetCharacterName( int CharacterIndex, optional bool bAltVersion )
 {
 	if ( IsAdded(CharacterIndex) )
-		return default.Characters[CharacterIndex - FIRST_CHARACTER].Name;
+		return default.All[CharacterIndex - FIRST_CHARACTER].Name;
 	return "";
 }
 
 static final function string GetCharacterClass( int CharacterIndex, optional bool bAltVersion )
 {
 	if ( IsAdded(CharacterIndex) )
-		return default.Characters[CharacterIndex - FIRST_CHARACTER].ClassName;
+		return default.All[CharacterIndex - FIRST_CHARACTER].ClassName;
 	return "";
 }
 
@@ -68,7 +126,14 @@ static final function string GetPicture( string Kind, int CharacterIndex, string
 
 	if ( !IsAdded(CharacterIndex) )
 		return Otherwise;
-	PictureName = Kind $ "_" $ default.Characters[CharacterIndex - FIRST_CHARACTER].Name;
+	if ( CharacterIndex >= FIRST_CHARACTER + ADDED_COUNT )
+	{
+		PictureName = default.All[CharacterIndex - FIRST_CHARACTER].Portrait;
+		if ( PictureName == "" )
+			return Otherwise;
+		return PictureName;
+	}
+	PictureName = Kind $ "_" $ default.All[CharacterIndex - FIRST_CHARACTER].Name;
 	return PaintPicture(PictureName) ? "AddedPortraits." $ PictureName : Otherwise;
 }
 
@@ -78,7 +143,9 @@ static final function string GetCharacterIconNameAt( int CharacterIndex, bool bW
 
 	if ( !IsAdded(CharacterIndex) )
 		return "";
-	IconName = "T_Portrait.Portrait_Icon_" $ default.Characters[CharacterIndex - FIRST_CHARACTER].Name;
+	if ( CharacterIndex >= FIRST_CHARACTER + ADDED_COUNT )
+		return default.All[CharacterIndex - FIRST_CHARACTER].Icon;
+	IconName = "T_Portrait.Portrait_Icon_" $ default.All[CharacterIndex - FIRST_CHARACTER].Name;
 	return bWantColor ? IconName : GetPicture("Gray", CharacterIndex, IconName);
 }
 
@@ -116,7 +183,7 @@ static final function array<byte> GetCharacterComboListAt( int CharacterIndex, o
 
 	if ( IsAdded(CharacterIndex) )
 		for ( i = 0; i < ArrayCount(default.Characters[0].Combos); i++ )
-			List[i] = default.Characters[CharacterIndex - FIRST_CHARACTER].Combos[i];
+			List[i] = default.All[CharacterIndex - FIRST_CHARACTER].Combos[i];
 	return List;
 }
 
@@ -132,7 +199,7 @@ static final function bool GetCharacterCombosAt( int CharacterIndex, out array<C
 	ComboData.Length = ArrayCount(default.Characters[0].Combos);
 	for ( i = 0; i < ComboData.Length; i++ )
 	{
-		class'CharacterInformation'.static.GetComboData(default.Characters[CharacterIndex - FIRST_CHARACTER].Combos[i],
+		class'CharacterInformation'.static.GetComboData(default.All[CharacterIndex - FIRST_CHARACTER].Combos[i],
 			Icon, ComboData[i].IconU, ComboData[i].IconV, ComboName, ComboCost);
 		ComboData[i].ComboIconMaterialName = string(Icon);
 	}
@@ -141,41 +208,49 @@ static final function bool GetCharacterCombosAt( int CharacterIndex, out array<C
 
 static final function int GetDefensiveComboIndex( int CharacterIndex, optional bool bAltVersion )
 {
-	return IsAdded(CharacterIndex) ? int(default.Characters[CharacterIndex - FIRST_CHARACTER].Combos[0]) : -1;
+	return IsAdded(CharacterIndex) ? int(default.All[CharacterIndex - FIRST_CHARACTER].Combos[0]) : -1;
 }
 
 static final function int GetOffensiveComboIndex( int CharacterIndex, optional bool bAltVersion )
 {
-	return IsAdded(CharacterIndex) ? int(default.Characters[CharacterIndex - FIRST_CHARACTER].Combos[2]) : -1;
+	return IsAdded(CharacterIndex) ? int(default.All[CharacterIndex - FIRST_CHARACTER].Combos[2]) : -1;
 }
 
 static final function string GetCharacterBio( int CharacterIndex, optional bool bAltVersion )
 {
-	return IsAdded(CharacterIndex) ? default.Bios[CharacterIndex - FIRST_CHARACTER] : "";
+	if ( !IsAdded(CharacterIndex) )
+		return "";
+	if ( CharacterIndex >= FIRST_CHARACTER + ADDED_COUNT )
+		return default.All[CharacterIndex - FIRST_CHARACTER].Bio;
+	return default.Bios[CharacterIndex - FIRST_CHARACTER];
 }
 
 static final function string GetCharacterHint( int CharacterIndex, optional bool bAltVersion )
 {
-	return IsAdded(CharacterIndex) ? default.Hints[CharacterIndex - FIRST_CHARACTER] : "";
+	if ( !IsAdded(CharacterIndex) )
+		return "";
+	if ( CharacterIndex >= FIRST_CHARACTER + ADDED_COUNT )
+		return default.All[CharacterIndex - FIRST_CHARACTER].Hint;
+	return default.Hints[CharacterIndex - FIRST_CHARACTER];
 }
 
 static final function bool GetCharacterVitals( int CharacterIndex, out int Health, out int Agility )
 {
 	if ( !IsAdded(CharacterIndex) )
 		return false;
-	Health = default.Characters[CharacterIndex - FIRST_CHARACTER].MaxHealth;
-	Agility = default.Characters[CharacterIndex - FIRST_CHARACTER].Agility;
+	Health = default.All[CharacterIndex - FIRST_CHARACTER].MaxHealth;
+	Agility = default.All[CharacterIndex - FIRST_CHARACTER].Agility;
 	return true;
 }
 
 static final function byte GetCharacterRaceIndex( int CharacterIndex, optional bool bAltVersion )
 {
-	return IsAdded(CharacterIndex) ? default.Characters[CharacterIndex - FIRST_CHARACTER].RaceWeapon : byte(255);
+	return IsAdded(CharacterIndex) ? default.All[CharacterIndex - FIRST_CHARACTER].RaceWeapon : byte(255);
 }
 
 static final function byte GetCharacterMeleeIndex( int CharacterIndex, optional bool bAltVersion )
 {
-	return IsAdded(CharacterIndex) ? default.Characters[CharacterIndex - FIRST_CHARACTER].MeleeWeapon : byte(255);
+	return IsAdded(CharacterIndex) ? default.All[CharacterIndex - FIRST_CHARACTER].MeleeWeapon : byte(255);
 }
 
 // Who plays without a profile is called like the fighter. The game knows only its own ones and takes Anubis for the rest.
@@ -215,7 +290,7 @@ static final function AddToPage( UC2MidGame_Character Page )
 		if ( i != class'Object'.const.RANDOM_IDX && Page.CharInfo.HasVariant(i)
 			&& Page.li_Chars.findExtraNdx(Page.CharInfo.GetCharacterClass(i, true)) < 0 )
 			AddFighter(Page, i, true);
-	for ( i = FIRST_CHARACTER; i < FIRST_CHARACTER + ADDED_COUNT; i++ )
+	for ( i = FIRST_CHARACTER; IsAdded(i); i++ )
 		AddFighter(Page, i, false);
 }
 
