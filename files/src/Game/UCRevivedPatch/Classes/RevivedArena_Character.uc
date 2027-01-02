@@ -7,6 +7,7 @@ class RevivedArena_Character extends UC2Arena_PageBase;
 
 const PLAYER_COUNT = 4;
 const CELL_COUNT = 33;
+const LAST_SHOWN_ROW = 6;
 const COLUMN_COUNT = 5;
 
 struct HoneyCell
@@ -32,7 +33,8 @@ struct PlayerPlace
 	var float X, Y, TextX, TextWidth;
 };
 
-var() HoneyCell			Cells[CELL_COUNT];
+// The first CELL_COUNT are laid out by Rows, any further ones continue the columns downwards.
+var() array<HoneyCell>	Cells;
 var() int				Rows[COLUMN_COUNT];
 var() float				GridLeft, GridTop, GridDX, GridDY, CellSize, FocusSize;
 var() Material			Markers[PLAYER_COUNT];
@@ -46,7 +48,8 @@ var automated ControllerButton			btn_Info;
 var automated CharacterHandicapPanel	pnl_Handicap[PLAYER_COUNT];
 
 var PlayerChoice		Choices[PLAYER_COUNT];
-var byte				Available[CELL_COUNT];	// 1 for those that can be chosen.
+var array<byte>			Available;		// 1 for those that can be chosen.
+var int					ScrollRow;		// The first row that is shown.
 var array<Material>		RandomPictures;
 var Material			NoPicture;
 var GUIStyles			NameStyle, TextStyle;
@@ -66,19 +69,50 @@ const CELL_DELAY = 0.033;
 
 final function GetCellPlace( int Cell, out float X, out float Y )
 {
-	local int Column;
+	local int Column, Row;
 
-	while ( Column < COLUMN_COUNT - 1 && Cell >= Rows[Column] )
-		Cell -= Rows[Column++];
+	if ( Cell >= CELL_COUNT )
+	{
+		Column = (Cell - CELL_COUNT) % COLUMN_COUNT;
+		Row = Rows[Column] + (Cell - CELL_COUNT) / COLUMN_COUNT;
+	}
+	else
+	{
+		Row = Cell;
+		while ( Column < COLUMN_COUNT - 1 && Row >= Rows[Column] )
+			Row -= Rows[Column++];
+	}
 	X = GridLeft + Column * GridDX;
-	Y = GridTop + (Cell + 0.5 * (Column % 2)) * GridDY;
+	Y = GridTop + (Row + 0.5 * (Column % 2)) * GridDY;
+}
+
+final function bool IsShown( int Cell )
+{
+	local float X, Y;
+
+	GetCellPlace(Cell, X, Y);
+	Y -= ScrollRow * GridDY;
+	return Y > GridTop - 1.0 && Y < GridTop + LAST_SHOWN_ROW * GridDY + 1.0;
+}
+
+// Scrolls as little as it takes.
+final function ShowCell( int Cell )
+{
+	local float X, Y, Row;
+
+	GetCellPlace(Cell, X, Y);
+	Row = (Y - GridTop) / GridDY;
+	if ( Row - ScrollRow > LAST_SHOWN_ROW + 0.25 )
+		ScrollRow = int(Row - LAST_SHOWN_ROW + 0.75);
+	else if ( Row - ScrollRow < -0.25 )
+		ScrollRow = int(Row + 0.25);
 }
 
 final function int FindCell( int Character, bool bVariant )
 {
 	local int i;
 
-	for ( i = 0; i < CELL_COUNT; i++ )
+	for ( i = 0; i < Cells.Length; i++ )
 		if ( Cells[i].Character == Character && Cells[i].bVariant == bVariant )
 			return i;
 	return -1;
@@ -89,9 +123,12 @@ final function int CellAt( float X, float Y )
 	local int i;
 	local float Left, Top;
 
-	for ( i = 0; i < CELL_COUNT; i++ )
+	for ( i = 0; i < Cells.Length; i++ )
 	{
+		if ( !IsShown(i) )
+			continue;
 		GetCellPlace(i, Left, Top);
+		Top -= ScrollRow * GridDY;
 		if ( Square(X - Left - CellSize * 0.5) + Square(Y - Top - CellSize * 0.5) < Square(CellSize * 0.45) )
 			return i;
 	}
@@ -110,7 +147,8 @@ final function UpdateFreeCells()
 	local Material Picture;
 
 	RandomPictures.Length = 0;
-	for ( i = 0; i < CELL_COUNT; i++ )
+	Available.Length = Cells.Length;
+	for ( i = 0; i < Cells.Length; i++ )
 	{
 		Available[i] = byte(IsRandom(i) || ValidCharacterIndex(Cells[i].Character, Cells[i].bVariant));
 		if ( Available[i] != 0 && !IsRandom(i) && Cells[i].Character < CHARACTER_COUNT )
@@ -156,6 +194,7 @@ final function SelectCell( int Player, int Cell, optional bool bKeepHeight )
 	if ( Choices[Player].Cell >= 0 && Controller.bCurMenuInitialized )
 		PlayAction(CS_Modify);
 	Choices[Player].Cell = Cell;
+	ShowCell(Cell);
 	if ( !bKeepHeight )
 	{
 		GetCellPlace(Cell, X, Y);
@@ -175,7 +214,7 @@ final function MoveSelection( int Player, int DX, int DY )
 		return;
 	GetCellPlace(Cell, OldX, OldY);
 	Best = -1;
-	for ( i = 0; i < CELL_COUNT; i++ )
+	for ( i = 0; i < Cells.Length; i++ )
 	{
 		GetCellPlace(i, X, Y);
 		if ( DX != 0 )
@@ -305,7 +344,10 @@ final function DrawCell( Canvas C, int Cell )
 	for ( i = 0; i < PlayerCount(); i++ )
 		bFocused = bFocused || (Choices[i].Cell == Cell && Available[Cell] != 0);
 
+	if ( !IsShown(Cell) )
+		return;
 	GetCellPlace(Cell, X, Y);
+	Y -= ScrollRow * GridDY;
 	Row = (Y - GridTop) * 2 / GridDY + 0.5;
 	Column = (X - GridLeft) / GridDX + 0.5;
 	Size = bFocused ? FocusSize : CellSize;
@@ -326,9 +368,10 @@ final function DrawMarker( Canvas C, int Player )
 {
 	local float X, Y, Size, Part;
 
-	if ( Choices[Player].Cell < 0 || Choices[Player].bHandicap )
+	if ( Choices[Player].Cell < 0 || Choices[Player].bHandicap || !IsShown(Choices[Player].Cell) )
 		return;
 	GetCellPlace(Choices[Player].Cell, X, Y);
+	Y -= ScrollRow * GridDY;
 	Size = (Available[Choices[Player].Cell] != 0) ? FocusSize : CellSize;
 	X += (CellSize - Size * 1.1) * 0.5;
 	Y += (CellSize - Size * 1.1) * 0.5;
@@ -460,7 +503,7 @@ final function bool DrawPage( Canvas C )
 
 	OldStyle = C.Style;
 	C.Style = 5;
-	for ( i = 0; i < CELL_COUNT; i++ )
+	for ( i = 0; i < Cells.Length; i++ )
 		DrawCell(C, i);
 	for ( i = PlayerCount() - 1; i >= 0; i-- )
 		DrawMarker(C, i);
@@ -529,6 +572,29 @@ final function bool PageXControllerEvent( GUIComponent Sender, byte Id, eXContro
 	return InternalOnXControllerEvent(Sender, Id, Code);
 }
 
+// The wheel scrolls the grid by a row, if it has more rows than are shown.
+function bool ScrollWheel( out byte Key, out byte State, float Delta )
+{
+	local int i, LastScroll;
+	local float X, Y;
+
+	// IK_MouseWheelUp and IK_MouseWheelDown
+	if ( State != 1 || (Key != 236 && Key != 237) || bBlockingAnimation )
+		return false;
+	for ( i = 0; i < Cells.Length; i++ )
+	{
+		GetCellPlace(i, X, Y);
+		LastScroll = Max(LastScroll, int((Y - GridTop) / GridDY - LAST_SHOWN_ROW + 0.75));
+	}
+	if ( LastScroll == 0 )
+		return false;
+	if ( Key == 236 )
+		ScrollRow = Max(ScrollRow - 1, 0);
+	else
+		ScrollRow = Min(ScrollRow + 1, LastScroll);
+	return true;
+}
+
 function bool AClicked()
 {
 	local int Player;
@@ -549,7 +615,7 @@ final function int PickRandomCell()
 	local array<int> Found;
 	local int i;
 
-	for ( i = 0; i < CELL_COUNT; i++ )
+	for ( i = 0; i < Cells.Length; i++ )
 		if ( Available[i] != 0 && !IsRandom(i) )
 			Found[Found.Length] = i;
 	return Found[Rand(Found.Length)];
@@ -1034,6 +1100,7 @@ defaultproperties
 	bRestorable=false
 	bRequiresProfile=true
 	OnXControllerEvent=PageXControllerEvent
+	OnKeyEvent=ScrollWheel
 
 	TitleText="CHARACTER"
 	ExtendedHint="This menu is used to select your warrior for the arena.||By choosing a character, you are selecting all of his or her adrenaline abilities, their melee weapons and pistols.  Press A to select the character and continue to the armory.||To get more detailed information about the abilities of the highlighted character, press c.||You can choose a random character by selecting the ? icon.||To unlock some characters, you will have to beat various challenges in the game.  Highlighting a locked character will tell you how to unlock them.||Up to four players can play on one screen: press Start on another controller to join.||With more than one player, you will also be given a chance to set your Handicap rating.  Higher numbers mean that you will have more health and do more damage, while lower numbers mean you have less health and do less damage.||At any time, you can load or change a profile by pressing Y."
