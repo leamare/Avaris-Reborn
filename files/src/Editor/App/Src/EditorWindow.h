@@ -11,6 +11,7 @@
 #include "FileDialog.h"
 #include "MapWindows.h"
 #include "MatineeWindow.h"
+#include "ParticleWindow.h"
 #include "PropertyPanel.h"
 #include "SDLDrv.h"
 #include "ScriptWindow.h"
@@ -161,6 +162,7 @@ private:
 	FShapeWindow	Shapes;
 	FTerrainWindow	Terrains;
 	FMatineeWindow	Scenes;
+	FParticleWindow	Particles;
 
 	// LogPanel.cpp.
 	void ShowLog();

@@ -68,6 +68,13 @@ void FEditorWindow::Open()
 	Terrains.ShowProperties = [this] { ShowActorProperties(); };
 	Scenes.Later = Scripts.Later;
 	Scenes.Run = [this](const TCHAR* Command) { Run(Command); };
+	Particles.Later = Scripts.Later;
+	Particles.OpenScript = [this](const FString& Path)
+	{
+		Scripts.bOpen = 1;
+		WantedFocus = TEXT("Scripts");
+		Scripts.OpenFile(Path);
+	};
 	MapWindows.Run = [this](const TCHAR* Command) { Run(Command); };
 	MapWindows.Init();
 	LoadSettings();
@@ -246,7 +253,7 @@ UBOOL FEditorWindow::IsIdle()
 		FramesToDraw = Max(FramesToDraw, 3);
 	SDL_FlushEvent(SDL_EVENT_POLL_SENTINEL);		// A mark that SDL leaves for itself. It would count as news.
 	// Hints appear a while after the pointer has stopped.
-	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || Scenes.IsPlaying() || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
+	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || Scenes.IsPlaying() || Particles.IsPlaying() || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
 		return 0;
 	for (const FMapView& MapView : Views)
 		if (MapView.bVisible && (MapView.View->IsRealtime() || MapView.View->DirtyViewport))
@@ -302,6 +309,7 @@ void FEditorWindow::Draw()
 {
 	guard(FEditorWindow::Draw);
 	Scenes.Draw();
+	Particles.Draw();
 	if (Host->Lock())
 	{
 		Assets.Pictures.Draw(Host);
@@ -420,6 +428,7 @@ void FEditorWindow::Frame(FLOAT DeltaSeconds)
 	Shapes.Show();
 	Terrains.Show();
 	Scenes.Show();
+	Particles.Show();
 	ShowFileWindows();
 	UpdateTitle();
 	ImGui::Render();

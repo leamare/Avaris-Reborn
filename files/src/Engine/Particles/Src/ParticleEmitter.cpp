@@ -118,7 +118,7 @@ void UParticleEmitter::Serialize(FArchive& Ar)
 {
 	guard(UParticleEmitter::Serialize);
 
-	if (GIsEditor && Ar.IsSaving())
+	if (GIsEditor && Ar.IsSaving() && !Ar.IsTrans())
 	{
 		// It belongs to the level, so that several actors can use it.
 		AEmitter* const Actor = Cast<AEmitter>(GetOuter());
@@ -136,6 +136,22 @@ void UParticleEmitter::Serialize(FArchive& Ar)
 			warnf(NAME_Warning, TEXT("%s is used by %i emitters, bIsInstanced is set to true"), GetFullName(), Users);
 			bIsInstanced = 1;
 		}
+	}
+
+	if (Ar.IsTrans() && (Ar.IsLoading() || Ar.IsSaving()))
+	{
+		// Undo brings back what was set, but not the particles of that moment. They may be gone.
+		TArray<INT> Kept;
+		if (Ar.IsLoading())
+			CleanUp();
+		else
+			ExchangeArray(Particles, Kept);
+		Super::Serialize(Ar);
+		if (Ar.IsLoading())
+			CleanUp();
+		else
+			ExchangeArray(Particles, Kept);
+		return;
 	}
 
 	Super::Serialize(Ar);

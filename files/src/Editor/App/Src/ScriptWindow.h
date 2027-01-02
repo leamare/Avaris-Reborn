@@ -46,6 +46,7 @@ public:
 	void LoadSettings();
 	void SaveSettings() const;
 	void Open(UClass* Class, INT Line = -1);
+	void OpenFile(const FString& Path);
 	void Show();
 	UBOOL Key(ImGuiKeyChord Keys);				// Gives 1 if the key was for the scripts.
 	UBOOL Type(const char* Text);
@@ -128,7 +129,6 @@ private:
 	void ShowQuestions();
 	UBOOL Save(FScriptDocument& Document);
 	void SavePackages();
-	void OpenFile(const FString& Path);
 	void Close(FScriptDocument* Document);
 	void Remember();
 	void Visit(INT Direction);

@@ -2,11 +2,10 @@
 #pragma once
 
 #include <functional>
-#include <memory>
 
 #include "MatineeWork.h"
 #include "PropertyPanel.h"
-#include "SDLDrv.h"
+#include "SideView.h"
 #include "imgui.h"
 
 class FMatineeWindow
@@ -22,10 +21,8 @@ public:
 	UBOOL IsPlaying() const	{ return bOpen && bPlay; }
 
 private:
-	UBOOL			bOpen = 0, bFocus = 0, bPlay = 0, bLoop = 0, bVisible = 0;
-	USDLViewport*	View = NULL;
-	std::unique_ptr<FAuxRenderTarget>	Picture;
-	INT				PictureWidth = 0;
+	UBOOL			bOpen = 0, bFocus = 0, bPlay = 0, bLoop = 0;
+	FSideView		Side;
 
 	FScenePlayer	Player;
 	ASceneManager*	Scene = NULL;			// That the player has.

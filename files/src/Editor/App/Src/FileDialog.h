@@ -22,6 +22,7 @@ private:
 	TArray<FString>	Extensions;
 	char			Name[256] = "", Filter[64] = "";
 	UBOOL			bSave = 0, bOpening = 0, bSeveral = 0;
+	UBOOL			bAgain = 0;				// The name was no good, so the keyboard goes back to it.
 	TArray<FString>	Files, Directories, Selected;
 	INT				LastSelected = INDEX_NONE;
 

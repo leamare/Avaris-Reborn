@@ -270,6 +270,7 @@ void FScriptWindow::OpenFile(const FString& Path)
 		else if (Words[Index].Is("extends") && ParentName.empty())
 			ParentName = Words[Index + 1].Text;
 	UClass* Class = ClassName.size() ? FindObject<UClass>(ANY_PACKAGE, ClassName.c_str()) : NULL;
+	const UBOOL bNew = !Class;
 	if (!Class)
 	{
 		UClass* const Parent = ParentName.size() ? FindObject<UClass>(ANY_PACKAGE, ParentName.c_str()) : NULL;
@@ -287,6 +288,11 @@ void FScriptWindow::OpenFile(const FString& Path)
 		return;
 	Open(Class);
 	FScriptDocument* const Document = FindDocument(Class);
+	if (bNew)
+	{
+		Document->CompiledRevision = -1;
+		Document->CompiledText.clear();
+	}
 	if (Document->Editor.GetText("\n") == Lines.GetText("\n"))
 		return;
 	Document->Editor.bReadOnly = 0;

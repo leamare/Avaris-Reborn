@@ -336,6 +336,76 @@ namespace
 		std::vector<BYTE>	Values;
 	};
 
+	// The objects that scripts make in their default properties. The next ones take their names, so they step aside.
+	class FOldObjects
+	{
+	public:
+		void Add(UClass* Class)
+		{
+			if (!Classes.insert(Class).second)
+				return;
+			for (TObjectIterator<UObject> It; It; ++It)
+				if (It->GetOuter() == Class && !It->IsA(UField::StaticClass()) && !It->IsA(UTextBuffer::StaticClass()))
+					Objects.push_back({ *It, It->GetFName() });
+		}
+
+		void StepAside()
+		{
+			for (const FOldObject& Old : Objects)
+				Old.Object->Rename();
+		}
+
+		void Restore() const
+		{
+			for (const FOldObject& Old : Objects)
+			{
+				if (UObject* const New = FindNew(Old))
+					New->Rename();
+				Old.Object->Rename(*Old.Name);
+			}
+		}
+
+		// Who had an old one gets the new one.
+		void Replace() const
+		{
+			if (Objects.empty())
+				return;
+			class FReplacing : public FArchive
+			{
+			public:
+				std::map<UObject*, UObject*> News;
+				FArchive& operator<<(UObject*& Object)
+				{
+					const auto Found = News.find(Object);
+					if (Found != News.end())
+						Object = Found->second;
+					return *this;
+				}
+			} Replacing;
+			for (const FOldObject& Old : Objects)
+				if (UObject* const New = FindNew(Old))
+					Replacing.News[Old.Object] = New;
+			for (TObjectIterator<UObject> It; It; ++It)
+				It->Serialize(Replacing);
+		}
+
+	private:
+		struct FOldObject
+		{
+			UObject*	Object;
+			FName		Name;
+		};
+
+		static UObject* FindNew(const FOldObject& Old)
+		{
+			UObject* const New = UObject::StaticFindObject(NULL, Old.Object->GetOuter(), *Old.Name);
+			return New == Old.Object ? NULL : New;
+		}
+
+		std::set<UClass*>		Classes;
+		std::vector<FOldObject>	Objects;
+	};
+
 	struct FVariablePlace
 	{
 		FName	Name;
@@ -452,6 +522,15 @@ UBOOL CompileChangedScripts(std::vector<FChangedScript>& Scripts, std::vector<FS
 	{
 		FTransactionBase* const Transaction = GUnrealEd->Trans->CreateInternalTransaction();
 		UBOOL bDone = 1;
+		FOldObjects Objects;
+		for (const FChangedScript& Script : Scripts)
+		{
+			Objects.Add(Script.Class);
+			for (TObjectIterator<UClass> It; It && Script.Change != CHANGE_Code; ++It)
+				if (It->IsChildOf(Script.Class))
+					Objects.Add(*It);
+		}
+		Objects.StepAside();
 		std::vector<std::unique_ptr<FOldDefaults>> Defaults;
 		for (size_t Index = 0; Index < Scripts.size() && bDone; ++Index)
 		{
@@ -473,13 +552,17 @@ UBOOL CompileChangedScripts(std::vector<FChangedScript>& Scripts, std::vector<FS
 		if (!bDone)
 		{
 			Transaction->Apply();
+			Objects.Restore();
 			if (!Failed())
 				AddProblem(Problems, Scripts[0].Class, TEXT("The compiler gave up"));
 		}
 		delete Transaction;
 		if (bDone)
+		{
 			for (const auto& Old : Defaults)
 				Old->PassOn();
+			Objects.Replace();
+		}
 	}
 	if (Failed())
 	{
@@ -512,6 +595,9 @@ UBOOL FindStatements(UClass* Class, const FString& Text, std::vector<FStatements
 	std::map<UStruct*, std::vector<FStatements::FPlace>> Seen;
 	const std::function<void(UStruct*, INT, INT)> Note = [&Seen](UStruct* Node, INT Offset, INT Line) { Seen[Node].push_back({ Offset, Line - 1 }); };
 	FTransactionBase* const Transaction = GUnrealEd->Trans->CreateInternalTransaction();
+	FOldObjects Objects;
+	Objects.Add(Class);
+	Objects.StepAside();
 	const UBOOL bDone = SetScript(Class, Text, &Messages) && CompileScript(Class, &Messages, Transaction, 0, &Note);
 	if (bDone)
 		for (auto& Node : Seen)
@@ -521,6 +607,7 @@ UBOOL FindStatements(UClass* Class, const FString& Text, std::vector<FStatements
 		}
 	Transaction->Apply();
 	delete Transaction;
+	Objects.Restore();
 	Old.Restore();
 	return bDone;
 	unguard;

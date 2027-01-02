@@ -49,7 +49,8 @@ void FMatineeWindow::Close()
 		return;
 	Player.Stop();
 	Scene = NULL;
-	bPlay = bVisible = 0;
+	bPlay = 0;
+	Side.Hide();
 	GSceneMarks.bShown = 0;
 	GSceneMarks.Handle = NULL;
 	GUnrealEd->EdCallback(EDC_RedrawAllViewports, 0, 0);
@@ -60,19 +61,9 @@ void FMatineeWindow::Close()
 void FMatineeWindow::Update(ASceneManager* Chosen)
 {
 	guard(FMatineeWindow::Update);
-	if (!View)
-	{
-		View = CastChecked<USDLViewport>(GUnrealEd->Client->NewViewport(TEXT("MatineeView")));
-		if (!View->Actor)
-			GUnrealEd->Level->SpawnViewActor(View);
-		View->Input->Init(View);
-		View->OpenWindow(0, 0, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE);
-	}
-	if (!View->Actor)
+	if (!Side.Open(TEXT("MatineeView")))
 		return;
-	View->Actor->bHiddenEd = 1;			// The marks show where it is.
-	View->Actor->RendMap = REN_MatineePreview;
-	View->Actor->ShowFlags = (SHOW_GameDefault & ~(SHOW_PlayerCtrl | SHOW_RealTime)) | SHOW_MovingBrushes;
+	USDLViewport* const View = Side.View;
 
 	if (Chosen != Scene)
 	{
@@ -136,42 +127,24 @@ static FLOAT GetPictureHeight(const UViewport* View)
 void FMatineeWindow::Draw()
 {
 	guard(FMatineeWindow::Draw);
-	if (!bVisible || !View || !View->Actor || PictureWidth < 16)
-		return;
-	const INT Width = PictureWidth, Height = appRound(Width / PictureAspect);
-	if (!Picture || Picture->GetWidth() != Width)
-		return;
-	View->OffsetX = View->OffsetY = 0;
-	View->SizeX = Width;
-	View->SizeY = Height;
-	if (!View->Lock())
-		return;
-	FRenderInterface* const RI = View->RI;
-	APlayerController* const Camera = View->Actor;
-	// A wide screen shows more at the sides than a television, for which the angles are made.
-	FLOAT Angle = Camera->FovAngle;
-	if (!View->bRenderCinematics)
-		Angle = 2.f * appAtan(appTan(Clamp(Angle, 1.f, 170.f) * PI / 360.f) * PictureAspect / TelevisionAspect) * 180.f / PI;
-	RI->PushState();
-	View->Canvas->Update();
-	if (RI->SetRenderTarget(Picture.get()))
+	Side.Draw([this](FRenderInterface* RI, FAuxRenderTarget* Target, INT Width, INT Height)
 	{
+		UViewport* const View = Side.View;
+		APlayerController* const Camera = View->Actor;
+		// A wide screen shows more at the sides than a television, for which the angles are made.
+		FLOAT Angle = Camera->FovAngle;
+		if (!View->bRenderCinematics)
+			Angle = 2.f * appAtan(appTan(Clamp(Angle, 1.f, 170.f) * PI / 360.f) * PictureAspect / TelevisionAspect) * 180.f / PI;
 		RI->Clear(1, FColor(0, 0, 0), 1, 1.f, 1, 0);
 		const FLOAT Part = Height * GetPictureHeight(View);
 		RI->SetViewport(0, appFloor((Height - Part) / 2.f), Width, appFloor(Part));
 		View->ScaleFOVY = View->bRenderCinematics ? 1.f / View->CinematicsRatio : 1.f;
 		{
-			FCameraSceneNode Node(View, Picture.get(), Camera, Camera->Location, Camera->Rotation, Angle);
+			FCameraSceneNode Node(View, Target, Camera, Camera->Location, Camera->Rotation, Angle);
 			Node.Render(RI);
 		}
 		View->ScaleFOVY = 1.f;
-		RI->ResetViewport();
-	}
-	RI->PopState();
-	RI->ResetRenderTarget();
-	View->Unlock();
-	View->PendingFrame = 0;
-	View->DirtyViewport = 0;
+	});
 	unguard;
 }
 
@@ -179,12 +152,8 @@ void FMatineeWindow::ShowPicture(ASceneManager* Chosen, const ImVec2& Size)
 {
 	guard(FMatineeWindow::ShowPicture);
 	const ImVec2 Corner = ImGui::GetCursorScreenPos();
-	PictureWidth = Clamp(appRound(Size.x * ImGui::GetIO().DisplayFramebufferScale.x), 32, 2048);
-	const INT Height = appRound(PictureWidth / PictureAspect);
-	if (!Picture || Picture->GetWidth() != PictureWidth)
-		Picture = std::make_unique<FAuxRenderTarget>(PictureWidth, Height, TEXF_RGBA8);
-	bVisible = 1;
-	ImGui::Image(GuiPicture(Picture.get()), Size);
+	Side.Show(Size);
+	const UViewport* const View = Side.View;
 	const UScreenFlash* const Flash = View && View->Actor ? View->Actor->ScreenFlash : NULL;
 	if (!Flash || Flash->FlashScale.X >= 1.f)
 		return;
@@ -562,7 +531,7 @@ void FMatineeWindow::ShowTimeline(ASceneManager* Chosen)
 void FMatineeWindow::Show()
 {
 	guard(FMatineeWindow::Show);
-	bVisible = 0;
+	Side.Hide();
 	if (!bOpen)
 	{
 		Close();

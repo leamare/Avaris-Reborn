@@ -200,7 +200,7 @@ UBOOL AEmitter::Tick(FLOAT DeltaTime, ELevelTick TickType)
 		if (TickEmitter(*Emitter, DeltaTime))
 			AllDead = 0;
 	}
-	if (!Emitters.Num())
+	if (!Emitters.Num() && !GIsEditor)
 		AutoDestroy = 1;
 
 	if (AllDead && AutoDestroy && !bNoDelete && !GIsEditor)

@@ -199,8 +199,9 @@ FFileDialog::EResult FFileDialog::Show(FString& Path)
 	}
 	ImGui::EndChild();
 
-	if (bOpening)
+	if (bOpening || bAgain)
 		ImGui::SetKeyboardFocusHere();
+	bAgain = 0;
 	ImGui::SetNextItemWidth(-1.f);
 	bAccept |= ImGui::InputTextWithHint("##name", "Name", Name, sizeof(Name), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
 	if (Problem.Len())
@@ -229,6 +230,8 @@ FFileDialog::EResult FFileDialog::Show(FString& Path)
 		else
 			Result = Chosen;
 	}
+	else
+		bAgain = bAccept;
 	if (ImGui::BeginPopupModal(Question, NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
 	{
 		ImGui::Text("%s is there already.", Name);
