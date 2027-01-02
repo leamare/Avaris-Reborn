@@ -115,6 +115,7 @@ void FEditorWindow::LoadSettings()
 		WantedLayout = 0;
 	GConfig->GetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->GetBool(Section, TEXT("ShowLog"), bShowLog);
+	GConfig->GetBool(Section, TEXT("ModernControls"), bModernControls);
 	INT Fitting = BACK_Center;
 	GConfig->GetInt(Section, TEXT("BackgroundFitting"), Fitting);
 	BackgroundFitting = (EBackground)Clamp(Fitting, 0, (INT)BACK_Stretch);
@@ -134,6 +135,7 @@ void FEditorWindow::SaveSettings()
 	appSaveStringToFile(ImGui::SaveIniSettingsToMemory(), LayoutFile);
 	GConfig->SetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->SetBool(Section, TEXT("ShowLog"), bShowLog);
+	GConfig->SetBool(Section, TEXT("ModernControls"), bModernControls);
 	GConfig->SetInt(Section, TEXT("BackgroundFitting"), BackgroundFitting);
 	GConfig->SetString(Section, TEXT("Background"), *BackgroundPath);
 	SaveToolSettings();
@@ -283,7 +285,7 @@ UBOOL FEditorWindow::IsIdle()
 		FramesToDraw = Max(FramesToDraw, 3);
 	SDL_FlushEvent(SDL_EVENT_POLL_SENTINEL);		// A mark that SDL leaves for itself. It would count as news.
 	// Hints appear a while after the pointer has stopped.
-	if (FramesToDraw > 0 || Assets.IsBusy() || TypingFrames > 0 || Scenes.IsPlaying() || Particles.IsPlaying() || Materials.IsPlaying() || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
+	if (FramesToDraw > 0 || IsFlying() || Assets.IsBusy() || TypingFrames > 0 || Scenes.IsPlaying() || Particles.IsPlaying() || Materials.IsPlaying() || appSeconds() - LastEvent < 0.8 || GEditorLog.Count != SeenLines || ImGui::GetIO().WantTextInput || SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST))
 		return 0;
 	for (const FMapView& MapView : Views)
 		if (MapView.bVisible && (MapView.View->IsRealtime() || MapView.View->DirtyViewport))

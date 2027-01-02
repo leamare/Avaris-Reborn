@@ -638,6 +638,10 @@ void FEditorWindow::ShowMenuBar()
 		if (ImGui::MenuItem("Log", NULL, bShowLog != 0))
 			bShowLog = !bShowLog;
 		ImGui::Separator();
+		if (ImGui::MenuItem("Modern Camera Controls (WASD)", NULL, bModernControls != 0))
+			bModernControls = !bModernControls;
+		ImGui::SetItemTooltip("While the right button is held in a 3D view: W A S D fly, Space goes up, Ctrl down, Shift is faster.\n"
+			"These keys do nothing else meanwhile. Actors are moved with Ctrl+Alt (and Shift) and the right button.");
 		if (const TCHAR* const Chosen = ShowMenu(GViewMenu))
 			Command = Chosen;
 		ImGui::EndMenu();
@@ -666,6 +670,9 @@ void FEditorWindow::ShowMenuBar()
 // The keys come from the events themselves. ImGui can spread a short press over two frames and lose Ctrl in between.
 void FEditorWindow::HandleShortcut(ImGuiKeyChord Keys)
 {
+	// The keys that fly the camera do nothing else meanwhile.
+	if (IsFlying())
+		return;
 	if (!Captured && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && (Debugger.Key(Keys) || Scripts.Key(Keys) || Shapes.Key(Keys)))
 		return;
 	const INT Key = Keys & ~ImGuiMod_Mask_;

@@ -153,6 +153,10 @@ private:
 	void ShowView(FMapView& MapView);
 	void ShowViewBar(FMapView& MapView);
 	void HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL bHovered);
+	UBOOL			bModernControls = 0;			// WASD flies while the right button is held.
+	UBOOL IsFlying(const FMapView& MapView) const;
+	UBOOL IsFlying() const;
+	void Fly(FMapView& MapView);
 	void HandleViewKey(ImGuiKeyChord Keys);
 	void Capture(USDLViewport* View);
 	void ShowContextMenu();

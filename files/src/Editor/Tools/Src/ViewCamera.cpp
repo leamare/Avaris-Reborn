@@ -194,6 +194,16 @@ void UUnrealEdEngine::MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT
 	// Not over the back.
 	if (Motion.Turn.Pitch)
 		Camera->Rotation.Pitch = Clamp(((Camera->Rotation.Pitch + 32768) & 65535) - 32768, -16384, 16384);
+	DragLockedActor(View);
+	unguard;
+}
+
+// A camera that is locked to the selected actor takes it along, as one step to undo.
+void UUnrealEdEngine::DragLockedActor(UViewport* View)
+{
+	guard(UUnrealEdEngine::DragLockedActor);
+	FDrag& Drag = GTools.Drag;
+	APlayerController* const Camera = View->Actor;
 	if (!View->IsOrtho() && View->bLockOnSelectedActors && View->LockedActor && View->LockedActor == GetFirstSelected())
 	{
 		AActor* const Actor = View->LockedActor;
@@ -209,6 +219,19 @@ void UUnrealEdEngine::MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT
 		Actor->PostEditMove();
 		EdCallback(EDC_RedrawAllViewports, 0, 0);
 	}
+	unguard;
+}
+
+void UUnrealEdEngine::Fly(UViewport* View, const FVector& Move)
+{
+	guard(UUnrealEdEngine::Fly);
+	FDrag& Drag = GTools.Drag;
+	if (Drag.Kind != DRAG_View || Drag.View != View || !View->Actor)
+		return;
+	Drag.bMoved = 1;			// Letting go of the button opens no menu then.
+	View->DirtyViewport = 1;
+	View->Actor->Location.AddBounded(Move, UUnrealEdEngine::WorldEdge);
+	DragLockedActor(View);
 	unguard;
 }
 

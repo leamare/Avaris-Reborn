@@ -193,6 +193,39 @@ static DWORD GetModifiers()
 	return (IO.KeyCtrl ? MOUSE_Ctrl : 0) | (IO.KeyShift ? MOUSE_Shift : 0) | (IO.KeyAlt ? MOUSE_Alt : 0);
 }
 
+UBOOL FEditorWindow::IsFlying(const FMapView& MapView) const
+{
+	const ImGuiIO& IO = ImGui::GetIO();
+	// Ctrl+Alt is left for moving actors.
+	return bModernControls && MapView.bVisible && MapView.Buttons == MOUSE_Right && !MapView.View->IsOrtho() && !(IO.KeyCtrl && IO.KeyAlt);
+}
+
+UBOOL FEditorWindow::IsFlying() const
+{
+	for (const FMapView& MapView : Views)
+		if (IsFlying(MapView))
+			return 1;
+	return 0;
+}
+
+void FEditorWindow::Fly(FMapView& MapView)
+{
+	guard(FEditorWindow::Fly);
+	if (!IsFlying(MapView) || !MapView.View->Actor)
+		return;
+	const ImGuiIO& IO = ImGui::GetIO();
+	FRotator Rotation = MapView.View->Actor->Rotation;
+	FVector Way = Rotation.Vector() * (FLOAT)(ImGui::IsKeyDown(ImGuiKey_W) - ImGui::IsKeyDown(ImGuiKey_S))
+		+ (GMath.UnitCoords / FRotator(0, Rotation.Yaw, 0)).YAxis * (FLOAT)(ImGui::IsKeyDown(ImGuiKey_D) - ImGui::IsKeyDown(ImGuiKey_A));
+	Way.Z += (FLOAT)(ImGui::IsKeyDown(ImGuiKey_Space) - IO.KeyCtrl);
+	if (Way.IsZero())
+		return;
+	// Units in a second at the slowest camera speed.
+	const FLOAT Speed = 256.f * GUnrealEd->MovementSpeed * (IO.KeyShift ? 3.f : 1.f);
+	GUnrealEd->Fly(MapView.View, Way.SafeNormal() * (Speed * Min(IO.DeltaTime, 0.1f)));
+	unguard;
+}
+
 void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL bHovered)
 {
 	guard(FEditorWindow::HandleMouse);
@@ -201,6 +234,8 @@ void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL b
 	const ImGuiIO& IO = ImGui::GetIO();
 	const FLOAT X = (IO.MousePos.x - Corner.x) * IO.DisplayFramebufferScale.x, Y = (IO.MousePos.y - Corner.y) * IO.DisplayFramebufferScale.y;
 	View->MouseClientPos = FVector(X, Y, 0);
+	// Ctrl and Shift steer the flight, so they do not turn the drag into one of actors.
+	const auto Modifiers = [&]() -> DWORD { return IsFlying(MapView) ? GetModifiers() & ~(MOUSE_Ctrl | MOUSE_Shift) : GetModifiers(); };
 
 	for (INT Button = 0; Button < ARRAY_COUNT(Flags); ++Button)
 	{
@@ -220,7 +255,7 @@ void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL b
 			MapView.DoubleClick |= Doubles[Button];
 		GTools.bAddActor = ImGui::IsKeyDown(ImGuiKey_A);
 		GTools.bAddLight = ImGui::IsKeyDown(ImGuiKey_L);
-		GUnrealEd->Click(View, MapView.Buttons | First | GetModifiers(), X, Y);
+		GUnrealEd->Click(View, MapView.Buttons | First | Modifiers(), X, Y);
 	}
 
 	if (MapView.Buttons && (MotionX || MotionY))
@@ -236,10 +271,11 @@ void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL b
 		}
 		if (MapView.bDragging)
 		{
-			GUnrealEd->MouseDelta(View, MapView.Buttons | GetModifiers(), MapView.WaitingX, MapView.WaitingY);
+			GUnrealEd->MouseDelta(View, MapView.Buttons | Modifiers(), MapView.WaitingX, MapView.WaitingY);
 			MapView.WaitingX = MapView.WaitingY = 0.f;
 		}
 	}
+	Fly(MapView);
 	if (bHovered && !MapView.Buttons && (MotionX || MotionY))
 		GUnrealEd->MousePosition(View, GetModifiers(), X, Y);
 	if (bHovered && !MapView.Buttons && IO.MouseWheel)
@@ -249,11 +285,12 @@ void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL b
 	{
 		if (!(MapView.Buttons & Flags[Button]) || ImGui::IsMouseDown(Button))
 			continue;
+		const DWORD Held = Modifiers();
 		MapView.Buttons &= ~Flags[Button];
 		if (MapView.Buttons)
 			continue;
 		Capture(NULL);
-		GUnrealEd->UnClick(View, Flags[Button] | MapView.DoubleClick | MOUSE_LastRelease | GetModifiers(), X, Y);
+		GUnrealEd->UnClick(View, Flags[Button] | MapView.DoubleClick | MOUSE_LastRelease | Held, X, Y);
 	}
 	unguard;
 }

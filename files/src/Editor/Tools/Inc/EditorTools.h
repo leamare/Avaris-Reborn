@@ -93,6 +93,8 @@ class UNREALED_API UUnrealEdEngine : public UEditorEngine
 	// The mouse in a view. Places are in pixels of the view.
 	void Click(UViewport* View, DWORD Buttons, FLOAT X, FLOAT Y);					// A button goes down.
 	void MouseDelta(UViewport* View, DWORD Buttons, FLOAT DX, FLOAT DY);
+	void Fly(UViewport* View, const FVector& Move);		// The camera, while a button is held in the view.
+	void DragLockedActor(UViewport* View);
 	void UnClick(UViewport* View, DWORD Buttons, INT X, INT Y);					// The last one goes up.
 	void MousePosition(UViewport* View, DWORD Buttons, FLOAT X, FLOAT Y);			// Without a drag.
 	void MouseWheel(UViewport* View, DWORD Buttons, INT Delta);					// 120 for one step.
