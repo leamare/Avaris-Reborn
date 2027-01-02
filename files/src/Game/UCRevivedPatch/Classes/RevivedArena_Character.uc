@@ -491,6 +491,43 @@ final function DrawPlayer( Canvas C, int Player )
 	TextStyle.DrawText(C, MSAT_Blurry, Place.TextX, Y + 15, Place.TextWidth, 16, Align, GetProfileText(Player));
 }
 
+// The row that the grid can be scrolled to at most, 0 if all cells fit.
+final function int GetLastScroll()
+{
+	local int i, LastScroll;
+	local float X, Y;
+
+	for ( i = 0; i < Cells.Length; i++ )
+	{
+		GetCellPlace(i, X, Y);
+		LastScroll = Max(LastScroll, int((Y - GridTop) / GridDY - LAST_SHOWN_ROW + 0.75));
+	}
+	return LastScroll;
+}
+
+// Arrows above and below the middle column, on the sides where there is more.
+final function DrawScrollArrows( Canvas C )
+{
+	local Texture Arrow;
+	local float X, Size;
+	local int LastScroll;
+
+	LastScroll = GetLastScroll();
+	if ( LastScroll == 0 )
+		return;
+	Arrow = Texture'T_UI_2.UI_Main_UpArrow';
+	Size = 12;
+	X = GridLeft + (COLUMN_COUNT / 2) * GridDX + (CellSize - Size) * 0.5;
+	SetColor(C, FullColor, Appeared(0.35, 0.1));
+	if ( ScrollRow > 0 )
+		DrawImage(C, Arrow, X, GridTop - Size, Size, Size);
+	if ( ScrollRow < LastScroll )
+	{
+		C.SetPos(X, GridTop + LAST_SHOWN_ROW * GridDY + CellSize);
+		C.DrawTile(Arrow, Size, Size, 0, Arrow.VSize, Arrow.USize, -Arrow.VSize);
+	}
+}
+
 final function bool DrawPage( Canvas C )
 {
 	local int i;
@@ -505,6 +542,7 @@ final function bool DrawPage( Canvas C )
 	C.Style = 5;
 	for ( i = 0; i < Cells.Length; i++ )
 		DrawCell(C, i);
+	DrawScrollArrows(C);
 	for ( i = PlayerCount() - 1; i >= 0; i-- )
 		DrawMarker(C, i);
 	for ( i = 0; i < PLAYER_COUNT; i++ )
@@ -575,17 +613,12 @@ final function bool PageXControllerEvent( GUIComponent Sender, byte Id, eXContro
 // The wheel scrolls the grid by a row, if it has more rows than are shown.
 function bool ScrollWheel( out byte Key, out byte State, float Delta )
 {
-	local int i, LastScroll;
-	local float X, Y;
+	local int LastScroll;
 
 	// IK_MouseWheelUp and IK_MouseWheelDown
 	if ( State != 1 || (Key != 236 && Key != 237) || bBlockingAnimation )
 		return false;
-	for ( i = 0; i < Cells.Length; i++ )
-	{
-		GetCellPlace(i, X, Y);
-		LastScroll = Max(LastScroll, int((Y - GridTop) / GridDY - LAST_SHOWN_ROW + 0.75));
-	}
+	LastScroll = GetLastScroll();
 	if ( LastScroll == 0 )
 		return false;
 	if ( Key == 236 )
