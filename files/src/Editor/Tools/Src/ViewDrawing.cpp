@@ -73,7 +73,7 @@ void UUnrealEdEngine::Draw(UViewport* View, FLOAT DeltaSeconds, UBOOL Blit, BYTE
 	unguard;
 }
 
-void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
+void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize, FRenderTarget* Picture)
 {
 	guard(UUnrealEdEngine::DrawView);
 	if (!View->Actor || View->SizeX <= 0 || View->SizeY <= 0 || !View->Lock(HitData, HitSize))
@@ -83,8 +83,11 @@ void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
 	const UBOOL bFlat = View->IsOrtho();
 	const UBOOL bPlain = HasPlainBackground(View);
 
+	FRenderTarget* const Target = Picture ? Picture : &View->RenderTarget;
 	RI->PushState();
 	View->Canvas->Update();
+	if (Picture)
+		RI->SetRenderTarget(Picture);
 	const FColor Background = bFlat ? C_OrthoBackground : C_WireBackground;
 	RI->Clear(bPlain, Background, 1, 1.f, 1, ~DEPTH_COMPLEXITY_MASK(View));
 	if (!View->HitTesting)
@@ -92,7 +95,7 @@ void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
 		// The views are parts of one window, and the renderers clear all of it with one color.
 		DECLARE_STATIC_UOBJECT(UConstantColor, Fill, {});
 		Fill->Color = bPlain ? Background : FColor(0, 0, 0);
-		FCanvasUtil(&View->RenderTarget, RI).DrawTile(0.f, 0.f, View->SizeX, View->SizeY, 0.f, 0.f, 1.f, 1.f, 1.f, Fill, FColor(255, 255, 255));
+		FCanvasUtil(Target, RI).DrawTile(0.f, 0.f, View->SizeX, View->SizeY, 0.f, 0.f, 1.f, 1.f, 1.f, Fill, FColor(255, 255, 255));
 		RI->Clear(0, Background, 1, 1.f, 0, 0);
 	}
 
@@ -100,7 +103,7 @@ void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
 	if (bFlat)
 		Camera->bHiddenEd = 1;			// It would be in the middle all the time.
 	{
-		FCameraSceneNode Scene(View, &View->RenderTarget, Camera, Camera->Location, Camera->Rotation, Camera->FovAngle);
+		FCameraSceneNode Scene(View, Target, Camera, Camera->Location, Camera->Rotation, Camera->FovAngle);
 		if (bPlain && !View->HitTesting)
 		{
 			UseWorldSpace(Scene, RI);
@@ -132,6 +135,8 @@ void UUnrealEdEngine::DrawView(UViewport* View, BYTE* HitData, INT* HitSize)
 	}
 	Camera->bHiddenEd = bWasHidden;
 	RI->PopState();
+	if (Picture)
+		RI->ResetRenderTarget();
 	View->Unlock();
 	View->DirtyViewport = 0;
 	unguard;

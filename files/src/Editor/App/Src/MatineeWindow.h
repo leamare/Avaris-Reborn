@@ -3,6 +3,7 @@
 
 #include <functional>
 
+#include "ClassDialog.h"
 #include "MatineeWork.h"
 #include "PropertyPanel.h"
 #include "SideView.h"
@@ -14,6 +15,7 @@ public:
 	// Set by the window of the editor. Later waits until the frame is drawn.
 	std::function<void(std::function<void()>)>	Later;
 	std::function<void(const TCHAR*)>			Run;
+	std::function<void(const FString& Path)>	OpenScript;
 
 	void Open()				{ bOpen = bFocus = 1; }
 	void Show();
@@ -36,6 +38,7 @@ private:
 	UObject*		DraggedPart = NULL;
 	FLOAT			DragStart = 0.f, DragSeconds = 0.f;		// The line keeps its scale meanwhile.
 
+	FClassDialog	ClassDialog;
 	FPropertyPanel	ScenePanel, ActionPanel, StepPanel;
 	INT				WantedTab = INDEX_NONE;
 

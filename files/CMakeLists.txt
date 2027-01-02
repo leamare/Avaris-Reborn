@@ -713,6 +713,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/Tools/Src/TerrainWork.cpp
     src/Editor/Tools/Src/MatineeWork.cpp
     src/Editor/Tools/Src/MaterialWork.cpp
+    src/Editor/Tools/Src/ClassExport.cpp
     src/Editor/Tools/Src/ParticleWork.cpp
     src/Editor/Tools/Src/ToolsEngine.cpp
     src/Editor/Tools/Src/ViewCamera.cpp
@@ -749,6 +750,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Original/Editor/Inc/Editor.h)
     src/Editor/App/Src/BuildWindow.cpp
     src/Editor/App/Src/LogPanel.cpp
     src/Editor/App/Src/MainMenu.cpp
+    src/Editor/App/Src/ClassDialog.cpp
     src/Editor/App/Src/MapViews.cpp
     src/Editor/App/Src/MapWindows.cpp
     src/Editor/App/Src/PropertyPanel.cpp

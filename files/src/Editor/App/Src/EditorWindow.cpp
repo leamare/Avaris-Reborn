@@ -78,7 +78,7 @@ void FEditorWindow::Open()
 	};
 	Assets.OpenMaterial = [this](UMaterial* Material) { Materials.Open(Material); };
 	Particles.Later = Scripts.Later;
-	Particles.OpenScript = [this](const FString& Path)
+	Scenes.OpenScript = Particles.OpenScript = [this](const FString& Path)
 	{
 		Scripts.bOpen = 1;
 		WantedFocus = TEXT("Scripts");
@@ -111,9 +111,15 @@ void FEditorWindow::LoadSettings()
 	if (GFileManager->Exists(LayoutFile) && appLoadFileToString(Layout, LayoutFile))
 		ImGui::LoadIniSettingsFromMemory(*Layout, Layout.Len());
 	else
-		bResetLayout = 1;
+		WantedLayout = 0;
 	GConfig->GetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->GetBool(Section, TEXT("ShowLog"), bShowLog);
+	INT Fitting = BACK_Center;
+	GConfig->GetInt(Section, TEXT("BackgroundFitting"), Fitting);
+	BackgroundFitting = (EBackground)Clamp(Fitting, 0, (INT)BACK_Stretch);
+	FString Picture;
+	if (GConfig->GetString(Section, TEXT("Background"), Picture) && Picture.Len())
+		SetBackground(Picture);
 	LoadToolSettings();
 	Scripts.LoadSettings();
 	Debugger.LoadSettings();
@@ -127,6 +133,8 @@ void FEditorWindow::SaveSettings()
 	appSaveStringToFile(ImGui::SaveIniSettingsToMemory(), LayoutFile);
 	GConfig->SetArray(Section, TEXT("RecentMaps"), RecentMaps);
 	GConfig->SetBool(Section, TEXT("ShowLog"), bShowLog);
+	GConfig->SetInt(Section, TEXT("BackgroundFitting"), BackgroundFitting);
+	GConfig->SetString(Section, TEXT("Background"), *BackgroundPath);
 	SaveToolSettings();
 	Scripts.SaveSettings();
 	Debugger.SaveSettings();
@@ -293,27 +301,22 @@ void FEditorWindow::ShowLayout()
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
 	ImGui::Begin("Panels", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoBackground
-		| ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoSavedSettings);
+		| ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoSavedSettings
+		| (bMaximizedView ? ImGuiWindowFlags_NoInputs : 0));			// It lies over that view.
 	ImGui::PopStyleVar(3);
-	const ImGuiID Root = ImGui::GetID("panels");
-	if (bResetLayout)
+	const ImGuiID Root = MainPlace = ImGui::GetID("panels");
+	if (WantedLayout != INDEX_NONE)
 	{
-		bResetLayout = 0;
-		for (FMapView& MapView : Views)
-			MapView.bOpen = 1;
+		const INT Layout = WantedLayout;
+		WantedLayout = INDEX_NONE;
+		bMaximizedView = 0;
 		bShowLog = 1;
 		ImGui::DockBuilderRemoveNode(Root);
 		ImGui::DockBuilderAddNode(Root, ImGuiDockNodeFlags_DockSpace);
 		ImGui::DockBuilderSetNodeSize(Root, Area->WorkSize);
 		ImGuiID Rest = Root;
 		const ImGuiID Bottom = ImGui::DockBuilderSplitNode(Rest, ImGuiDir_Down, 0.2f, NULL, &Rest);
-		ImGuiID Right = 0, Left = 0;
-		ImGui::DockBuilderSplitNode(Rest, ImGuiDir_Left, 0.5f, &Left, &Right);
-		ImGuiID Places[NUM_VIEWS];
-		ImGui::DockBuilderSplitNode(Left, ImGuiDir_Up, 0.5f, &Places[0], &Places[2]);
-		ImGui::DockBuilderSplitNode(Right, ImGuiDir_Up, 0.5f, &Places[1], &Places[3]);
-		for (INT Index = 0; Index < NUM_VIEWS; ++Index)
-			ImGui::DockBuilderDockWindow(GViewNames[Index], Places[Index]);
+		ArrangeViews(Layout, Rest);
 		ImGui::DockBuilderDockWindow("Log", Bottom);
 		ImGui::DockBuilderFinish(Root);
 		PropertiesPlace = 0;
@@ -345,10 +348,14 @@ void FEditorWindow::Draw()
 		Assets.Pictures.Draw(Host);
 		Materials.Draw(Host);
 		Host->RI->Clear(1, FColor(9, 14, 14), 1, 1.f, 1, 0);
+		DrawBackground();
 		Host->Unlock();
 	}
 	for (FMapView& MapView : Views)
-		if (MapView.bVisible)
+		if (MapView.bVisible && MapView.Picture)
+			DrawPicture(MapView);
+	for (FMapView& MapView : Views)
+		if (MapView.bVisible && !MapView.Picture)
 		{
 			GUnrealEd->DrawView(MapView.View);
 			MapView.View->PendingFrame = 0;

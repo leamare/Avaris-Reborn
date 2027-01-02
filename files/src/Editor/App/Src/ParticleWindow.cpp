@@ -278,14 +278,7 @@ void FParticleWindow::ShowEmitters()
 				Choose(Added, NULL);
 		});
 	if (AssetButton(ICON_FileCode, "Write a class with these layers, for scripts", Emitter && Emitter->Emitters.Num()))
-	{
-		appStrncpy(ClassName, *(FString(TEXT("My")) + Emitter->GetName()), ARRAY_COUNT(ClassName));
-		// The compiler warns about names that end in a digit.
-		for (INT End = appStrlen(ClassName); End && appIsDigit(ClassName[End - 1]); )
-			ClassName[--End] = 0;
-		Question = ASK_Script;
-		ScriptPath = Problem = TEXT("");
-	}
+		ClassDialog.Open(*(FString(TEXT("My")) + Emitter->GetName()));
 	ImGui::Dummy(ImVec2(Font, 0.f));
 	ImGui::SameLine();
 	if (AssetButton(ICON_Left, "From the beginning", Emitter != NULL))
@@ -331,7 +324,7 @@ void FParticleWindow::ShowLayers()
 		New = FNewLayer();
 		New.Kind = USpriteEmitter::StaticClass();
 		Name[0] = 0;
-		Question = ASK_Layer;
+		bAskLayer = 1;
 	}
 	if (AssetButton(ICON_Copy, "Duplicate", Layer != NULL))
 		Later([this] { Choose(Emitter, CopyLayer(Emitter, Layer)); });
@@ -595,9 +588,9 @@ void FParticleWindow::ShowNewLayer()
 void FParticleWindow::ShowQuestion()
 {
 	guard(FParticleWindow::ShowQuestion);
-	if (Question != ASK_None)
-		ImGui::OpenPopup(Question == ASK_Layer ? "New Layer" : "Write a Class");
-	Question = ASK_None;
+	if (bAskLayer)
+		ImGui::OpenPopup("New Layer");
+	bAskLayer = 0;
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 	if (ImGui::BeginPopupModal("New Layer", NULL, ImGuiWindowFlags_AlwaysAutoResize))
 	{
@@ -607,54 +600,15 @@ void FParticleWindow::ShowQuestion()
 			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
-	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-	if (ImGui::BeginPopupModal("Write a Class", NULL, ImGuiWindowFlags_AlwaysAutoResize))
-	{
-		const FLOAT Font = ImGui::GetFontSize();
-		if (!ScriptPath.Len())
+	ClassDialog.Show([this](const TCHAR* Package, const TCHAR* Class, FString& Trouble)
 		{
-			ImGui::BeginChild("fields", ImVec2(Font * 27.f, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_NavFlattened);
-			Label("Class");
-			ImGui::InputText("##class", ClassName, sizeof(ClassName), ImGuiInputTextFlags_CharsNoBlank);
-			Label("Package");
-			ImGui::InputText("##package", PackageName, sizeof(PackageName), ImGuiInputTextFlags_CharsNoBlank);
-			ImGui::Checkbox("Goes away when all particles are gone", &bDestroy);
-			ImGui::EndChild();
-		}
-		else
-			ImGui::Text("%s is written.", *ScriptPath);
-		if (Problem.Len())
-		{
-			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(235, 120, 70, 255));
-			ImGui::PushTextWrapPos(Font * 40.f);
-			ImGui::TextUnformatted(*Problem);
-			ImGui::PopTextWrapPos();
-			ImGui::PopStyleColor();
-		}
-		ImGui::Spacing();
-		if (!ScriptPath.Len())
-		{
-			ImGui::BeginDisabled(!*ClassName || !*PackageName || !Emitter);
-			if (ImGui::Button("Write"))
-			{
-				Problem = TEXT("");
-				ScriptPath = ExportEmitter(Emitter, PackageName, ClassName, bDestroy, Problem);
-			}
-			ImGui::EndDisabled();
-		}
-		else if (ImGui::Button("Open It"))
-		{
-			Later([this, Path = ScriptPath] { OpenScript(Path); });
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button(ScriptPath.Len() ? "Close" : "Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
-		{
-			Problem = TEXT("");
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndPopup();
-	}
+			if (Emitter)
+				return ExportEmitter(Emitter, Package, Class, bDestroy, Trouble);
+			Trouble = TEXT("The emitter is gone");
+			return FString();
+		},
+		[this](const FString& Path) { Later([this, Path] { OpenScript(Path); }); },
+		[this] { ImGui::Checkbox("Goes away when all particles are gone", &bDestroy); });
 	unguard;
 }
 

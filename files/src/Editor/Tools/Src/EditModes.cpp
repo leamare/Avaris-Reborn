@@ -316,13 +316,12 @@ static FVector ScaleAround(const FVector& Place, const FVector& Center, const FV
 	return Center + (Place - Center) * Scale;
 }
 
-static void ScaleSelected(UUnrealEdEngine* Editor, const FVector& Scale)
+static void ScaleSelected(UUnrealEdEngine* Editor, const FVector& Scale, const FVector& Pivot)
 {
 	guard(ScaleSelected);
 	if (Scale == FVector(1, 1, 1))
 		return;
 	ULevel* const Level = Editor->Level;
-	const FVector Pivot = GTools.Pivot.Snapped;
 	Editor->Trans->Begin(TEXT("Scale Actors"));
 	for (INT Index = 0; Index < Level->Actors.Num(); ++Index)
 	{
@@ -601,7 +600,7 @@ UBOOL EndModeDrag(UUnrealEdEngine* Editor)
 			Editor->Trans->End();
 			break;
 		case EM_ActorSnapScale:
-			ScaleSelected(Editor, ModeDrag.Scale);
+			ScaleSelected(Editor, ModeDrag.Scale, GTools.Pivot.Snapped);
 			break;
 		case EM_VertexEdit:
 		case EM_FaceDrag:
@@ -615,6 +614,59 @@ UBOOL EndModeDrag(UUnrealEdEngine* Editor)
 	Editor->SetChanged(1);
 	Editor->EdCallback(EDC_RedrawAllViewports, 0, 0);
 	return 1;
+	unguard;
+}
+
+void UUnrealEdEngine::Bump(UViewport* View, INT Right, INT Up)
+{
+	guard(UUnrealEdEngine::Bump);
+	if (!View->IsOrtho() || GTools.Drag.Kind != DRAG_None)
+		return;
+	const FFlatAxes Axes(View);
+	const FVector& Grid = Constraints.GridSize;
+	if (Mode == EM_ActorSnapScale)
+	{
+		const FBox Box = GetSelectedBox(Level);
+		if (!Box.IsValid())
+			return;
+		FVector Scale(1, 1, 1), Center(0, 0, 0);
+		const auto Grow = [&](INT Axis, INT Steps)
+		{
+			// Each side goes its step, only one at the pivot stays there.
+			const FLOAT Pivot = GTools.Pivot.Snapped.Component(Axis), Low = Box.Min.Component(Axis), High = Box.Max.Component(Axis);
+			const FLOAT Step = Steps * Grid.Component(Axis);
+			const FLOAT NewLow = Abs(Low - Pivot) < 0.1f ? Low : Low - Step, NewHigh = Abs(High - Pivot) < 0.1f ? High : High + Step;
+			if (!Steps || High - Low < 0.5f || NewHigh - NewLow < 1.f)
+				return;
+			const FLOAT Factor = (NewHigh - NewLow) / (High - Low);
+			Scale.Component(Axis) = Factor;
+			Center.Component(Axis) = Factor == 1.f ? Low : (NewLow - Factor * Low) / (1.f - Factor);
+		};
+		Grow(Axes.Across, Right);
+		Grow(Axes.Down, Up);
+		ScaleSelected(this, Scale, Center);
+		EdCallback(EDC_RedrawAllViewports, 0, 0);
+		EdCallback(EDC_ActorPropertiesChange, 0, 0);
+		return;
+	}
+	FVector Delta(0, 0, 0);
+	Delta.Component(Axes.Across) = Right * Grid.Component(Axes.Across);
+	Delta.Component(Axes.Down) = -Up * Axes.DownSign * Grid.Component(Axes.Down);
+	if (Mode == EM_VertexEdit)
+	{
+		MoveCorners(this, Delta);
+		return;
+	}
+	if (!CountSelected())
+		return;
+	NoteActorMovement(Level);
+	MoveSelected(Delta, FRotator(0, 0, 0), 0);
+	FinishAllSnaps(Level);
+	Trans->End();
+	SetPivot(GTools.Pivot.Snapped, 0, 0, 1);
+	SetChanged(1);
+	EdCallback(EDC_ActorPropertiesChange, 0, 0);
+	EdCallback(EDC_RedrawAllViewports, 0, 0);
 	unguard;
 }
 

@@ -1,5 +1,6 @@
 // Emitters of particles and their layers.
 #include "ParticleWork.h"
+#include "ClassExport.h"
 
 #include <algorithm>
 #include <functional>
@@ -363,88 +364,15 @@ UParticleEmitter* LoadLayer(AEmitter* Emitter, const TCHAR* Path, FString& Probl
 	unguard;
 }
 
-// Only what can be set in the property windows belongs into the defaults, and not where the actor is.
-static UBOOL BelongsToClass(const UClass* Class, const FString& Variable)
-{
-	static const TCHAR* const OfActor[] = { TEXT("Location"), TEXT("Tag"), TEXT("Group") };
-	for (const TCHAR* const Name : OfActor)
-		if (Class->IsChildOf(AActor::StaticClass()) && !appStricmp(*Variable, Name))
-			return 0;
-	for (TFieldIterator<UProperty> It(const_cast<UClass*>(Class)); It; ++It)
-		if (!appStricmp(It->GetName(), *Variable))
-			return (It->PropertyFlags & CPF_Edit) != 0;
-	return 1;
-}
-
 FString ExportEmitter(AEmitter* Emitter, const TCHAR* Package, const TCHAR* Class, UBOOL bAutoDestroy, FString& Problem)
 {
 	guard(ExportEmitter);
-	FStringOutputDevice Text;
-	{
-		const UBOOL bOldDestroy = Emitter->AutoDestroy, bOldStays = Emitter->bNoDelete;
-		Emitter->AutoDestroy = bAutoDestroy;
-		Emitter->bNoDelete = 0;
-		UExporter::ExportToOutputDevice(Emitter, ConstructObject<UExporter>(UObjectExporterDefProps::StaticClass()), Text, TEXT("copy"), 0);
-		Emitter->AutoDestroy = bOldDestroy;
-		Emitter->bNoDelete = bOldStays;
-	}
-
-	FString Result = FString::Printf(TEXT("class %s extends UCEmitter;\r\n"), Class);
-	const UClass* Object = Emitter->GetClass();
-	const FString Whole = Text;
-	const UObject* MapPackage = Emitter;
-	while (MapPackage->GetOuter())
-		MapPackage = MapPackage->GetOuter();
-	INT From = 0;
-	while (From < Whole.Len())
-	{
-		INT To = From;
-		while (To < Whole.Len() && Whole[To] != '\n')
-			++To;
-		FString Line = Whole.Mid(From, To - From);
-		From = To + 1;
-		while (Line.Len() && Line[Line.Len() - 1] == '\r')
-			Line = Line.Left(Line.Len() - 1);
-		INT Start = 0;
-		while (Start < Line.Len() && (Line[Start] == ' ' || Line[Start] == '\t'))
-			++Start;
-		const FString Inner = Line.Mid(Start);
-		if (!appStrnicmp(*Inner, TEXT("Begin Object"), 12))
-		{
-			FString Kind;
-			Parse(*Inner, TEXT("Class="), Kind);
-			Object = FindObject<UClass>(ANY_PACKAGE, *Kind);
-		}
-		else if (!appStrnicmp(*Inner, TEXT("End Object"), 10))
-			Object = Emitter->GetClass();
-		else if (Object)
-		{
-			INT End = 0;
-			while (End < Inner.Len() && (appIsAlnum(Inner[End]) || Inner[End] == '_'))
-				++End;
-			if (End && !BelongsToClass(Object, Inner.Left(End)))
-				continue;
-		}
-		// The layers are in the class and not in the map then.
-		for (INT Index = 0; Index < Emitter->Emitters.Num(); ++Index)
-			if (const UParticleEmitter* const Layer = Emitter->Emitters(Index))
-			{
-				const FString Full = FString(TEXT("'")) + const_cast<UParticleEmitter*>(Layer)->GetPathName() + TEXT("'");
-				const INT Place = Line.InStr(*Full);
-				if (Place != INDEX_NONE)
-					Line = Line.Left(Place) + TEXT("'") + Layer->GetName() + TEXT("'") + Line.Mid(Place + Full.Len());
-			}
-		const FString OfMap = FString(TEXT("'")) + MapPackage->GetName() + TEXT(".");
-		if (Line.InStr(*OfMap) != INDEX_NONE || Line.InStr(TEXT("'myLevel.")) != INDEX_NONE)
-			Problem += FString(Problem.Len() ? TEXT("\n") : TEXT("Only the map has this, so the class will not find it:\n")) + Inner;
-		Result += Line + TEXT("\r\n");
-	}
-
-	const FString Path = ScriptFileToWrite(Package, Class);
-	GFileManager->MakeDirectory(*(FString(TEXT("..")) * Package * TEXT("Classes")), 1);
-	if (appSaveStringToFile(Result, *Path))
-		return Path;
-	Problem = Path + TEXT(" cannot be written");
-	return TEXT("");
+	const UBOOL bOldDestroy = Emitter->AutoDestroy, bOldStays = Emitter->bNoDelete;
+	Emitter->AutoDestroy = bAutoDestroy;
+	Emitter->bNoDelete = 0;
+	const FString Path = WriteAsClass(Emitter, TEXT("UCEmitter"), Package, Class, TArray<FString>(), Problem);
+	Emitter->AutoDestroy = bOldDestroy;
+	Emitter->bNoDelete = bOldStays;
+	return Path;
 	unguard;
 }

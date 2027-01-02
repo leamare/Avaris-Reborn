@@ -61,6 +61,29 @@ void FEditorWindow::RunOwn(const TCHAR* Command)
 		SDL_DestroyProcess(PlayMap());
 	else if (ParseCommand(&Command, TEXT("MAXIMIZE")))
 		bMaximizedView = !bMaximizedView;
+	else if (ParseCommand(&Command, TEXT("NEWVIEW")))
+		OpenView();
+	else if (ParseCommand(&Command, TEXT("CLOSEVIEWS")))
+	{
+		bMaximizedView = 0;
+		for (FMapView& MapView : Views)
+			MapView.bOpen = 0;
+	}
+	else if (ParseCommand(&Command, TEXT("LAYOUT")))
+		WantedLayout = Clamp(appAtoi(Command), 0, (INT)ARRAY_COUNT(GLayoutNames) - 1);
+	else if (ParseCommand(&Command, TEXT("BACKGROUND")))
+	{
+		if (ParseCommand(&Command, TEXT("CLEAR")))
+			SetBackground(TEXT(""));
+		else if (ParseCommand(&Command, TEXT("CENTER")))
+			BackgroundFitting = BACK_Center;
+		else if (ParseCommand(&Command, TEXT("TILE")))
+			BackgroundFitting = BACK_Tile;
+		else if (ParseCommand(&Command, TEXT("STRETCH")))
+			BackgroundFitting = BACK_Stretch;
+		else
+			AskFile(FILE_Background);
+	}
 	else if (ParseCommand(&Command, TEXT("SHAPES")))
 		Shapes.Open();
 	else if (ParseCommand(&Command, TEXT("TERRAIN")))
@@ -388,6 +411,7 @@ void FEditorWindow::AskFile(EFileTask Task)
 		{ TEXT("Save Brush"),	TEXT("../Maps/Untitled.u3d"),	TEXT("u3d"), 1 },
 		{ TEXT("Import Brush"),	TEXT("../Maps/"),				TEXT("t3d;dxf;asc;ase"), 0 },
 		{ TEXT("Export Brush"),	TEXT("../Maps/Brush.t3d"),		TEXT("t3d;obj"), 1 },
+		{ TEXT("Picture Behind the Panels"),	TEXT("../"),	TEXT("bmp;tga;pcx;dds"), 0 },
 	};
 	FileTask = Task;
 	const FString& Path = Task == FILE_OpenMap || Task == FILE_SaveMap ? MapPath : FilePaths[Task];
@@ -434,6 +458,9 @@ void FEditorWindow::UseFile(EFileTask Task, const FString& Path)
 			break;
 		case FILE_ExportBrush:
 			Write(TEXT("BRUSH EXPORT"));
+			break;
+		case FILE_Background:
+			SetBackground(Path);
 			break;
 		default:
 			break;
@@ -574,8 +601,35 @@ void FEditorWindow::ShowMenuBar()
 	if (ImGui::BeginMenu("View"))
 	{
 		for (INT Index = 0; Index < NUM_VIEWS; ++Index)
-			if (ImGui::MenuItem(GViewNames[Index], NULL, Views[Index].bOpen != 0))
+			if ((Index < NUM_FIRST_VIEWS || Views[Index].bOpen) && ImGui::MenuItem(GViewNames[Index], NULL, Views[Index].bOpen != 0))
 				Views[Index].bOpen = !Views[Index].bOpen;
+		if (ImGui::MenuItem("New View"))
+			Command = TEXT("EDITOR NEWVIEW");
+		if (ImGui::MenuItem("Close All Views"))
+			Command = TEXT("EDITOR CLOSEVIEWS");
+		if (ImGui::BeginMenu("Layout"))
+		{
+			static const TCHAR* const Commands[] = { TEXT("EDITOR LAYOUT 0"), TEXT("EDITOR LAYOUT 1"), TEXT("EDITOR LAYOUT 2"), TEXT("EDITOR LAYOUT 3") };
+			for (INT Index = 0; Index < ARRAY_COUNT(GLayoutNames); ++Index)
+				if (ImGui::MenuItem(GLayoutNames[Index]))
+					Command = Commands[Index];
+			ImGui::EndMenu();
+		}
+		if (ImGui::BeginMenu("Picture Behind the Panels"))
+		{
+			if (ImGui::MenuItem("Open..."))
+				Command = TEXT("EDITOR BACKGROUND");
+			if (ImGui::MenuItem("Clear", NULL, false, Background != NULL))
+				Command = TEXT("EDITOR BACKGROUND CLEAR");
+			ImGui::Separator();
+			if (ImGui::MenuItem("Center", NULL, BackgroundFitting == BACK_Center))
+				Command = TEXT("EDITOR BACKGROUND CENTER");
+			if (ImGui::MenuItem("Tile", NULL, BackgroundFitting == BACK_Tile))
+				Command = TEXT("EDITOR BACKGROUND TILE");
+			if (ImGui::MenuItem("Stretch", NULL, BackgroundFitting == BACK_Stretch))
+				Command = TEXT("EDITOR BACKGROUND STRETCH");
+			ImGui::EndMenu();
+		}
 		ImGui::Separator();
 		if (ImGui::MenuItem("Scripts", NULL, Scripts.bOpen != 0))
 			Scripts.bOpen = !Scripts.bOpen;
@@ -586,9 +640,6 @@ void FEditorWindow::ShowMenuBar()
 		ImGui::Separator();
 		if (const TCHAR* const Chosen = ShowMenu(GViewMenu))
 			Command = Chosen;
-		ImGui::Separator();
-		if (ImGui::MenuItem("Reset the Layout"))
-			bResetLayout = 1;
 		ImGui::EndMenu();
 	}
 	FString Shape;

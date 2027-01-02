@@ -30,6 +30,8 @@ struct FMapView
 	DWORD			DoubleClick = 0;
 	FLOAT			WaitingX = 0.f, WaitingY = 0.f;	// Motion that is still too short to tell a drag from a click.
 	UBOOL			bDragging = 0;
+	// A view that floats over the panels is drawn into this first. Else its picture lies under all of them.
+	std::unique_ptr<FAuxRenderTarget>	Picture;
 };
 
 // A window with the variables of something else than actors.
@@ -43,7 +45,7 @@ struct FObjectWindow
 class FEditorWindow : public FEditorShell
 {
 public:
-	enum { NUM_VIEWS = 4 };
+	enum { NUM_VIEWS = 8, NUM_FIRST_VIEWS = 4 };		// The further ones are there when they are asked for.
 
 	void Open();
 	void Close();
@@ -59,7 +61,7 @@ public:
 
 private:
 	// What the file dialog is open for.
-	enum EFileTask { FILE_None, FILE_OpenMap, FILE_SaveMap, FILE_ImportMap, FILE_ExportMap, FILE_OpenBrush, FILE_SaveBrush, FILE_ImportBrush, FILE_ExportBrush, NUM_FILE_TASKS };
+	enum EFileTask { FILE_None, FILE_OpenMap, FILE_SaveMap, FILE_ImportMap, FILE_ExportMap, FILE_OpenBrush, FILE_SaveBrush, FILE_ImportBrush, FILE_ExportBrush, FILE_Background, NUM_FILE_TASKS };
 	// What waits until the changes are saved or given up.
 	enum EAfterSaving { AFTER_Nothing, AFTER_New, AFTER_Open, AFTER_Load, AFTER_Import, AFTER_Exit };
 
@@ -69,7 +71,9 @@ private:
 	USDLViewport*	Captured = NULL;		// The pointer is hidden while this one moves its camera.
 	FString			MapPath, WaitingPath;
 	TArray<FString>	RecentMaps;
-	UBOOL			bShowLog = 1, bResetLayout = 0;
+	UBOOL			bShowLog = 1;
+	INT				WantedLayout = INDEX_NONE;		// One of GLayoutNames.
+	ImGuiID			MainPlace = 0;					// Where the panels are that do not float.
 	FFileDialog		FileDialog;
 	EFileTask		FileTask = FILE_None;
 	FString			FilePaths[NUM_FILE_TASKS];		// The last one of each kind.
@@ -133,8 +137,18 @@ private:
 	void SaveToolSettings();
 
 	// MapViews.cpp.
+	enum EBackground { BACK_Center, BACK_Tile, BACK_Stretch };
 	UBOOL			bMaximizedView = 0;				// Only the last one is there.
+	UBOOL			bViewHasKeys = 0;				// The last one has the keyboard, and no other panel.
+	FString			BackgroundPath;					// A picture behind the panels, seen where no view is.
+	UTexture*		Background = NULL;
+	EBackground		BackgroundFitting = BACK_Center;
 	void OpenViews();
+	void OpenView();								// One more, like the last one.
+	void ArrangeViews(INT Layout, ImGuiID Place);
+	void DrawPicture(FMapView& MapView);
+	void SetBackground(const FString& Path);
+	void DrawBackground();
 	void ShowViews();
 	void ShowView(FMapView& MapView);
 	void ShowViewBar(FMapView& MapView);
@@ -183,3 +197,4 @@ TArray<UBrushBuilder*> GetShapes();
 
 // MapViews.cpp.
 extern const TCHAR* const GViewNames[FEditorWindow::NUM_VIEWS];
+extern const TCHAR* const GLayoutNames[4];

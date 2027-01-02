@@ -1,5 +1,6 @@
 // Filmed scenes: their parts, their player, and what the mouse does to their ways in the views.
 #include "MatineeWork.h"
+#include "ClassExport.h"
 
 #include <algorithm>
 
@@ -199,6 +200,50 @@ void AddScene()
 	const APlayerController* const Camera = GetCamera();
 	if (ASceneManager* const Scene = Cast<ASceneManager>(GUnrealEd->AddActor(GUnrealEd->Level, ASceneManager::StaticClass(), Camera ? Camera->Location : FVector(0, 0, 0))))
 		ChooseScene(Scene);
+	unguard;
+}
+
+FString ExportComboScene(const TCHAR* Package, const TCHAR* Class, FString& Problem)
+{
+	guard(ExportComboScene);
+	ASceneManager* const Scene = GetCurrentScene();
+	if (!Scene)
+		return TEXT("");
+	INT Points = 0;
+	for (INT Index = 0; Index < Scene->Actions.Num(); ++Index)
+	{
+		const UMatAction* const Action = Scene->Actions(Index);
+		if (!Action)
+			continue;
+		Points += Action->IntPoint != NULL;
+		for (INT Step = 0; Step < Action->SubActions.Num(); ++Step)
+		{
+			const USubActionOrientation* const Turn = Cast<USubActionOrientation>(Action->SubActions(Step));
+			if (Turn && Turn->CamOrientation.CamOrientation == CAMORIENT_LookAtActor && Turn->CamOrientation.LookAt && !Turn->CamOrientation.bLookAtByTag)
+				Problem = TEXT("A step looks at an actor of the map, which the class cannot know. With bLookAtByTag it gets one of its own, else the camera looks at the fighter.");
+		}
+	}
+	if (!Points)
+	{
+		Problem = TEXT("The scene has no action with a point");
+		return TEXT("");
+	}
+	const UBOOL bChanged = GUnrealEd->IsChanged();
+	AUCComboSceneManager* const Combo = (AUCComboSceneManager*)GUnrealEd->Level->SpawnActor(AUCComboSceneManager::StaticClass(), NAME_None, Scene->Location, Scene->Rotation);
+	if (!Combo)
+	{
+		Problem = TEXT("There is no place for the scene");
+		return TEXT("");
+	}
+	Combo->CopySceneManager(Scene);
+	TArray<FString> Further;
+	Further.AddItem(TEXT("IPSpawnPositions"));
+	Further.AddItem(TEXT("ActorSpawnPositions"));
+	Further.AddItem(TEXT("PathLength"));
+	const FString Path = WriteAsClass(Combo, TEXT("UCComboSceneManager"), Package, Class, Further, Problem);
+	GUnrealEd->Level->DestroyActor(Combo);
+	GUnrealEd->SetChanged(bChanged);
+	return Path;
 	unguard;
 }
 

@@ -3,6 +3,7 @@
 
 #include <functional>
 
+#include "ClassDialog.h"
 #include "FileDialog.h"
 #include "ParticleWork.h"
 #include "PropertyPanel.h"
@@ -23,7 +24,6 @@ public:
 
 private:
 	enum EFileTask { FILE_None, FILE_Load, FILE_Save };
-	enum EQuestion { ASK_None, ASK_Layer, ASK_Script };
 
 	UBOOL			bOpen = 0, bFocus = 0, bPlay = 1, bAgain = 1, bInMap = 0, bGround = 1;
 	UBOOL			bShowLayer = 0;			// Its page comes to the front.
@@ -51,11 +51,11 @@ private:
 	FFileDialog		Dialog;
 	FString			Folder = TEXT("../");	// Of the last file.
 	EFileTask		FileTask = FILE_None;
-	EQuestion		Question = ASK_None;
+	UBOOL			bAskLayer = 0;
 	FNewLayer		New;
-	char			Name[64] = "", ClassName[64] = "", PackageName[64] = "MyPackage";
+	char			Name[64] = "";
+	FClassDialog	ClassDialog;
 	bool			bDestroy = true;
-	FString			ScriptPath;
 
 	void Choose(AEmitter* NewEmitter, UParticleEmitter* NewLayer);
 	void FindChosen();

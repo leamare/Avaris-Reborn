@@ -1,11 +1,15 @@
 // The panels with views of the map, and what the mouse and the keys do in them.
 #include "EditorMenus.h"
 #include "EditorWindow.h"
+#include "GuiDrawing.h"
 #include "imgui_internal.h"
 
-const TCHAR* const GViewNames[FEditorWindow::NUM_VIEWS] = { TEXT("Top"), TEXT("Front"), TEXT("Perspective"), TEXT("Side") };
+const TCHAR* const GViewNames[FEditorWindow::NUM_VIEWS] = { TEXT("Top"), TEXT("Front"), TEXT("Perspective"), TEXT("Side"),
+	TEXT("View 5"), TEXT("View 6"), TEXT("View 7"), TEXT("View 8") };
 
-static const INT StartModes[] = { REN_OrthXY, REN_OrthXZ, REN_DynLight, REN_OrthYZ };
+static const INT StartModes[FEditorWindow::NUM_VIEWS] = { REN_OrthXY, REN_OrthXZ, REN_DynLight, REN_OrthYZ, REN_DynLight, REN_DynLight, REN_DynLight, REN_DynLight };
+
+const TCHAR* const GLayoutNames[4] = { TEXT("Four Views"), TEXT("Large View Below"), TEXT("Large View on the Left"), TEXT("Two Views") };
 
 static const DWORD UsualFlags = SHOW_Frame | SHOW_MovingBrushes | SHOW_Volumes | SHOW_Actors | SHOW_Brush | SHOW_StaticMeshes | SHOW_Terrain | SHOW_Backdrop
 	| SHOW_SelectionHighlight | SHOW_Coronas | SHOW_Particles | SHOW_BSP | SHOW_FluidSurfaces | SHOW_Projectors;
@@ -84,7 +88,7 @@ void FEditorWindow::OpenViews()
 		INT Mode = StartModes[Index], Flags = UsualFlags;
 		GConfig->GetInt(TEXT("AvarisEditor"), *FString::Printf(TEXT("View%iMode"), Index), Mode);
 		GConfig->GetInt(TEXT("AvarisEditor"), *FString::Printf(TEXT("View%iShow"), Index), Flags);
-		UBOOL bOpen = 1;
+		UBOOL bOpen = Index < NUM_FIRST_VIEWS;
 		GConfig->GetBool(TEXT("AvarisEditor"), *FString::Printf(TEXT("View%iOpen"), Index), bOpen);
 		MapView.bOpen = bOpen;
 		View->Actor->RendMap = Mode;
@@ -95,6 +99,82 @@ void FEditorWindow::OpenViews()
 		View->OpenWindow(0, 0, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE);
 	}
 	GUnrealEd->Client->MakeCurrent(Views[LastView].View);
+	unguard;
+}
+
+void FEditorWindow::OpenView()
+{
+	guard(FEditorWindow::OpenView);
+	for (INT Step = 0; Step < NUM_VIEWS; ++Step)
+	{
+		// The further ones come first, they have no place of their own.
+		const INT Index = (Step + NUM_FIRST_VIEWS) % NUM_VIEWS;
+		if (Views[Index].bOpen)
+			continue;
+		const APlayerController* const From = Views[LastView].View->Actor;
+		APlayerController* const To = Views[Index].View->Actor;
+		To->RendMap = From->RendMap;
+		To->ShowFlags = From->ShowFlags & ~SHOW_RealTime;
+		To->Location = From->Location;
+		To->Rotation = From->Rotation;
+		To->OrthoZoom = From->OrthoZoom;
+		Views[Index].bOpen = 1;
+		bMaximizedView = 0;
+		LastView = Index;
+		GUnrealEd->Client->MakeCurrent(Views[Index].View);
+		WantedFocus = GViewNames[Index];
+		return;
+	}
+	debugf(NAME_Warning, TEXT("All %i views are open already"), NUM_VIEWS);
+	unguard;
+}
+
+void FEditorWindow::ArrangeViews(INT Layout, ImGuiID Place)
+{
+	guard(FEditorWindow::ArrangeViews);
+	ImGuiID Places[NUM_FIRST_VIEWS] = {};
+	ImGuiID &Top = Places[0], &Front = Places[1], &Large = Places[2], &Side = Places[3];
+	switch (Layout)
+	{
+		case 1:
+		{
+			ImGuiID Above = 0;
+			ImGui::DockBuilderSplitNode(Place, ImGuiDir_Up, 0.4f, &Above, &Large);
+			ImGui::DockBuilderSplitNode(Above, ImGuiDir_Left, 0.4f, &Top, &Above);
+			ImGui::DockBuilderSplitNode(Above, ImGuiDir_Left, 0.5f, &Front, &Side);
+			break;
+		}
+		case 2:
+		{
+			ImGuiID Beside = 0;
+			ImGui::DockBuilderSplitNode(Place, ImGuiDir_Left, 0.7f, &Large, &Beside);
+			ImGui::DockBuilderSplitNode(Beside, ImGuiDir_Up, 0.4f, &Top, &Beside);
+			ImGui::DockBuilderSplitNode(Beside, ImGuiDir_Up, 0.5f, &Front, &Side);
+			break;
+		}
+		case 3:
+			ImGui::DockBuilderSplitNode(Place, ImGuiDir_Up, 0.4f, &Top, &Large);
+			break;
+		default:
+		{
+			ImGuiID Left = 0, Right = 0;
+			ImGui::DockBuilderSplitNode(Place, ImGuiDir_Left, 0.5f, &Left, &Right);
+			ImGui::DockBuilderSplitNode(Left, ImGuiDir_Up, 0.5f, &Top, &Large);
+			ImGui::DockBuilderSplitNode(Right, ImGuiDir_Up, 0.5f, &Front, &Side);
+			break;
+		}
+	}
+	for (INT Index = 0; Index < NUM_VIEWS; ++Index)
+	{
+		FMapView& MapView = Views[Index];
+		const ImGuiID Own = Index < NUM_FIRST_VIEWS ? Places[Index] : 0;
+		MapView.bOpen = Own != 0;
+		if (!Own)
+			continue;
+		ImGui::DockBuilderDockWindow(GViewNames[Index], Own);
+		MapView.View->Actor->RendMap = StartModes[Index];
+	}
+	LastView = 2;
 	unguard;
 }
 
@@ -181,6 +261,12 @@ void FEditorWindow::HandleMouse(FMapView& MapView, const ImVec2& Corner, UBOOL b
 void FEditorWindow::HandleViewKey(ImGuiKeyChord Keys)
 {
 	USDLViewport* const View = Views[LastView].View;
+	if (bViewHasKeys && View->IsOrtho())
+	{
+		const INT Right = (Keys == ImGuiKey_RightArrow) - (Keys == ImGuiKey_LeftArrow), Up = (Keys == ImGuiKey_UpArrow) - (Keys == ImGuiKey_DownArrow);
+		if (Right || Up)
+			Later([View, Right, Up] { GUnrealEd->Bump(View, Right, Up); });
+	}
 	for (const FViewMode& Mode : ViewModes)
 		if (Mode.Key != ImGuiKey_None && Keys == (ImGuiMod_Alt | Mode.Key))
 			View->Actor->RendMap = Mode.Mode;
@@ -294,12 +380,38 @@ void FEditorWindow::ShowView(FMapView& MapView)
 		Title += TEXT("##maximized");
 		Place = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
 	}
+	else if (Index >= NUM_FIRST_VIEWS)
+	{
+		const FLOAT Font = ImGui::GetFontSize();
+		const ImVec2 Middle = ImGui::GetMainViewport()->GetCenter();
+		ImGui::SetNextWindowSize(ImVec2(Font * 36.f, Font * 26.f), ImGuiCond_FirstUseEver);
+		ImGui::SetNextWindowPos(ImVec2(Middle.x + (Index - 6) * Font * 3.f, Middle.y + (Index - 6) * Font * 3.f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
+	}
+	FocusNext(GViewNames[Index]);
 	const bool bShown = ImGui::Begin(*Title, &bOpen, Place | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
 		| ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoCollapse);
 	ImGui::PopStyleVar();
 	MapView.bOpen = bOpen;
 	USDLViewport* const View = MapView.View;
-	const ImVec2 Corner = ImGui::GetCursorScreenPos(), Size = ImGui::GetContentRegionAvail(), Scale = ImGui::GetIO().DisplayFramebufferScale;
+	const ImVec2 Scale = ImGui::GetIO().DisplayFramebufferScale;
+	ImVec2 Corner = ImGui::GetCursorScreenPos(), Size = ImGui::GetContentRegionAvail();
+	// A window that floats can hang over the edge.
+	const ImVec2 Hidden(Max(-Corner.x, 0.f), Max(-Corner.y, 0.f));
+	Corner = ImVec2(Corner.x + Hidden.x, Corner.y + Hidden.y);
+	Size = ImVec2(Min(Size.x - Hidden.x, Host->SizeX / Scale.x - Corner.x), Min(Size.y - Hidden.y, Host->SizeY / Scale.y - Corner.y));
+	if (ImGui::IsWindowFocused())
+	{
+		// A click on its title is enough to choose a view.
+		if (Index != LastView && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+		{
+			LastView = Index;
+			GUnrealEd->Client->MakeCurrent(View);
+		}
+		bViewHasKeys |= Index == LastView;
+	}
+	// Panels that lie under it would hide what the engine draws under all of them.
+	const ImGuiDockNode* const Node = ImGui::GetCurrentWindow()->DockNode;
+	const UBOOL bFloats = !bMaximizedView && !(Node && ImGui::DockNodeGetRootNode(const_cast<ImGuiDockNode*>(Node))->ID == MainPlace);
 	if (bShown && Size.x >= 8.f && Size.y >= 8.f)
 	{
 		// The picture of the engine lies under this panel.
@@ -308,6 +420,15 @@ void FEditorWindow::ShowView(FMapView& MapView)
 		View->OffsetY = Max(appFloor(Corner.y * Scale.y), 0);
 		View->SizeX = Min(appFloor(Size.x * Scale.x), Host->SizeX - View->OffsetX);
 		View->SizeY = Min(appFloor(Size.y * Scale.y), Host->SizeY - View->OffsetY);
+
+		if (!bFloats)
+			MapView.Picture.reset();
+		else
+		{
+			if (!MapView.Picture || MapView.Picture->GetWidth() != View->SizeX || MapView.Picture->GetHeight() != View->SizeY)
+				MapView.Picture = std::make_unique<FAuxRenderTarget>(View->SizeX, View->SizeY, TEXF_RGBA8);
+			ImGui::GetWindowDrawList()->AddImage(GuiPicture(MapView.Picture.get()), Corner, ImVec2(Corner.x + Size.x, Corner.y + Size.y));
+		}
 
 		// The buttons come first, the pointer belongs to them.
 		ImGui::SetCursorScreenPos(ImVec2(Corner.x + 6.f, Corner.y + 6.f));
@@ -333,8 +454,63 @@ void FEditorWindow::ShowView(FMapView& MapView)
 	unguard;
 }
 
+void FEditorWindow::DrawPicture(FMapView& MapView)
+{
+	guard(FEditorWindow::DrawPicture);
+	USDLViewport* const View = MapView.View;
+	const INT X = View->OffsetX, Y = View->OffsetY;
+	View->OffsetX = View->OffsetY = 0;
+	GUnrealEd->DrawView(View, NULL, NULL, MapView.Picture.get());
+	View->PendingFrame = 0;
+	View->OffsetX = X;
+	View->OffsetY = Y;
+	unguard;
+}
+
+void FEditorWindow::SetBackground(const FString& Path)
+{
+	guard(FEditorWindow::SetBackground);
+	UTexture* const Loaded = Path.Len() ? ImportObject<UTexture>(GUnrealEd->Level, UObject::GetTransientPackage(), TEXT("WindowBackground"), 0, *Path) : NULL;
+	if (Path.Len() && !Loaded)
+	{
+		debugf(NAME_Warning, TEXT("%s cannot be read"), *Path);
+		return;
+	}
+	if (Background && Background != Loaded)
+		Background->RemoveFromRoot();
+	if (Loaded)
+		Loaded->AddToRoot();
+	Background = Loaded;
+	BackgroundPath = Path;
+	unguard;
+}
+
+void FEditorWindow::DrawBackground()
+{
+	guard(FEditorWindow::DrawBackground);
+	if (!Background)
+		return;
+	const ImGuiViewport* const Area = ImGui::GetMainViewport();
+	const ImVec2 Scale = ImGui::GetIO().DisplayFramebufferScale;
+	const FLOAT Left = Area->WorkPos.x * Scale.x, Top = Area->WorkPos.y * Scale.y, Right = Left + Area->WorkSize.x * Scale.x, Bottom = Top + Area->WorkSize.y * Scale.y;
+	const FLOAT Width = Background->USize, Height = Background->VSize;
+	FCanvasUtil Canvas(&Host->RenderTarget, Host->RI);
+	const FColor White(255, 255, 255);
+	if (BackgroundFitting == BACK_Center)
+	{
+		const FLOAT X = appFloor((Left + Right - Width) / 2.f), Y = appFloor((Top + Bottom - Height) / 2.f);
+		Canvas.DrawTile(X, Y, X + Width, Y + Height, 0.f, 0.f, Width, Height, 1.f, Background, White);
+	}
+	else if (BackgroundFitting == BACK_Tile)
+		Canvas.DrawTile(Left, Top, Right, Bottom, 0.f, 0.f, Right - Left, Bottom - Top, 1.f, Background, White);
+	else
+		Canvas.DrawTile(Left, Top, Right, Bottom, 0.f, 0.f, Width, Height, 1.f, Background, White);
+	unguard;
+}
+
 void FEditorWindow::ShowViews()
 {
+	bViewHasKeys = 0;
 	for (FMapView& MapView : Views)
 		ShowView(MapView);
 	ShowContextMenu();

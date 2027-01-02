@@ -194,6 +194,9 @@ void FMatineeWindow::ShowScenes(ASceneManager* Chosen)
 		Later(CopyScene);
 	if (AssetButton(ICON_Trash, "Delete the scene. Its points stay.", Chosen != NULL))
 		Later(DeleteScene);
+	if (AssetButton(ICON_FileCode, "Write a class with this scene, for the combos of fighters", Chosen && Chosen->Actions.Num()))
+		ClassDialog.Open(*(FString(TEXT("My")) + Chosen->GetName()));
+	ClassDialog.Show(ExportComboScene, [this](const FString& Path) { Later([this, Path] { OpenScript(Path); }); });
 	ImGui::Dummy(ImVec2(ImGui::GetFontSize(), 0.f));
 	ImGui::SameLine();
 	if (AssetButton(ICON_Camera, "Add a move to the place of the camera: a point there, and an action that goes to it", Chosen != NULL))

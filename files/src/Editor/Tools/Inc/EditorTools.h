@@ -122,8 +122,10 @@ class UNREALED_API UUnrealEdEngine : public UEditorEngine
 	void SetChanged(UBOOL bChanged);
 
 	// Draws a view into its part of the window, or finds out what is at View->HitX, HitY. Draw() without hits only
-	// notes that the view is old.
-	void DrawView(UViewport* View, BYTE* HitData = NULL, INT* HitSize = NULL);
+	// notes that the view is old. A picture has the size of the view and takes the place of the window.
+	void DrawView(UViewport* View, BYTE* HitData = NULL, INT* HitSize = NULL, FRenderTarget* Picture = NULL);
+	// One step of the grid in a flat view, as its arrow keys do it. The mode for scaling grows and shrinks what is selected.
+	void Bump(UViewport* View, INT Right, INT Up);
 
 	// Commands: ActorCommands.cpp.
 	UBOOL ExecActor(const TCHAR* Command, FOutputDevice& Ar);

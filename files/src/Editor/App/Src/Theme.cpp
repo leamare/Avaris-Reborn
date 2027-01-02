@@ -52,7 +52,7 @@ void SetupTheme(FLOAT Scale)
 	Colors[ImGuiCol_TabSelectedOverline] = Bright;
 	Colors[ImGuiCol_TabDimmedSelectedOverline] = Accent;
 	Colors[ImGuiCol_DockingPreview] = ImVec4(Accent.x, Accent.y, Accent.z, 0.6f);
-	Colors[ImGuiCol_DockingEmptyBg] = Ground;
+	Colors[ImGuiCol_DockingEmptyBg] = ImVec4(0, 0, 0, 0);		// The window has this color itself, or a picture.
 	Colors[ImGuiCol_TextSelectedBg] = ImVec4(Accent.x, Accent.y, Accent.z, 0.5f);
 	Colors[ImGuiCol_NavCursor] = Bright;
 	Colors[ImGuiCol_TableHeaderBg] = Raised;

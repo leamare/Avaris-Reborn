@@ -54,6 +54,10 @@ UNREALED_API void TakePointToCamera();
 // A new point on the way to the chosen action. The way stays as it is, and so does the time that it takes.
 UNREALED_API void SplitWay(FLOAT Share);
 
+// Writes a class with the chosen scene that scripts can spawn next to a fighter, as the combos have it. Gives the path of
+// the script, or nothing if it went wrong.
+UNREALED_API FString ExportComboScene(const TCHAR* Package, const TCHAR* Class, FString& Problem);
+
 // Plays the chosen scene for the camera of a view of its own. The level stays as it was.
 class UNREALED_API FScenePlayer
 {
